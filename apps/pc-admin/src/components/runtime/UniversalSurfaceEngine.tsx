@@ -215,13 +215,95 @@ interface PendingApprovalRow {
   updatedAt: string;
 }
 
-const PENDING_STATUS_SET = new Set<string>([
-  'pending_approval',
-  'pending',
-  'submitted',
-  '待审批',
-  '待审核'
+const PENDING_STATUS_RE = /(?:pending|submitted|review|audit|verify|待审批|待审核|待复核|待核验|待造价|待财务|待总监)/i;
+
+const TERMINAL_STATUS_SET = new Set<string>([
+  'paid',
+  'closed',
+  'archived',
+  'completed',
+  'rejected',
+  'voided',
+  'disputed',
+  'cancelled'
 ]);
+
+const NON_NEGATIVE_FIELD_RE = /(?:amount|qty|quantity|rate|duration|days|weight|price|cost|budget|total|count|hours|minutes|percent|ratio|period|cycle|score|number)/i;
+
+function isPendingApprovalStatus(status: string): boolean {
+  const trimmed = status.trim();
+  if (!trimmed || /^draft$/i.test(trimmed) || trimmed.includes('草稿')) {
+    return false;
+  }
+  return PENDING_STATUS_RE.test(trimmed);
+}
+
+function isTerminalRecordStatus(
+  status: string,
+  stateMachine?: BlueprintStateMachine
+): boolean {
+  const normalized = status.trim().toLowerCase();
+  if (!normalized) {
+    return false;
+  }
+  if (TERMINAL_STATUS_SET.has(normalized)) {
+    return true;
+  }
+  if (stateMachine && Array.isArray(stateMachine.transitions) && stateMachine.transitions.length > 0) {
+    const hasOutgoing = stateMachine.transitions.some((tr) => tr.from === status);
+    const knownState =
+      Array.isArray(stateMachine.states) && stateMachine.states.some((st) => st.id === status);
+    if (knownState && !hasOutgoing) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isNonNegativeNumberField(fieldKey: string): boolean {
+  return NON_NEGATIVE_FIELD_RE.test(fieldKey);
+}
+
+function validateBlueprintFormBatch(
+  fields: UniversalFieldSchema[],
+  values: Record<string, unknown>,
+  requirePrimaryText: boolean
+): string | null {
+  for (const field of fields) {
+    const val = values[field.key];
+    const label = resolveFieldLabel(field.key, field);
+    if (field.type === 'number' && val !== '' && val !== undefined && val !== null) {
+      const num = Number(val);
+      if (Number.isNaN(num)) {
+        return `${label}必须为有效数字`;
+      }
+      if (isNonNegativeNumberField(field.key) && num < 0) {
+        return `${label}不能为负数`;
+      }
+    }
+    if ((field.type === 'text' || field.type === 'textarea') && typeof val === 'string') {
+      if (val.length > 100) {
+        return `${label}长度不能超过100个字符`;
+      }
+    }
+  }
+  if (requirePrimaryText) {
+    const textFields = fields.filter(
+      (f) => (f.type === 'text' || f.type === 'textarea') && !CODE_FIELD_SET.has(f.key)
+    );
+    if (textFields.length > 0) {
+      const hasNonEmpty = textFields.some((f) => {
+        const v = values[f.key];
+        return typeof v === 'string' && v.trim().length > 0;
+      });
+      if (!hasNonEmpty) {
+        const firstLabel = resolveFieldLabel(textFields[0].key, textFields[0]);
+        return `请至少填写「${firstLabel}」等一项核心信息`;
+      }
+    }
+  }
+  return null;
+}
 
 const HIDDEN_FIELD_KEYS = new Set<string>([
   'id',
@@ -905,11 +987,26 @@ const STATUS_LABEL_MAP: Record<string, string> = {
   active: '生效中',
   inactive: '已停用',
   draft: '草稿',
+  planning: '规划中',
+  archived: '已归档',
+  paused: '已暂停',
+  in_progress: '进行中',
+  delayed: '已延期',
+  closed: '已关闭',
+  settled: '已结算',
   pending: '待处理',
   pending_approval: '待审批',
-  submitted: '待审批',
+  pending_cost_audit: '待造价审核',
+  pending_finance_approval: '待财务审批',
+  pending_review: '待复核',
+  pending_director: '待总监审批',
+  pending_verify: '待核验',
+  submitted: '已提交',
   approved: '已批准',
   rejected: '已驳回',
+  verified: '已核验',
+  disputed: '存在争议',
+  paid: '已付款',
   completed: '已完成',
   cancelled: '已取消',
   voided: '已作废'
@@ -1892,6 +1989,18 @@ function isDashboardRoute(
   return DASHBOARD_CAPABILITIES.has(cap) || DASHBOARD_CAPABILITIES.has(arch);
 }
 
+function isApprovalsRoute(
+  routeEntry: BlueprintPcRouteEntry | undefined,
+  currentRoute: string
+): boolean {
+  const normalized = normalizeRoutePath(currentRoute).toLowerCase();
+  if (normalized === '/approvals') {
+    return true;
+  }
+  const cap = String(routeEntry?.templateCapability ?? '').trim().toLowerCase();
+  return cap === 'agent-approvals';
+}
+
 export function BlueprintEntityPage({
   entityKey,
   route
@@ -1921,6 +2030,9 @@ export function BlueprintEntityPage({
   const routeEntry = findRouteEntry(bundle.pcRoutes, entityKey, currentRoute);
   if (isDashboardRoute(routeEntry, currentRoute)) {
     return <BlueprintOverviewPage />;
+  }
+  if (isApprovalsRoute(routeEntry, currentRoute)) {
+    return <BlueprintApprovalCenterPage bundle={bundle} store={store} toast={toast} />;
   }
 
   return (
@@ -2149,7 +2261,7 @@ function BlueprintEntityPageInner({
     const bucket2 = statusBuckets[1];
     const bucket1Count = bucket1
       ? rawRecords.filter((r) => String(r.status ?? '') === bucket1.value).length
-      : rawRecords.filter((r) => PENDING_STATUS_SET.has(String(r.status ?? ''))).length;
+      : rawRecords.filter((r) => isPendingApprovalStatus(String(r.status ?? ''))).length;
     const bucket2Count = bucket2
       ? rawRecords.filter((r) => String(r.status ?? '') === bucket2.value).length
       : Math.max(0, rawRecords.length - bucket1Count);
@@ -2228,6 +2340,18 @@ function BlueprintEntityPageInner({
   };
 
   const handleSaveForm = () => {
+    const visibleFormFields = fieldSchemas.filter((f) => evaluateCondition(f.visibleWhen, formValues));
+    const validationErr = validateBlueprintFormBatch(
+      visibleFormFields,
+      formValues,
+      viewMode === 'create'
+    );
+    if (validationErr) {
+      setFormError(validationErr);
+      toast.error(validationErr);
+      return;
+    }
+
     const draft: Record<string, unknown> = { ...formValues };
     for (const sub of subTableSchemas) {
       draft[sub.key] = formSubTables[sub.key] ?? [];
@@ -2454,6 +2578,8 @@ function BlueprintEntityPageInner({
                 ) : (
                   <Input
                     type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
+                    min={field.type === 'number' && isNonNegativeNumberField(field.key) ? 0 : undefined}
+                    maxLength={field.type === 'text' || field.type === 'textarea' ? 100 : undefined}
                     value={formValues[field.key] === undefined || formValues[field.key] === null ? '' : String(formValues[field.key])}
                     placeholder={`请输入${fieldLabel}`}
                     onChange={(e) => {
@@ -2629,6 +2755,8 @@ function BlueprintEntityPageInner({
                 ) : (
                   <Input
                     type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
+                    min={field.type === 'number' && isNonNegativeNumberField(field.key) ? 0 : undefined}
+                    maxLength={field.type === 'text' || field.type === 'textarea' ? 100 : undefined}
                     value={
                       formValues[field.key] === undefined || formValues[field.key] === null
                         ? ''
@@ -2653,13 +2781,31 @@ function BlueprintEntityPageInner({
         </FormGrid>
       );
 
+      const handleAdvanceWizard = (targetStep: number) => {
+        if (targetStep <= safeStep) {
+          setFormError('');
+          setWizardStep(targetStep);
+          return;
+        }
+        const batchToCheck = safeStep === 0 ? firstBatch : secondBatch;
+        const requirePrimary = safeStep === 0 && viewMode === 'create';
+        const stepErr = validateBlueprintFormBatch(batchToCheck, formValues, requirePrimary);
+        if (stepErr) {
+          setFormError(stepErr);
+          toast.error(stepErr);
+          return;
+        }
+        setFormError('');
+        setWizardStep(targetStep);
+      };
+
       return (
         <StepWizardShell
           meta={{ id: 'step-wizard', entity: entityKey, surface: 'page' }}
           title={formTitle}
           steps={wizardSteps}
           currentIndex={safeStep}
-          onStepClick={(idx) => setWizardStep(idx)}
+          onStepClick={(idx) => handleAdvanceWizard(idx)}
           headerExtra={
             <Button onClick={backToList}>
               <ArrowLeft className="h-3.5 w-3.5" />
@@ -2674,7 +2820,7 @@ function BlueprintEntityPageInner({
                 <Button onClick={() => setWizardStep(safeStep - 1)}>上一步</Button>
               )}
               {safeStep < wizardSteps.length - 1 ? (
-                <Button variant="primary" onClick={() => setWizardStep(safeStep + 1)}>
+                <Button variant="primary" onClick={() => handleAdvanceWizard(safeStep + 1)}>
                   下一步
                 </Button>
               ) : (
@@ -2801,7 +2947,8 @@ function BlueprintEntityPageInner({
   }
 
   if (viewMode === 'detail' && activeRecord) {
-    const isPending = PENDING_STATUS_SET.has(String(activeRecord.status ?? ''));
+    const isPending = isPendingApprovalStatus(String(activeRecord.status ?? ''));
+    const isTerminal = isTerminalRecordStatus(String(activeRecord.status ?? ''), stateMachine);
     const headerMeta: DetailMetaItem[] = entityFieldKeys
       .filter((k) => k !== 'status')
       .map((key) => ({
@@ -2934,6 +3081,12 @@ function BlueprintEntityPageInner({
       .filter((tr) => tr.from === currentStatus)
       .slice(0, 2);
 
+    const canApprove = isPending && store.canRoleDecideApproval(entityKey, activeRecord.id, 'approved');
+    const canReject = isPending && store.canRoleDecideApproval(entityKey, activeRecord.id, 'rejected');
+    const permittedTransitions = availableTransitions.filter(
+      (tr) => !Array.isArray(tr.allowedRoles) || tr.allowedRoles.length === 0 || tr.allowedRoles.includes(snapshot.activeRole)
+    );
+
     return (
       <>
         <AdvancedDetailShell
@@ -2951,26 +3104,32 @@ function BlueprintEntityPageInner({
                 <ArrowLeft className="h-3.5 w-3.5" />
                 返回列表
               </Button>
-              <Button onClick={() => openEditView(activeRecord)}>编辑</Button>
+              {!isTerminal && (
+                <Button onClick={() => openEditView(activeRecord)}>编辑</Button>
+              )}
               {isPending ? (
                 <>
-                  <Button
-                    variant="danger"
-                    onClick={() => handleDecision(activeRecord.id, 'rejected')}
-                  >
-                    <X className="h-3.5 w-3.5" />
-                    驳回
-                  </Button>
-                  <Button
-                    variant="primary"
-                    onClick={() => handleDecision(activeRecord.id, 'approved')}
-                  >
-                    <Check className="h-3.5 w-3.5" />
-                    同意
-                  </Button>
+                  {canReject && (
+                    <Button
+                      variant="danger"
+                      onClick={() => handleDecision(activeRecord.id, 'rejected')}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      驳回
+                    </Button>
+                  )}
+                  {canApprove && (
+                    <Button
+                      variant="primary"
+                      onClick={() => handleDecision(activeRecord.id, 'approved')}
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      同意
+                    </Button>
+                  )}
                 </>
               ) : (
-                availableTransitions.map((tr) => (
+                permittedTransitions.map((tr) => (
                   <Button
                     key={`${tr.from}-${tr.to}`}
                     variant="primary"
@@ -3026,28 +3185,36 @@ function BlueprintEntityPageInner({
       filterToolbar={filterToolbar}
       exportFilename={entityLabel}
       rowActions={(row) => {
-        const isPending = PENDING_STATUS_SET.has(String(row.status ?? ''));
+        const statusStr = String(row.status ?? '');
+        const isPending = isPendingApprovalStatus(statusStr);
+        const isTerminal = isTerminalRecordStatus(statusStr, stateMachine);
+        const canApprove = isPending && store.canRoleDecideApproval(entityKey, row.id, 'approved');
+        const canReject = isPending && store.canRoleDecideApproval(entityKey, row.id, 'rejected');
         return (
           <>
             <Button variant="link" onClick={() => openDetailView(row)}>
               查看
             </Button>
-            <Button variant="link" onClick={() => openEditView(row)}>
-              编辑
-            </Button>
-            {isPending && (
-              <>
-                <Button variant="link" onClick={() => handleDecision(row.id, 'approved')}>
-                  同意
-                </Button>
-                <Button variant="danger-link" onClick={() => handleDecision(row.id, 'rejected')}>
-                  驳回
-                </Button>
-              </>
+            {!isTerminal && (
+              <Button variant="link" onClick={() => openEditView(row)}>
+                编辑
+              </Button>
             )}
-            <Button variant="danger-link" onClick={() => setDeleteTargetId(row.id)}>
-              删除
-            </Button>
+            {canApprove && (
+              <Button variant="link" onClick={() => handleDecision(row.id, 'approved')}>
+                同意
+              </Button>
+            )}
+            {canReject && (
+              <Button variant="danger-link" onClick={() => handleDecision(row.id, 'rejected')}>
+                驳回
+              </Button>
+            )}
+            {!isTerminal && (
+              <Button variant="danger-link" onClick={() => setDeleteTargetId(row.id)}>
+                删除
+              </Button>
+            )}
           </>
         );
       }}
@@ -3153,9 +3320,15 @@ function BlueprintEntityPageInner({
               ) : (
                 colRecords.map((rec) => {
                   const cardTitle = inferRecordTitle(rec);
-                  const isPending = PENDING_STATUS_SET.has(String(rec.status ?? ''));
+                  const statusStr = String(rec.status ?? '');
+                  const isPending = isPendingApprovalStatus(statusStr);
+                  const canApprove = isPending && store.canRoleDecideApproval(entityKey, rec.id, 'approved');
                   const nextTr = (stateMachine?.transitions ?? []).find(
-                    (tr) => tr.from === String(rec.status ?? '')
+                    (tr) =>
+                      tr.from === statusStr &&
+                      (!Array.isArray(tr.allowedRoles) ||
+                        tr.allowedRoles.length === 0 ||
+                        tr.allowedRoles.includes(snapshot.activeRole))
                   );
                   return (
                     <div
@@ -3167,7 +3340,7 @@ function BlueprintEntityPageInner({
                           {cardTitle}
                         </span>
                         <StatusBadge
-                          status={resolveStatusLabel(entityKey, String(rec.status ?? ''), bundle)}
+                          status={resolveStatusLabel(entityKey, statusStr, bundle)}
                         />
                       </div>
                       <div className="flex items-center justify-between text-[12px] text-[var(--text-secondary)]">
@@ -3179,9 +3352,11 @@ function BlueprintEntityPageInner({
                           查看详情
                         </Button>
                         {isPending ? (
-                          <Button variant="link" onClick={() => handleDecision(rec.id, 'approved')}>
-                            同意
-                          </Button>
+                          canApprove && (
+                            <Button variant="link" onClick={() => handleDecision(rec.id, 'approved')}>
+                              同意
+                            </Button>
+                          )
                         ) : (
                           nextTr && (
                             <Button
@@ -3254,9 +3429,11 @@ function BlueprintEntityPageInner({
                 </div>
               </div>
               <div className="flex items-center justify-end gap-3 border-t border-[var(--border-split)] pt-2">
-                <Button variant="link" onClick={() => openEditView(rec)}>
-                  编辑
-                </Button>
+                {!isTerminalRecordStatus(String(rec.status ?? ''), stateMachine) && (
+                  <Button variant="link" onClick={() => openEditView(rec)}>
+                    编辑
+                  </Button>
+                )}
                 <Button variant="link" onClick={() => openDetailView(rec)}>
                   查看详情
                 </Button>
@@ -3545,22 +3722,166 @@ function BlueprintOverviewPageInner({
           columns={pendingColumns}
           data={pendingItems}
           emptyText="暂无待审批记录"
-          rowActions={(row) => (
-            <>
-              <Button
-                variant="link"
-                onClick={() => handleDecision(row.entityKey, row.recordId, 'approved')}
-              >
-                同意
-              </Button>
-              <Button
-                variant="danger-link"
-                onClick={() => handleDecision(row.entityKey, row.recordId, 'rejected')}
-              >
-                驳回
-              </Button>
-            </>
-          )}
+          rowActions={(row) => {
+            const canApprove = store.canRoleDecideApproval(row.entityKey, row.recordId, 'approved');
+            const canReject = store.canRoleDecideApproval(row.entityKey, row.recordId, 'rejected');
+            if (!canApprove && !canReject) {
+              return <span className="text-[12px] text-[var(--text-secondary)]">仅可查看</span>;
+            }
+            return (
+              <>
+                {canApprove && (
+                  <Button
+                    variant="link"
+                    onClick={() => handleDecision(row.entityKey, row.recordId, 'approved')}
+                  >
+                    同意
+                  </Button>
+                )}
+                {canReject && (
+                  <Button
+                    variant="danger-link"
+                    onClick={() => handleDecision(row.entityKey, row.recordId, 'rejected')}
+                  >
+                    驳回
+                  </Button>
+                )}
+              </>
+            );
+          }}
+        />
+      </Card>
+    </div>
+  );
+}
+
+function BlueprintApprovalCenterPage({
+  bundle,
+  store,
+  toast
+}: {
+  bundle: ActiveBlueprintBundle;
+  store: BlueprintRuntimeStore;
+  toast: ReturnType<typeof useToast>;
+}) {
+  const snapshot = useBlueprintStore(store);
+
+  const pendingItems = useMemo<PendingApprovalRow[]>(() => {
+    void snapshot.revision;
+    return store.listPendingApprovals().map((item) => ({
+      id: `${item.entityKey}:${item.record.id}`,
+      entityKey: item.entityKey,
+      entityLabel: bundle.entityLabels[item.entityKey] || item.entityLabel || item.entityKey,
+      recordId: item.record.id,
+      title: inferRecordTitle(item.record),
+      owner: inferRecordOwner(item.record),
+      status: resolveStatusLabel(item.entityKey, String(item.record.status ?? ''), bundle),
+      updatedAt: formatCellValue(item.record.updatedAt)
+    }));
+  }, [store, snapshot.revision, bundle]);
+
+  const myActionableCount = useMemo(() => {
+    void snapshot.revision;
+    void snapshot.activeRole;
+    return pendingItems.filter((row) =>
+      store.canRoleDecideApproval(row.entityKey, row.recordId)
+    ).length;
+  }, [pendingItems, store, snapshot.revision, snapshot.activeRole]);
+
+  const moduleCount = useMemo(() => {
+    return new Set(pendingItems.map((row) => row.entityKey)).size;
+  }, [pendingItems]);
+
+  const kpis: KpiMetric[] = [
+    { label: '待审批总数', value: pendingItems.length },
+    { label: '我可处理', value: myActionableCount },
+    { label: '涉及模块数', value: moduleCount },
+    { label: '审批动态数', value: snapshot.auditLogs.length }
+  ];
+
+  const handleDecision = (
+    entityKey: string,
+    recordId: string,
+    decision: 'approved' | 'rejected'
+  ) => {
+    const result = store.decideApproval(entityKey, recordId, decision);
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+    toast.success(result.message);
+  };
+
+  const columns: ColumnDef<PendingApprovalRow>[] = [
+    {
+      key: 'recordId',
+      title: '单据编号',
+      sortable: true,
+      render: (row) => (
+        <span className="font-mono text-[12px] text-[var(--brand-primary)]">{row.recordId}</span>
+      )
+    },
+    { key: 'entityLabel', title: '业务模块', sortable: true, render: (row) => row.entityLabel },
+    {
+      key: 'title',
+      title: '标题',
+      sortable: true,
+      render: (row) => <span className="font-medium text-[var(--text-primary)]">{row.title}</span>
+    },
+    { key: 'owner', title: '负责人', sortable: true, render: (row) => row.owner },
+    { key: 'status', title: '当前状态', render: (row) => <StatusBadge status={row.status} /> },
+    {
+      key: 'updatedAt',
+      title: '更新时间',
+      sortable: true,
+      render: (row) => <span className="tabular-nums text-[var(--text-secondary)]">{row.updatedAt}</span>
+    }
+  ];
+
+  return (
+    <div className="flex flex-col gap-[var(--layout-gap)]">
+      <PageHeader
+        title="审批中心"
+        actions={
+          <Button onClick={() => toast.success('审批列表已刷新')}>
+            <RefreshCw className="h-3.5 w-3.5" />
+            刷新列表
+          </Button>
+        }
+      />
+      <KpiRow items={kpis} variant="strip" />
+      <Card title="跨模块待审批事项">
+        <DataTable
+          columns={columns}
+          data={pendingItems}
+          emptyText="暂无待审批事项"
+          rowActions={(row) => {
+            const canApprove = store.canRoleDecideApproval(row.entityKey, row.recordId, 'approved');
+            const canReject = store.canRoleDecideApproval(row.entityKey, row.recordId, 'rejected');
+            if (!canApprove && !canReject) {
+              return <span className="text-[12px] text-[var(--text-secondary)]">当前角色仅可查看</span>;
+            }
+            return (
+              <>
+                {canApprove && (
+                  <Button
+                    variant="link"
+                    onClick={() => handleDecision(row.entityKey, row.recordId, 'approved')}
+                  >
+                    同意
+                  </Button>
+                )}
+                {canReject && (
+                  <Button
+                    variant="danger-link"
+                    onClick={() => handleDecision(row.entityKey, row.recordId, 'rejected')}
+                  >
+                    驳回
+                  </Button>
+                )}
+              </>
+            );
+          }}
         />
       </Card>
     </div>

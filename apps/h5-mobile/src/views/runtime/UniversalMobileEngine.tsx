@@ -201,11 +201,28 @@ const STATUS_LABEL_MAP: Record<string, string> = {
   approved: '已通过',
   completed: '已完成',
   active: '生效中',
+  inactive: '已停用',
   signed: '已签署',
   resolved: '已处理',
+  verified: '已核验',
+  paid: '已付款',
+  settled: '已结算',
+  closed: '已关闭',
+  archived: '已归档',
+  in_progress: '进行中',
+  planning: '规划中',
+  paused: '已暂停',
+  delayed: '已延期',
+  disputed: '存在争议',
   rejected: '已驳回',
   cancelled: '已取消',
+  voided: '已作废',
   pending_approval: '待审批',
+  pending_cost_audit: '待造价审核',
+  pending_finance_approval: '待财务审批',
+  pending_review: '待复核',
+  pending_director: '待总监审批',
+  pending_verify: '待核验',
   pending: '待处理',
   submitted: '已提交',
   draft: '草稿'
@@ -217,12 +234,96 @@ const STATUS_BADGE_MAP: Record<string, string> = {
   active: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-success)]',
   signed: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-success)]',
   resolved: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-success)]',
+  verified: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-success)]',
+  paid: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-success)]',
+  settled: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-success)]',
+  in_progress: 'border-[var(--brand-primary-border)] bg-[var(--brand-primary-soft)] text-[var(--brand-primary)]',
+  planning: 'border-[var(--brand-primary-border)] bg-[var(--brand-primary-soft)] text-[var(--brand-primary)]',
+  submitted: 'border-[var(--brand-primary-border)] bg-[var(--brand-primary-soft)] text-[var(--brand-primary)]',
   rejected: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-danger)]',
   cancelled: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-danger)]',
+  voided: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-danger)]',
+  disputed: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-danger)]',
+  delayed: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-warning)]',
+  paused: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-warning)]',
   pending_approval: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-warning)]',
+  pending_cost_audit: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-warning)]',
+  pending_finance_approval: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-warning)]',
+  pending_review: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-warning)]',
+  pending_director: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-warning)]',
+  pending_verify: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-warning)]',
   pending: 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-warning)]',
-  submitted: 'border-[var(--brand-primary-border)] bg-[var(--brand-primary-soft)] text-[var(--brand-primary)]',
+  inactive: 'border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[var(--m-text-secondary)]',
+  closed: 'border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[var(--m-text-secondary)]',
+  archived: 'border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[var(--m-text-secondary)]',
   draft: 'border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[var(--m-text-secondary)]'
+};
+
+const COMMON_FIELD_LABEL_MAP: Record<string, string> = {
+  id: '单据编号',
+  code: '编码',
+  title: '标题',
+  name: '名称',
+  subject: '主题',
+  status: '状态',
+  applicant: '申请人',
+  owner: '负责人',
+  manager: '经理',
+  department: '部门',
+  createdBy: '创建人',
+  updatedBy: '更新人',
+  createdAt: '创建时间',
+  updatedAt: '更新时间',
+  effectiveDate: '生效日期',
+  effectiveFrom: '生效时间',
+  effectiveTo: '失效时间',
+  expiryDate: '到期日期',
+  startDate: '开始日期',
+  endDate: '结束日期',
+  dueDate: '截止日期',
+  submitDate: '提交日期',
+  approvalDate: '审批日期',
+  paymentDate: '付款日期',
+  version: '版本',
+  versionNo: '版本号',
+  remark: '备注',
+  remarks: '备注',
+  note: '说明',
+  notes: '说明',
+  description: '描述',
+  opinion: '审批意见',
+  reason: '原因',
+  amount: '金额',
+  totalAmount: '总金额',
+  appliedAmount: '申报金额',
+  approvedAmount: '核定金额',
+  paidAmount: '已付金额',
+  contractAmount: '合同金额',
+  contractNo: '合同编号',
+  contractName: '合同名称',
+  projectId: '项目编号',
+  projectCode: '项目编码',
+  projectName: '项目名称',
+  paymentDocNo: '请款单编号',
+  billingPeriod: '结算周期',
+  siteProgressPhotos: '现场进度影像',
+  orderNo: '单号',
+  changeOrderNo: '变更单编号',
+  claimNo: '索赔单编号',
+  settlementNo: '结算单编号',
+  invoiceNo: '发票编号',
+  subcontractor: '分包商',
+  subcontractorName: '分包商名称',
+  supplier: '供应商',
+  supplierName: '供应商名称',
+  customerName: '客户名称',
+  currency: '币种',
+  taxRate: '税率',
+  priority: '优先级',
+  category: '分类',
+  type: '类型',
+  location: '地点',
+  progress: '进度'
 };
 
 const CLOCK_PRESETS = ['2026-07-01T09:00:00Z', '2026-07-15T14:30:00Z', '2026-08-01T10:00:00Z'];
@@ -512,7 +613,7 @@ function getStatusBadgeClass(status: string | undefined): string {
   return STATUS_BADGE_MAP[status] ?? 'border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[var(--m-text-secondary)]';
 }
 
-function getStatusLabel(status: string | undefined, statusEnums?: Readonly<Record<string, unknown>>): string {
+function resolveStatusLabel(status: string | undefined, statusEnums?: Readonly<Record<string, unknown>>): string {
   if (!status) {
     return '待审批';
   }
@@ -534,6 +635,19 @@ function getStatusLabel(status: string | undefined, statusEnums?: Readonly<Recor
     }
   }
   return status;
+}
+
+function resolveFieldLabel(key: string, entity: BlueprintEntitySchema): string {
+  const fields = Array.isArray(entity.fields) ? entity.fields : [];
+  for (const field of fields) {
+    if (typeof field !== 'string' && field.name === key && field.label && field.label.trim()) {
+      return field.label.trim();
+    }
+  }
+  if (COMMON_FIELD_LABEL_MAP[key]) {
+    return COMMON_FIELD_LABEL_MAP[key];
+  }
+  return key;
 }
 
 function getWorkspaceTitle(bundle: ActiveBlueprintBundleInput): string {
@@ -884,8 +998,12 @@ function BlueprintApprovalScreen({
   const relatedLogs = store.auditLogs.filter(
     (log) => log.entityKey === entityKey && log.recordId === record.id
   );
+  const canDecide = store.canRoleDecideApproval(entityKey, record.id);
 
   const handleDecision = (decision: 'approved' | 'rejected') => {
+    if (!canDecide) {
+      return;
+    }
     if (decision === 'rejected' && !opinion.trim()) {
       showToast('驳回时请先填写审批意见', 'warning');
       return;
@@ -915,7 +1033,7 @@ function BlueprintApprovalScreen({
               </div>
             </div>
             <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(record.status))}>
-              {getStatusLabel(record.status, statusEnums)}
+              {resolveStatusLabel(record.status, statusEnums)}
             </span>
           </section>
 
@@ -989,27 +1107,39 @@ function BlueprintApprovalScreen({
         </div>
       </main>
 
-      <footer className="safe-pb grid shrink-0 grid-cols-2 gap-2.5 border-t border-[var(--m-border-subtle)] bg-[var(--m-chrome-bg)] px-3 py-2.5">
-        <MobileButton
-          tone="danger"
-          size="large"
-          block
-          data-testid="approval-reject-btn"
-          onClick={() => handleDecision('rejected')}
-          className="h-11 rounded-lg text-[14px] font-semibold"
-        >
-          驳回
-        </MobileButton>
-        <MobileButton
-          tone="primary"
-          size="large"
-          block
-          data-testid="approval-approve-btn"
-          onClick={() => handleDecision('approved')}
-          className="h-11 rounded-lg text-[14px] font-semibold"
-        >
-          同意
-        </MobileButton>
+      <footer className="safe-pb shrink-0 space-y-2 border-t border-[var(--m-border-subtle)] bg-[var(--m-chrome-bg)] px-3 py-2.5">
+        {!canDecide ? (
+          <div
+            data-testid="approval-readonly-hint"
+            className="rounded-md bg-[var(--m-surface-inset)] px-2.5 py-1.5 text-center text-[12px] text-[var(--m-text-secondary)]"
+          >
+            当前角色仅可查看
+          </div>
+        ) : null}
+        <div className="grid grid-cols-2 gap-2.5">
+          <MobileButton
+            tone="danger"
+            size="large"
+            block
+            disabled={!canDecide}
+            data-testid="approval-reject-btn"
+            onClick={() => handleDecision('rejected')}
+            className="h-11 rounded-lg text-[14px] font-semibold"
+          >
+            驳回
+          </MobileButton>
+          <MobileButton
+            tone="primary"
+            size="large"
+            block
+            disabled={!canDecide}
+            data-testid="approval-approve-btn"
+            onClick={() => handleDecision('approved')}
+            className="h-11 rounded-lg text-[14px] font-semibold"
+          >
+            同意
+          </MobileButton>
+        </div>
       </footer>
     </div>
   );
@@ -1019,12 +1149,14 @@ function BlueprintDetailScreen({
   store,
   entity,
   record,
+  statusEnums,
   onBack,
   onOpenApproval
 }: {
   store: BlueprintRuntimeStore;
   entity: BlueprintEntitySchema;
   record: BlueprintRecord;
+  statusEnums?: Readonly<Record<string, unknown>>;
   onBack: () => void;
   onOpenApproval: () => void;
 }) {
@@ -1054,16 +1186,18 @@ function BlueprintDetailScreen({
                 </div>
               </div>
               <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(record.status))}>
-                {record.status ?? 'draft'}
+                {resolveStatusLabel(record.status, statusEnums)}
               </span>
             </div>
 
             <div className="mt-3 divide-y divide-[var(--m-divider)] border-t border-[var(--m-divider)]">
               {displayEntries.map(([key, val]) => (
                 <div key={key} className="flex items-start justify-between gap-3 py-2 text-[12px]">
-                  <span className="shrink-0 text-[var(--m-text-secondary)]">{key}</span>
+                  <span className="shrink-0 text-[var(--m-text-secondary)]">{resolveFieldLabel(key, entity)}</span>
                   <span className="min-w-0 break-all text-right text-[var(--m-text-primary)]">
-                    {formatFieldValue(val)}
+                    {key === 'status' && typeof val === 'string'
+                      ? resolveStatusLabel(val, statusEnums)
+                      : formatFieldValue(val)}
                   </span>
                 </div>
               ))}
@@ -1094,7 +1228,7 @@ function BlueprintDetailScreen({
                       >
                         {Object.entries(row)
                           .slice(0, 4)
-                          .map(([k, v]) => `${k}: ${formatFieldValue(v)}`)
+                          .map(([k, v]) => `${resolveFieldLabel(k, entity)}: ${formatFieldValue(v)}`)
                           .join(' / ')}
                       </div>
                     ))}
@@ -1343,7 +1477,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
                       {getRecordTitle(row, entity.label ?? l2View.entityKey)}
                     </div>
                     <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(row.status))}>
-                      {row.status ?? 'draft'}
+                      {resolveStatusLabel(row.status, bundle.statusEnums)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-[12px] tabular-nums text-[var(--m-text-secondary)]">
@@ -1402,6 +1536,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
         store={store}
         entity={entity}
         record={record}
+        statusEnums={bundle.statusEnums}
         onBack={() => setL2View({ kind: 'entity-list', entityKey: l2View.entityKey })}
         onOpenApproval={() =>
           setL2View({
@@ -1494,7 +1629,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
                       {getRecordTitle(item.record, resolvedEntityLabel)}
                     </div>
                     <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(item.record.status))}>
-                      {getStatusLabel(item.record.status, bundle.statusEnums)}
+                      {resolveStatusLabel(item.record.status, bundle.statusEnums)}
                     </span>
                   </div>
                   <div className="truncate text-[12px] text-[var(--m-text-secondary)]">

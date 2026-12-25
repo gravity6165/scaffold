@@ -5,7 +5,8 @@
 ## Phase 1：多行业蓝图压测与基线建立
 - [x] 建立 `overnight-lab/` 实验台、账本 `ledger.json` 与 12 维缺口池 `gaps-backlog.md`。
 - [x] 完成 Round 01：汽车零部件离散制造 MES/QMS（`auto-parts-mes`，报工与节拍异常处置，得分 `5.0 / 10`，详见 `rounds/round-01.md`）。
-- [ ] 进行中 — Round 02：办公协同 OA/BPM + 工程总包进度款审批与合同变更（中等至复杂，重点验证多级审批、金额校验、附件取证与权限隔离）。
+- [x] 完成 Round 02：工程总包进度款审批与合同变更系统 OA/BPM（`epc-contract-bpm`，多级审批/金额校验/RBAC 守卫，得分 `5.0 / 10`，详见 `rounds/round-02.md`）。
+- [ ] 进行中 — Round 03：核心经营 ERP + 跨境贸易多币种订单与库存锁定（`cross-border-erp`，复杂度 `复杂`），并在结束后产出首份 3 轮阶段复盘报告 `overnight-lab/reviews/review-01.md`。
 - [ ] 后续覆盖更多系统类型与行业（WMS/SRM/CRM/EAM/FSM 等）。
 
 ## Phase 2：编译器与 Archetype 调度加固

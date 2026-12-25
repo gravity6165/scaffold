@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "lastUpdated": "2026-12-25T08:33:43-08:00",
+  "lastUpdated": "2026-12-25T10:20:04-08:00",
   "rounds": [
     {
       "roundId": "round-01",
@@ -28,23 +28,59 @@
       ],
       "openMustFixCount": 4,
       "openEnhancementCount": 3
+    },
+    {
+      "roundId": "round-02",
+      "date": "2026-12-25",
+      "businessInstance": "epc-contract-bpm",
+      "businessName": "工程总包进度款审批与合同变更系统",
+      "systemType": "OA/BPM",
+      "industry": "工程总包与建筑施工",
+      "complexity": "复杂",
+      "roles": [
+        "project_manager",
+        "cost_engineer",
+        "finance_director",
+        "subcontractor_rep"
+      ],
+      "score": 5.0,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/epc-contract-bpm.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-02.md",
+      "highlights": [
+        "0 console errors, 0 horizontal overflow",
+        "0 postpartum cross-domain leaks, 0 truncated buttons",
+        "/dashboard real overview charts verified working"
+      ],
+      "fixedInRound": [
+        "Compiler compose-from-blueprint.mjs: respect declared status field enum values on master entities without stateMachine (commit d8ec348)",
+        "Multi-stage approval aggregation (listPendingApprovals / decideApproval) + dedicated cross-entity PC /approvals inbox (BlueprintApprovalCenterPage)",
+        "Real form validation (min=0, maxLength=100, required check, negative amount block) in StepWizardShell & FormPageShell",
+        "RBAC approval button guard & terminal-state 编辑/删除 suppression + expanded Chinese status & H5 detail field localization"
+      ],
+      "openMustFixCount": 3,
+      "openEnhancementCount": 2
     }
   ],
   "coveredSystems": [
-    "MES/QMS"
+    "MES/QMS",
+    "OA/BPM"
   ],
   "coveredIndustries": [
-    "汽车零部件离散制造"
+    "汽车零部件离散制造",
+    "工程总包与建筑施工"
   ],
   "nextRound": {
-    "roundId": "round-02",
-    "target": "办公协同 OA/BPM + 工程总包进度款审批与合同变更",
-    "complexity": "中等至复杂",
+    "roundId": "round-03",
+    "target": "核心经营 ERP + 跨境贸易多币种订单与库存锁定",
+    "businessInstance": "cross-border-erp",
+    "complexity": "复杂",
+    "stageReview": "overnight-lab/reviews/review-01.md",
     "focusAreas": [
-      "多级审批",
-      "金额校验",
-      "附件取证",
-      "权限隔离"
+      "直读蓝图field.label消除泛型重名",
+      "H5独立预览角色切换",
+      "树表展开折叠与看板计数一致性",
+      "多币种订单与库存锁定联动"
     ]
   }
 }

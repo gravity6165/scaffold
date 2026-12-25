@@ -138,6 +138,9 @@ export interface PendingApprovalItem {
   entityKey: string;
   entityLabel: string;
   record: BlueprintRecord;
+  allowedRoles?: string[];
+  approveAllowedRoles?: string[];
+  rejectAllowedRoles?: string[];
 }
 
 export interface BlueprintRuntimeSnapshot {
@@ -169,10 +172,15 @@ export interface BlueprintRuntimeStore {
     note?: string
   ) => MutationResult;
   listPendingApprovals: () => PendingApprovalItem[];
+  canRoleDecideApproval: (
+    entityKey: string,
+    recordId: string,
+    decision?: 'approved' | 'rejected' | 'approve' | 'reject'
+  ) => boolean;
   decideApproval: (
     entityKey: string,
     id: string,
-    decision: 'approved' | 'rejected',
+    decision: 'approved' | 'rejected' | 'approve' | 'reject',
     note?: string
   ) => MutationResult;
   setActiveRole: (role: string) => void;
@@ -180,17 +188,40 @@ export interface BlueprintRuntimeStore {
   resetAll: () => void;
 }
 
-const PENDING_APPROVAL_STATUSES = new Set<string>([
-  'pending_approval',
-  'pending',
-  'submitted',
-  '待审批',
-  '待审核'
-]);
+const STORE_STATUS_LABEL_MAP: Record<string, string> = {
+  draft: '草稿',
+  planning: '规划中',
+  archived: '已归档',
+  paused: '已暂停',
+  in_progress: '进行中',
+  delayed: '已延期',
+  closed: '已关闭',
+  settled: '已结算',
+  submitted: '已提交',
+  pending: '待处理',
+  pending_approval: '待审批',
+  pending_cost_audit: '待造价审核',
+  pending_finance_approval: '待财务审批',
+  pending_review: '待复核',
+  pending_director: '待总监审批',
+  pending_verify: '待核验',
+  approved: '已批准',
+  rejected: '已驳回',
+  verified: '已核验',
+  disputed: '存在争议',
+  paid: '已付款',
+  active: '生效中',
+  inactive: '已停用',
+  completed: '已完成',
+  cancelled: '已取消',
+  voided: '已作废'
+};
 
-const APPROVAL_EDGE_RE = /(?:approve|approved|reject|rejected|pass|return|批准|通过|同意|驳回)/i;
-const APPROVE_DECISION_RE = /(?:approve|approved|active|effective|published|通过|批准|同意)/i;
-const REJECT_DECISION_RE = /(?:reject|rejected|returned|cancelled|draft|驳回|退回)/i;
+const PENDING_APPROVAL_STATUS_RE = /(?:pending|submitted|review|audit|verify|待审批|待审核|待复核|待核验|待造价|待财务|待总监)/i;
+const APPROVAL_TO_RE = /(?:approv|verif|pass|agree|accept|pending_finance|pending_director)/i;
+const APPROVAL_LABEL_RE = /(?:同意|批准|通过|核实|复核|审定)/i;
+const APPROVE_DECISION_RE = /(?:approv|verif|pass|agree|accept|active|effective|published|pending_finance|pending_director|同意|批准|通过|核实|复核|审定)/i;
+const REJECT_DECISION_RE = /(?:reject|rejected|disput|returned|cancelled|draft|驳回|退回|争议)/i;
 
 const DEFAULT_CLOCK = '2026-07-01T09:00:00Z';
 
@@ -340,11 +371,53 @@ function getTransitionEntity(tr: BlueprintTransitionRule): string {
   return String(tr.entityKey ?? tr.entity ?? '').trim();
 }
 
+function resolveStoreStatusLabel(
+  bundle: BlueprintBundleInput,
+  entityKey: string,
+  status: string
+): string {
+  const trimmed = String(status ?? '').trim();
+  if (!trimmed) {
+    return '未知状态';
+  }
+  if (Array.isArray(bundle.stateMachines)) {
+    const sm = bundle.stateMachines.find((item) => item.entity === entityKey);
+    if (sm && Array.isArray(sm.states)) {
+      const st = sm.states.find((item) => item.id === trimmed);
+      if (st && typeof st.label === 'string' && st.label.trim().length > 0) {
+        return st.label.trim();
+      }
+    }
+  }
+  const lower = trimmed.toLowerCase();
+  if (STORE_STATUS_LABEL_MAP[lower]) {
+    return STORE_STATUS_LABEL_MAP[lower];
+  }
+  return trimmed;
+}
+
+function isPendingApprovalStatus(status: string): boolean {
+  const trimmed = status.trim();
+  if (!trimmed) {
+    return false;
+  }
+  if (/^draft$/i.test(trimmed) || trimmed === '草稿' || trimmed.includes('草稿')) {
+    return false;
+  }
+  return PENDING_APPROVAL_STATUS_RE.test(trimmed);
+}
+
+function normalizeDecision(
+  decision: 'approved' | 'rejected' | 'approve' | 'reject'
+): 'approved' | 'rejected' {
+  return decision === 'approve' || decision === 'approved' ? 'approved' : 'rejected';
+}
+
 function isApprovalEdge(tr: BlueprintTransitionRule): boolean {
   const action = String(tr.action ?? '');
   const to = String(tr.to ?? '');
   const label = String(tr.label ?? '');
-  return APPROVAL_EDGE_RE.test(action) || APPROVAL_EDGE_RE.test(to) || APPROVAL_EDGE_RE.test(label);
+  return APPROVAL_TO_RE.test(to) || APPROVAL_LABEL_RE.test(action) || APPROVAL_LABEL_RE.test(label);
 }
 
 function hasOutgoingApprovalTransition(
@@ -823,9 +896,11 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
         }
       }
       if (!matchedRule) {
+        const fromLabel = resolveStoreStatusLabel(bundle, entityKey, fromStatus);
+        const toLabel = resolveStoreStatusLabel(bundle, entityKey, toStatus);
         return {
           ok: false,
-          error: `不允许从状态「${fromStatus}」流转至「${toStatus}」`,
+          error: `不允许从状态「${fromLabel}」流转至「${toLabel}」`,
           blockedBy: 'invalid_transition'
         };
       }
@@ -845,7 +920,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
       if (matchedRule.guardCondition && !evaluateCondition(matchedRule.guardCondition, current)) {
         return {
           ok: false,
-          error: `状态流转条件未满足：${matchedRule.guard || `${fromStatus} -> ${resolvedToStatus}`}`,
+          error: `状态流转条件未满足：${matchedRule.guard || `${resolveStoreStatusLabel(bundle, entityKey, fromStatus)} 至 ${resolveStoreStatusLabel(bundle, entityKey, resolvedToStatus)}`}`,
           blockedBy: 'guard_failed'
         };
       }
@@ -874,7 +949,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
           const attLabel = att.name || att.label || att.id;
           return {
             ok: false,
-            error: `请上传必填附件：${attLabel}（至少需要 ${minCount} 份）`,
+            error: `请上传必填附件：${attLabel}，至少需要 ${minCount} 份`,
             blockedBy: `required_attachment:${att.id}`
           };
         }
@@ -889,6 +964,8 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
     const nextRows = existing.slice();
     nextRows[idx] = updated;
     const entityLabel = getEntityLabel(entity, entityKey);
+    const fromLabel = resolveStoreStatusLabel(bundle, entityKey, fromStatus);
+    const toLabel = resolveStoreStatusLabel(bundle, entityKey, resolvedToStatus);
 
     commit({
       ...snapshot,
@@ -902,7 +979,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
         entityKey,
         id,
         `transition:${resolvedToStatus}`,
-        `「${entityLabel}」${id} 状态流转：${fromStatus} -> ${resolvedToStatus}`,
+        `「${entityLabel}」${id} 状态流转：${fromLabel} 至 ${toLabel}`,
         note
       )
     });
@@ -910,7 +987,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
     return {
       ok: true,
       data: cloneDeep(updated),
-      message: `状态已更新为「${resolvedToStatus}」`
+      message: `状态已更新为「${toLabel}」`
     };
   }
 
@@ -924,23 +1001,83 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
         continue;
       }
       for (const row of rows) {
-        if (typeof row.status !== 'string' || !PENDING_APPROVAL_STATUSES.has(row.status)) {
+        if (typeof row.status !== 'string' || !isPendingApprovalStatus(row.status)) {
           continue;
         }
         if (hasOutgoingApprovalTransition(entityTransitions, row.status)) {
-          items.push({ entityKey, entityLabel, record: row });
+          const outgoing = entityTransitions.filter((tr) => tr.from === row.status);
+          const approveTr =
+            outgoing.find((tr) => tr.to === 'approved') ??
+            outgoing.find((tr) => matchesDecisionTransition(tr, 'approved'));
+          const rejectTr =
+            outgoing.find((tr) => tr.to === 'rejected') ??
+            outgoing.find((tr) => matchesDecisionTransition(tr, 'rejected'));
+          const approveAllowedRoles = Array.isArray(approveTr?.allowedRoles) ? approveTr.allowedRoles : [];
+          const rejectAllowedRoles = Array.isArray(rejectTr?.allowedRoles) ? rejectTr.allowedRoles : [];
+          const allowedRoles = approveAllowedRoles.length > 0 ? approveAllowedRoles : rejectAllowedRoles;
+          items.push({
+            entityKey,
+            entityLabel,
+            record: row,
+            allowedRoles,
+            approveAllowedRoles,
+            rejectAllowedRoles
+          });
         }
       }
     }
     return items;
   }
 
+  function canRoleDecideApproval(
+    entityKey: string,
+    recordId: string,
+    decision?: 'approved' | 'rejected' | 'approve' | 'reject'
+  ): boolean {
+    const current = getRecord(entityKey, recordId);
+    if (!current) {
+      return false;
+    }
+    const fromStatus = String(current.status ?? '');
+    if (!isPendingApprovalStatus(fromStatus)) {
+      return false;
+    }
+    const entityTransitions = allTransitions.filter((tr) => getTransitionEntity(tr) === entityKey);
+    const outgoing = entityTransitions.filter((tr) => tr.from === fromStatus);
+    if (outgoing.length === 0) {
+      return false;
+    }
+    const checkRule = (rule: BlueprintTransitionRule | undefined): boolean => {
+      if (!rule) {
+        return false;
+      }
+      if (!Array.isArray(rule.allowedRoles) || rule.allowedRoles.length === 0) {
+        return true;
+      }
+      return rule.allowedRoles.includes(snapshot.activeRole);
+    };
+    if (decision) {
+      const normalized = normalizeDecision(decision);
+      const exact = outgoing.find((tr) => tr.to === normalized);
+      const matched = exact ?? outgoing.find((tr) => matchesDecisionTransition(tr, normalized));
+      return checkRule(matched);
+    }
+    const approveTr =
+      outgoing.find((tr) => tr.to === 'approved') ??
+      outgoing.find((tr) => matchesDecisionTransition(tr, 'approved'));
+    const rejectTr =
+      outgoing.find((tr) => tr.to === 'rejected') ??
+      outgoing.find((tr) => matchesDecisionTransition(tr, 'rejected'));
+    return checkRule(approveTr) || checkRule(rejectTr);
+  }
+
   function decideApproval(
     entityKey: string,
     id: string,
-    decision: 'approved' | 'rejected',
+    decision: 'approved' | 'rejected' | 'approve' | 'reject',
     note?: string
   ): MutationResult {
+    const normalizedDecision = normalizeDecision(decision);
     const current = getRecord(entityKey, id);
     if (!current) {
       return {
@@ -950,20 +1087,21 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
       };
     }
     const fromStatus = String(current.status ?? '');
+    const fromLabel = resolveStoreStatusLabel(bundle, entityKey, fromStatus);
     const entityTransitions = allTransitions.filter((tr) => getTransitionEntity(tr) === entityKey);
     const outgoing = entityTransitions.filter((tr) => tr.from === fromStatus);
-    const exact = outgoing.find((tr) => tr.to === decision);
-    const matched = exact ?? outgoing.find((tr) => matchesDecisionTransition(tr, decision));
+    const exact = outgoing.find((tr) => tr.to === normalizedDecision);
+    const matched = exact ?? outgoing.find((tr) => matchesDecisionTransition(tr, normalizedDecision));
     if (!matched) {
       return {
         ok: false,
-        error: `当前状态「${fromStatus}」无可用的${decision === 'approved' ? '审批通过' : '审批驳回'}流转`,
+        error: `当前状态「${fromLabel}」无可用的${normalizedDecision === 'approved' ? '审批通过' : '审批驳回'}流转`,
         blockedBy: 'invalid_transition'
       };
     }
     const decisionNote = note && note.trim().length > 0
-      ? `${decision === 'approved' ? '审批通过' : '审批驳回'}：${note.trim()}`
-      : decision === 'approved'
+      ? `${normalizedDecision === 'approved' ? '审批通过' : '审批驳回'}：${note.trim()}`
+      : normalizedDecision === 'approved'
         ? '审批通过'
         : '审批驳回';
     return transitionRecord(entityKey, id, matched.to, decisionNote);
@@ -1035,6 +1173,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
     deleteRecord,
     transitionRecord,
     listPendingApprovals,
+    canRoleDecideApproval,
     decideApproval,
     setActiveRole,
     setSimulatedClock,
