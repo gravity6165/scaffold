@@ -1,0 +1,27 @@
+{
+  "id": "DEF-006",
+  "title": "备件领用编排缺失业务补偿动作导致退单库存失衡",
+  "category": "orchestration_compensation",
+  "origin": "建模反模式归档",
+  "targetBlueprintId": "industrial-field-service",
+  "mutationType": "remove_compensation",
+  "brokenModelPatch": {
+    "targetPath": "orchestrations[id=orch-parts-requisition].actions",
+    "operation": "remove_compensation_action",
+    "orchestrationId": "orch-parts-requisition",
+    "actionType": "business_compensation",
+    "entity": "spare_part",
+    "compensatedFields": [
+      "reservedQty",
+      "availableQty"
+    ]
+  },
+  "fixedModelNote": "在 orch-parts-requisition 备件领用编排中必须配置 business_compensation 业务补偿动作，当工单触发 return_order 或 cancel_order 时自动释放已预占的 reservedQty 并回补 availableQty，防止库存账实不符。",
+  "triggerTrace": [
+    "工程师在诊断阶段通过 orch-parts-requisition 预占关键备件，spare_part.reservedQty 增加且 availableQty 减少。",
+    "客户要求取消工单或工程师到场前执行 return_order 退回工单。",
+    "编排执行逆向回滚时缺少 business_compensation 补偿动作。",
+    "备件预占数量长期悬挂无法释放，后续正常工单被误拦截进入缺件挂起状态。"
+  ],
+  "expectedGate": "B5-A-ORCHESTRATION"
+}

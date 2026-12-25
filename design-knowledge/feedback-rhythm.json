@@ -1,0 +1,61 @@
+{
+  "version": "1.1.0",
+  "schema": "demo-factory.feedback-rhythm.v1",
+  "sources": [
+    "Nielsen Norman Group Response Time Limits",
+    "Material Design 3 Progress Indicators & Snackbars",
+    "WeChat Mini-Program Loading & Toast Guidelines",
+    "Feishu & DingTalk Mobile Form Feedback Patterns",
+    "Ant Design Mobile v5 PullToRefresh, InfiniteScroll, Button & Toast",
+    "Vant 4 PullRefresh, List & Skeleton",
+    "TDesign Mobile Vue Skeleton & TabBar"
+  ],
+  "loading": {
+    "suppressBelowMs": 200,
+    "spinnerRangeMs": [200, 5000],
+    "determinateAboveMs": 5000,
+    "skeletonFirstLoadOnly": true,
+    "forbidLoadingWithEmpty": true,
+    "maxConcurrentPageLoaders": 1
+  },
+  "skeleton": {
+    "defaultRows": 3,
+    "defaultTitle": true,
+    "titleWidthPercent": 45,
+    "lastRowWidthPercent": 65,
+    "shimmerDurationMs": 1400,
+    "defaultDelayMs": 0
+  },
+  "pullToRefresh": {
+    "headHeightPx": 44,
+    "thresholdPx": 56,
+    "completeDelayMs": 500,
+    "refreshTimeoutMs": 3000,
+    "states": ["idle", "pulling", "canRelease", "refreshing", "complete"]
+  },
+  "infiniteScroll": {
+    "thresholdPx": 250,
+    "rootMargin": "0px 0px 250px 0px",
+    "states": ["idle", "loading", "error", "complete"]
+  },
+  "toast": {
+    "defaultDurationMs": 2000,
+    "shortDurationMs": 1500,
+    "withActionRangeMs": [4000, 10000],
+    "forbidCriticalErrorInToast": true
+  },
+  "toastSingleton": {
+    "replaceByDefault": true,
+    "defaultDurationMs": 2000,
+    "persistentDurationMs": 0,
+    "returnsCloseHandle": true,
+    "tones": ["info", "success", "error", "warning", "loading"],
+    "supportsMaskClickable": true
+  },
+  "formFeedback": {
+    "lockPrimaryActionOnSubmit": true,
+    "preserveInputOnRetryableError": true,
+    "inlineFieldGapPx": 20,
+    "postSubmitNavDelayMs": 500
+  }
+}

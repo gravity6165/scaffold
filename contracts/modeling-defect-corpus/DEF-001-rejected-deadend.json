@@ -1,0 +1,26 @@
+{
+  "id": "DEF-001",
+  "title": "报修驳回态缺少出口形成非终态死胡同",
+  "category": "state_machine",
+  "origin": "S1真实缺陷",
+  "targetBlueprintId": "industrial-field-service",
+  "mutationType": "remove_state_exit",
+  "brokenModelPatch": {
+    "targetPath": "stateMachines[entity=fault_report].transitions",
+    "operation": "remove_outgoing_transitions",
+    "entity": "fault_report",
+    "fromState": "rejected",
+    "removedActions": [
+      "resubmit_fault_report",
+      "close_rejected_report"
+    ]
+  },
+  "fixedModelNote": "在 fault_report 状态机中为 exception 类型的 rejected 状态保留 resubmit_fault_report 转回 submitted 以及 close_rejected_report 归档至 closed 两条出口迁移，确保非终态可达且可闭环。",
+  "triggerTrace": [
+    "客户在 H5 提交故障报修单，状态进入 submitted。",
+    "调度员执行 start_triage 进入 triaging 分诊态。",
+    "调度员判定信息无效并执行 reject_invalid_report，状态进入 rejected。",
+    "由于 rejected 被移除全部出口迁移，客户无法补充材料重提，调度员也无法关闭归档，单据永久滞留。"
+  ],
+  "expectedGate": "B1-SM"
+}

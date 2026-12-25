@@ -1,0 +1,24 @@
+{
+  "id": "DEF-002",
+  "title": "缺件挂起缺少超时升级迁移导致升级链断裂",
+  "category": "state_machine_reference",
+  "origin": "S1真实缺陷",
+  "targetBlueprintId": "industrial-field-service",
+  "mutationType": "remove_transition",
+  "brokenModelPatch": {
+    "targetPath": "stateMachines[entity=work_order].transitions",
+    "operation": "remove_transition",
+    "entity": "work_order",
+    "fromState": "waiting_parts",
+    "toState": "escalated",
+    "action": "escalate_waiting_parts_timeout"
+  },
+  "fixedModelNote": "在 work_order 状态机中保留 waiting_parts 到 escalated 的 escalate_waiting_parts_timeout 异常升级迁移，与演示脚本 exception-escalation-loop 的步骤 EEL-02 保持严格引用一致。",
+  "triggerTrace": [
+    "工程师在 diagnosing 态申请备件可用库存不足，执行 hold_for_parts 进入 waiting_parts。",
+    "缺件等待超过 responseDeadlineAt 或 resolutionDeadlineAt 时限阈值。",
+    "调度员按 exception-escalation-loop 的 EEL-02 步骤尝试执行 escalate_waiting_parts_timeout。",
+    "由于目标迁移缺失，状态机引用校验失败且超时升级链在挂起阶段断裂。"
+  ],
+  "expectedGate": "B1-REF"
+}

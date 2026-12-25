@@ -1,0 +1,28 @@
+{
+  "name": "demo-factory-scaffold",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/pc-admin",
+    "apps/h5-mobile"
+  ],
+  "scripts": {
+    "dev:pc": "npm --workspace=apps/pc-admin run dev",
+    "dev:h5": "npm --workspace=apps/h5-mobile run dev",
+    "build:pc": "npm --workspace=apps/pc-admin run build",
+    "build:h5": "npm --workspace=apps/h5-mobile run build",
+    "build": "npm run build:pc && npm run build:h5",
+    "qa:manifest": "node scripts/generate-qa-manifest.mjs",
+    "instantiate": "node scripts/instantiate-demo.mjs",
+    "verify": "node scripts/run-verify-gate.mjs",
+    "verify:self-test": "node scripts/run-verify-gate.mjs --self-test",
+    "verify:browser": "node scripts/verify-browser-real.mjs",
+    "verify:model": "node scripts/verify-blueprint-model.mjs",
+    "verify:model:self-test": "node scripts/verify-blueprint-model.mjs --self-test",
+    "verify:b0": "node scripts/verify-domain-modeling-srp.mjs",
+    "verify:b0:self-test": "node scripts/verify-domain-modeling-srp.mjs --self-test"
+  },
+  "devDependencies": {
+    "playwright-core": "1.48.2"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "record-detail",
+  "version": "1.0.0",
+  "archetype": "detail",
+  "title": "单据详情",
+  "allowedRegions": [
+    "detail-back-header",
+    "entity-summary-card",
+    "status-rail",
+    "detail-field-groups",
+    "audit-timeline",
+    "single-primary-cta-bar"
+  ],
+  "forbiddenElements": [
+    "tile-launcher-grid",
+    "kpi-metric-cards",
+    "editable-inline-form",
+    "multiple-competing-primary-ctas"
+  ],
+  "ownsResponsibilities": [
+    "single-entity-readonly-summary",
+    "status-rail",
+    "single-primary-cta"
+  ],
+  "maxPrimaryCtas": 1,
+  "maxDistinctWidgetFamilies": 2,
+  "feedbackRef": "design-knowledge/feedback-rhythm.json"
+}

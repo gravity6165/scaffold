@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Candidate B - 钉钉/企微现代轻头部企业工作台风</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 390px;
+    height: 844px;
+    overflow: hidden;
+    background: #f5f6f8;
+    color: #17212b;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "WenQuanYi Zen Hei", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .screen {
+    position: relative;
+    width: 390px;
+    height: 844px;
+    display: flex;
+    flex-direction: column;
+    background: #f5f6f8;
+  }
+  .topbar {
+    background: #ffffff;
+    padding: 12px 16px 12px;
+    border-bottom: 1px solid #eef0f4;
+  }
+  .status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1e293b;
+    margin-bottom: 10px;
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 11px;
+  }
+  .brand-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: #1677ff;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .org-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: #111827;
+  }
+  .org-tag {
+    font-size: 10px;
+    font-weight: 600;
+    color: #1677ff;
+    background: #e8f2ff;
+    padding: 2px 6px;
+    border-radius: 5px;
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #475569;
+  }
+  .search-bar {
+    height: 34px;
+    border-radius: 10px;
+    background: #f2f4f7;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    font-size: 12px;
+    color: #8a94a6;
+  }
+  .body {
+    flex: 1;
+    padding: 10px 14px 66px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    overflow: hidden;
+  }
+  .kpi-strip {
+    background: linear-gradient(90deg, #eff6ff 0%, #f7f9fc 55%, #ffffff 100%);
+    border: 1px solid #e3ecfb;
+    border-radius: 14px;
+    padding: 9px 10px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .kpi-cell {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 6px;
+  }
+  .kpi-cell:not(:last-child) {
+    border-right: 1px solid #e2e8f0;
+  }
+  .kpi-lbl {
+    font-size: 11px;
+    color: #475569;
+    font-weight: 500;
+  }
+  .kpi-val {
+    font-size: 19px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-val.blue { color: #1677ff; }
+  .kpi-val.coral { color: #e5484d; }
+  .kpi-val.teal { color: #0ea58a; }
+  .launcher {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 11px 12px 13px;
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.035);
+  }
+  .launcher-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 9px;
+    padding: 0 4px;
+  }
+  .launcher-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #111827;
+  }
+  .cat-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 11px;
+    padding: 0 2px;
+  }
+  .cat {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3.5px 11px;
+    border-radius: 999px;
+    background: #f4f6f9;
+    color: #5b6779;
+  }
+  .cat.active {
+    background: #e8f2ff;
+    color: #1677ff;
+  }
+  .grid4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    row-gap: 13px;
+    column-gap: 6px;
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+  }
+  .squircle {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sq-blue { background: #e8f2ff; color: #1677ff; }
+  .sq-teal { background: #e6f7f4; color: #0ea58a; }
+  .sq-amber { background: #fff5e6; color: #d97706; }
+  .sq-coral { background: #fff0ee; color: #e5484d; }
+  .sq-indigo { background: #eef0ff; color: #4f46e5; }
+  .sq-violet { background: #f4eeff; color: #7c3aed; }
+  .tile-label {
+    font-size: 12px;
+    color: #243041;
+    font-weight: 500;
+  }
+  .badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #e5484d;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #ffffff;
+    font-variant-numeric: tabular-nums;
+  }
+  .badge.teal { background: #0ea58a; }
+  .feed-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px 0;
+  }
+  .feed-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #111827;
+  }
+  .feed-sub {
+    font-size: 11px;
+    color: #64748b;
+  }
+  .alert-card {
+    background: #ffffff;
+    border-radius: 15px;
+    padding: 10px 13px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .alert-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .alert-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .accent-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+  }
+  .accent-dot.red { background: #e5484d; box-shadow: 0 0 0 3px #fff0ee; }
+  .accent-dot.amber { background: #d97706; box-shadow: 0 0 0 3px #fff5e6; }
+  .alert-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #17212b;
+  }
+  .alert-metric {
+    font-size: 11px;
+    font-weight: 600;
+    color: #e5484d;
+    white-space: nowrap;
+  }
+  .alert-metric.amber { color: #d97706; }
+  .alert-desc {
+    font-size: 12px;
+    color: #4b5563;
+    line-height: 1.45;
+  }
+  .alert-ft {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .agent-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #1677ff;
+    background: #edf4ff;
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .dept {
+    font-size: 11px;
+    color: #8492a6;
+  }
+  .cta-link {
+    font-size: 11px;
+    font-weight: 600;
+    color: #1677ff;
+  }
+  .tabbar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 62px;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid #eceff3;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding-top: 6px;
+  }
+  .tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    color: #7c8b9e;
+    font-weight: 500;
+  }
+  .tab.active {
+    color: #1677ff;
+    font-weight: 600;
+  }
+  .tab-badge {
+    position: absolute;
+    top: -2px;
+    right: 26px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #e5484d;
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #ffffff;
+  }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="topbar">
+    <div class="status-row">
+      <span>09:41</span>
+      <svg width="22" height="10" viewBox="0 0 22 10" fill="none"><rect x="0.6" y="0.6" width="18.8" height="8.8" rx="2.2" stroke="#1e293b" stroke-width="1.2"/><rect x="2.2" y="2.2" width="13.5" height="5.6" rx="1" fill="#1e293b"/><rect x="20.4" y="3.2" width="1.4" height="3.6" rx="0.5" fill="#1e293b"/></svg>
+    </div>
+    <div class="brand-row">
+      <div class="brand-left">
+        <div class="brand-dot">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+        </div>
+        <span class="org-name">总部运营中心</span>
+        <span class="org-tag">企业版</span>
+      </div>
+      <div class="topbar-right">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      </div>
+    </div>
+    <div class="search-bar">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8a94a6" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <span>搜索应用、审批单或客户档案</span>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="kpi-strip">
+      <div class="kpi-cell">
+        <span class="kpi-lbl">待审批</span>
+        <span class="kpi-val blue">2</span>
+      </div>
+      <div class="kpi-cell">
+        <span class="kpi-lbl">经营异常</span>
+        <span class="kpi-val coral">2</span>
+      </div>
+      <div class="kpi-cell">
+        <span class="kpi-lbl">审批中单据</span>
+        <span class="kpi-val teal">3</span>
+      </div>
+    </div>
+
+    <div class="launcher">
+      <div class="launcher-hd">
+        <span class="launcher-title">工作台应用</span>
+        <span class="feed-sub">陈明远 · 11项</span>
+      </div>
+      <div class="cat-pills">
+        <span class="cat active">全部</span>
+        <span class="cat">审批</span>
+        <span class="cat">作业</span>
+        <span class="cat">客户</span>
+      </div>
+      <div class="grid4">
+        <div class="tile">
+          <div class="squircle sq-blue">
+            <span class="badge">2</span>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 12l2 2 4-4"/></svg>
+          </div>
+          <span class="tile-label">待办审批</span>
+        </div>
+        <div class="tile">
+          <div class="squircle sq-indigo">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg>
+          </div>
+          <span class="tile-label">审批申请</span>
+        </div>
+        <div class="tile">
+          <div class="squircle sq-teal">
+            <span class="badge teal">3</span>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16l-3-2-3 2-2-2-2 2-3-2-3 2V4z"/><path d="M8 9h8M8 13h6"/></svg>
+          </div>
+          <span class="tile-label">单据台账</span>
+        </div>
+        <div class="tile">
+          <div class="squircle sq-amber">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg>
+          </div>
+          <span class="tile-label">明细申报</span>
+        </div>
+        <div class="tile">
+          <div class="squircle sq-violet">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17"/></svg>
+          </div>
+          <span class="tile-label">向导填报</span>
+        </div>
+        <div class="tile">
+          <div class="squircle sq-coral">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h3v3h-3zM18 18h2v2h-2z"/></svg>
+          </div>
+          <span class="tile-label">现场核销</span>
+        </div>
+        <div class="tile">
+          <div class="squircle sq-teal">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          </div>
+          <span class="tile-label">现场采集</span>
+        </div>
+        <div class="tile">
+          <div class="squircle sq-blue">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+          </div>
+          <span class="tile-label">外勤打卡</span>
+        </div>
+        <div class="tile">
+          <div class="squircle sq-indigo">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17c.8-2 2.4-3 4-3s3.2 1 4 3"/></svg>
+          </div>
+          <span class="tile-label">移动档案</span>
+        </div>
+        <div class="tile">
+          <div class="squircle sq-amber">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M15 8h5v5"/></svg>
+          </div>
+          <span class="tile-label">经营速览</span>
+        </div>
+        <div class="tile">
+          <div class="squircle sq-coral">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.2"/><path d="M17.5 14c1.8.4 3 1.7 3.5 4"/></svg>
+          </div>
+          <span class="tile-label">客户入口</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="feed-hd">
+      <span class="feed-title">智能经营预警</span>
+      <span class="feed-sub">共 2 项待处理</span>
+    </div>
+
+    <div class="alert-card">
+      <div class="alert-row">
+        <div class="alert-head">
+          <span class="accent-dot red"></span>
+          <span class="alert-name">耗材库存偏低</span>
+        </div>
+        <span class="alert-metric">预计可用1.5天</span>
+      </div>
+      <div class="alert-desc">已生成标准补货草稿二十箱，预计明日上午十点送达，确认后转入采购待办</div>
+      <div class="alert-ft">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="agent-pill">L2 建议</span>
+          <span class="dept">示例门店一号</span>
+        </div>
+        <span class="cta-link">查看建议 ›</span>
+      </div>
+    </div>
+
+    <div class="alert-card">
+      <div class="alert-row">
+        <div class="alert-head">
+          <span class="accent-dot amber"></span>
+          <span class="alert-name">二号店午间客流等候时长上升</span>
+        </div>
+        <span class="alert-metric amber">均值上升22%</span>
+      </div>
+      <div class="alert-desc">建议从晚班调配一名机动员工提前一小时到岗支援接待</div>
+      <div class="alert-ft">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="agent-pill">L1 洞察</span>
+          <span class="dept">示例门店二号</span>
+        </div>
+        <span class="cta-link">查看建议 ›</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabbar">
+    <div class="tab active">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>
+      <span>工作台</span>
+    </div>
+    <div class="tab">
+      <span class="tab-badge">2</span>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+      <span>待办</span>
+    </div>
+    <div class="tab">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19h16M7 16v-5M12 16V7M17 16v-8"/></svg>
+      <span>经营</span>
+    </div>
+    <div class="tab">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="2.8"/><path d="M7.5 17.5c1.1-2 2.7-3 4.5-3s3.4 1 4.5 3" stroke-linecap="round"/></svg>
+      <span>我的</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "id": "inbox-action-list",
+  "version": "1.0.0",
+  "archetype": "inbox",
+  "title": "待办与预警收件箱",
+  "allowedRegions": [
+    "inbox-header",
+    "inbox-segment-tabs",
+    "approval-action-list",
+    "operation-alert-feed",
+    "empty-or-error-banner"
+  ],
+  "forbiddenElements": [
+    "multi-module-tile-grid",
+    "full-analytics-charts",
+    "multi-field-form"
+  ],
+  "ownsResponsibilities": [
+    "pending-approvals",
+    "initiated-records",
+    "completed-records",
+    "actionable-operation-alerts"
+  ],
+  "maxDistinctWidgetFamilies": 2,
+  "feedbackRef": "design-knowledge/feedback-rhythm.json"
+}

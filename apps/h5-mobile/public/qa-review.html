@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>移动端人工 QA 验收清单</title>
+<style>
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; background: #f8fafc; color: #0f172a; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .stat { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; }
+  .stat .num { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .item { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #eff6ff; color: #1d4ed8; }
+  .btn { height: 32px; padding: 0 14px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-size: 13px; text-decoration: none; color: #0f172a; display: inline-flex; align-items: center; }
+  .btn-primary { background: #1677ff; border-color: #1677ff; color: #fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1 style="margin:0;font-size:20px;">移动端人工 QA 验收清单</h1>
+    <button id="copyBtn" class="btn btn-primary" type="button">复制修复报告</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><div>总计项</div><div id="sTotal" class="num">0</div></div>
+    <div class="stat"><div>已通过</div><div id="sPass" class="num">0</div></div>
+    <div class="stat"><div>不通过</div><div id="sFail" class="num">0</div></div>
+    <div class="stat"><div>随手记</div><div id="sInbox" class="num">0</div></div>
+  </div>
+  <div id="list" class="list"></div>
+</div>
+<script>
+const ITEMS = [{"id":"H5-01","module":"员工工作台","title":"员工端双表面与通用列表详情钻取","portal":"staff","route":"/","criteria":"桌面端呈现在标准机框内且点击任意事项卡片可打开完整移动详情页与进度时间线","details":"确认员工端采用蓝白高效主题，切换组织与账号后页面即时联动，点击通用审批列表卡片进入详情页核对明细与进度。"},{"id":"H5-02","module":"直达与多行表单","title":"快捷提报与多行表单零底栏遮挡","portal":"staff","route":"/","criteria":"支持单行快捷提报与多行明细动态增删实时汇总，提交后写入动态且底部按钮不遮挡表单末行","details":"打开快捷提报与多行表单并提交，确认列表新增记录、动态留痕与详情时间线准确。"},{"id":"H5-03","module":"双端联动与资料","title":"客户端预览切换与资料保存重置","portal":"client","route":"/","criteria":"点击员工卡片内客户端预览入口平滑切换至暖色客户端界面，支持个人资料保存与重置还原","details":"验证客户端采用暖色通用壳且包含会员卡片与资料维护，切换回员工端核验资料保存与重置数据。"}];
+const STATE_KEY = "demo_factory_h5_qa_manifest_state";
+const INBOX_KEY = "demo_factory_h5_qa_inbox";
+const BUS_NAME = "demo_factory_h5_qa_bus_v1";
+const IS_H5 = true;
+
+function formatStatus(status) {
+  if (status === 'pass') return '已通过';
+  if (status === 'fail') return '不通过';
+  return '待验收';
+}
+
+function render() {
+  let states = {};
+  let inbox = [];
+  try { states = JSON.parse(localStorage.getItem(STATE_KEY) || '{}'); } catch {}
+  try { inbox = JSON.parse(localStorage.getItem(INBOX_KEY) || '[]'); } catch {}
+  let pass = 0;
+  let fail = 0;
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+  ITEMS.forEach((item) => {
+    const st = states[item.id] || { status: 'pending' };
+    if (st.status === 'pass') pass++;
+    if (st.status === 'fail') fail++;
+    const href = IS_H5 ? ('./?qa=1&check=' + item.id) : (item.route + (item.route.includes('?') ? '&' : '?') + 'qa=1&check=' + item.id);
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = '<div><div style="font-weight:600">' + item.id + ' ' + item.title + '</div><div style="font-size:13px;color:#64748b;margin-top:4px">' + item.criteria + '</div></div><div style="display:flex;gap:8px;align-items:center"><span class="badge">' + formatStatus(st.status) + '</span><a class="btn" href="' + href + '" target="_blank">去验收</a></div>';
+    list.appendChild(el);
+  });
+  document.getElementById('sTotal').textContent = String(ITEMS.length);
+  document.getElementById('sPass').textContent = String(pass);
+  document.getElementById('sFail').textContent = String(fail);
+  document.getElementById('sInbox').textContent = String(inbox.length);
+}
+
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  let states = {};
+  let inbox = [];
+  try { states = JSON.parse(localStorage.getItem(STATE_KEY) || '{}'); } catch {}
+  try { inbox = JSON.parse(localStorage.getItem(INBOX_KEY) || '[]'); } catch {}
+  const lines = ['# ' + "移动端人工 QA 验收清单"];
+  ITEMS.forEach((item) => {
+    const st = states[item.id];
+    if (st && st.status === 'fail') lines.push('- ' + item.id + ' ' + item.title + ' ' + (st.comment || ''));
+  });
+  inbox.forEach((i) => lines.push('- 随手记 ' + i.severity + ' ' + i.route + ' ' + i.note));
+  try { await navigator.clipboard.writeText(lines.join('\n')); } catch {}
+});
+
+render();
+window.addEventListener('storage', render);
+if (typeof BroadcastChannel !== 'undefined') {
+  const bus = new BroadcastChannel(BUS_NAME);
+  bus.onmessage = render;
+}
+</script>
+</body>
+</html>

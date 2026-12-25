@@ -1,0 +1,39 @@
+{
+  "id": "workbench-launcher",
+  "version": "1.0.0",
+  "archetype": "launcher",
+  "title": "工作台启动器",
+  "allowedRegions": [
+    "org-context-header",
+    "tile-quick-search",
+    "categorized-tile-grid"
+  ],
+  "forbiddenElements": [
+    "kpi-metric-cards",
+    "inline-alert-feed",
+    "approval-list-rows",
+    "multi-field-form"
+  ],
+  "forbiddenCodeMarkers": [
+    "m-kpi-float",
+    "kpi-summary",
+    "待审批</span>",
+    "经营异常</span>",
+    "经营动态预警",
+    "alert.title",
+    "m-agent-strip",
+    "alerts.map"
+  ],
+  "requiredCodeMarkers": [
+    "data-screen-archetype=\"launcher\"",
+    "workbench-tile-group"
+  ],
+  "splitTargets": {
+    "kpiSummary": "analytics-overview",
+    "pendingApprovals": "inbox-action-list",
+    "operationAlerts": "inbox-action-list"
+  },
+  "maxDistinctWidgetFamilies": 1,
+  "gridColumns": 4,
+  "feedbackRef": "design-knowledge/feedback-rhythm.json"
+}

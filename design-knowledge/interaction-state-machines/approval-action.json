@@ -1,0 +1,80 @@
+{
+  "id": "approval-action",
+  "version": "1.0.0",
+  "format": "xstate-inert-json.v1",
+  "initial": "initial",
+  "context": {
+    "recordId": null,
+    "decision": null,
+    "comment": "",
+    "preserveInput": true,
+    "ctaLocked": false,
+    "indicatorDelayMs": 200,
+    "toastDurationMs": 2000
+  },
+  "states": {
+    "initial": {
+      "on": {
+        "OPEN_APPROVAL": "loading"
+      }
+    },
+    "loading": {
+      "meta": {
+        "indicatorDelayMs": 200,
+        "maxConcurrentPageLoaders": 1,
+        "skeletonFirstLoadOnly": true
+      },
+      "on": {
+        "LOADED": "ready",
+        "LOAD_ERROR": "retryable-error"
+      }
+    },
+    "ready": {
+      "meta": {
+        "ctaLocked": false
+      },
+      "on": {
+        "SUBMIT_DECISION": "submitting"
+      }
+    },
+    "submitting": {
+      "meta": {
+        "ctaLocked": true,
+        "indicatorDelayMs": 200,
+        "lockPrimaryActionOnSubmit": true
+      },
+      "on": {
+        "APPROVAL_OK": "success",
+        "APPROVAL_ERROR": "retryable-error"
+      }
+    },
+    "success": {
+      "meta": {
+        "ctaLocked": false,
+        "toast": {
+          "durationMs": 2000,
+          "severity": "success"
+        }
+      },
+      "on": {
+        "RESET": "initial"
+      }
+    },
+    "retryable-error": {
+      "meta": {
+        "ctaLocked": false,
+        "preserveInput": true,
+        "banner": {
+          "persistent": true,
+          "hasRetryAction": true,
+          "forbidCriticalErrorInToast": true
+        }
+      },
+      "on": {
+        "RETRY": "submitting",
+        "RELOAD": "loading",
+        "CANCEL": "ready"
+      }
+    }
+  }
+}

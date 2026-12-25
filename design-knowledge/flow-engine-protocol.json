@@ -1,0 +1,136 @@
+{
+  "version": "1.0.0",
+  "schema": "demo-factory.flow-engine-protocol.v1",
+  "tiers": [
+    {
+      "id": "direct",
+      "label": "直办即结",
+      "description": "低风险事项发起后直接进入终态并写入审计轨迹"
+    },
+    {
+      "id": "execution",
+      "label": "执行协同",
+      "description": "经办人与复核人协作完成执行确认"
+    },
+    {
+      "id": "approval",
+      "label": "多级审批",
+      "description": "按发起人、部门复核与财务终审多节点依次流转"
+    }
+  ],
+  "phases": [
+    {
+      "id": "draft",
+      "label": "草稿",
+      "isTerminal": false
+    },
+    {
+      "id": "pending",
+      "label": "待处理",
+      "isTerminal": false
+    },
+    {
+      "id": "in_progress",
+      "label": "流转中",
+      "isTerminal": false
+    },
+    {
+      "id": "returned",
+      "label": "已退回",
+      "isTerminal": false
+    },
+    {
+      "id": "terminal",
+      "label": "已归档终态",
+      "isTerminal": true
+    }
+  ],
+  "statusToPhase": {
+    "草稿": "draft",
+    "待审批": "pending",
+    "审批中": "in_progress",
+    "已退回": "returned",
+    "已完成": "terminal",
+    "已批准": "terminal",
+    "已驳回": "terminal",
+    "已撤回": "terminal"
+  },
+  "actions": [
+    {
+      "id": "submit",
+      "label": "发起提交",
+      "allowedActorRoles": ["initiator", "manager", "finance"],
+      "fromPhases": ["draft"],
+      "targetPhase": "pending",
+      "directTargetPhase": "terminal"
+    },
+    {
+      "id": "approve",
+      "label": "审批通过",
+      "allowedActorRoles": ["manager", "finance"],
+      "fromPhases": ["pending", "in_progress"],
+      "targetPhase": "in_progress",
+      "finalTargetPhase": "terminal"
+    },
+    {
+      "id": "return_for_edit",
+      "label": "退回修改",
+      "allowedActorRoles": ["manager", "finance"],
+      "fromPhases": ["pending", "in_progress"],
+      "targetPhase": "returned"
+    },
+    {
+      "id": "resubmit",
+      "label": "修改重提",
+      "allowedActorRoles": ["initiator", "manager"],
+      "fromPhases": ["returned"],
+      "targetPhase": "pending"
+    },
+    {
+      "id": "withdraw",
+      "label": "主动撤回",
+      "allowedActorRoles": ["initiator", "manager"],
+      "fromPhases": ["pending", "in_progress", "returned"],
+      "targetPhase": "terminal"
+    },
+    {
+      "id": "transfer",
+      "label": "转办他人",
+      "allowedActorRoles": ["manager", "finance"],
+      "fromPhases": ["pending", "in_progress"],
+      "targetPhase": "in_progress"
+    },
+    {
+      "id": "add_sign",
+      "label": "加签协办",
+      "allowedActorRoles": ["manager", "finance"],
+      "fromPhases": ["pending", "in_progress"],
+      "targetPhase": "in_progress"
+    },
+    {
+      "id": "reject",
+      "label": "驳回终止",
+      "allowedActorRoles": ["manager", "finance"],
+      "fromPhases": ["pending", "in_progress"],
+      "targetPhase": "terminal"
+    }
+  ],
+  "projections": [
+    {
+      "id": "pending_me",
+      "label": "待我处理",
+      "phases": ["pending", "in_progress"]
+    },
+    {
+      "id": "initiated",
+      "label": "我发起的",
+      "phases": ["draft", "pending", "in_progress", "returned", "terminal"]
+    },
+    {
+      "id": "history",
+      "label": "历史归档",
+      "phases": ["terminal"]
+    }
+  ],
+  "singleSourceAuditTrail": true
+}

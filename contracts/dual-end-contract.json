@@ -1,0 +1,1644 @@
+{
+  "version": "1.0.0",
+  "project": {
+    "id": "demo-factory-scaffold",
+    "brandName": "智链运营中心",
+    "clientBrandName": "智链会员服务",
+    "storageNamespace": "demo_factory_v1",
+    "qaBusChannel": "demo_factory_qa_bus_v1"
+  },
+  "organizations": [
+    {
+      "id": "org-hq",
+      "code": "HQ-001",
+      "name": "总部运营中心",
+      "type": "总部",
+      "parentId": null,
+      "managerName": "陈明远",
+      "region": "全国",
+      "status": "启用",
+      "memberCount": 18,
+      "updatedAt": "2026-12-20 09:30"
+    },
+    {
+      "id": "org-east",
+      "code": "REG-001",
+      "name": "华东大区",
+      "type": "大区",
+      "parentId": "org-hq",
+      "managerName": "林致远",
+      "region": "华东",
+      "status": "启用",
+      "memberCount": 12,
+      "updatedAt": "2026-12-20 10:15"
+    },
+    {
+      "id": "org-north",
+      "code": "REG-002",
+      "name": "华北大区",
+      "type": "大区",
+      "parentId": "org-hq",
+      "managerName": "周景深",
+      "region": "华北",
+      "status": "启用",
+      "memberCount": 9,
+      "updatedAt": "2026-12-20 10:40"
+    },
+    {
+      "id": "org-store-01",
+      "code": "ST-101",
+      "name": "示例门店一号",
+      "type": "门店",
+      "parentId": "org-east",
+      "managerName": "苏晴",
+      "region": "上海",
+      "status": "启用",
+      "memberCount": 24,
+      "updatedAt": "2026-12-20 14:20"
+    },
+    {
+      "id": "org-store-02",
+      "code": "ST-102",
+      "name": "示例门店二号",
+      "type": "门店",
+      "parentId": "org-east",
+      "managerName": "许嘉宁",
+      "region": "杭州",
+      "status": "启用",
+      "memberCount": 19,
+      "updatedAt": "2026-12-20 15:05"
+    },
+    {
+      "id": "org-store-03",
+      "code": "ST-201",
+      "name": "示例门店三号",
+      "type": "门店",
+      "parentId": "org-north",
+      "managerName": "赵承泽",
+      "region": "北京",
+      "status": "启用",
+      "memberCount": 21,
+      "updatedAt": "2026-12-20 16:10"
+    },
+    {
+      "id": "org-store-04",
+      "code": "ST-202",
+      "name": "示例门店四号",
+      "type": "门店",
+      "parentId": "org-north",
+      "managerName": "顾知夏",
+      "region": "天津",
+      "status": "停用",
+      "memberCount": 8,
+      "updatedAt": "2026-12-19 18:00"
+    }
+  ],
+  "menus": [
+    {
+      "id": "menu-dash-workbench",
+      "code": "dash.workbench",
+      "name": "首页",
+      "group": "概览入口",
+      "path": "/templates/dashboard-workbench",
+      "terminal": "PC",
+      "icon": "LayoutDashboard",
+      "sort": 101,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-app-workbench",
+      "code": "dash.app-workbench",
+      "name": "工作台",
+      "group": "概览入口",
+      "path": "/templates/app-workbench",
+      "terminal": "PC",
+      "icon": "LayoutGrid",
+      "sort": 102,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-dash-analytics",
+      "code": "dash.analytics",
+      "name": "数据概览",
+      "group": "概览入口",
+      "path": "/templates/dashboard-analytics",
+      "terminal": "PC",
+      "icon": "BarChart3",
+      "sort": 103,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-form-basic",
+      "code": "tpl.form-basic",
+      "name": "基础表单页",
+      "group": "表单页",
+      "path": "/templates/form-basic",
+      "terminal": "PC",
+      "icon": "FileInput",
+      "sort": 201,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-wizard",
+      "code": "tpl.wizard",
+      "name": "向导式表单页",
+      "group": "表单页",
+      "path": "/templates/wizard",
+      "terminal": "PC",
+      "icon": "ListChecks",
+      "sort": 202,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-form-grouped-anchor",
+      "code": "tpl.form-grouped-anchor",
+      "name": "锚点式表单页",
+      "group": "表单页",
+      "path": "/templates/form-grouped-anchor",
+      "terminal": "PC",
+      "icon": "FileText",
+      "sort": 203,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-form-settings-tabs",
+      "code": "tpl.form-settings-tabs",
+      "name": "纵向页签表单页",
+      "group": "表单页",
+      "path": "/templates/form-settings-tabs",
+      "terminal": "PC",
+      "icon": "Settings",
+      "sort": 204,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-form-preview",
+      "code": "tpl.form-template-preview",
+      "name": "模板预览式表单页",
+      "group": "表单页",
+      "path": "/templates/form-template-preview",
+      "terminal": "PC",
+      "icon": "FileText",
+      "sort": 205,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-detail-basic",
+      "code": "tpl.detail-basic",
+      "name": "基础详情页",
+      "group": "详情页",
+      "path": "/templates/detail-basic",
+      "terminal": "PC",
+      "icon": "FileCheck2",
+      "sort": 301,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-split",
+      "code": "tpl.split-pane",
+      "name": "分栏式详情页",
+      "group": "详情页",
+      "path": "/templates/split-pane",
+      "terminal": "PC",
+      "icon": "PanelLeft",
+      "sort": 302,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-detail-tabs",
+      "code": "tpl.detail-tabs",
+      "name": "横向页签详情页",
+      "group": "详情页",
+      "path": "/templates/detail-tabs",
+      "terminal": "PC",
+      "icon": "FileText",
+      "sort": 303,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-detail-vertical-nav",
+      "code": "tpl.detail-vertical-nav",
+      "name": "纵向导航详情页",
+      "group": "详情页",
+      "path": "/templates/detail-vertical-nav",
+      "terminal": "PC",
+      "icon": "ListChecks",
+      "sort": 304,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-detail",
+      "code": "tpl.detail-workflow",
+      "name": "流程式详情页",
+      "group": "详情页",
+      "path": "/templates/detail-workflow",
+      "terminal": "PC",
+      "icon": "FileText",
+      "sort": 305,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-list-table",
+      "code": "tpl.list-table",
+      "name": "基础列表页",
+      "group": "列表页",
+      "path": "/templates/list-table",
+      "terminal": "PC",
+      "icon": "Table2",
+      "sort": 401,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-tree-ledger",
+      "code": "tpl.tree-ledger",
+      "name": "左树右表页",
+      "group": "列表页",
+      "path": "/templates/tree-ledger",
+      "terminal": "PC",
+      "icon": "FolderTree",
+      "sort": 402,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-list-embedded-form",
+      "code": "tpl.list-embedded-form",
+      "name": "内嵌表单列表页",
+      "group": "列表页",
+      "path": "/templates/list-embedded-form",
+      "terminal": "PC",
+      "icon": "Columns3",
+      "sort": 403,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-list-horizontal",
+      "code": "tpl.list-horizontal",
+      "name": "通栏卡片列表页",
+      "group": "列表页",
+      "path": "/templates/list-horizontal",
+      "terminal": "PC",
+      "icon": "List",
+      "sort": 404,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-list-card-grid",
+      "code": "tpl.list-card-grid",
+      "name": "卡片列表页",
+      "group": "列表页",
+      "path": "/templates/list-card-grid",
+      "terminal": "PC",
+      "icon": "LayoutGrid",
+      "sort": 405,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-report-basic",
+      "code": "tpl.report-basic",
+      "name": "列表报表页",
+      "group": "报表页",
+      "path": "/templates/report-basic",
+      "terminal": "PC",
+      "icon": "FileSpreadsheet",
+      "sort": 501,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-report-analytics",
+      "code": "tpl.report-analytics",
+      "name": "统计分析类报表页",
+      "group": "报表页",
+      "path": "/templates/report-analytics",
+      "terminal": "PC",
+      "icon": "BarChart3",
+      "sort": 502,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-result-success",
+      "code": "tpl.result_success",
+      "name": "成功结果",
+      "group": "结果与异常",
+      "path": "/templates/result-success",
+      "terminal": "PC",
+      "icon": "CheckCircle2",
+      "sort": 601,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-result-fail",
+      "code": "tpl.result_fail",
+      "name": "失败结果",
+      "group": "结果与异常",
+      "path": "/templates/result-fail",
+      "terminal": "PC",
+      "icon": "ShieldAlert",
+      "sort": 602,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-exception-403",
+      "code": "tpl.exception-403",
+      "name": "403 无权限",
+      "group": "结果与异常",
+      "path": "/templates/exception-403",
+      "terminal": "PC",
+      "icon": "ShieldAlert",
+      "sort": 603,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-exception-404",
+      "code": "tpl.exception-404",
+      "name": "404 页面不存在",
+      "group": "结果与异常",
+      "path": "/templates/exception-404",
+      "terminal": "PC",
+      "icon": "FileSearch",
+      "sort": 604,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-exception-500",
+      "code": "tpl.exception-500",
+      "name": "500 服务器异常",
+      "group": "结果与异常",
+      "path": "/templates/exception-500",
+      "terminal": "PC",
+      "icon": "ShieldAlert",
+      "sort": 605,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-charts-bar",
+      "code": "tpl.charts-bar",
+      "name": "柱状图",
+      "group": "数据图表",
+      "path": "/templates/charts-bar",
+      "terminal": "PC",
+      "icon": "BarChart3",
+      "sort": 701,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-charts-line",
+      "code": "tpl.charts-line",
+      "name": "折线面积图",
+      "group": "数据图表",
+      "path": "/templates/charts-line",
+      "terminal": "PC",
+      "icon": "TrendingUp",
+      "sort": 702,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-charts-combo",
+      "code": "tpl.charts-combo",
+      "name": "折线柱状组合图",
+      "group": "数据图表",
+      "path": "/templates/charts-combo",
+      "terminal": "PC",
+      "icon": "BarChart2",
+      "sort": 703,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-charts-pie",
+      "code": "tpl.charts-pie",
+      "name": "饼图玫瑰图",
+      "group": "数据图表",
+      "path": "/templates/charts-pie",
+      "terminal": "PC",
+      "icon": "PieChart",
+      "sort": 704,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-charts-gauge",
+      "code": "tpl.charts-gauge",
+      "name": "仪表盘进度图",
+      "group": "数据图表",
+      "path": "/templates/charts-gauge",
+      "terminal": "PC",
+      "icon": "Gauge",
+      "sort": 705,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-charts-radar-funnel",
+      "code": "tpl.charts-radar-funnel",
+      "name": "雷达散点漏斗",
+      "group": "数据图表",
+      "path": "/templates/charts-radar-funnel",
+      "terminal": "PC",
+      "icon": "Radar",
+      "sort": 706,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-charts-relation",
+      "code": "tpl.charts-relation",
+      "name": "业务关系排行",
+      "group": "数据图表",
+      "path": "/templates/charts-relation",
+      "terminal": "PC",
+      "icon": "Network",
+      "sort": 707,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-agent-chat",
+      "code": "tpl.agent-chat",
+      "name": "智能对话台",
+      "group": "智能协作",
+      "path": "/templates/agent-chat",
+      "terminal": "PC",
+      "icon": "Bot",
+      "sort": 801,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-agent-approvals",
+      "code": "tpl.agent-approvals",
+      "name": "智能审批箱",
+      "group": "智能协作",
+      "path": "/templates/agent-approvals",
+      "terminal": "PC",
+      "icon": "ShieldAlert",
+      "sort": 802,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-helpdesk-inbox",
+      "code": "tpl.helpdesk-inbox",
+      "name": "客服工单台",
+      "group": "智能协作",
+      "path": "/templates/helpdesk-inbox",
+      "terminal": "PC",
+      "icon": "Headphones",
+      "sort": 803,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-voucher-verify",
+      "code": "tpl.voucher-verify",
+      "name": "扫码核销",
+      "group": "智能协作",
+      "path": "/templates/voucher-verify",
+      "terminal": "PC",
+      "icon": "QrCode",
+      "sort": 804,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-form-md",
+      "code": "tpl.form-master-detail",
+      "name": "主从单据",
+      "group": "扩展场景",
+      "path": "/templates/form-master-detail",
+      "subRoutes": [
+        "/templates/form-master-detail/edit",
+        "/templates/form-master-detail/detail"
+      ],
+      "terminal": "PC",
+      "icon": "FileSpreadsheet",
+      "sort": 901,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-import-wizard",
+      "code": "tpl.import-wizard",
+      "name": "导入向导",
+      "group": "扩展场景",
+      "path": "/templates/import-wizard",
+      "terminal": "PC",
+      "icon": "Upload",
+      "sort": 902,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-list-grouped",
+      "code": "tpl.list-grouped",
+      "name": "分组列表",
+      "group": "扩展场景",
+      "path": "/templates/list-grouped",
+      "terminal": "PC",
+      "icon": "Layers",
+      "sort": 903,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-list-filter-sidebar",
+      "code": "tpl.list-filter-sidebar",
+      "name": "左筛右卡",
+      "group": "扩展场景",
+      "path": "/templates/list-filter-sidebar",
+      "terminal": "PC",
+      "icon": "Filter",
+      "sort": 904,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-list-inline-edit",
+      "code": "tpl.list-inline-edit",
+      "name": "行内编辑",
+      "group": "扩展场景",
+      "path": "/templates/list-inline-edit",
+      "terminal": "PC",
+      "icon": "PencilLine",
+      "sort": 905,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-detail-drawer-preview",
+      "code": "tpl.detail-drawer-preview",
+      "name": "抽屉速览详情",
+      "group": "扩展场景",
+      "path": "/templates/detail-drawer-preview",
+      "terminal": "PC",
+      "icon": "PanelRight",
+      "sort": 906,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-entity-profile",
+      "code": "tpl.entity-profile",
+      "name": "客户档案页",
+      "group": "扩展场景",
+      "path": "/templates/entity-profile",
+      "terminal": "PC",
+      "icon": "Contact",
+      "sort": 907,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-kanban",
+      "code": "tpl.kanban",
+      "name": "任务看板",
+      "group": "扩展场景",
+      "path": "/templates/kanban",
+      "terminal": "PC",
+      "icon": "Columns3",
+      "sort": 908,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-calendar",
+      "code": "tpl.calendar",
+      "name": "日历页面",
+      "group": "扩展场景",
+      "path": "/templates/calendar",
+      "terminal": "PC",
+      "icon": "CalendarDays",
+      "sort": 909,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-gantt",
+      "code": "tpl.gantt",
+      "name": "甘特排期",
+      "group": "扩展场景",
+      "path": "/templates/gantt",
+      "terminal": "PC",
+      "icon": "GanttChart",
+      "sort": 910,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-timeline",
+      "code": "tpl.timeline",
+      "name": "版本时间轴",
+      "group": "扩展场景",
+      "path": "/templates/timeline",
+      "terminal": "PC",
+      "icon": "History",
+      "sort": 911,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-file-manager",
+      "code": "tpl.file-manager",
+      "name": "文件管理",
+      "group": "扩展场景",
+      "path": "/templates/file-manager",
+      "terminal": "PC",
+      "icon": "FolderOpen",
+      "sort": 912,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-comp-forms",
+      "code": "tpl.components-forms",
+      "name": "表单输入集",
+      "group": "基础组件",
+      "path": "/templates/components-forms",
+      "terminal": "PC",
+      "icon": "SlidersHorizontal",
+      "sort": 1001,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-comp-richtext",
+      "code": "tpl.components-richtext",
+      "name": "富文本编辑器",
+      "group": "基础组件",
+      "path": "/templates/components-richtext",
+      "terminal": "PC",
+      "icon": "FileEdit",
+      "sort": 1002,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-comp-metrics",
+      "code": "tpl.components-metrics",
+      "name": "指标卡片集",
+      "group": "基础组件",
+      "path": "/templates/components-metrics",
+      "terminal": "PC",
+      "icon": "Activity",
+      "sort": 1003,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-comp-loading",
+      "code": "tpl.components-loading",
+      "name": "加载骨架屏",
+      "group": "基础组件",
+      "path": "/templates/components-loading",
+      "terminal": "PC",
+      "icon": "Loader2",
+      "sort": 1004,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-auth-login",
+      "code": "tpl.auth-login",
+      "name": "登录页面",
+      "group": "基础组件",
+      "path": "/templates/auth-login",
+      "terminal": "PC",
+      "icon": "LogIn",
+      "sort": 1005,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-profile",
+      "code": "sys.profile",
+      "name": "个人主页",
+      "group": "基础组件",
+      "path": "/profile",
+      "terminal": "双端",
+      "icon": "UserCircle",
+      "sort": 1007,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-inbox-messages",
+      "code": "tpl.inbox-messages",
+      "name": "消息管理",
+      "group": "基础组件",
+      "path": "/templates/inbox-messages",
+      "terminal": "PC",
+      "icon": "Inbox",
+      "sort": 1008,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-perm-matrix",
+      "code": "tpl.permission-matrix",
+      "name": "权限矩阵",
+      "group": "基础组件",
+      "path": "/templates/permission-matrix",
+      "terminal": "PC",
+      "icon": "ShieldCheck",
+      "sort": 1009,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-menu",
+      "code": "sys.menu",
+      "name": "菜单管理",
+      "group": "系统底座",
+      "path": "/menus",
+      "subRoutes": [
+        "/templates/config-tree"
+      ],
+      "terminal": "PC",
+      "icon": "LayoutGrid",
+      "sort": 1101,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-role",
+      "code": "sys.role",
+      "name": "角色管理",
+      "group": "系统底座",
+      "path": "/roles",
+      "terminal": "PC",
+      "icon": "ShieldCheck",
+      "sort": 1102,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-org",
+      "code": "sys.org",
+      "name": "组织架构",
+      "group": "系统底座",
+      "path": "/org",
+      "terminal": "双端",
+      "icon": "Building2",
+      "sort": 1103,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-user",
+      "code": "sys.user",
+      "name": "用户管理",
+      "group": "系统底座",
+      "path": "/users",
+      "terminal": "双端",
+      "icon": "Users",
+      "sort": 1104,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-audit",
+      "code": "sys.audit",
+      "name": "操作日志",
+      "group": "系统底座",
+      "path": "/audit",
+      "terminal": "双端",
+      "icon": "FileSearch",
+      "sort": 1105,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-billing-center",
+      "code": "tpl.billing-center",
+      "name": "订阅账单",
+      "group": "系统底座",
+      "path": "/templates/billing-center",
+      "terminal": "PC",
+      "icon": "CreditCard",
+      "sort": 1106,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-developer-keys",
+      "code": "tpl.developer-keys",
+      "name": "开发者密钥",
+      "group": "系统底座",
+      "path": "/templates/developer-keys",
+      "terminal": "PC",
+      "icon": "KeyRound",
+      "sort": 1107,
+      "visible": true,
+      "status": "启用"
+    }
+  ],
+  "roles": [
+    {
+      "id": "role-super",
+      "code": "SUPER_ADMIN",
+      "name": "总部超级管理员",
+      "dataScope": "全部组织",
+      "menuIds": [
+        "menu-dash-analytics",
+        "menu-dash-workbench",
+        "menu-tpl-agent-chat",
+        "menu-tpl-agent-approvals",
+        "menu-tpl-list-table",
+        "menu-tpl-list-card-grid",
+        "menu-tpl-list-horizontal",
+        "menu-tpl-list-grouped",
+        "menu-kanban",
+        "menu-calendar",
+        "menu-tpl-tree-ledger",
+        "menu-tpl-list-filter-sidebar",
+        "menu-tpl-list-inline-edit",
+        "menu-tpl-file-manager",
+        "menu-tpl-import-wizard",
+        "menu-tpl-helpdesk-inbox",
+        "menu-gantt",
+        "menu-timeline",
+        "menu-tpl-voucher-verify",
+        "menu-tpl-form-basic",
+        "menu-tpl-form-grouped-anchor",
+        "menu-tpl-wizard",
+        "menu-tpl-form-md",
+        "menu-tpl-form-settings-tabs",
+        "menu-tpl-detail-basic",
+        "menu-tpl-detail",
+        "menu-tpl-split",
+        "menu-tpl-detail-drawer-preview",
+        "menu-tpl-entity-profile",
+        "menu-tpl-comp-metrics",
+        "menu-tpl-comp-forms",
+        "menu-tpl-comp-richtext",
+        "menu-tpl-comp-loading",
+        "menu-profile",
+        "menu-tpl-inbox-messages",
+        "menu-tpl-perm-matrix",
+        "menu-menu",
+        "menu-role",
+        "menu-org",
+        "menu-user",
+        "menu-audit",
+        "menu-tpl-billing-center",
+        "menu-tpl-developer-keys",
+        "menu-tpl-auth-login",
+        "menu-tpl-form-preview",
+        "menu-tpl-report-basic",
+        "menu-tpl-report-analytics",
+        "menu-tpl-charts-bar",
+        "menu-tpl-charts-line",
+        "menu-tpl-charts-combo",
+        "menu-tpl-charts-pie",
+        "menu-tpl-charts-gauge",
+        "menu-tpl-charts-radar-funnel",
+        "menu-tpl-charts-relation",
+        "menu-app-workbench",
+        "menu-detail-tabs",
+        "menu-detail-vertical-nav",
+        "menu-list-embedded-form",
+        "menu-result-success",
+        "menu-result-fail",
+        "menu-exception-403",
+        "menu-exception-404",
+        "menu-exception-500"
+      ],
+      "userCount": 2,
+      "status": "启用",
+      "updatedAt": "2026-12-20 09:00"
+    },
+    {
+      "id": "role-region",
+      "code": "REGION_MANAGER",
+      "name": "大区运营主管",
+      "dataScope": "本大区及下属门店",
+      "menuIds": [
+        "menu-profile",
+        "menu-tpl-agent-chat",
+        "menu-tpl-agent-approvals",
+        "menu-tpl-helpdesk-inbox",
+        "menu-tpl-entity-profile",
+        "menu-kanban",
+        "menu-calendar",
+        "menu-gantt",
+        "menu-tpl-form-md",
+        "menu-tpl-wizard",
+        "menu-tpl-detail",
+        "menu-tpl-split",
+        "menu-tpl-report-basic",
+        "menu-tpl-report-analytics"
+      ],
+      "userCount": 2,
+      "status": "启用",
+      "updatedAt": "2026-12-20 11:00"
+    },
+    {
+      "id": "role-store",
+      "code": "STORE_MANAGER",
+      "name": "门店店长",
+      "dataScope": "仅本门店",
+      "menuIds": [
+        "menu-profile",
+        "menu-kanban",
+        "menu-calendar"
+      ],
+      "userCount": 3,
+      "status": "启用",
+      "updatedAt": "2026-12-20 13:30"
+    },
+    {
+      "id": "role-staff",
+      "code": "STORE_STAFF",
+      "name": "门店一线员工",
+      "dataScope": "仅本人数据",
+      "menuIds": [
+        "menu-profile"
+      ],
+      "userCount": 2,
+      "status": "启用",
+      "updatedAt": "2026-12-20 14:00"
+    }
+  ],
+  "users": [
+    {
+      "id": "user-001",
+      "account": "chenmy",
+      "name": "陈明远",
+      "phone": "13800138001",
+      "email": "chenmy@example.com",
+      "orgId": "org-hq",
+      "roleId": "role-super",
+      "title": "系统负责人",
+      "status": "启用",
+      "lastLogin": "2026-12-21 09:10"
+    },
+    {
+      "id": "user-002",
+      "account": "linzy",
+      "name": "林致远",
+      "phone": "13800138002",
+      "email": "linzy@example.com",
+      "orgId": "org-east",
+      "roleId": "role-region",
+      "title": "华东区负责人",
+      "status": "启用",
+      "lastLogin": "2026-12-21 08:45"
+    },
+    {
+      "id": "user-003",
+      "account": "suqing",
+      "name": "苏晴",
+      "phone": "13800138003",
+      "email": "suqing@example.com",
+      "orgId": "org-store-01",
+      "roleId": "role-store",
+      "title": "一号店店长",
+      "status": "启用",
+      "lastLogin": "2026-12-21 08:30"
+    },
+    {
+      "id": "user-004",
+      "account": "xujn",
+      "name": "许嘉宁",
+      "phone": "13800138004",
+      "email": "xujn@example.com",
+      "orgId": "org-store-02",
+      "roleId": "role-store",
+      "title": "二号店店长",
+      "status": "启用",
+      "lastLogin": "2026-12-20 21:15"
+    },
+    {
+      "id": "user-005",
+      "account": "shenyi",
+      "name": "沈亦安",
+      "phone": "13800138005",
+      "email": "shenyi@example.com",
+      "orgId": "org-store-01",
+      "roleId": "role-staff",
+      "title": "运营专员",
+      "status": "启用",
+      "lastLogin": "2026-12-21 09:02"
+    },
+    {
+      "id": "user-006",
+      "account": "guzx",
+      "name": "顾知夏",
+      "phone": "13800138006",
+      "email": "guzx@example.com",
+      "orgId": "org-store-04",
+      "roleId": "role-store",
+      "title": "四号店店长",
+      "status": "停用",
+      "lastLogin": "2026-12-18 17:40"
+    }
+  ],
+  "auditLogs": [
+    {
+      "id": "aud-1001",
+      "time": "2026-12-21 09:12",
+      "actorName": "陈明远",
+      "actorRole": "总部超级管理员",
+      "orgName": "总部运营中心",
+      "module": "角色管理",
+      "action": "修改权限",
+      "target": "大区运营主管",
+      "summary": "开放指挥大屏访问权限",
+      "result": "成功"
+    },
+    {
+      "id": "aud-1002",
+      "time": "2026-12-21 08:55",
+      "actorName": "林致远",
+      "actorRole": "大区运营主管",
+      "orgName": "华东大区",
+      "module": "组织机构",
+      "action": "编辑节点",
+      "target": "示例门店二号",
+      "summary": "更新负责人为许嘉宁",
+      "result": "成功"
+    },
+    {
+      "id": "aud-1003",
+      "time": "2026-12-21 08:40",
+      "actorName": "苏晴",
+      "actorRole": "门店店长",
+      "orgName": "示例门店一号",
+      "module": "用户管理",
+      "action": "新增账号",
+      "target": "沈亦安",
+      "summary": "分配门店一线员工角色",
+      "result": "成功"
+    },
+    {
+      "id": "aud-1004",
+      "time": "2026-12-20 19:20",
+      "actorName": "陈明远",
+      "actorRole": "总部超级管理员",
+      "orgName": "总部运营中心",
+      "module": "菜单管理",
+      "action": "切换显隐",
+      "target": "甘特排期",
+      "summary": "启用场景样板间菜单入口",
+      "result": "成功"
+    },
+    {
+      "id": "aud-1005",
+      "time": "2026-12-20 18:05",
+      "actorName": "陈明远",
+      "actorRole": "总部超级管理员",
+      "orgName": "总部运营中心",
+      "module": "组织机构",
+      "action": "状态变更",
+      "target": "示例门店四号",
+      "summary": "将门店状态切换为停用",
+      "result": "成功"
+    },
+    {
+      "id": "aud-1006",
+      "time": "2026-12-20 17:30",
+      "actorName": "沈亦安",
+      "actorRole": "门店一线员工",
+      "orgName": "示例门店一号",
+      "module": "个人信息",
+      "action": "更新资料",
+      "target": "个人手机号",
+      "summary": "更新联系电话并完成校验",
+      "result": "成功"
+    }
+  ],
+  "clientProfile": {
+    "id": "cli-001",
+    "name": "陆清和",
+    "level": "尊享会员",
+    "phone": "13900139001",
+    "bindOrgId": "org-store-01",
+    "points": 1280,
+    "activeVouchers": 3
+  },
+  "clientPlaceholders": [
+    {
+      "id": "card-01",
+      "title": "专属服务预约",
+      "tag": "通用模块",
+      "metric": "3项可用",
+      "description": "行业实例化时替换为具体预约或到店核销能力"
+    },
+    {
+      "id": "card-02",
+      "title": "会员权益与券包",
+      "tag": "权益中心",
+      "metric": "1280积分",
+      "description": "行业实例化时替换为会员卡券与订单履约视图"
+    }
+  ],
+  "showcaseTemplates": {
+    "kanban": [
+      {
+        "id": "kb-1",
+        "title": "华东区门店组织编码核对",
+        "stage": "待处理",
+        "owner": "林致远",
+        "orgName": "华东大区",
+        "priority": "高"
+      },
+      {
+        "id": "kb-2",
+        "title": "一号店新员工账号批量开通",
+        "stage": "进行中",
+        "owner": "苏晴",
+        "orgName": "示例门店一号",
+        "priority": "中"
+      },
+      {
+        "id": "kb-3",
+        "title": "店长角色菜单权限复核",
+        "stage": "待验收",
+        "owner": "陈明远",
+        "orgName": "总部运营中心",
+        "priority": "高"
+      },
+      {
+        "id": "kb-4",
+        "title": "季度审计日志归档导出",
+        "stage": "已完成",
+        "owner": "陈明远",
+        "orgName": "总部运营中心",
+        "priority": "低"
+      }
+    ],
+    "calendar": [
+      {
+        "id": "cal-1",
+        "day": "周一",
+        "slot": "09:00",
+        "title": "总部权限例会",
+        "owner": "陈明远",
+        "orgName": "总部运营中心"
+      },
+      {
+        "id": "cal-2",
+        "day": "周二",
+        "slot": "10:30",
+        "title": "华东大区组织盘点",
+        "owner": "林致远",
+        "orgName": "华东大区"
+      },
+      {
+        "id": "cal-3",
+        "day": "周三",
+        "slot": "14:00",
+        "title": "一号店店长值班交接",
+        "owner": "苏晴",
+        "orgName": "示例门店一号"
+      },
+      {
+        "id": "cal-4",
+        "day": "周四",
+        "slot": "16:00",
+        "title": "新店账号初始化培训",
+        "owner": "许嘉宁",
+        "orgName": "示例门店二号"
+      },
+      {
+        "id": "cal-5",
+        "day": "周五",
+        "slot": "11:00",
+        "title": "周度审计复盘",
+        "owner": "陈明远",
+        "orgName": "总部运营中心"
+      }
+    ],
+    "gantt": [
+      {
+        "id": "gt-1",
+        "name": "新店组织建档",
+        "owner": "林致远",
+        "startDay": 1,
+        "duration": 3,
+        "progress": 100
+      },
+      {
+        "id": "gt-2",
+        "name": "角色菜单映射配置",
+        "owner": "陈明远",
+        "startDay": 3,
+        "duration": 4,
+        "progress": 80
+      },
+      {
+        "id": "gt-3",
+        "name": "门店账号发放与演练",
+        "owner": "苏晴",
+        "startDay": 6,
+        "duration": 4,
+        "progress": 45
+      },
+      {
+        "id": "gt-4",
+        "name": "双端验收与上线切换",
+        "owner": "陈明远",
+        "startDay": 9,
+        "duration": 3,
+        "progress": 15
+      }
+    ],
+    "timeline": [
+      {
+        "id": "ver-3",
+        "version": "V1.2",
+        "date": "2026-12-21",
+        "author": "陈明远",
+        "summary": "接入大屏只读权限与四端契约同步",
+        "metrics": {
+          "orgCount": 7,
+          "roleCount": 4,
+          "menuCount": 11
+        },
+        "changes": [
+          "新增指挥大屏菜单项",
+          "为大区运营主管开放大屏权限"
+        ]
+      },
+      {
+        "id": "ver-2",
+        "version": "V1.1",
+        "date": "2026-12-19",
+        "author": "林致远",
+        "summary": "拆分华东与华北大区组织层级",
+        "metrics": {
+          "orgCount": 7,
+          "roleCount": 4,
+          "menuCount": 10
+        },
+        "changes": [
+          "新增示例门店三号与四号",
+          "补充门店停用状态"
+        ]
+      },
+      {
+        "id": "ver-1",
+        "version": "V1.0",
+        "date": "2026-12-15",
+        "author": "陈明远",
+        "summary": "初始化总部组织树与基础权限模型",
+        "metrics": {
+          "orgCount": 3,
+          "roleCount": 3,
+          "menuCount": 6
+        },
+        "changes": [
+          "建立组织、菜单、角色、用户、审计五张底座表"
+        ]
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "id": "approval.decision",
+      "name": "审批决策",
+      "domain": "协作审批",
+      "actions": [
+        "approve",
+        "reject",
+        "comment",
+        "delegate"
+      ],
+      "riskLevel": "high",
+      "agentTier": "L2",
+      "surfaces": {
+        "pc": {
+          "available": true,
+          "route": "/templates/agent-approvals"
+        },
+        "mobile": {
+          "available": true,
+          "view": "inbox",
+          "priority": "P0"
+        }
+      }
+    },
+    {
+      "id": "alert.triage",
+      "name": "异常处置",
+      "domain": "经营监控",
+      "actions": [
+        "acknowledge",
+        "assign",
+        "resolve",
+        "draft_plan"
+      ],
+      "riskLevel": "medium",
+      "agentTier": "L2",
+      "surfaces": {
+        "pc": {
+          "available": true,
+          "route": "/templates/dashboard-workbench"
+        },
+        "mobile": {
+          "available": true,
+          "view": "workspace",
+          "priority": "P0"
+        }
+      }
+    },
+    {
+      "id": "metric.insight",
+      "name": "经营速览",
+      "domain": "经营分析",
+      "actions": [
+        "view_kpi",
+        "compare_period",
+        "explain_anomaly"
+      ],
+      "riskLevel": "low",
+      "agentTier": "L1",
+      "surfaces": {
+        "pc": {
+          "available": true,
+          "route": "/templates/dashboard-analytics"
+        },
+        "mobile": {
+          "available": true,
+          "view": "insights",
+          "priority": "P1"
+        }
+      }
+    },
+    {
+      "id": "agent.authorization",
+      "name": "智能体授权",
+      "domain": "智能协作",
+      "actions": [
+        "grant",
+        "revoke",
+        "review_scope"
+      ],
+      "riskLevel": "high",
+      "agentTier": "L3",
+      "surfaces": {
+        "pc": {
+          "available": true,
+          "route": "/templates/agent-approvals"
+        },
+        "mobile": {
+          "available": true,
+          "view": "profile",
+          "priority": "P0"
+        }
+      }
+    },
+    {
+      "id": "voucher.verify",
+      "name": "现场核销",
+      "domain": "排期与核销",
+      "actions": [
+        "scan_verify",
+        "view_voucher",
+        "list_records"
+      ],
+      "riskLevel": "medium",
+      "agentTier": "L1",
+      "surfaces": {
+        "pc": {
+          "available": true,
+          "route": "/templates/voucher-verify"
+        },
+        "mobile": {
+          "available": true,
+          "view": "verify",
+          "priority": "P0"
+        }
+      }
+    },
+    {
+      "id": "record.detail",
+      "name": "单据详情",
+      "domain": "协作审批",
+      "actions": [
+        "view_timeline",
+        "view_attributes",
+        "add_remark"
+      ],
+      "riskLevel": "low",
+      "agentTier": "L1",
+      "surfaces": {
+        "pc": {
+          "available": true,
+          "route": "/templates/detail-workflow"
+        },
+        "mobile": {
+          "available": true,
+          "view": "detail",
+          "priority": "P1"
+        }
+      }
+    },
+    {
+      "id": "workflow.designer",
+      "name": "流程编排",
+      "domain": "系统配置",
+      "actions": [
+        "create_flow",
+        "edit_nodes",
+        "publish_version"
+      ],
+      "riskLevel": "high",
+      "agentTier": "L3",
+      "surfaces": {
+        "pc": {
+          "available": true,
+          "route": "/templates/form-settings-tabs"
+        },
+        "mobile": {
+          "available": false,
+          "reason": "complex_configuration"
+        }
+      }
+    },
+    {
+      "id": "permission.matrix",
+      "name": "权限矩阵",
+      "domain": "系统底座",
+      "actions": [
+        "edit_matrix",
+        "bind_role",
+        "export_policy"
+      ],
+      "riskLevel": "high",
+      "agentTier": "L3",
+      "surfaces": {
+        "pc": {
+          "available": true,
+          "route": "/templates/permission-matrix"
+        },
+        "mobile": {
+          "available": false,
+          "reason": "complex_configuration"
+        }
+      }
+    },
+    {
+      "id": "field.capture",
+      "name": "现场采集",
+      "domain": "operations",
+      "actions": [
+        "create",
+        "attachPhoto",
+        "voiceNote"
+      ],
+      "riskLevel": "low",
+      "agentTier": "L1",
+      "surfaces": {
+        "pc": {
+          "available": true,
+          "route": "/templates/form-basic"
+        },
+        "mobile": {
+          "available": true,
+          "view": "capture",
+          "priority": "P1"
+        }
+      }
+    },
+    {
+      "id": "field.checkin",
+      "name": "外勤打卡",
+      "domain": "operations",
+      "actions": [
+        "checkIn",
+        "updateProgress"
+      ],
+      "riskLevel": "low",
+      "agentTier": "L1",
+      "surfaces": {
+        "pc": {
+          "available": true,
+          "route": "/templates/timeline"
+        },
+        "mobile": {
+          "available": true,
+          "view": "checkin",
+          "priority": "P1"
+        }
+      }
+    },
+    {
+      "id": "client.service",
+      "name": "客户服务",
+      "domain": "client",
+      "actions": [
+        "browse",
+        "book",
+        "presentVoucher",
+        "feedback"
+      ],
+      "riskLevel": "low",
+      "agentTier": "L1",
+      "surfaces": {
+        "pc": {
+          "available": true,
+          "route": "/templates/list-filter-sidebar"
+        },
+        "mobile": {
+          "available": true,
+          "view": "client",
+          "priority": "P1"
+        }
+      }
+    }
+  ],
+  "mobileWorkspace": {
+    "defaultTrack": "b2b",
+    "tracks": [
+      {
+        "id": "b2b",
+        "label": "内部行动台"
+      },
+      {
+        "id": "client",
+        "label": "客户轻入口"
+      }
+    ],
+    "tabs": [
+      {
+        "id": "workspace",
+        "label": "工作台"
+      },
+      {
+        "id": "inbox",
+        "label": "待办"
+      },
+      {
+        "id": "insights",
+        "label": "经营"
+      },
+      {
+        "id": "profile",
+        "label": "我的"
+      }
+    ],
+    "secondaryViews": [
+      {
+        "id": "verify",
+        "label": "现场核销"
+      },
+      {
+        "id": "detail",
+        "label": "单据详情"
+      },
+      {
+        "id": "capture",
+        "label": "现场采集"
+      },
+      {
+        "id": "entity",
+        "label": "移动档案"
+      },
+      {
+        "id": "checkin",
+        "label": "外勤打卡"
+      }
+    ],
+    "clientTabs": [
+      {
+        "id": "catalog",
+        "label": "服务目录"
+      },
+      {
+        "id": "orders",
+        "label": "我的凭证"
+      },
+      {
+        "id": "feedback",
+        "label": "服务反馈"
+      }
+    ]
+  }
+}

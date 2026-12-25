@@ -1,0 +1,104 @@
+{
+  "version": "1.0.0",
+  "ruleOfTwoMinimumProjects": 2,
+  "capabilities": [
+    {
+      "id": "booking.schedule",
+      "name": "预约与排期",
+      "verifiedInProjects": [
+        "lantian-airport-demo",
+        "beibei-pc-spec-driven"
+      ],
+      "mappedScaffoldCapabilities": [
+        "client.service",
+        "record.detail"
+      ],
+      "mappedPcArchetypes": [
+        "calendar-month-day",
+        "scenario-gantt"
+      ],
+      "invariants": [
+        "排期容量不得低于已占用数量",
+        "不可用或暂停时段须在客户端自动禁用"
+      ]
+    },
+    {
+      "id": "task.dispatch",
+      "name": "任务派发与执行",
+      "verifiedInProjects": [
+        "lantian-airport-demo",
+        "beibei-pc-spec-driven"
+      ],
+      "mappedScaffoldCapabilities": [
+        "alert.triage",
+        "field.capture",
+        "field.checkin"
+      ],
+      "mappedPcArchetypes": [
+        "list-crud",
+        "scenario-kanban"
+      ],
+      "invariants": [
+        "每条待执行任务必须绑定明确责任角色",
+        "执行状态变更须记录操作人与时间戳"
+      ]
+    },
+    {
+      "id": "voucher.verify",
+      "name": "纯矢量凭证扫码核销",
+      "verifiedInProjects": [
+        "lantian-airport-demo",
+        "beibei-pc-spec-driven"
+      ],
+      "mappedScaffoldCapabilities": [
+        "voucher.verify"
+      ],
+      "mappedPcArchetypes": [
+        "voucher-verify"
+      ],
+      "invariants": [
+        "仅允许纯SVG二维码或条形码扫码核验",
+        "严禁展示或接受任何手工输入短码核销"
+      ]
+    },
+    {
+      "id": "state.tracking",
+      "name": "单据状态流转与追踪",
+      "verifiedInProjects": [
+        "lantian-airport-demo",
+        "beibei-pc-spec-driven"
+      ],
+      "mappedScaffoldCapabilities": [
+        "record.detail",
+        "metric.insight"
+      ],
+      "mappedPcArchetypes": [
+        "advanced-detail",
+        "scenario-timeline"
+      ],
+      "invariants": [
+        "状态变更必须严格遵循预定义状态机转移边",
+        "历史流转记录只读不可篡改"
+      ]
+    },
+    {
+      "id": "human.approval",
+      "name": "高风险人工确认与审计留痕",
+      "verifiedInProjects": [
+        "lantian-airport-demo",
+        "beibei-pc-spec-driven"
+      ],
+      "mappedScaffoldCapabilities": [
+        "approval.decision"
+      ],
+      "mappedPcArchetypes": [
+        "agent-approvals",
+        "scenario-timeline"
+      ],
+      "invariants": [
+        "批量退票、敏感信息查看、换房与高额退款须经人工确认",
+        "审批与决策结果强制写入只读审计日志"
+      ]
+    }
+  ]
+}

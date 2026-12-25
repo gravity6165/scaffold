@@ -1,0 +1,243 @@
+{
+  "tool": "mine-ia-structure",
+  "schema": "demo-factory.ia-structure-report.v1",
+  "scannedAt": "2026-12-23T14:19:20.061Z",
+  "targetDir": "/working_dir/c_ac4d5fffcd40172c/demo-factory-scaffold/apps/h5-mobile/src/views",
+  "totalScreens": 15,
+  "violatingScreens": 1,
+  "screens": [
+    {
+      "file": "apps/h5-mobile/src/views/BizOrderFormView.tsx",
+      "inferredArchetype": "form",
+      "distinctWidgetFamilies": 1,
+      "widgetFamilies": [
+        "form-inputs"
+      ],
+      "matchedMarkers": {
+        "form-inputs": [
+          "onSubmit"
+        ]
+      },
+      "maxAllowedFamilies": 1,
+      "forbiddenFamiliesHit": [],
+      "srpViolation": false,
+      "reasons": []
+    },
+    {
+      "file": "apps/h5-mobile/src/views/CaptureView.tsx",
+      "inferredArchetype": "form",
+      "distinctWidgetFamilies": 0,
+      "widgetFamilies": [],
+      "matchedMarkers": {},
+      "maxAllowedFamilies": 1,
+      "forbiddenFamiliesHit": [],
+      "srpViolation": false,
+      "reasons": []
+    },
+    {
+      "file": "apps/h5-mobile/src/views/CheckinView.tsx",
+      "inferredArchetype": "form",
+      "distinctWidgetFamilies": 0,
+      "widgetFamilies": [],
+      "matchedMarkers": {},
+      "maxAllowedFamilies": 1,
+      "forbiddenFamiliesHit": [],
+      "srpViolation": false,
+      "reasons": []
+    },
+    {
+      "file": "apps/h5-mobile/src/views/ClientPreviewView.tsx",
+      "inferredArchetype": "unknown",
+      "distinctWidgetFamilies": 0,
+      "widgetFamilies": [],
+      "matchedMarkers": {},
+      "maxAllowedFamilies": 2,
+      "forbiddenFamiliesHit": [],
+      "srpViolation": false,
+      "reasons": []
+    },
+    {
+      "file": "apps/h5-mobile/src/views/DetailView.tsx",
+      "inferredArchetype": "detail",
+      "distinctWidgetFamilies": 0,
+      "widgetFamilies": [],
+      "matchedMarkers": {},
+      "maxAllowedFamilies": 2,
+      "forbiddenFamiliesHit": [],
+      "srpViolation": false,
+      "reasons": []
+    },
+    {
+      "file": "apps/h5-mobile/src/views/EntityCardView.tsx",
+      "inferredArchetype": "detail",
+      "distinctWidgetFamilies": 1,
+      "widgetFamilies": [
+        "form-inputs"
+      ],
+      "matchedMarkers": {
+        "form-inputs": [
+          "onSubmit"
+        ]
+      },
+      "maxAllowedFamilies": 2,
+      "forbiddenFamiliesHit": [
+        "form-inputs"
+      ],
+      "srpViolation": true,
+      "reasons": [
+        "forbidden families for detail: form-inputs"
+      ]
+    },
+    {
+      "file": "apps/h5-mobile/src/views/InboxView.tsx",
+      "inferredArchetype": "inbox",
+      "distinctWidgetFamilies": 1,
+      "widgetFamilies": [
+        "alert-feed"
+      ],
+      "matchedMarkers": {
+        "alert-feed": [
+          "经营动态预警",
+          "alert.title",
+          "m-agent-strip",
+          "alerts.map",
+          "h5-alert-card-"
+        ]
+      },
+      "maxAllowedFamilies": 2,
+      "forbiddenFamiliesHit": [],
+      "srpViolation": false,
+      "reasons": []
+    },
+    {
+      "file": "apps/h5-mobile/src/views/InsightsView.tsx",
+      "inferredArchetype": "analytics",
+      "distinctWidgetFamilies": 1,
+      "widgetFamilies": [
+        "kpi-cards"
+      ],
+      "matchedMarkers": {
+        "kpi-cards": [
+          "m-kpi-float",
+          "m-kpi-blue",
+          "m-kpi-coral",
+          "m-kpi-indigo",
+          "h5-kpi-"
+        ]
+      },
+      "maxAllowedFamilies": 2,
+      "forbiddenFamiliesHit": [],
+      "srpViolation": false,
+      "reasons": []
+    },
+    {
+      "file": "apps/h5-mobile/src/views/LedgerListView.tsx",
+      "inferredArchetype": "unknown",
+      "distinctWidgetFamilies": 1,
+      "widgetFamilies": [
+        "list-table"
+      ],
+      "matchedMarkers": {
+        "list-table": [
+          "<LedgerList"
+        ]
+      },
+      "maxAllowedFamilies": 2,
+      "forbiddenFamiliesHit": [],
+      "srpViolation": false,
+      "reasons": []
+    },
+    {
+      "file": "apps/h5-mobile/src/views/ProfileView.tsx",
+      "inferredArchetype": "unknown",
+      "distinctWidgetFamilies": 0,
+      "widgetFamilies": [],
+      "matchedMarkers": {},
+      "maxAllowedFamilies": 2,
+      "forbiddenFamiliesHit": [],
+      "srpViolation": false,
+      "reasons": []
+    },
+    {
+      "file": "apps/h5-mobile/src/views/SecondaryViewRouter.tsx",
+      "inferredArchetype": "unknown",
+      "distinctWidgetFamilies": 1,
+      "widgetFamilies": [
+        "list-table"
+      ],
+      "matchedMarkers": {
+        "list-table": [
+          "<LedgerList"
+        ]
+      },
+      "maxAllowedFamilies": 2,
+      "forbiddenFamiliesHit": [],
+      "srpViolation": false,
+      "reasons": []
+    },
+    {
+      "file": "apps/h5-mobile/src/views/VerifyView.tsx",
+      "inferredArchetype": "detail",
+      "distinctWidgetFamilies": 0,
+      "widgetFamilies": [],
+      "matchedMarkers": {},
+      "maxAllowedFamilies": 2,
+      "forbiddenFamiliesHit": [],
+      "srpViolation": false,
+      "reasons": []
+    },
+    {
+      "file": "apps/h5-mobile/src/views/WizardFormView.tsx",
+      "inferredArchetype": "form",
+      "distinctWidgetFamilies": 1,
+      "widgetFamilies": [
+        "form-inputs"
+      ],
+      "matchedMarkers": {
+        "form-inputs": [
+          "onSubmit"
+        ]
+      },
+      "maxAllowedFamilies": 1,
+      "forbiddenFamiliesHit": [],
+      "srpViolation": false,
+      "reasons": []
+    },
+    {
+      "file": "apps/h5-mobile/src/views/WorkflowFormView.tsx",
+      "inferredArchetype": "form",
+      "distinctWidgetFamilies": 1,
+      "widgetFamilies": [
+        "form-inputs"
+      ],
+      "matchedMarkers": {
+        "form-inputs": [
+          "onSubmit"
+        ]
+      },
+      "maxAllowedFamilies": 1,
+      "forbiddenFamiliesHit": [],
+      "srpViolation": false,
+      "reasons": []
+    },
+    {
+      "file": "apps/h5-mobile/src/views/WorkspaceView.tsx",
+      "inferredArchetype": "launcher",
+      "distinctWidgetFamilies": 1,
+      "widgetFamilies": [
+        "tile-grid"
+      ],
+      "matchedMarkers": {
+        "tile-grid": [
+          "MobileTileGrid",
+          "workbench-tile-group",
+          "WORKSPACE_TILE_GROUPS"
+        ]
+      },
+      "maxAllowedFamilies": 1,
+      "forbiddenFamiliesHit": [],
+      "srpViolation": false,
+      "reasons": []
+    }
+  ]
+}

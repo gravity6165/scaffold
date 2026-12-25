@@ -1,0 +1,3379 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "postpartum-dietary",
+  "name": "月子中心膳食管理系统",
+  "domain": {
+    "id": "postpartum-dietary",
+    "key": "postpartum-dietary",
+    "name": "月子中心膳食管理系统",
+    "requiresLedger": false,
+    "description": "面向高端月子中心的非ERP全链路膳食运营双端系统（8基础主档 + 10业务流转单据，无会计台账）：覆盖产后6餐SOP模板克隆、动态口味版本链、17:00截单条件审批、BOM出成率按供应商聚合采购、07:00双图验收、荷台口味分桶炒制、48h密封留样、分餐防错扫码与收盘反馈动态反写。",
+    "roles": [
+      {
+        "id": "nutritionist",
+        "label": "营养师/审批主管",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "buyer_qc",
+        "label": "采购验收员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "chef",
+        "label": "荷台厨师",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "runner",
+        "label": "分餐配送员",
+        "surfaces": [
+          "H5",
+          "PC"
+        ]
+      },
+      {
+        "id": "collector",
+        "label": "收盘员",
+        "surfaces": [
+          "H5",
+          "PC"
+        ]
+      },
+      {
+        "id": "mother",
+        "label": "产妇端",
+        "surfaces": [
+          "H5"
+        ]
+      }
+    ]
+  },
+  "entities": [
+    {
+      "id": "ingredient",
+      "name": "食材主档",
+      "entityKind": "master",
+      "topology": "tree",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "treeConfig": {
+        "parentField": "parentCategoryId",
+        "pathField": "categoryPath",
+        "levelField": "categoryLevel"
+      },
+      "fields": [
+        "ingredientCode",
+        "ingredientName",
+        "parentCategoryId",
+        "categoryPath",
+        "categoryLevel",
+        "purchaseUnit",
+        "netUnit",
+        "unitConversionRate",
+        "yieldRate",
+        "allergenTags",
+        "storageTempZone",
+        "shelfLifeHours",
+        "defaultSupplierId",
+        "status"
+      ]
+    },
+    {
+      "id": "supplier",
+      "name": "食材供应商档案",
+      "entityKind": "master",
+      "topology": "effective-dated",
+      "temporalMode": "effective-dated",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "priceItems",
+          "name": "有效供应价目明细",
+          "fields": [
+            "ingredientId",
+            "purchaseUnit",
+            "unitPrice",
+            "minOrderQty",
+            "effectiveFrom",
+            "effectiveTo",
+            "isDefault"
+          ]
+        }
+      ],
+      "attachments": [
+        {
+          "id": "foodLicenses",
+          "name": "食品经营许可证与检验报告",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        "supplierCode",
+        "supplierName",
+        "contactName",
+        "phone",
+        "deliveryWindowStart",
+        "deliveryWindowEnd",
+        "coldChainCapable",
+        "effectiveFrom",
+        "effectiveTo",
+        "licenseExpiryDate",
+        "status"
+      ]
+    },
+    {
+      "id": "dish_recipe",
+      "name": "菜品BOM食谱",
+      "entityKind": "master",
+      "topology": "1:N",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "bomItems",
+          "name": "标准配方原料明细",
+          "fields": [
+            "ingredientId",
+            "netQtyPerServing",
+            "netUnit",
+            "wasteNote",
+            "isOptional",
+            "substitutableGroup"
+          ]
+        }
+      ],
+      "attachments": [
+        {
+          "id": "dishCoverPhoto",
+          "name": "菜品标准成品图",
+          "required": false,
+          "minCount": 0,
+          "acceptedTypes": [
+            "image/*"
+          ]
+        }
+      ],
+      "fields": [
+        "dishCode",
+        "dishName",
+        "dishCategory",
+        "applicableStages",
+        "caloriesKcal",
+        "proteinGrams",
+        "allergenTags",
+        "flavorTags",
+        "cookingStation",
+        "defaultPortionGrams",
+        "isBatchSplittable",
+        "status"
+      ]
+    },
+    {
+      "id": "allergen_taste_dict",
+      "name": "忌口过敏原与口味字典",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        "termCode",
+        "termName",
+        "termType",
+        "severityLevel",
+        "isBatchSplitKey",
+        "mutualExclusionGroup",
+        "excludedIngredientIds",
+        "kitchenLabelShort",
+        "sortOrder",
+        "status"
+      ]
+    },
+    {
+      "id": "dietary_sop_template",
+      "name": "产后阶段6餐SOP模板",
+      "entityKind": "master",
+      "topology": "1:N:M",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "stageDaySlots",
+          "name": "阶段天次与餐次槽位",
+          "fields": [
+            "slotId",
+            "stageName",
+            "dayOffset",
+            "mealSlotCode",
+            "mealSlotName",
+            "plannedServingTime",
+            "minEntreeCount",
+            "minSoupCount"
+          ]
+        },
+        {
+          "id": "mealDishes",
+          "name": "餐次默认菜品组合",
+          "parentSubTable": "stageDaySlots",
+          "fields": [
+            "slotId",
+            "dishId",
+            "dishCategory",
+            "defaultPortionCount",
+            "isReplaceable"
+          ]
+        }
+      ],
+      "fields": [
+        "templateCode",
+        "templateName",
+        "deliveryMode",
+        "totalDays",
+        "dailyMealCount",
+        "nutritionGoal",
+        "versionNo",
+        "status"
+      ]
+    },
+    {
+      "id": "room_master",
+      "name": "楼层与月子房档案",
+      "entityKind": "master",
+      "topology": "tree",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "treeConfig": {
+        "parentField": "parentFloorId",
+        "pathField": "routePath",
+        "levelField": "nodeLevel"
+      },
+      "fields": [
+        "nodeCode",
+        "nodeName",
+        "parentFloorId",
+        "routePath",
+        "nodeLevel",
+        "deliveryZone",
+        "deliverySequence",
+        "cartLineCode",
+        "roomQrCode",
+        "occupancyStatus",
+        "status"
+      ]
+    },
+    {
+      "id": "mother_stay_profile",
+      "name": "产妇入住与动态口味画像",
+      "entityKind": "master",
+      "topology": "effective-dated",
+      "temporalMode": "versioned",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "activeTastePreferences",
+          "name": "生效忌口与口味偏好",
+          "fields": [
+            "termId",
+            "termType",
+            "severityLevel",
+            "sourceType",
+            "sourceDocNo",
+            "effectiveFrom",
+            "effectiveTo",
+            "isActive"
+          ]
+        }
+      ],
+      "attachments": [
+        {
+          "id": "intakeSignedForm",
+          "name": "产妇知情与忌口确认签字单",
+          "required": false,
+          "minCount": 0,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        "profileNo",
+        "motherName",
+        "roomId",
+        "checkInDate",
+        "checkOutDate",
+        "deliveryMode",
+        "currentStage",
+        "packageCode",
+        "versionNo",
+        "effectiveFrom",
+        "effectiveTo",
+        "feedingPreference",
+        "status"
+      ]
+    },
+    {
+      "id": "dietary_rule_config",
+      "name": "膳食运营规则配置",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        "configCode",
+        "dailyCutoffTime",
+        "allowDirectEditBeforeCutoff",
+        "requireApprovalAfterCutoff",
+        "receivingQcStartTime",
+        "receivingTempMaxCelsius",
+        "sampleRetentionHours",
+        "sampleMinWeightGrams",
+        "minEntreePerTray",
+        "minSoupPerTray",
+        "lowRatingPhotoThreshold",
+        "autoWritebackTasteOnFeedback",
+        "updatedBy",
+        "updatedAt",
+        "status"
+      ]
+    },
+    {
+      "id": "intake_questionnaire",
+      "name": "入住膳食问卷评估单",
+      "entityKind": "document",
+      "topology": "1:N",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "answerRows",
+          "name": "评估题目与忌口作答明细",
+          "fields": [
+            "questionCode",
+            "questionCategory",
+            "answerValue",
+            "mappedTermIds",
+            "riskLevel",
+            "nutritionistNote"
+          ]
+        }
+      ],
+      "attachments": [
+        {
+          "id": "medicalNotePhotos",
+          "name": "出院小结或医嘱证明照片",
+          "required": false,
+          "minCount": 0,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        "docNo",
+        "motherProfileId",
+        "roomId",
+        "assessorId",
+        "assessedAt",
+        "deliveryMode",
+        "recommendedSopId",
+        "allergenSummaryCount",
+        "clonedPlanId",
+        "status",
+        "remark"
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "submitted",
+        "cancelledState": "cancelled",
+        "amendable": true,
+        "lockedFieldsOnSubmit": [
+          "motherProfileId",
+          "recommendedSopId",
+          "deliveryMode",
+          "answerRows.mappedTermIds"
+        ]
+      },
+      "conditionalRules": []
+    },
+    {
+      "id": "personalized_dietary_plan",
+      "name": "个性化6餐膳食方案",
+      "entityKind": "document",
+      "topology": "1:N:M",
+      "temporalMode": "effective-dated",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "dailySixMeals",
+          "name": "每日6餐餐次计划",
+          "fields": [
+            "mealPlanRowId",
+            "serviceDate",
+            "stageName",
+            "mealSlotCode",
+            "mealSlotName",
+            "plannedDeliveryTime",
+            "slotStatus"
+          ]
+        },
+        {
+          "id": "mealDishItems",
+          "name": "餐次菜品与口味明细",
+          "parentSubTable": "dailySixMeals",
+          "fields": [
+            "mealPlanRowId",
+            "dishId",
+            "dishCategory",
+            "portionQty",
+            "tasteModifierIds",
+            "excludedIngredientIds",
+            "changeSource"
+          ]
+        }
+      ],
+      "fields": [
+        "docNo",
+        "motherProfileId",
+        "roomId",
+        "sourceQuestionnaireId",
+        "sourceSopId",
+        "versionNo",
+        "previousPlanId",
+        "effectiveFrom",
+        "effectiveTo",
+        "nutritionistId",
+        "totalServiceDays",
+        "status"
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "submitted",
+        "cancelledState": "cancelled",
+        "amendable": true,
+        "lockedFieldsOnSubmit": [
+          "motherProfileId",
+          "sourceSopId",
+          "versionNo",
+          "effectiveFrom",
+          "dailySixMeals.serviceDate",
+          "mealDishItems.dishId"
+        ]
+      },
+      "conditionalRules": []
+    },
+    {
+      "id": "meal_adjustment_request",
+      "name": "产妇调餐申请单",
+      "entityKind": "document",
+      "topology": "1:N",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "changeItems",
+          "name": "调餐菜品与口味变更明细",
+          "fields": [
+            "serviceDate",
+            "mealSlotCode",
+            "actionType",
+            "originalDishId",
+            "targetDishId",
+            "tasteModifierIds",
+            "reasonText"
+          ]
+        }
+      ],
+      "fields": [
+        "docNo",
+        "motherProfileId",
+        "roomId",
+        "planId",
+        "targetServiceDate",
+        "submittedAt",
+        "cutoffTimeSnapshot",
+        "submittedAfterCutoff",
+        "approvalRequired",
+        "requesterRole",
+        "approverId",
+        "decisionNote",
+        "status"
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "submitted",
+        "cancelledState": "cancelled",
+        "amendable": true,
+        "lockedFieldsOnSubmit": [
+          "motherProfileId",
+          "targetServiceDate",
+          "submittedAfterCutoff",
+          "changeItems.targetDishId",
+          "changeItems.tasteModifierIds"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-CUTOFF-APPROVAL",
+          "when": "submittedAfterCutoff == true",
+          "then": {
+            "approvalRequired": true,
+            "transitionPath": "draft -> pending_approval -> approved -> submitted",
+            "allowedApprovers": [
+              "nutritionist"
+            ],
+            "message": "已过17:00截单时间，调餐申请必须经营养师/审批主管审批通过后方可生效。"
+          },
+          "else": {
+            "approvalRequired": false,
+            "transitionPath": "draft -> submitted",
+            "message": "17:00截单前提交，调餐直接生效并自动写入个性化6餐方案版本。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "daily_lock_snapshot",
+      "name": "每日17:00锁单汇总快照",
+      "entityKind": "document",
+      "topology": "batch-aggregation",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "roomDishLines",
+          "name": "分房分餐菜品锁定明细",
+          "fields": [
+            "roomId",
+            "motherProfileId",
+            "mealSlotCode",
+            "dishId",
+            "portionQty",
+            "tasteModifierIds",
+            "allergenFlags",
+            "planVersionNo"
+          ]
+        }
+      ],
+      "fields": [
+        "docNo",
+        "serviceDate",
+        "lockedAt",
+        "cutoffTimeSnapshot",
+        "totalRoomCount",
+        "totalMealTrayCount",
+        "totalDishPortionCount",
+        "pendingAfterCutoffCount",
+        "generatedPoCount",
+        "operatorId",
+        "status"
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "submitted",
+        "cancelledState": "cancelled",
+        "amendable": true,
+        "lockedFieldsOnSubmit": [
+          "serviceDate",
+          "lockedAt",
+          "totalRoomCount",
+          "totalDishPortionCount",
+          "roomDishLines.dishId",
+          "roomDishLines.tasteModifierIds"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-LOCK-NO-PENDING",
+          "when": "pendingAfterCutoffCount > 0",
+          "then": {
+            "blockSubmit": true,
+            "message": "存在未处理的超17:00调餐审批单，须全部批准或驳回后方可锁单。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "supplier_purchase_order",
+      "name": "食材聚合采购单",
+      "entityKind": "document",
+      "topology": "batch-aggregation",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "poLines",
+          "name": "BOM展开毛料采购明细",
+          "fields": [
+            "ingredientId",
+            "netRequiredQty",
+            "yieldRateSnapshot",
+            "grossPurchaseQty",
+            "purchaseUnit",
+            "unitConversionRate",
+            "unitPrice",
+            "lineAmount",
+            "sourceDishCount"
+          ]
+        }
+      ],
+      "attachments": [
+        {
+          "id": "supplierConfirmDocs",
+          "name": "供应商接单回执与送货单",
+          "required": false,
+          "minCount": 0,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        "docNo",
+        "lockSnapshotId",
+        "serviceDate",
+        "supplierId",
+        "buyerId",
+        "expectedDeliveryTime",
+        "totalLineCount",
+        "totalGrossQty",
+        "totalAmount",
+        "receivedLineCount",
+        "status"
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "submitted",
+        "cancelledState": "cancelled",
+        "amendable": true,
+        "lockedFieldsOnSubmit": [
+          "lockSnapshotId",
+          "supplierId",
+          "totalAmount",
+          "poLines.grossPurchaseQty",
+          "poLines.yieldRateSnapshot"
+        ]
+      },
+      "conditionalRules": []
+    },
+    {
+      "id": "ingredient_receiving_qc",
+      "name": "07:00送货验收质检单",
+      "entityKind": "document",
+      "topology": "1:N",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "qcLines",
+          "name": "到货新鲜度与测温明细",
+          "fields": [
+            "ingredientId",
+            "orderedGrossQty",
+            "arrivedQty",
+            "qualifiedQty",
+            "rejectedQty",
+            "measuredTempCelsius",
+            "storageTempZone",
+            "freshnessGrade",
+            "defectNote"
+          ]
+        }
+      ],
+      "attachments": [
+        {
+          "id": "freshnessPhotos",
+          "name": "食材新鲜度现场实拍图",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*"
+          ]
+        },
+        {
+          "id": "tempGaugePhotos",
+          "name": "冷链测温枪读数照片",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*"
+          ]
+        }
+      ],
+      "fields": [
+        "docNo",
+        "purchaseOrderId",
+        "serviceDate",
+        "supplierId",
+        "inspectorId",
+        "arrivedAt",
+        "qcCompletedAt",
+        "maxMeasuredTempCelsius",
+        "overallResult",
+        "rejectedLineCount",
+        "status"
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "submitted",
+        "cancelledState": "cancelled",
+        "amendable": true,
+        "lockedFieldsOnSubmit": [
+          "purchaseOrderId",
+          "arrivedAt",
+          "maxMeasuredTempCelsius",
+          "qcLines.qualifiedQty",
+          "qcLines.rejectedQty",
+          "freshnessPhotos",
+          "tempGaugePhotos"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-QC-MANDATORY-PHOTOS",
+          "when": "freshnessPhotos.length < 1 || tempGaugePhotos.length < 1",
+          "then": {
+            "blockSubmit": true,
+            "message": "07:00送货验收必须上传新鲜度实拍图与冷链测温枪照片各至少1张。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cooking_batch",
+      "name": "荷台分口味炒制批次单",
+      "entityKind": "document",
+      "topology": "batch-aggregation",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "batchBuckets",
+          "name": "荷台口味分桶汇总",
+          "fields": [
+            "bucketCode",
+            "bucketLabel",
+            "tasteModifierKey",
+            "excludedIngredientIds",
+            "plateCount",
+            "wokStation",
+            "cookStatus"
+          ]
+        },
+        {
+          "id": "roomPlateAssignments",
+          "name": "分桶与房间餐盘对应明细",
+          "parentSubTable": "batchBuckets",
+          "fields": [
+            "bucketCode",
+            "roomId",
+            "motherProfileId",
+            "plateQrCode",
+            "tasteSummaryLabel",
+            "isAllergenSensitive"
+          ]
+        }
+      ],
+      "fields": [
+        "docNo",
+        "lockSnapshotId",
+        "serviceDate",
+        "mealSlotCode",
+        "dishId",
+        "dishName",
+        "totalLockedPlates",
+        "totalBucketPlates",
+        "bucketCount",
+        "chefId",
+        "cookedAt",
+        "status"
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "submitted",
+        "cancelledState": "cancelled",
+        "amendable": true,
+        "lockedFieldsOnSubmit": [
+          "lockSnapshotId",
+          "mealSlotCode",
+          "dishId",
+          "totalLockedPlates",
+          "batchBuckets.plateCount",
+          "roomPlateAssignments.plateQrCode"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-BUCKET-CONSERVATION",
+          "when": "sum(batchBuckets.plateCount) != totalLockedPlates",
+          "then": {
+            "blockSubmit": true,
+            "message": "荷台各口味分桶盘数之和必须等于当餐锁单总盘数（例：地三鲜 标准15盘 + 不要茄子2盘 + 少油3盘 + 少盐4盘 = 24盘）。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "food_sample_retention",
+      "name": "48小时食品留样台账",
+      "entityKind": "document",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "attachments": [
+        {
+          "id": "sampleSealPhotos",
+          "name": "留样密封盒与标签照片",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*"
+          ]
+        }
+      ],
+      "fields": [
+        "docNo",
+        "cookingBatchId",
+        "serviceDate",
+        "mealSlotCode",
+        "dishId",
+        "dishName",
+        "sampleWeightGrams",
+        "fridgeCode",
+        "storageTempCelsius",
+        "retainedById",
+        "retainedAt",
+        "expiresAt",
+        "disposedAt",
+        "status"
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "submitted",
+        "cancelledState": "cancelled",
+        "amendable": true,
+        "lockedFieldsOnSubmit": [
+          "cookingBatchId",
+          "dishId",
+          "sampleWeightGrams",
+          "retainedAt",
+          "expiresAt",
+          "sampleSealPhotos"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-SAMPLE-MANDATORY-SEAL",
+          "when": "sampleSealPhotos.length < 1 || sampleWeightGrams < 125",
+          "then": {
+            "blockSubmit": true,
+            "message": "48小时留样必须附密封盒照片且单样留样重量不低于125克。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "portioning_tray_delivery",
+      "name": "分餐防错装配与配送单",
+      "entityKind": "document",
+      "topology": "1:N",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "plateItems",
+          "name": "单房餐盘扫码装配明细",
+          "fields": [
+            "plateQrCode",
+            "dishId",
+            "dishCategory",
+            "bucketCode",
+            "tasteLabel",
+            "allergenCheckPassed",
+            "scannedAt"
+          ]
+        }
+      ],
+      "attachments": [
+        {
+          "id": "trayFinalPhoto",
+          "name": "出餐整盘留照",
+          "required": false,
+          "minCount": 0,
+          "acceptedTypes": [
+            "image/*"
+          ]
+        }
+      ],
+      "fields": [
+        "docNo",
+        "serviceDate",
+        "mealSlotCode",
+        "roomId",
+        "roomQrCode",
+        "motherProfileId",
+        "cartLineCode",
+        "entreeCount",
+        "soupCount",
+        "allergenConflictCount",
+        "runnerId",
+        "assembledAt",
+        "deliveredAt",
+        "status"
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "submitted",
+        "cancelledState": "cancelled",
+        "amendable": true,
+        "lockedFieldsOnSubmit": [
+          "roomId",
+          "mealSlotCode",
+          "entreeCount",
+          "soupCount",
+          "allergenConflictCount",
+          "plateItems.plateQrCode"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-TRAY-INTEGRITY-ANTI-MIXUP",
+          "when": "entreeCount < 4 || soupCount < 1 || allergenConflictCount > 0",
+          "then": {
+            "blockSubmit": true,
+            "message": "1月子房整盘必须满足≥4菜1汤且扫码无过敏原冲突，方可封盘发车。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tray_collection_feedback",
+      "name": "收盘进食率与反馈单",
+      "entityKind": "document",
+      "topology": "1:N",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "dishFeedbackItems",
+          "name": "分菜品进食率与口味反馈",
+          "fields": [
+            "dishId",
+            "intakeRatePct",
+            "rating",
+            "tasteFeedbackTermIds",
+            "writebackApplied",
+            "commentText"
+          ]
+        }
+      ],
+      "attachments": [
+        {
+          "id": "issuePhotos",
+          "name": "差评或剩余异常拍照凭证",
+          "required": false,
+          "minCount": 0,
+          "requiredWhen": "rating <= 2",
+          "acceptedTypes": [
+            "image/*"
+          ]
+        }
+      ],
+      "fields": [
+        "docNo",
+        "deliveryId",
+        "roomId",
+        "motherProfileId",
+        "serviceDate",
+        "mealSlotCode",
+        "collectedById",
+        "collectedAt",
+        "overallIntakeRatePct",
+        "overallRating",
+        "hasWritebackTaste",
+        "status"
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "submitted",
+        "cancelledState": "cancelled",
+        "amendable": true,
+        "lockedFieldsOnSubmit": [
+          "deliveryId",
+          "roomId",
+          "overallIntakeRatePct",
+          "overallRating",
+          "dishFeedbackItems.rating"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-LOW-RATING-PHOTO",
+          "when": "overallRating <= 2 && issuePhotos.length < 1",
+          "then": {
+            "blockSubmit": true,
+            "message": "满意度评分≤2分时，必须拍摄上传异常或剩余餐盘照片作为复盘凭证。"
+          }
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "intake_questionnaire",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "评估中"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已建档并克隆SOP"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已重评"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "personalized_dietary_plan",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "生效中"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已停用"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已升版"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "meal_adjustment_request",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "超点待审批"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "已批准"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已生效"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已撤回"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已变更"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "submitted",
+          "action": "direct_apply",
+          "when": "submittedAfterCutoff == false",
+          "allowedRoles": [
+            "mother",
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "when": "submittedAfterCutoff == true",
+          "allowedRoles": [
+            "mother",
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "mother",
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "draft",
+          "action": "reject",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "daily_lock_snapshot",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "汇总待锁"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "17:00已锁单"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已重锁"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "submitted",
+          "action": "lock_snapshot",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "supplier_purchase_order",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "待下单"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待确认"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "已批准"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已发给供应商"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已修订"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "allowedRoles": [
+            "buyer_qc"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "draft",
+          "action": "reject",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "buyer_qc"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "buyer_qc",
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "buyer_qc",
+            "nutritionist"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "ingredient_receiving_qc",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "待验收"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已验收签收"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已拒收作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已复检"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "buyer_qc"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "buyer_qc",
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "cooking_batch",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "待切配"
+        },
+        {
+          "id": "in_progress",
+          "category": "active",
+          "label": "炒制中"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已出锅待分餐"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已重炒"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "in_progress",
+          "action": "start_cooking",
+          "allowedRoles": [
+            "chef"
+          ]
+        },
+        {
+          "from": "in_progress",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "chef"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "chef",
+            "nutritionist"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "food_sample_retention",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "待留样"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "48h冷藏存证中"
+        },
+        {
+          "id": "disposed",
+          "category": "terminal",
+          "label": "期满已销毁"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "chef",
+            "buyer_qc"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "disposed",
+          "action": "dispose",
+          "allowedRoles": [
+            "chef",
+            "buyer_qc",
+            "nutritionist"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "portioning_tray_delivery",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "待分餐扫码"
+        },
+        {
+          "id": "assembled",
+          "category": "active",
+          "label": "已齐套封盘"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已送达房门"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已撤盘"
+        },
+        {
+          "id": "completed",
+          "category": "terminal",
+          "label": "已完成"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "assembled",
+          "action": "confirm_tray",
+          "allowedRoles": [
+            "runner"
+          ]
+        },
+        {
+          "from": "assembled",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "runner"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "completed",
+          "action": "complete",
+          "allowedRoles": [
+            "runner",
+            "collector",
+            "nutritionist"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "tray_collection_feedback",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "待收盘"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已回收并反写偏好"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已重评"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "collector",
+            "mother"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "nutritionist"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": [
+    {
+      "role": "nutritionist",
+      "permissions": [
+        {
+          "entity": "ingredient",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "supplier",
+          "actions": [
+            "read",
+            "create",
+            "update"
+          ]
+        },
+        {
+          "entity": "dish_recipe",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "allergen_taste_dict",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "dietary_sop_template",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "room_master",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "mother_stay_profile",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "dietary_rule_config",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "intake_questionnaire",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "personalized_dietary_plan",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "meal_adjustment_request",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "approve",
+            "reject",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "daily_lock_snapshot",
+          "actions": [
+            "create",
+            "read",
+            "lock_snapshot",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "supplier_purchase_order",
+          "actions": [
+            "read",
+            "approve",
+            "reject",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "ingredient_receiving_qc",
+          "actions": [
+            "read",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "cooking_batch",
+          "actions": [
+            "read",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "food_sample_retention",
+          "actions": [
+            "read",
+            "dispose"
+          ]
+        },
+        {
+          "entity": "portioning_tray_delivery",
+          "actions": [
+            "read",
+            "cancel",
+            "complete"
+          ]
+        },
+        {
+          "entity": "tray_collection_feedback",
+          "actions": [
+            "read",
+            "cancel",
+            "amend"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "buyer_qc",
+      "permissions": [
+        {
+          "entity": "ingredient",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "supplier",
+          "actions": [
+            "read",
+            "create",
+            "update"
+          ]
+        },
+        {
+          "entity": "dietary_rule_config",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "daily_lock_snapshot",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "supplier_purchase_order",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "ingredient_receiving_qc",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "post",
+            "cancel"
+          ]
+        },
+        {
+          "entity": "food_sample_retention",
+          "actions": [
+            "create",
+            "read",
+            "post",
+            "dispose"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "chef",
+      "permissions": [
+        {
+          "entity": "ingredient",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "dish_recipe",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "allergen_taste_dict",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "daily_lock_snapshot",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "cooking_batch",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "start_cooking",
+            "post",
+            "amend"
+          ]
+        },
+        {
+          "entity": "food_sample_retention",
+          "actions": [
+            "create",
+            "read",
+            "post",
+            "dispose"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "runner",
+      "permissions": [
+        {
+          "entity": "room_master",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "mother_stay_profile",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "allergen_taste_dict",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "cooking_batch",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "portioning_tray_delivery",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "confirm_tray",
+            "post",
+            "complete"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "collector",
+      "permissions": [
+        {
+          "entity": "room_master",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "mother_stay_profile",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "portioning_tray_delivery",
+          "actions": [
+            "read",
+            "complete"
+          ]
+        },
+        {
+          "entity": "tray_collection_feedback",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "post"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "mother",
+      "permissions": [
+        {
+          "entity": "dish_recipe",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "allergen_taste_dict",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "mother_stay_profile",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "personalized_dietary_plan",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "meal_adjustment_request",
+          "actions": [
+            "create",
+            "read",
+            "direct_apply",
+            "submit_for_approval",
+            "cancel"
+          ]
+        },
+        {
+          "entity": "tray_collection_feedback",
+          "actions": [
+            "create",
+            "read",
+            "post"
+          ]
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "WF-01",
+      "name": "入住问卷克隆SOP生成个性化6餐方案",
+      "actors": [
+        "nutritionist"
+      ],
+      "entities": [
+        "intake_questionnaire",
+        "dietary_sop_template",
+        "mother_stay_profile",
+        "personalized_dietary_plan"
+      ],
+      "sourceState": "draft",
+      "targetState": "submitted",
+      "transitionAction": "post"
+    },
+    {
+      "id": "WF-02",
+      "name": "产妇调餐与17:00截单条件审批",
+      "actors": [
+        "mother",
+        "nutritionist"
+      ],
+      "entities": [
+        "meal_adjustment_request",
+        "personalized_dietary_plan",
+        "dietary_rule_config"
+      ],
+      "sourceState": "draft",
+      "targetState": "submitted",
+      "transitionAction": "direct_apply"
+    },
+    {
+      "id": "WF-03",
+      "name": "17:00锁单汇总并按供应商聚合采购",
+      "actors": [
+        "nutritionist",
+        "buyer_qc"
+      ],
+      "entities": [
+        "personalized_dietary_plan",
+        "daily_lock_snapshot",
+        "dish_recipe",
+        "ingredient",
+        "supplier_purchase_order"
+      ],
+      "sourceState": "draft",
+      "targetState": "submitted",
+      "transitionAction": "lock_snapshot"
+    },
+    {
+      "id": "WF-04",
+      "name": "次日07:00送货双图测温验收",
+      "actors": [
+        "buyer_qc"
+      ],
+      "entities": [
+        "supplier_purchase_order",
+        "ingredient_receiving_qc",
+        "dietary_rule_config"
+      ],
+      "sourceState": "draft",
+      "targetState": "submitted",
+      "transitionAction": "post"
+    },
+    {
+      "id": "WF-05",
+      "name": "荷台按最新口味偏好分桶炒制",
+      "actors": [
+        "chef"
+      ],
+      "entities": [
+        "daily_lock_snapshot",
+        "mother_stay_profile",
+        "allergen_taste_dict",
+        "cooking_batch"
+      ],
+      "sourceState": "draft",
+      "targetState": "submitted",
+      "transitionAction": "post"
+    },
+    {
+      "id": "WF-06",
+      "name": "48小时食品留样密封存证",
+      "actors": [
+        "chef",
+        "buyer_qc"
+      ],
+      "entities": [
+        "cooking_batch",
+        "food_sample_retention"
+      ],
+      "sourceState": "draft",
+      "targetState": "submitted",
+      "transitionAction": "post"
+    },
+    {
+      "id": "WF-07",
+      "name": "分餐防错扫码与≥4菜1汤整盘配送",
+      "actors": [
+        "runner"
+      ],
+      "entities": [
+        "cooking_batch",
+        "room_master",
+        "mother_stay_profile",
+        "portioning_tray_delivery"
+      ],
+      "sourceState": "draft",
+      "targetState": "submitted",
+      "transitionAction": "post"
+    },
+    {
+      "id": "WF-08",
+      "name": "收盘进食率采集与口味偏好动态反写",
+      "actors": [
+        "collector",
+        "mother",
+        "nutritionist"
+      ],
+      "entities": [
+        "portioning_tray_delivery",
+        "tray_collection_feedback",
+        "mother_stay_profile"
+      ],
+      "sourceState": "draft",
+      "targetState": "submitted",
+      "transitionAction": "post"
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "膳食运营总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "nutritionist",
+        "buyer_qc",
+        "chef",
+        "runner",
+        "collector"
+      ],
+      "entities": [
+        "daily_lock_snapshot",
+        "cooking_batch",
+        "portioning_tray_delivery",
+        "tray_collection_feedback"
+      ]
+    },
+    {
+      "moduleId": "approval-center",
+      "moduleName": "超点调餐审批箱",
+      "route": "/approvals",
+      "floorplan": "worklist",
+      "primaryEntity": "*",
+      "mutationScope": "approve_only",
+      "templateCapability": "agent-approvals",
+      "roles": [
+        "nutritionist"
+      ],
+      "entities": [
+        "meal_adjustment_request",
+        "supplier_purchase_order"
+      ]
+    },
+    {
+      "moduleId": "master-ingredient",
+      "moduleName": "食材主档",
+      "route": "/master/ingredients",
+      "floorplan": "list_report",
+      "primaryEntity": "ingredient",
+      "mutationScope": "manage_document",
+      "templateCapability": "tree-table",
+      "roles": [
+        "nutritionist",
+        "buyer_qc",
+        "chef"
+      ],
+      "entities": [
+        "ingredient",
+        "supplier"
+      ]
+    },
+    {
+      "moduleId": "master-supplier",
+      "moduleName": "食材供应商档案",
+      "route": "/master/suppliers",
+      "floorplan": "list_report",
+      "primaryEntity": "supplier",
+      "mutationScope": "manage_document",
+      "templateCapability": "form-master-detail",
+      "roles": [
+        "nutritionist",
+        "buyer_qc"
+      ],
+      "entities": [
+        "supplier",
+        "ingredient"
+      ]
+    },
+    {
+      "moduleId": "master-dish-recipe",
+      "moduleName": "菜品BOM食谱",
+      "route": "/master/dish-recipes",
+      "floorplan": "list_report",
+      "primaryEntity": "dish_recipe",
+      "mutationScope": "manage_document",
+      "templateCapability": "form-master-detail",
+      "roles": [
+        "nutritionist",
+        "chef"
+      ],
+      "entities": [
+        "dish_recipe",
+        "ingredient",
+        "allergen_taste_dict"
+      ]
+    },
+    {
+      "moduleId": "master-allergen-taste-dict",
+      "moduleName": "忌口口味字典",
+      "route": "/master/allergen-taste-dict",
+      "floorplan": "list_report",
+      "primaryEntity": "allergen_taste_dict",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-inline-edit",
+      "roles": [
+        "nutritionist",
+        "chef"
+      ],
+      "entities": [
+        "allergen_taste_dict",
+        "ingredient"
+      ]
+    },
+    {
+      "moduleId": "master-dietary-sop-template",
+      "moduleName": "产后6餐SOP模板",
+      "route": "/master/dietary-sop-templates",
+      "floorplan": "list_report",
+      "primaryEntity": "dietary_sop_template",
+      "mutationScope": "manage_document",
+      "templateCapability": "form-master-detail",
+      "roles": [
+        "nutritionist"
+      ],
+      "entities": [
+        "dietary_sop_template",
+        "dish_recipe"
+      ]
+    },
+    {
+      "moduleId": "master-room",
+      "moduleName": "月子房动线档案",
+      "route": "/master/rooms",
+      "floorplan": "list_report",
+      "primaryEntity": "room_master",
+      "mutationScope": "manage_document",
+      "templateCapability": "tree-table",
+      "roles": [
+        "nutritionist",
+        "runner",
+        "collector"
+      ],
+      "entities": [
+        "room_master"
+      ]
+    },
+    {
+      "moduleId": "master-mother-profile",
+      "moduleName": "产妇口味画像",
+      "route": "/master/mother-profiles",
+      "floorplan": "list_report",
+      "primaryEntity": "mother_stay_profile",
+      "mutationScope": "manage_document",
+      "templateCapability": "entity-profile",
+      "roles": [
+        "nutritionist",
+        "runner",
+        "collector"
+      ],
+      "entities": [
+        "mother_stay_profile",
+        "room_master",
+        "allergen_taste_dict"
+      ]
+    },
+    {
+      "moduleId": "master-dietary-rule-config",
+      "moduleName": "膳食规则配置",
+      "route": "/master/dietary-rule-config",
+      "floorplan": "list_report",
+      "primaryEntity": "dietary_rule_config",
+      "mutationScope": "manage_document",
+      "templateCapability": "form-settings-tabs",
+      "roles": [
+        "nutritionist",
+        "buyer_qc"
+      ],
+      "entities": [
+        "dietary_rule_config"
+      ]
+    },
+    {
+      "moduleId": "doc-intake-questionnaire",
+      "moduleName": "入住膳食问卷单",
+      "route": "/intake-questionnaires",
+      "floorplan": "list_report",
+      "primaryEntity": "intake_questionnaire",
+      "mutationScope": "manage_document",
+      "templateCapability": "step-wizard",
+      "roles": [
+        "nutritionist"
+      ],
+      "entities": [
+        "intake_questionnaire",
+        "mother_stay_profile",
+        "dietary_sop_template",
+        "allergen_taste_dict"
+      ]
+    },
+    {
+      "moduleId": "doc-personalized-dietary-plan",
+      "moduleName": "个性化6餐方案",
+      "route": "/personalized-dietary-plans",
+      "floorplan": "list_report",
+      "primaryEntity": "personalized_dietary_plan",
+      "mutationScope": "manage_document",
+      "templateCapability": "calendar-month-day",
+      "roles": [
+        "nutritionist",
+        "chef"
+      ],
+      "entities": [
+        "personalized_dietary_plan",
+        "mother_stay_profile",
+        "dish_recipe"
+      ]
+    },
+    {
+      "moduleId": "doc-meal-adjustment",
+      "moduleName": "产妇调餐申请单",
+      "route": "/meal-adjustments",
+      "floorplan": "list_report",
+      "primaryEntity": "meal_adjustment_request",
+      "mutationScope": "manage_document",
+      "templateCapability": "advanced-detail",
+      "roles": [
+        "nutritionist"
+      ],
+      "entities": [
+        "meal_adjustment_request",
+        "allergen_taste_dict"
+      ]
+    },
+    {
+      "moduleId": "doc-daily-lock-snapshot",
+      "moduleName": "每日锁单快照",
+      "route": "/daily-lock-snapshots",
+      "floorplan": "list_report",
+      "primaryEntity": "daily_lock_snapshot",
+      "mutationScope": "manage_document",
+      "templateCapability": "split-master-detail",
+      "roles": [
+        "nutritionist",
+        "buyer_qc",
+        "chef"
+      ],
+      "entities": [
+        "daily_lock_snapshot",
+        "room_master"
+      ]
+    },
+    {
+      "moduleId": "doc-supplier-purchase-order",
+      "moduleName": "食材聚合采购单",
+      "route": "/supplier-purchase-orders",
+      "floorplan": "list_report",
+      "primaryEntity": "supplier_purchase_order",
+      "mutationScope": "manage_document",
+      "templateCapability": "form-master-detail",
+      "roles": [
+        "buyer_qc",
+        "nutritionist"
+      ],
+      "entities": [
+        "supplier_purchase_order",
+        "supplier",
+        "ingredient"
+      ]
+    },
+    {
+      "moduleId": "doc-ingredient-receiving-qc",
+      "moduleName": "到货验收质检单",
+      "route": "/ingredient-receiving-qcs",
+      "floorplan": "list_report",
+      "primaryEntity": "ingredient_receiving_qc",
+      "mutationScope": "manage_document",
+      "templateCapability": "form-master-detail",
+      "roles": [
+        "buyer_qc",
+        "nutritionist"
+      ],
+      "entities": [
+        "ingredient_receiving_qc",
+        "ingredient"
+      ]
+    },
+    {
+      "moduleId": "doc-cooking-batch",
+      "moduleName": "荷台炒制批次单",
+      "route": "/cooking-batches",
+      "floorplan": "list_report",
+      "primaryEntity": "cooking_batch",
+      "mutationScope": "manage_document",
+      "templateCapability": "scenario-kanban",
+      "roles": [
+        "chef",
+        "nutritionist"
+      ],
+      "entities": [
+        "cooking_batch",
+        "dish_recipe",
+        "allergen_taste_dict"
+      ]
+    },
+    {
+      "moduleId": "doc-food-sample-retention",
+      "moduleName": "48h留样台账",
+      "route": "/food-sample-retentions",
+      "floorplan": "list_report",
+      "primaryEntity": "food_sample_retention",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-card-grid",
+      "roles": [
+        "chef",
+        "buyer_qc",
+        "nutritionist"
+      ],
+      "entities": [
+        "food_sample_retention",
+        "dish_recipe"
+      ]
+    },
+    {
+      "moduleId": "doc-portioning-tray-delivery",
+      "moduleName": "分餐防错配送单",
+      "route": "/portioning-tray-deliveries",
+      "floorplan": "list_report",
+      "primaryEntity": "portioning_tray_delivery",
+      "mutationScope": "manage_document",
+      "templateCapability": "voucher-verify",
+      "roles": [
+        "runner",
+        "nutritionist"
+      ],
+      "entities": [
+        "portioning_tray_delivery",
+        "room_master",
+        "mother_stay_profile"
+      ]
+    },
+    {
+      "moduleId": "doc-tray-collection-feedback",
+      "moduleName": "收盘进食反馈单",
+      "route": "/tray-collection-feedbacks",
+      "floorplan": "list_report",
+      "primaryEntity": "tray_collection_feedback",
+      "mutationScope": "manage_document",
+      "templateCapability": "form-master-detail",
+      "roles": [
+        "collector",
+        "nutritionist"
+      ],
+      "entities": [
+        "tray_collection_feedback",
+        "mother_stay_profile"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "膳食移动工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "nutritionist",
+        "buyer_qc",
+        "chef",
+        "runner",
+        "collector",
+        "mother"
+      ],
+      "entities": [
+        "daily_lock_snapshot",
+        "cooking_batch",
+        "portioning_tray_delivery"
+      ]
+    },
+    {
+      "moduleId": "m-inbox",
+      "moduleName": "待办与超点审批列表",
+      "scenario": "todo-inbox",
+      "route": "/inbox",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "nutritionist",
+        "buyer_qc",
+        "chef",
+        "runner",
+        "collector"
+      ],
+      "entities": [
+        "meal_adjustment_request",
+        "supplier_purchase_order",
+        "ingredient_receiving_qc",
+        "cooking_batch",
+        "portioning_tray_delivery"
+      ]
+    },
+    {
+      "moduleId": "m-notifications",
+      "moduleName": "消息中心",
+      "scenario": "notifications",
+      "route": "/notifications",
+      "templateCapability": "notification-center",
+      "roles": [
+        "nutritionist",
+        "buyer_qc",
+        "chef",
+        "runner",
+        "collector",
+        "mother"
+      ],
+      "entities": [
+        "meal_adjustment_request",
+        "daily_lock_snapshot",
+        "portioning_tray_delivery",
+        "tray_collection_feedback"
+      ]
+    },
+    {
+      "moduleId": "m-profile",
+      "moduleName": "个人中心",
+      "scenario": "profile",
+      "route": "/profile",
+      "templateCapability": "profile-center",
+      "roles": [
+        "nutritionist",
+        "buyer_qc",
+        "chef",
+        "runner",
+        "collector",
+        "mother"
+      ],
+      "entities": [
+        "mother_stay_profile"
+      ]
+    },
+    {
+      "moduleId": "m-approval-action",
+      "moduleName": "超17:00调餐审批决策",
+      "scenario": "post-cutoff-approval",
+      "route": "/approvals/action",
+      "templateCapability": "approval-decision",
+      "roles": [
+        "nutritionist"
+      ],
+      "entities": [
+        "meal_adjustment_request",
+        "supplier_purchase_order"
+      ]
+    },
+    {
+      "moduleId": "m-intake-questionnaire",
+      "moduleName": "入住膳食问卷采集",
+      "scenario": "create-intake-questionnaire",
+      "route": "/intake/new",
+      "templateCapability": "step-wizard",
+      "roles": [
+        "nutritionist"
+      ],
+      "entities": [
+        "intake_questionnaire",
+        "mother_stay_profile",
+        "dietary_sop_template"
+      ]
+    },
+    {
+      "moduleId": "m-dietary-plan-tabs",
+      "moduleName": "6餐个性化方案维护",
+      "scenario": "edit-six-meal-plan",
+      "route": "/dietary-plan/edit",
+      "templateCapability": "line-item-subtable-form",
+      "roles": [
+        "nutritionist",
+        "mother"
+      ],
+      "entities": [
+        "personalized_dietary_plan",
+        "dish_recipe",
+        "allergen_taste_dict"
+      ]
+    },
+    {
+      "moduleId": "m-meal-adjustment-new",
+      "moduleName": "发起调餐申请",
+      "scenario": "create-meal-adjustment",
+      "route": "/meal-adjustments/new",
+      "templateCapability": "line-item-subtable-form",
+      "roles": [
+        "mother",
+        "nutritionist"
+      ],
+      "entities": [
+        "meal_adjustment_request",
+        "personalized_dietary_plan",
+        "allergen_taste_dict"
+      ]
+    },
+    {
+      "moduleId": "m-daily-lock-preview",
+      "moduleName": "17:00锁单汇总表",
+      "scenario": "view-daily-lock",
+      "route": "/daily-locks/snapshot",
+      "templateCapability": "frozen-column-table",
+      "roles": [
+        "nutritionist",
+        "buyer_qc",
+        "chef"
+      ],
+      "entities": [
+        "daily_lock_snapshot",
+        "room_master"
+      ]
+    },
+    {
+      "moduleId": "m-receiving-qc-capture",
+      "moduleName": "07:00验收拍照测温",
+      "scenario": "capture-receiving-qc",
+      "route": "/receiving-qc/capture",
+      "templateCapability": "photo-evidence",
+      "roles": [
+        "buyer_qc"
+      ],
+      "entities": [
+        "ingredient_receiving_qc",
+        "supplier_purchase_order"
+      ]
+    },
+    {
+      "moduleId": "m-receiving-qc-photos",
+      "moduleName": "验收相册批量选图",
+      "scenario": "pick-qc-photos",
+      "route": "/receiving-qc/photos",
+      "templateCapability": "photo-album-picker",
+      "roles": [
+        "buyer_qc"
+      ],
+      "entities": [
+        "ingredient_receiving_qc"
+      ]
+    },
+    {
+      "moduleId": "m-cooking-batch-buckets",
+      "moduleName": "荷台口味分桶作业",
+      "scenario": "manage-cooking-buckets",
+      "route": "/cooking-batches/buckets",
+      "templateCapability": "multi-tab-subtable-form",
+      "roles": [
+        "chef"
+      ],
+      "entities": [
+        "cooking_batch",
+        "allergen_taste_dict",
+        "dish_recipe"
+      ]
+    },
+    {
+      "moduleId": "m-food-sample-capture",
+      "moduleName": "48h留样密封拍照",
+      "scenario": "capture-food-sample",
+      "route": "/food-samples/capture",
+      "templateCapability": "photo-evidence",
+      "roles": [
+        "chef",
+        "buyer_qc"
+      ],
+      "entities": [
+        "food_sample_retention",
+        "cooking_batch"
+      ]
+    },
+    {
+      "moduleId": "m-portioning-scan-split",
+      "moduleName": "分餐防错扫码装盘",
+      "scenario": "scan-portioning-tray",
+      "route": "/portioning/scan",
+      "templateCapability": "batch-scan-split",
+      "roles": [
+        "runner"
+      ],
+      "entities": [
+        "portioning_tray_delivery",
+        "room_master",
+        "cooking_batch",
+        "mother_stay_profile"
+      ]
+    },
+    {
+      "moduleId": "m-collection-feedback-new",
+      "moduleName": "收盘进食率与评价",
+      "scenario": "create-collection-feedback",
+      "route": "/collection-feedback/new",
+      "templateCapability": "line-item-subtable-form",
+      "roles": [
+        "collector",
+        "mother"
+      ],
+      "entities": [
+        "tray_collection_feedback",
+        "portioning_tray_delivery",
+        "mother_stay_profile"
+      ]
+    },
+    {
+      "moduleId": "m-collection-feedback-photos",
+      "moduleName": "差评异常拍照取证",
+      "scenario": "capture-feedback-issue",
+      "route": "/collection-feedback/photos",
+      "templateCapability": "photo-evidence",
+      "roles": [
+        "collector",
+        "mother"
+      ],
+      "entities": [
+        "tray_collection_feedback"
+      ]
+    },
+    {
+      "moduleId": "m-mother-profile-360",
+      "moduleName": "产妇忌口与偏好档案",
+      "scenario": "view-mother-profile",
+      "route": "/mother/profile",
+      "templateCapability": "entity-360",
+      "roles": [
+        "nutritionist",
+        "runner",
+        "collector",
+        "mother"
+      ],
+      "entities": [
+        "mother_stay_profile",
+        "personalized_dietary_plan",
+        "allergen_taste_dict"
+      ]
+    },
+    {
+      "moduleId": "m-document-detail",
+      "moduleName": "单据流转详情",
+      "scenario": "document-detail",
+      "route": "/documents/detail",
+      "templateCapability": "document-flow-detail",
+      "roles": [
+        "nutritionist",
+        "buyer_qc",
+        "chef",
+        "runner",
+        "collector",
+        "mother"
+      ],
+      "entities": [
+        "meal_adjustment_request",
+        "supplier_purchase_order",
+        "ingredient_receiving_qc",
+        "cooking_batch",
+        "portioning_tray_delivery",
+        "tray_collection_feedback"
+      ]
+    },
+    {
+      "moduleId": "m-operation-result",
+      "moduleName": "操作结果反馈",
+      "scenario": "operation-result",
+      "route": "/result",
+      "templateCapability": "operation-result",
+      "roles": [
+        "nutritionist",
+        "buyer_qc",
+        "chef",
+        "runner",
+        "collector",
+        "mother"
+      ],
+      "entities": [
+        "meal_adjustment_request",
+        "ingredient_receiving_qc",
+        "food_sample_retention",
+        "portioning_tray_delivery"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-intake-new",
+      "label": "入住问卷评估",
+      "group": "营养建档",
+      "roles": [
+        "nutritionist"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/intake/new",
+      "targetEntity": "intake_questionnaire"
+    },
+    {
+      "tileId": "tile-plan-edit",
+      "label": "6餐方案维护",
+      "group": "营养建档",
+      "roles": [
+        "nutritionist",
+        "mother"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/dietary-plan/edit",
+      "targetEntity": "personalized_dietary_plan"
+    },
+    {
+      "tileId": "tile-approval-action",
+      "label": "超点调餐审批",
+      "group": "审批协同",
+      "roles": [
+        "nutritionist"
+      ],
+      "dutyType": "approve",
+      "targetRoute": "/approvals/action",
+      "targetEntity": "meal_adjustment_request"
+    },
+    {
+      "tileId": "tile-daily-lock",
+      "label": "每日锁单汇总",
+      "group": "营养建档",
+      "roles": [
+        "nutritionist",
+        "buyer_qc",
+        "chef"
+      ],
+      "dutyType": "query_insight",
+      "targetRoute": "/daily-locks/snapshot",
+      "targetEntity": "daily_lock_snapshot"
+    },
+    {
+      "tileId": "tile-receiving-qc",
+      "label": "到货验收拍照",
+      "group": "采购食安",
+      "roles": [
+        "buyer_qc"
+      ],
+      "dutyType": "scan_execute",
+      "targetRoute": "/receiving-qc/capture",
+      "targetEntity": "ingredient_receiving_qc"
+    },
+    {
+      "tileId": "tile-cooking-buckets",
+      "label": "荷台口味分桶",
+      "group": "后厨出品",
+      "roles": [
+        "chef"
+      ],
+      "dutyType": "scan_execute",
+      "targetRoute": "/cooking-batches/buckets",
+      "targetEntity": "cooking_batch"
+    },
+    {
+      "tileId": "tile-food-sample",
+      "label": "48h密封留样",
+      "group": "采购食安",
+      "roles": [
+        "chef",
+        "buyer_qc"
+      ],
+      "dutyType": "scan_execute",
+      "targetRoute": "/food-samples/capture",
+      "targetEntity": "food_sample_retention"
+    },
+    {
+      "tileId": "tile-portioning-scan",
+      "label": "分餐扫码装盘",
+      "group": "配送收盘",
+      "roles": [
+        "runner"
+      ],
+      "dutyType": "scan_execute",
+      "targetRoute": "/portioning/scan",
+      "targetEntity": "portioning_tray_delivery"
+    },
+    {
+      "tileId": "tile-collection-feedback",
+      "label": "收盘进食反馈",
+      "group": "配送收盘",
+      "roles": [
+        "collector",
+        "mother"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/collection-feedback/new",
+      "targetEntity": "tray_collection_feedback"
+    },
+    {
+      "tileId": "tile-meal-adjustment",
+      "label": "我要调餐",
+      "group": "产妇服务",
+      "roles": [
+        "mother",
+        "nutritionist"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/meal-adjustments/new",
+      "targetEntity": "meal_adjustment_request"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "ingredient",
+      "to": "ingredient",
+      "type": "tree"
+    },
+    {
+      "from": "room_master",
+      "to": "room_master",
+      "type": "tree"
+    },
+    {
+      "from": "supplier",
+      "to": "ingredient",
+      "type": "1:N"
+    },
+    {
+      "from": "dish_recipe",
+      "to": "ingredient",
+      "type": "N:M"
+    },
+    {
+      "from": "dietary_sop_template",
+      "to": "dish_recipe",
+      "type": "N:M"
+    },
+    {
+      "from": "room_master",
+      "to": "mother_stay_profile",
+      "type": "1:N"
+    },
+    {
+      "from": "mother_stay_profile",
+      "to": "intake_questionnaire",
+      "type": "1:N"
+    },
+    {
+      "from": "intake_questionnaire",
+      "to": "personalized_dietary_plan",
+      "type": "1:1"
+    },
+    {
+      "from": "personalized_dietary_plan",
+      "to": "meal_adjustment_request",
+      "type": "1:N"
+    },
+    {
+      "from": "personalized_dietary_plan",
+      "to": "daily_lock_snapshot",
+      "type": "N:1"
+    },
+    {
+      "from": "daily_lock_snapshot",
+      "to": "supplier_purchase_order",
+      "type": "1:N"
+    },
+    {
+      "from": "supplier_purchase_order",
+      "to": "ingredient_receiving_qc",
+      "type": "1:N"
+    },
+    {
+      "from": "daily_lock_snapshot",
+      "to": "cooking_batch",
+      "type": "1:N"
+    },
+    {
+      "from": "cooking_batch",
+      "to": "food_sample_retention",
+      "type": "1:1"
+    },
+    {
+      "from": "cooking_batch",
+      "to": "portioning_tray_delivery",
+      "type": "1:N"
+    },
+    {
+      "from": "portioning_tray_delivery",
+      "to": "tray_collection_feedback",
+      "type": "1:1"
+    },
+    {
+      "from": "tray_collection_feedback",
+      "to": "mother_stay_profile",
+      "type": "N:1"
+    }
+  ],
+  "orchestrations": [
+    {
+      "id": "ORC-01",
+      "name": "入住问卷克隆SOP生成个性化6餐方案",
+      "sourceEntity": "intake_questionnaire",
+      "targetEntity": "personalized_dietary_plan",
+      "trigger": "on_post",
+      "mode": "clone_and_apply_allergens"
+    },
+    {
+      "id": "ORC-02",
+      "name": "调餐生效自动升版个性化6餐方案",
+      "sourceEntity": "meal_adjustment_request",
+      "targetEntity": "personalized_dietary_plan",
+      "trigger": "on_post",
+      "mode": "version_branch_update"
+    },
+    {
+      "id": "ORC-03",
+      "name": "17:00锁单BOM展开出成率折算按供应商聚合采购",
+      "sourceEntity": "daily_lock_snapshot",
+      "targetEntity": "supplier_purchase_order",
+      "trigger": "on_lock_snapshot",
+      "mode": "bom_yield_aggregate_by_supplier"
+    },
+    {
+      "id": "ORC-04",
+      "name": "采购单下推次日07:00双图测温验收单",
+      "sourceEntity": "supplier_purchase_order",
+      "targetEntity": "ingredient_receiving_qc",
+      "trigger": "on_post",
+      "mode": "schedule_receiving_qc"
+    },
+    {
+      "id": "ORC-05",
+      "name": "锁单结合最新口味偏好动态生成荷台分桶批次",
+      "sourceEntity": "daily_lock_snapshot",
+      "targetEntity": "cooking_batch",
+      "trigger": "on_lock_snapshot",
+      "mode": "dynamic_taste_bucket_split"
+    },
+    {
+      "id": "ORC-06",
+      "name": "炒制出锅触发48小时食品留样存证任务",
+      "sourceEntity": "cooking_batch",
+      "targetEntity": "food_sample_retention",
+      "trigger": "on_post",
+      "mode": "mandatory_sample_retention"
+    },
+    {
+      "id": "ORC-07",
+      "name": "荷台分桶下推分餐防错扫码装盘任务",
+      "sourceEntity": "cooking_batch",
+      "targetEntity": "portioning_tray_delivery",
+      "trigger": "on_post",
+      "mode": "room_tray_assemble"
+    },
+    {
+      "id": "ORC-08",
+      "name": "收盘反馈口味评价自动反写产妇动态偏好画像",
+      "sourceEntity": "tray_collection_feedback",
+      "targetEntity": "mother_stay_profile",
+      "trigger": "on_post",
+      "mode": "writeback_taste_preferences"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "AC-01",
+      "summary": "入住问卷克隆分阶段6餐SOP并自动剔除过敏原",
+      "roles": [
+        "nutritionist"
+      ],
+      "expected": "生成 personalized_dietary_plan v1，含每日6餐槽位，且无过敏原食材"
+    },
+    {
+      "id": "AC-02",
+      "summary": "17:00前调餐直接生效，17:00后强制进入营养师审批流",
+      "roles": [
+        "mother",
+        "nutritionist"
+      ],
+      "expected": "submittedAfterCutoff=false 直接 submitted；submittedAfterCutoff=true 强制 pending_approval"
+    },
+    {
+      "id": "AC-03",
+      "summary": "锁单汇总BOM展开按出成率折算毛料并按默认供应商聚合采购单",
+      "roles": [
+        "nutritionist",
+        "buyer_qc"
+      ],
+      "expected": "grossPurchaseQty == ceil((netRequiredQty / yieldRate) / unitConversionRate)"
+    },
+    {
+      "id": "AC-04",
+      "summary": "07:00验收入库强制上传新鲜度与冷链测温双图",
+      "roles": [
+        "buyer_qc"
+      ],
+      "expected": "缺少 freshnessPhotos 或 tempGaugePhotos 时系统硬拦截提交"
+    },
+    {
+      "id": "AC-05",
+      "summary": "荷台按最新口味偏好动态分桶（例：地三鲜 标准15/不要茄子2/少油3/少盐4）且总量守恒",
+      "roles": [
+        "chef"
+      ],
+      "expected": "sum(batchBuckets.plateCount) == totalLockedPlates == 24"
+    },
+    {
+      "id": "AC-06",
+      "summary": "48小时食品留样密封拍照与最小125g存证",
+      "roles": [
+        "chef",
+        "buyer_qc"
+      ],
+      "expected": "expiresAt == retainedAt + 48h，缺少 sampleSealPhotos 硬拦截"
+    },
+    {
+      "id": "AC-07",
+      "summary": "分餐扫码防错与1月子房=≥4菜1汤整盘装配",
+      "roles": [
+        "runner"
+      ],
+      "expected": "entreeCount >= 4 && soupCount >= 1 && allergenConflictCount == 0"
+    },
+    {
+      "id": "AC-08",
+      "summary": "收盘评分≤2分强制拍照并支持口味偏好动态反写",
+      "roles": [
+        "collector",
+        "mother",
+        "nutritionist"
+      ],
+      "expected": "issuePhotos >= 1 且互斥口味组（少糖/多糖）自动替换生效"
+    }
+  ],
+  "terminology": {
+    "ingredient": "食材主档",
+    "supplier": "食材供应商档案",
+    "dish_recipe": "菜品BOM食谱",
+    "allergen_taste_dict": "忌口过敏原与口味字典",
+    "dietary_sop_template": "产后阶段6餐SOP模板",
+    "room_master": "楼层与月子房档案",
+    "mother_stay_profile": "产妇入住与动态口味画像",
+    "dietary_rule_config": "膳食运营规则配置",
+    "intake_questionnaire": "入住膳食问卷评估单",
+    "personalized_dietary_plan": "个性化6餐膳食方案",
+    "meal_adjustment_request": "产妇调餐申请单",
+    "daily_lock_snapshot": "每日17:00锁单汇总快照",
+    "supplier_purchase_order": "食材聚合采购单",
+    "ingredient_receiving_qc": "07:00送货验收质检单",
+    "cooking_batch": "荷台分口味炒制批次单",
+    "food_sample_retention": "48小时食品留样台账",
+    "portioning_tray_delivery": "分餐防错装配与配送单",
+    "tray_collection_feedback": "收盘进食率与反馈单"
+  },
+  "forbiddenTerms": [
+    "stock_ledger_entry",
+    "payable_ledger_entry",
+    "借贷平衡",
+    "会计期间月结",
+    "三单匹配"
+  ],
+  "demoScripts": [
+    {
+      "id": "DS-01",
+      "name": "入住评估克隆6餐SOP与17:00截单条件审批闭环",
+      "steps": [
+        {
+          "stepId": "DS01-S1",
+          "role": "nutritionist",
+          "surface": "H5",
+          "action": "提交入住膳食问卷评估单，自动克隆产后阶段6餐SOP模板并剔除过敏原生成个性化方案v1",
+          "statePreset": "intake_questionnaire.status = draft"
+        },
+        {
+          "stepId": "DS01-S2",
+          "role": "mother",
+          "surface": "H5",
+          "action": "在17:00截单前提交调餐申请，直接生效并升版个性化6餐膳食方案",
+          "statePreset": "meal_adjustment_request.status = draft"
+        },
+        {
+          "stepId": "DS01-S3",
+          "role": "mother",
+          "surface": "H5",
+          "action": "在17:00截单后提交超点调餐申请，系统强制流转至pending_approval",
+          "statePreset": "meal_adjustment_request.status = pending_approval"
+        },
+        {
+          "stepId": "DS01-S4",
+          "role": "nutritionist",
+          "surface": "PC",
+          "action": "在超点调餐审批箱批准超点调餐单并执行每日17:00锁单汇总快照",
+          "statePreset": "daily_lock_snapshot.status = submitted"
+        }
+      ]
+    },
+    {
+      "id": "DS-02",
+      "name": "BOM采购验收、荷台动态分桶、48h留样与4+1防错配送反馈闭环",
+      "steps": [
+        {
+          "stepId": "DS02-S1",
+          "role": "buyer_qc",
+          "surface": "PC",
+          "action": "基于锁单快照按BOM出成率折算毛料量并按默认供应商聚合生成采购单",
+          "statePreset": "supplier_purchase_order.status = approved"
+        },
+        {
+          "stepId": "DS02-S2",
+          "role": "buyer_qc",
+          "surface": "H5",
+          "action": "次日07:00到货验收上传新鲜度实拍图与冷链测温枪照片各至少1张",
+          "statePreset": "ingredient_receiving_qc.status = submitted"
+        },
+        {
+          "stepId": "DS02-S3",
+          "role": "chef",
+          "surface": "H5",
+          "action": "按最新动态口味偏好分桶炒制（例：地三鲜 标准15/不要茄子2/少油3/少盐4=24盘）",
+          "statePreset": "cooking_batch.status = submitted"
+        },
+        {
+          "stepId": "DS02-S4",
+          "role": "chef",
+          "surface": "H5",
+          "action": "留取>=125克食品留样并拍摄密封盒与标签照片，锁定48小时到期销毁时间",
+          "statePreset": "food_sample_retention.status = submitted"
+        },
+        {
+          "stepId": "DS02-S5",
+          "role": "runner",
+          "surface": "H5",
+          "action": "扫码核验房间码与餐盘批次码无过敏原冲突且满足>=4菜1汤后封盘配送并完成交接",
+          "statePreset": "portioning_tray_delivery.status = submitted"
+        },
+        {
+          "stepId": "DS02-S6",
+          "role": "collector",
+          "surface": "H5",
+          "action": "录入分菜品进食率与评分（<=2分强制拍照），并按互斥组反写产妇动态口味偏好画像",
+          "statePreset": "tray_collection_feedback.status = submitted"
+        }
+      ]
+    }
+  ],
+  "businessRules": [
+    {
+      "id": "BR-01",
+      "rule": "本系统为非ERP膳食运营域（domain.requiresLedger=false），严禁引入库存变动流水、应付账本等任何会计台账实体。"
+    },
+    {
+      "id": "BR-02",
+      "rule": "17:00截单前提交调餐单可直接生效（draft -> submitted）；17:00后提交必须进入 pending_approval 由营养师审批通过后方可生效，且存在未决超点调餐单时硬拦截锁单。"
+    },
+    {
+      "id": "BR-03",
+      "rule": "采购单毛料需求必须按 BOM 展开净料需求除以食材出成率 yieldRate 并按双单位换算率向上取整折算，且同一采购单仅归属单一默认供应商。"
+    },
+    {
+      "id": "BR-04",
+      "rule": "07:00送货验收单提交前必须上传新鲜度实拍图与冷链测温枪读数照片各至少1张。"
+    },
+    {
+      "id": "BR-05",
+      "rule": "荷台分口味炒制批次各分桶盘数之和必须严格等于当餐锁单总盘数（sum(batchBuckets.plateCount) == totalLockedPlates）。"
+    },
+    {
+      "id": "BR-06",
+      "rule": "48小时食品留样单必须上传密封盒照片、单样重量 >= 125g，且 expiresAt = retainedAt + 48h，期满前禁止销毁。"
+    },
+    {
+      "id": "BR-07",
+      "rule": "分餐防错装配必须满足 entreeCount >= 4、soupCount >= 1 且 allergenConflictCount == 0 方可封盘发车。"
+    },
+    {
+      "id": "BR-08",
+      "rule": "收盘反馈评分 <= 2 分时必须上传异常或剩余餐盘照片；口味反馈反写产妇动态偏好画像时遵循 mutualExclusionGroup 互斥替换。"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "version": "1.0.0",
+  "schema": "demo-factory.demo-shell-protocol.v1",
+  "pillars": [
+    {
+      "id": "director_console",
+      "label": "演示导演台",
+      "description": "演示控制层与业务手机画框解耦，支持角色切换、登录态预览、动态减弱与全量重置"
+    },
+    {
+      "id": "sensory_simulation",
+      "label": "感官拟真层",
+      "description": "提供轻触反馈、状态过渡节奏与减弱动态偏好适配"
+    },
+    {
+      "id": "simulated_push",
+      "label": "模拟通知推送",
+      "description": "审批创建与流转时触发顶部消息横幅，支持点击直达对应单据"
+    },
+    {
+      "id": "five_phase_flow_engine",
+      "label": "五阶段三层流程引擎",
+      "description": "统一驱动草稿、待审、处理中、退回与终态流转及单源审计记录"
+    },
+    {
+      "id": "consumer_micro_interactions",
+      "label": "轻量微交互",
+      "description": "保持列表筛选、表单提交、退回重提与转办加签的即时状态回显"
+    },
+    {
+      "id": "shell_facade_and_help",
+      "label": "壳层门面与指引",
+      "description": "统一管理桌面外框模式、移动个人中心入口与演示状态恢复"
+    }
+  ],
+  "personas": [
+    {
+      "id": "initiator",
+      "name": "苏晴",
+      "roleTitle": "门店店长",
+      "department": "旗舰店运营"
+    },
+    {
+      "id": "manager",
+      "name": "陈总监",
+      "roleTitle": "运营经理",
+      "department": "华东大区"
+    },
+    {
+      "id": "finance",
+      "name": "周明",
+      "roleTitle": "财务主管",
+      "department": "财务结算中心"
+    }
+  ],
+  "directorConsolePlacement": {
+    "desktopOutsideFrame": true,
+    "mobileInsideProfile": true
+  },
+  "antiCrashGates": [
+    {
+      "id": "zero_dead_buttons",
+      "label": "零无效按钮",
+      "description": "所有可见操作控件必须绑定真实状态变更或导航反馈"
+    },
+    {
+      "id": "zero_copy_leaks",
+      "label": "零文案泄露",
+      "description": "界面可见文案严禁出现违禁标点、调试标记或内部术语"
+    },
+    {
+      "id": "full_script_e2e_loop",
+      "label": "全脚本闭环",
+      "description": "发起、审批、退回、重提、撤回与重置必须完整闭环且可重复执行"
+    },
+    {
+      "id": "dual_theme_viewport_clean",
+      "label": "双主题视口清洁",
+      "description": "浅色与深色主题在桌面外框与移动端视口下均无溢出与遮挡"
+    }
+  ]
+}

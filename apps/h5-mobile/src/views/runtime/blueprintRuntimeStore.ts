@@ -1,0 +1,1021 @@
+import { useSyncExternalStore } from 'react';
+import { evaluateCondition } from './evaluateCondition';
+import type { ConditionExpr } from './evaluateCondition';
+
+export type BlueprintRecord = Record<string, unknown> & {
+  id: string;
+  status?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  version?: number;
+  versionHistory?: Array<Record<string, unknown>>;
+};
+
+export interface BlueprintFieldSchema {
+  name: string;
+  label?: string;
+  type?: string;
+  required?: boolean;
+  when?: ConditionExpr;
+  defaultValue?: unknown;
+  options?: Array<string | { label: string; value: string }>;
+}
+
+export interface BlueprintAttachmentSchema {
+  id: string;
+  name?: string;
+  label?: string;
+  required?: boolean;
+  minCount?: number;
+  when?: ConditionExpr;
+  acceptedTypes?: string[];
+}
+
+export interface BlueprintSubTableSchema {
+  id: string;
+  name?: string;
+  label?: string;
+  fields?: Array<string | BlueprintFieldSchema>;
+}
+
+export interface BlueprintEntitySchema {
+  key?: string;
+  id?: string;
+  label?: string;
+  codePrefix?: string;
+  topology?: string;
+  temporalMode?: string;
+  allowDelete?: boolean;
+  initialStatus?: string;
+  fields?: Array<string | BlueprintFieldSchema>;
+  attachments?: BlueprintAttachmentSchema[];
+  subTables?: BlueprintSubTableSchema[];
+  when?: ConditionExpr | null;
+}
+
+export interface BlueprintTransitionRule {
+  entity?: string;
+  entityKey?: string;
+  from: string;
+  to: string;
+  action?: string;
+  label?: string;
+  allowedRoles?: string[];
+  guard?: string;
+  guardCondition?: ConditionExpr;
+  requireAttachments?: string[];
+  isException?: boolean;
+}
+
+export interface BlueprintStateMachine {
+  entity: string;
+  initialState?: string;
+  states?: Array<{ id: string; label?: string; category?: string }>;
+  transitions: Array<{
+    from: string;
+    to: string;
+    action?: string;
+    label?: string;
+    allowedRoles?: string[];
+    guard?: string;
+    guardCondition?: ConditionExpr;
+    requireAttachments?: string[];
+    isException?: boolean;
+  }>;
+}
+
+export interface BlueprintRule {
+  id?: string;
+  entity?: string;
+  entityKey?: string;
+  type?: string;
+  message?: string;
+  when?: ConditionExpr;
+  requiredFields?: string[];
+  requiredAttachments?: string[];
+}
+
+export interface BlueprintRoleEntry {
+  id: string;
+  name?: string;
+  label?: string;
+  surfaces?: readonly string[];
+}
+
+export interface BlueprintAuditLog {
+  id: string;
+  timestamp: string;
+  entityKey: string;
+  recordId: string;
+  action: string;
+  summary: string;
+  role?: string;
+  note?: string;
+}
+
+export interface BlueprintBundleInput {
+  slug?: string;
+  id?: string;
+  name?: string;
+  entities: BlueprintEntitySchema[];
+  seed: Record<string, BlueprintRecord[]>;
+  transitions?: BlueprintTransitionRule[];
+  stateMachines?: BlueprintStateMachine[];
+  rules?: BlueprintRule[];
+  navigation?: unknown[];
+  mobileTiles?: unknown[];
+  roles?: readonly BlueprintRoleEntry[] | string[];
+  initialRole?: string;
+  initialClock?: string;
+  storageKey?: string;
+}
+
+export type MutationResult<T = BlueprintRecord> =
+  | { ok: true; data: T; message: string }
+  | { ok: false; error: string; blockedBy?: string };
+
+export interface PendingApprovalItem {
+  entityKey: string;
+  entityLabel: string;
+  record: BlueprintRecord;
+}
+
+export interface BlueprintRuntimeSnapshot {
+  revision: number;
+  records: Record<string, BlueprintRecord[]>;
+  activeRole: string;
+  simulatedClock: string;
+  auditLogs: BlueprintAuditLog[];
+}
+
+export interface BlueprintRuntimeStore {
+  readonly slug: string;
+  readonly storageKey: string;
+  readonly bundle: BlueprintBundleInput;
+  readonly activeRole: string;
+  readonly simulatedClock: string;
+  readonly auditLogs: BlueprintAuditLog[];
+  subscribe: (listener: () => void) => () => void;
+  getSnapshot: () => BlueprintRuntimeSnapshot;
+  listRecords: (entityKey: string) => BlueprintRecord[];
+  getRecord: (entityKey: string, id: string) => BlueprintRecord | undefined;
+  createRecord: (entityKey: string, draft: Record<string, unknown>) => MutationResult;
+  updateRecord: (entityKey: string, id: string, patch: Record<string, unknown>) => MutationResult;
+  deleteRecord: (entityKey: string, id: string) => MutationResult;
+  transitionRecord: (
+    entityKey: string,
+    id: string,
+    toStatus: string,
+    note?: string
+  ) => MutationResult;
+  listPendingApprovals: () => PendingApprovalItem[];
+  decideApproval: (
+    entityKey: string,
+    id: string,
+    decision: 'approved' | 'rejected',
+    note?: string
+  ) => MutationResult;
+  setActiveRole: (role: string) => void;
+  setSimulatedClock: (clock: string) => void;
+  resetAll: () => void;
+}
+
+const PENDING_APPROVAL_STATUSES = new Set<string>([
+  'pending_approval',
+  'pending',
+  'submitted',
+  '待审批',
+  '待审核'
+]);
+
+const APPROVAL_EDGE_RE = /(?:approve|approved|reject|rejected|pass|return|批准|通过|同意|驳回)/i;
+const APPROVE_DECISION_RE = /(?:approve|approved|active|effective|published|通过|批准|同意)/i;
+const REJECT_DECISION_RE = /(?:reject|rejected|returned|cancelled|draft|驳回|退回)/i;
+
+const DEFAULT_CLOCK = '2026-07-01T09:00:00Z';
+
+function cloneDeep<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+function getEntityKey(entity: BlueprintEntitySchema): string {
+  return String(entity.key ?? entity.id ?? '').trim();
+}
+
+function getEntityLabel(entity: BlueprintEntitySchema | undefined, fallback: string): string {
+  if (entity && typeof entity.label === 'string' && entity.label.trim().length > 0) {
+    return entity.label.trim();
+  }
+  return fallback;
+}
+
+function normalizeField(field: string | BlueprintFieldSchema): BlueprintFieldSchema {
+  if (typeof field === 'string') {
+    return { name: field.trim(), label: field.trim() };
+  }
+  return field;
+}
+
+function isEmptyValue(value: unknown): boolean {
+  if (value === undefined || value === null) {
+    return true;
+  }
+  if (typeof value === 'string') {
+    return value.trim().length === 0;
+  }
+  if (Array.isArray(value)) {
+    return value.length === 0;
+  }
+  return false;
+}
+
+function isEffectiveDatedEntity(entity: BlueprintEntitySchema | undefined): boolean {
+  if (!entity) {
+    return false;
+  }
+  return (
+    entity.temporalMode === 'effective-dated' ||
+    entity.temporalMode === 'versioned' ||
+    entity.topology === 'effective-dated'
+  );
+}
+
+function getStorage(): Storage | null {
+  try {
+    if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+      return window.localStorage;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function resolveInitialRole(bundle: BlueprintBundleInput): string {
+  if (typeof bundle.initialRole === 'string' && bundle.initialRole.trim().length > 0) {
+    return bundle.initialRole.trim();
+  }
+  const roles = bundle.roles;
+  if (Array.isArray(roles) && roles.length > 0) {
+    const first = roles[0] as BlueprintRoleEntry | string;
+    if (typeof first === 'string') {
+      return first;
+    }
+    if (first && typeof first.id === 'string') {
+      return first.id;
+    }
+  }
+  return 'admin';
+}
+
+function normalizeSeedRecords(seed: Record<string, BlueprintRecord[]>): Record<string, BlueprintRecord[]> {
+  const cloned = cloneDeep(seed);
+  const result: Record<string, BlueprintRecord[]> = {};
+  for (const [key, list] of Object.entries(cloned)) {
+    result[key] = Array.isArray(list)
+      ? list.map((item, idx) => ({
+          ...item,
+          id: typeof item.id === 'string' && item.id.trim().length > 0 ? item.id : `${key}-${String(idx + 1).padStart(3, '0')}`
+        }))
+      : [];
+  }
+  return result;
+}
+
+function collectTransitions(bundle: BlueprintBundleInput): BlueprintTransitionRule[] {
+  const list: BlueprintTransitionRule[] = [];
+  if (Array.isArray(bundle.transitions)) {
+    for (const tr of bundle.transitions) {
+      list.push(tr);
+    }
+  }
+  if (Array.isArray(bundle.stateMachines)) {
+    for (const sm of bundle.stateMachines) {
+      for (const tr of sm.transitions) {
+        list.push({
+          entity: sm.entity,
+          entityKey: sm.entity,
+          from: tr.from,
+          to: tr.to,
+          action: tr.action,
+          label: tr.label,
+          allowedRoles: tr.allowedRoles,
+          guard: tr.guard,
+          guardCondition: tr.guardCondition,
+          requireAttachments: tr.requireAttachments,
+          isException: tr.isException
+        });
+      }
+    }
+  }
+  return list;
+}
+
+function getTransitionEntity(tr: BlueprintTransitionRule): string {
+  return String(tr.entityKey ?? tr.entity ?? '').trim();
+}
+
+function isApprovalEdge(tr: BlueprintTransitionRule): boolean {
+  const action = String(tr.action ?? '');
+  const to = String(tr.to ?? '');
+  const label = String(tr.label ?? '');
+  return APPROVAL_EDGE_RE.test(action) || APPROVAL_EDGE_RE.test(to) || APPROVAL_EDGE_RE.test(label);
+}
+
+function hasOutgoingApprovalTransition(
+  entityTransitions: BlueprintTransitionRule[],
+  fromStatus: string
+): boolean {
+  return entityTransitions.some((tr) => tr.from === fromStatus && isApprovalEdge(tr));
+}
+
+function matchesDecisionTransition(
+  tr: BlueprintTransitionRule,
+  decision: 'approved' | 'rejected'
+): boolean {
+  const pattern = decision === 'approved' ? APPROVE_DECISION_RE : REJECT_DECISION_RE;
+  const action = String(tr.action ?? '');
+  const to = String(tr.to ?? '');
+  const label = String(tr.label ?? '');
+  return pattern.test(action) || pattern.test(to) || pattern.test(label);
+}
+
+function getRuleEntity(rule: BlueprintRule): string {
+  return String(rule.entityKey ?? rule.entity ?? '').trim();
+}
+
+function readAttachmentList(record: Record<string, unknown>, attId: string): unknown[] {
+  const direct = record[attId];
+  if (Array.isArray(direct)) {
+    return direct;
+  }
+  const nested = record.attachments;
+  if (Array.isArray(nested)) {
+    return nested.filter((item) => {
+      if (item && typeof item === 'object' && 'slot' in item) {
+        return (item as Record<string, unknown>).slot === attId;
+      }
+      return true;
+    });
+  }
+  if (nested && typeof nested === 'object') {
+    const bucket = (nested as Record<string, unknown>)[attId];
+    if (Array.isArray(bucket)) {
+      return bucket;
+    }
+  }
+  return [];
+}
+
+function generateRecordId(
+  entityKey: string,
+  entity: BlueprintEntitySchema | undefined,
+  existing: BlueprintRecord[]
+): string {
+  const prefix =
+    entity && typeof entity.codePrefix === 'string' && entity.codePrefix.trim().length > 0
+      ? entity.codePrefix.trim()
+      : entityKey;
+  let seq = existing.length + 1;
+  const used = new Set(existing.map((row) => String(row.id)));
+  let candidate = `${prefix}-${String(seq).padStart(3, '0')}`;
+  while (used.has(candidate)) {
+    seq += 1;
+    candidate = `${prefix}-${String(seq).padStart(3, '0')}`;
+  }
+  return candidate;
+}
+
+function generateAuditId(logs: BlueprintAuditLog[]): string {
+  return `audit-${String(logs.length + 1).padStart(5, '0')}`;
+}
+
+export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): BlueprintRuntimeStore {
+  const slug = String(bundle.slug ?? bundle.id ?? 'default').trim() || 'default';
+  const storageKey = bundle.storageKey || `blueprint:${slug}:runtime:v1`;
+  const initialRole = resolveInitialRole(bundle);
+  const initialClock = bundle.initialClock || DEFAULT_CLOCK;
+
+  const entityMap = new Map<string, BlueprintEntitySchema>();
+  for (const entity of bundle.entities) {
+    const key = getEntityKey(entity);
+    if (key) {
+      entityMap.set(key, entity);
+    }
+  }
+
+  const allTransitions = collectTransitions(bundle);
+  const smInitialMap = new Map<string, string>();
+  if (Array.isArray(bundle.stateMachines)) {
+    for (const sm of bundle.stateMachines) {
+      if (sm.entity && sm.initialState) {
+        smInitialMap.set(sm.entity, sm.initialState);
+      }
+    }
+  }
+
+  function buildFreshSnapshot(): BlueprintRuntimeSnapshot {
+    return {
+      revision: 1,
+      records: normalizeSeedRecords(bundle.seed),
+      activeRole: initialRole,
+      simulatedClock: initialClock,
+      auditLogs: []
+    };
+  }
+
+  function loadInitialSnapshot(): BlueprintRuntimeSnapshot {
+    const storage = getStorage();
+    if (!storage) {
+      return buildFreshSnapshot();
+    }
+    try {
+      const raw = storage.getItem(storageKey);
+      if (!raw) {
+        return buildFreshSnapshot();
+      }
+      const parsed = JSON.parse(raw) as Partial<BlueprintRuntimeSnapshot>;
+      if (!parsed || typeof parsed !== 'object' || !parsed.records || typeof parsed.records !== 'object') {
+        return buildFreshSnapshot();
+      }
+      return {
+        revision: typeof parsed.revision === 'number' ? parsed.revision : 1,
+        records: normalizeSeedRecords(parsed.records),
+        activeRole: typeof parsed.activeRole === 'string' && parsed.activeRole.trim().length > 0 ? parsed.activeRole : initialRole,
+        simulatedClock: typeof parsed.simulatedClock === 'string' && parsed.simulatedClock.trim().length > 0 ? parsed.simulatedClock : initialClock,
+        auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : []
+      };
+    } catch {
+      return buildFreshSnapshot();
+    }
+  }
+
+  let snapshot: BlueprintRuntimeSnapshot = loadInitialSnapshot();
+  const listeners = new Set<() => void>();
+
+  function persistSnapshot(next: BlueprintRuntimeSnapshot): void {
+    const storage = getStorage();
+    if (!storage) {
+      return;
+    }
+    try {
+      storage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      return;
+    }
+  }
+
+  function commit(next: BlueprintRuntimeSnapshot): void {
+    snapshot = next;
+    persistSnapshot(next);
+    listeners.forEach((listener) => listener());
+  }
+
+  function appendAudit(
+    logs: BlueprintAuditLog[],
+    entityKey: string,
+    recordId: string,
+    action: string,
+    summary: string,
+    note?: string
+  ): BlueprintAuditLog[] {
+    const entry: BlueprintAuditLog = {
+      id: generateAuditId(logs),
+      timestamp: snapshot.simulatedClock,
+      entityKey,
+      recordId,
+      action,
+      summary,
+      role: snapshot.activeRole
+    };
+    if (note && note.trim().length > 0) {
+      entry.note = note.trim();
+    }
+    return [entry, ...logs];
+  }
+
+  function validatePayload(
+    entityKey: string,
+    payload: Record<string, unknown>,
+    options: { requireMandatoryAttachments: boolean }
+  ): MutationResult<null> {
+    const entity = entityMap.get(entityKey);
+    const fields = entity && Array.isArray(entity.fields) ? entity.fields : [];
+    for (const rawField of fields) {
+      const field = normalizeField(rawField);
+      if (!field.name || !field.required) {
+        continue;
+      }
+      if (!evaluateCondition(field.when, payload)) {
+        continue;
+      }
+      if (isEmptyValue(payload[field.name])) {
+        const label = field.label || field.name;
+        return {
+          ok: false,
+          error: `请填写必填字段：${label}`,
+          blockedBy: `required_field:${field.name}`
+        };
+      }
+    }
+
+    if (options.requireMandatoryAttachments) {
+      const attachments = entity && Array.isArray(entity.attachments) ? entity.attachments : [];
+      for (const att of attachments) {
+        if (!att.required) {
+          continue;
+        }
+        if (!evaluateCondition(att.when, payload)) {
+          continue;
+        }
+        const minCount = typeof att.minCount === 'number' && att.minCount > 0 ? att.minCount : 1;
+        const files = readAttachmentList(payload, att.id);
+        if (files.length < minCount) {
+          const attLabel = att.name || att.label || att.id;
+          return {
+            ok: false,
+            error: `请上传必填附件：${attLabel}（至少需要 ${minCount} 份）`,
+            blockedBy: `required_attachment:${att.id}`
+          };
+        }
+      }
+    }
+
+    const rules = Array.isArray(bundle.rules) ? bundle.rules : [];
+    for (const rule of rules) {
+      const target = getRuleEntity(rule);
+      if (target && target !== '*' && target !== entityKey) {
+        continue;
+      }
+      if (!evaluateCondition(rule.when, payload)) {
+        continue;
+      }
+      if (Array.isArray(rule.requiredFields)) {
+        for (const fName of rule.requiredFields) {
+          if (isEmptyValue(payload[fName])) {
+            return {
+              ok: false,
+              error: rule.message || `规则校验未通过：缺少必填字段 ${fName}`,
+              blockedBy: rule.id || `rule_field:${fName}`
+            };
+          }
+        }
+      }
+      if (options.requireMandatoryAttachments && Array.isArray(rule.requiredAttachments)) {
+        for (const attId of rule.requiredAttachments) {
+          const files = readAttachmentList(payload, attId);
+          if (files.length === 0) {
+            return {
+              ok: false,
+              error: rule.message || `规则校验未通过：缺少必填附件 ${attId}`,
+              blockedBy: rule.id || `rule_attachment:${attId}`
+            };
+          }
+        }
+      }
+    }
+
+    return { ok: true, data: null, message: 'ok' };
+  }
+
+  function listRecords(entityKey: string): BlueprintRecord[] {
+    const rows = snapshot.records[entityKey];
+    return Array.isArray(rows) ? rows : [];
+  }
+
+  function getRecord(entityKey: string, id: string): BlueprintRecord | undefined {
+    return listRecords(entityKey).find((row) => String(row.id) === String(id));
+  }
+
+  function createRecord(entityKey: string, draft: Record<string, unknown>): MutationResult {
+    const entity = entityMap.get(entityKey);
+    const existing = listRecords(entityKey);
+    const validation = validatePayload(entityKey, draft, { requireMandatoryAttachments: true });
+    if (!validation.ok) {
+      return validation;
+    }
+
+    const id =
+      typeof draft.id === 'string' && draft.id.trim().length > 0
+        ? draft.id.trim()
+        : generateRecordId(entityKey, entity, existing);
+    const initialStatus =
+      typeof draft.status === 'string' && draft.status.trim().length > 0
+        ? draft.status.trim()
+        : entity?.initialStatus || smInitialMap.get(entityKey) || 'draft';
+
+    const record: BlueprintRecord = {
+      ...cloneDeep(draft),
+      id,
+      status: initialStatus,
+      createdAt: snapshot.simulatedClock,
+      updatedAt: snapshot.simulatedClock
+    };
+
+    if (isEffectiveDatedEntity(entity)) {
+      const currentVersion = typeof record.version === 'number' ? record.version : 1;
+      record.version = currentVersion;
+      if (!Array.isArray(record.versionHistory)) {
+        record.versionHistory = [];
+      }
+    }
+
+    const nextRows = [record, ...existing];
+    const entityLabel = getEntityLabel(entity, entityKey);
+    commit({
+      ...snapshot,
+      revision: snapshot.revision + 1,
+      records: {
+        ...snapshot.records,
+        [entityKey]: nextRows
+      },
+      auditLogs: appendAudit(
+        snapshot.auditLogs,
+        entityKey,
+        id,
+        'create',
+        `新增「${entityLabel}」记录 ${id}`
+      )
+    });
+
+    return {
+      ok: true,
+      data: cloneDeep(record),
+      message: `已新增「${entityLabel}」记录 ${id}`
+    };
+  }
+
+  function updateRecord(
+    entityKey: string,
+    id: string,
+    patch: Record<string, unknown>
+  ): MutationResult {
+    const entity = entityMap.get(entityKey);
+    const existing = listRecords(entityKey);
+    const idx = existing.findIndex((row) => String(row.id) === String(id));
+    if (idx < 0) {
+      return {
+        ok: false,
+        error: `未找到记录：${entityKey}/${id}`,
+        blockedBy: 'not_found'
+      };
+    }
+
+    const previous = existing[idx];
+    const merged: BlueprintRecord = {
+      ...cloneDeep(previous),
+      ...cloneDeep(patch),
+      id: previous.id,
+      updatedAt: snapshot.simulatedClock
+    };
+
+    const validation = validatePayload(entityKey, merged, { requireMandatoryAttachments: false });
+    if (!validation.ok) {
+      return validation;
+    }
+
+    if (isEffectiveDatedEntity(entity)) {
+      const prevVersion = typeof previous.version === 'number' ? previous.version : 1;
+      const prevHistory = Array.isArray(previous.versionHistory) ? cloneDeep(previous.versionHistory) : [];
+      const archivedSnapshot: Record<string, unknown> = cloneDeep(previous);
+      delete archivedSnapshot.versionHistory;
+      archivedSnapshot.archivedAt = snapshot.simulatedClock;
+      archivedSnapshot.version = prevVersion;
+      if (typeof archivedSnapshot.versionNo !== 'number') {
+        archivedSnapshot.versionNo = prevVersion;
+      }
+      merged.version = prevVersion + 1;
+      if (typeof previous.versionNo === 'number') {
+        merged.versionNo = previous.versionNo + 1;
+      }
+      merged.versionHistory = [...prevHistory, archivedSnapshot];
+    }
+
+    const nextRows = existing.slice();
+    nextRows[idx] = merged;
+    const entityLabel = getEntityLabel(entity, entityKey);
+    const actionLabel = isEffectiveDatedEntity(entity) ? `升版至 v${merged.version ?? 2}` : '更新';
+
+    commit({
+      ...snapshot,
+      revision: snapshot.revision + 1,
+      records: {
+        ...snapshot.records,
+        [entityKey]: nextRows
+      },
+      auditLogs: appendAudit(
+        snapshot.auditLogs,
+        entityKey,
+        id,
+        'update',
+        `${actionLabel}「${entityLabel}」记录 ${id}`
+      )
+    });
+
+    return {
+      ok: true,
+      data: cloneDeep(merged),
+      message: `已${actionLabel}「${entityLabel}」记录 ${id}`
+    };
+  }
+
+  function deleteRecord(entityKey: string, id: string): MutationResult {
+    const entity = entityMap.get(entityKey);
+    if (entity && entity.allowDelete === false) {
+      return {
+        ok: false,
+        error: `「${getEntityLabel(entity, entityKey)}」禁止删除记录`,
+        blockedBy: 'delete_forbidden'
+      };
+    }
+
+    const existing = listRecords(entityKey);
+    const idx = existing.findIndex((row) => String(row.id) === String(id));
+    if (idx < 0) {
+      return {
+        ok: false,
+        error: `未找到记录：${entityKey}/${id}`,
+        blockedBy: 'not_found'
+      };
+    }
+
+    const removed = existing[idx];
+    const nextRows = existing.filter((row) => String(row.id) !== String(id));
+    const entityLabel = getEntityLabel(entity, entityKey);
+
+    commit({
+      ...snapshot,
+      revision: snapshot.revision + 1,
+      records: {
+        ...snapshot.records,
+        [entityKey]: nextRows
+      },
+      auditLogs: appendAudit(
+        snapshot.auditLogs,
+        entityKey,
+        id,
+        'delete',
+        `删除「${entityLabel}」记录 ${id}`
+      )
+    });
+
+    return {
+      ok: true,
+      data: cloneDeep(removed),
+      message: `已删除「${entityLabel}」记录 ${id}`
+    };
+  }
+
+  function transitionRecord(
+    entityKey: string,
+    id: string,
+    toStatus: string,
+    note?: string
+  ): MutationResult {
+    const entity = entityMap.get(entityKey);
+    const existing = listRecords(entityKey);
+    const idx = existing.findIndex((row) => String(row.id) === String(id));
+    if (idx < 0) {
+      return {
+        ok: false,
+        error: `未找到记录：${entityKey}/${id}`,
+        blockedBy: 'not_found'
+      };
+    }
+
+    const current = existing[idx];
+    const fromStatus = String(current.status ?? '');
+    const entityTransitions = allTransitions.filter((tr) => getTransitionEntity(tr) === entityKey);
+    let resolvedToStatus = toStatus;
+    let matchedRule: BlueprintTransitionRule | undefined;
+
+    if (entityTransitions.length > 0) {
+      matchedRule = entityTransitions.find((tr) => tr.from === fromStatus && tr.to === toStatus);
+      if (!matchedRule) {
+        matchedRule = entityTransitions.find((tr) => tr.from === fromStatus && tr.action === toStatus);
+        if (matchedRule) {
+          resolvedToStatus = matchedRule.to;
+        }
+      }
+      if (!matchedRule) {
+        return {
+          ok: false,
+          error: `不允许从状态「${fromStatus}」流转至「${toStatus}」`,
+          blockedBy: 'invalid_transition'
+        };
+      }
+      if (
+        Array.isArray(matchedRule.allowedRoles) &&
+        matchedRule.allowedRoles.length > 0 &&
+        snapshot.activeRole &&
+        !matchedRule.allowedRoles.includes(snapshot.activeRole)
+      ) {
+        return {
+          ok: false,
+          error: `当前角色「${snapshot.activeRole}」无权执行该状态流转`,
+          blockedBy: 'role_forbidden'
+        };
+      }
+      if (matchedRule.guardCondition && !evaluateCondition(matchedRule.guardCondition, current)) {
+        return {
+          ok: false,
+          error: `状态流转条件未满足：${matchedRule.guard || `${fromStatus} -> ${resolvedToStatus}`}`,
+          blockedBy: 'guard_failed'
+        };
+      }
+      if (Array.isArray(matchedRule.requireAttachments)) {
+        for (const attId of matchedRule.requireAttachments) {
+          if (readAttachmentList(current, attId).length === 0) {
+            return {
+              ok: false,
+              error: `状态流转前请先上传必填附件：${attId}`,
+              blockedBy: `required_attachment:${attId}`
+            };
+          }
+        }
+      }
+    }
+
+    const leavingDraft = fromStatus === 'draft' && resolvedToStatus !== 'cancelled';
+    if (leavingDraft) {
+      const entityAttachments = entity && Array.isArray(entity.attachments) ? entity.attachments : [];
+      for (const att of entityAttachments) {
+        if (!att.required || !evaluateCondition(att.when, current)) {
+          continue;
+        }
+        const minCount = typeof att.minCount === 'number' && att.minCount > 0 ? att.minCount : 1;
+        if (readAttachmentList(current, att.id).length < minCount) {
+          const attLabel = att.name || att.label || att.id;
+          return {
+            ok: false,
+            error: `请上传必填附件：${attLabel}（至少需要 ${minCount} 份）`,
+            blockedBy: `required_attachment:${att.id}`
+          };
+        }
+      }
+    }
+
+    const updated: BlueprintRecord = {
+      ...cloneDeep(current),
+      status: resolvedToStatus,
+      updatedAt: snapshot.simulatedClock
+    };
+    const nextRows = existing.slice();
+    nextRows[idx] = updated;
+    const entityLabel = getEntityLabel(entity, entityKey);
+
+    commit({
+      ...snapshot,
+      revision: snapshot.revision + 1,
+      records: {
+        ...snapshot.records,
+        [entityKey]: nextRows
+      },
+      auditLogs: appendAudit(
+        snapshot.auditLogs,
+        entityKey,
+        id,
+        `transition:${resolvedToStatus}`,
+        `「${entityLabel}」${id} 状态流转：${fromStatus} -> ${resolvedToStatus}`,
+        note
+      )
+    });
+
+    return {
+      ok: true,
+      data: cloneDeep(updated),
+      message: `状态已更新为「${resolvedToStatus}」`
+    };
+  }
+
+  function listPendingApprovals(): PendingApprovalItem[] {
+    const items: PendingApprovalItem[] = [];
+    for (const [entityKey, rows] of Object.entries(snapshot.records)) {
+      const entity = entityMap.get(entityKey);
+      const entityLabel = getEntityLabel(entity, entityKey);
+      const entityTransitions = allTransitions.filter((tr) => getTransitionEntity(tr) === entityKey);
+      if (entityTransitions.length === 0) {
+        continue;
+      }
+      for (const row of rows) {
+        if (typeof row.status !== 'string' || !PENDING_APPROVAL_STATUSES.has(row.status)) {
+          continue;
+        }
+        if (hasOutgoingApprovalTransition(entityTransitions, row.status)) {
+          items.push({ entityKey, entityLabel, record: row });
+        }
+      }
+    }
+    return items;
+  }
+
+  function decideApproval(
+    entityKey: string,
+    id: string,
+    decision: 'approved' | 'rejected',
+    note?: string
+  ): MutationResult {
+    const current = getRecord(entityKey, id);
+    if (!current) {
+      return {
+        ok: false,
+        error: `未找到待审批记录：${entityKey}/${id}`,
+        blockedBy: 'not_found'
+      };
+    }
+    const fromStatus = String(current.status ?? '');
+    const entityTransitions = allTransitions.filter((tr) => getTransitionEntity(tr) === entityKey);
+    const outgoing = entityTransitions.filter((tr) => tr.from === fromStatus);
+    const exact = outgoing.find((tr) => tr.to === decision);
+    const matched = exact ?? outgoing.find((tr) => matchesDecisionTransition(tr, decision));
+    if (!matched) {
+      return {
+        ok: false,
+        error: `当前状态「${fromStatus}」无可用的${decision === 'approved' ? '审批通过' : '审批驳回'}流转`,
+        blockedBy: 'invalid_transition'
+      };
+    }
+    const decisionNote = note && note.trim().length > 0
+      ? `${decision === 'approved' ? '审批通过' : '审批驳回'}：${note.trim()}`
+      : decision === 'approved'
+        ? '审批通过'
+        : '审批驳回';
+    return transitionRecord(entityKey, id, matched.to, decisionNote);
+  }
+
+  function setActiveRole(role: string): void {
+    const nextRole = role.trim();
+    if (!nextRole || nextRole === snapshot.activeRole) {
+      return;
+    }
+    commit({
+      ...snapshot,
+      revision: snapshot.revision + 1,
+      activeRole: nextRole
+    });
+  }
+
+  function setSimulatedClock(clock: string): void {
+    const nextClock = clock.trim();
+    if (!nextClock || nextClock === snapshot.simulatedClock) {
+      return;
+    }
+    commit({
+      ...snapshot,
+      revision: snapshot.revision + 1,
+      simulatedClock: nextClock
+    });
+  }
+
+  function resetAll(): void {
+    const storage = getStorage();
+    if (storage) {
+      try {
+        storage.removeItem(storageKey);
+      } catch {
+        undefined;
+      }
+    }
+    snapshot = buildFreshSnapshot();
+    listeners.forEach((listener) => listener());
+  }
+
+  return {
+    slug,
+    storageKey,
+    bundle,
+    get activeRole(): string {
+      return snapshot.activeRole;
+    },
+    get simulatedClock(): string {
+      return snapshot.simulatedClock;
+    },
+    get auditLogs(): BlueprintAuditLog[] {
+      return snapshot.auditLogs;
+    },
+    subscribe(listener: () => void): () => void {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    getSnapshot(): BlueprintRuntimeSnapshot {
+      return snapshot;
+    },
+    listRecords,
+    getRecord,
+    createRecord,
+    updateRecord,
+    deleteRecord,
+    transitionRecord,
+    listPendingApprovals,
+    decideApproval,
+    setActiveRole,
+    setSimulatedClock,
+    resetAll
+  };
+}
+
+export function useBlueprintStore(store: BlueprintRuntimeStore): BlueprintRuntimeSnapshot {
+  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+}

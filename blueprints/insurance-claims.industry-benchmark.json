@@ -1,0 +1,119 @@
+{
+  "schemaVersion": "1.0.0",
+  "blueprintId": "insurance-claims",
+  "benchmarkSystems": [
+    "平安智慧理赔作业平台",
+    "Guidewire ClaimCenter 理赔核心",
+    "保险理赔实务合规指引"
+  ],
+  "userInputSummary": "险种分类树 -> 保单合同(1:N:M+生效期批单版本链) -> 报案登记(按health/auto条件切换字段与附件) -> 查勘定损(强制现场实拍图) -> 理赔核赔(超阈值升级主管复核) -> 赔付结案通知",
+  "sixSliceAudit": {
+    "forwardChain": {
+      "standardCapabilities": [
+        "多层级险种分类树与责任配置",
+        "保单合同多被保人-附加险嵌套结构与批单生效期版本链",
+        "报案登记按健康险/车险条件动态展示字段与必传附件",
+        "查勘定损强制现场实拍图存证",
+        "分级核赔超阈值升级复核并签发结案通知单"
+      ],
+      "userCovered": [
+        "insurance_product tree 分类树",
+        "policy_contract 1:N:M + effective-dated 版本链",
+        "fnol_report 含 medical/auto when 条件规则",
+        "loss_assessment 含 scenePhotos 强制附件",
+        "claim_adjudication 含超阈值升级复核与审批箱",
+        "claim_payout_notice 结案通知单"
+      ],
+      "gaps": []
+    },
+    "reverseAndExceptionChain": {
+      "standardCapabilities": [
+        "报案撤案与补录重开",
+        "定损复勘升版与作废",
+        "核赔拒赔终态与重核升版"
+      ],
+      "userCovered": [
+        "全部4个业务单据状态机含 cancel/amend/reject 等逆向终态路径"
+      ],
+      "gaps": []
+    },
+    "financialAndReconciliationLoop": {
+      "standardCapabilities": [
+        "非ERP理赔作业域明确 requiresLedger: false，严禁引入总账/库存借贷流水"
+      ],
+      "userCovered": [
+        "domain.requiresLedger=false，全模型零 ERP 账本实体"
+      ],
+      "gaps": []
+    },
+    "coreDimensionsAndStateMachines": {
+      "standardCapabilities": [
+        "4主档与4单据全量独立 PC list_report 菜单",
+        "4个单据状态机终态可达、零死路"
+      ],
+      "userCovered": [
+        "8个实体拓扑覆盖 tree、1:1、1:N、1:N:M、effective-dated"
+      ],
+      "gaps": []
+    },
+    "riskControlAndInternalFlow": {
+      "standardCapabilities": [
+        "现场定损照片强管控",
+        "超阈值核赔升级主管复核"
+      ],
+      "userCovered": [
+        "CR-LOSS-SCENE-PHOTOS 与 CR-ADJUDICATION-ESCALATION 已落盘"
+      ],
+      "gaps": []
+    },
+    "masterDataAndGovernance": {
+      "standardCapabilities": [
+        "险种目录、保单主档、定点医院与维修厂网络、理赔阈值规则中心"
+      ],
+      "userCovered": [
+        "insurance_product、policy_contract、hospital_repair_network、claim_rule_config 4大主档齐全"
+      ],
+      "gaps": []
+    }
+  },
+  "gapDiffDecisions": {
+    "p0SkeletonMustAdd": [
+      {
+        "gapId": "GAP-IC-01",
+        "slice": "coreDimensionsAndStateMachines",
+        "title": "复杂拓扑禁止绑定抽屉模式",
+        "decision": "全部 1:N、1:N:M、tree、effective-dated 实体均使用独立全页 Archetype。",
+        "status": "included",
+        "mappedEntityIds": ["insurance_product", "policy_contract", "fnol_report", "loss_assessment", "claim_adjudication"]
+      }
+    ],
+    "p1OptionalByScale": [
+      {
+        "id": "OPT-IC-01",
+        "title": "再保险分摊与反欺诈评分引擎",
+        "rationale": "适用于大型保险集团，当前基准聚焦直保理赔核心闭环。"
+      }
+    ],
+    "outOfScopeExplicit": [
+      {
+        "id": "OOS-IC-01",
+        "title": "ERP总账分录与库存流水台账",
+        "rationale": "本域明确 requiresLedger: false，严禁引入会计账本实体。"
+      }
+    ]
+  },
+  "industryRedTeamReview": {
+    "persona": "资深保险理赔运营与风控合规总监",
+    "checklistPassed": {
+      "reverseDeadEnds": true,
+      "accountingBalance": true,
+      "exceptionHandling": true,
+      "masterDataCoverage": true
+    },
+    "findingsResolved": [
+      "严格保持 requiresLedger=false 非ERP理赔域边界。",
+      "覆盖健康险与车险异构报案条件字段及附件必填规则。",
+      "全部8个实体独立单职责 PC list_report 菜单，零复合标题、零复杂拓扑抽屉绑定。"
+    ]
+  }
+}

@@ -1,0 +1,343 @@
+{
+  "schemaVersion": "2.0.0",
+  "blueprintId": "inventory-erp",
+  "evidenceSources": [
+    {
+      "sourceId": "EV-01",
+      "kind": "industry_benchmark",
+      "reference": "blueprints/inventory-erp.industry-benchmark.json（SAP MM + 金蝶云星空 + ERPNext 六切片对齐审计）"
+    },
+    {
+      "sourceId": "EV-02",
+      "kind": "domain_standard",
+      "reference": "企业存货内部控制规范（计划-采购-收货-质检-入库-退货-发票-付款-领用-退料-调拨-盘点-盈亏-报损不相容岗位分离）"
+    },
+    {
+      "sourceId": "EV-03",
+      "kind": "ledger_invariant",
+      "reference": "双式不可变流水账原则（stock_ledger_entry 与 payable_ledger_entry 仅允许 append_only 追加）"
+    },
+    {
+      "sourceId": "EV-04",
+      "kind": "event_storm",
+      "reference": "blueprints/inventory-erp.event-storm.json"
+    }
+  ],
+  "policyRules": [
+    {
+      "ruleId": "POL-BOTP-LOCK-01",
+      "title": "提交锁定字段与BOTP累计回写职责分离",
+      "lockedFieldsOnSubmitScope": "提交后禁止用户直接修改 lockedFieldsOnSubmit 中的任何字段，覆盖业务主字段与明细数量单价字段。",
+      "botpWritebackFields": [
+        "orderedQty",
+        "receivedQty",
+        "inspectedQty",
+        "stockedQty",
+        "returnedQty",
+        "invoicedQty",
+        "paidAmount",
+        "adjustedGainQty",
+        "adjustedLossQty"
+      ],
+      "botpWritebackPolicy": "lockedFieldsOnSubmit 仅阻断人工直接编辑；累计回写字段仅允许由下游 BOTP 自动过账规则排他更新，严禁前端或人工接口直接篡改。",
+      "affectedEntities": [
+        "purchase_plan",
+        "purchase_contract",
+        "goods_receipt",
+        "incoming_inspection",
+        "stock_in",
+        "purchase_invoice",
+        "material_issue",
+        "stock_count"
+      ]
+    },
+    {
+      "ruleId": "POL-3WAY-MATCH-01",
+      "title": "采购发票三单匹配与暂估转正式应付规则",
+      "affectedEntities": ["purchase_contract", "stock_in", "purchase_invoice", "payable_ledger_entry"],
+      "ruleSummary": "采购发票单必须关联已过账采购入库单并追溯源采购合同，校验发票数量不超过已入库未开票数量且含税单价差异在容差阈值内；过账后追加冲销暂估(provisional)并确认正式应付(confirmed)的双边流水。"
+    },
+    {
+      "ruleId": "POL-PERIOD-LOCK-01",
+      "title": "会计期间月结锁账规则",
+      "affectedEntities": ["accounting_period", "stock_ledger_entry", "payable_ledger_entry"],
+      "ruleSummary": "所有影响库存台账或应付台账的单据在过账及作废前，必须校验 postingDate 所属会计期间 periodCode 状态为 open；已月结关闭(closed)期间严禁倒签补录或逆向冲销，只允许在当前开放期间发起调整单。"
+    },
+    {
+      "ruleId": "POL-FEFO-RESERVE-01",
+      "title": "库存预占与效期先出批次规则",
+      "affectedEntities": ["stock_balance", "material_issue", "stock_transfer", "purchase_return", "stock_writeoff"],
+      "ruleSummary": "领用单审批通过后自动增加 stock_balance.reservedQty 并实时扣减 availableQty（onHandQty - reservedQty）；对于启用 expiryManaged 的商品，出库与调拨拣货默认按 FEFO（先到期先出）排序推荐批次并持行锁校验 availableQty >= issueQty。"
+    },
+    {
+      "ruleId": "POL-PROJECTION-01",
+      "title": "实时库存余额物化投影规则",
+      "affectedEntities": ["stock_balance", "stock_ledger_entry"],
+      "ruleSummary": "stock_balance 为系统自动维护的物化投影表（read model projection），必须严格由不可变追加的 stock_ledger_entry 全维流水（含 expiryDate、stockStatus、availableQty、reservedQty、movingAvgCost）重算重建，严禁任何用户或前端接口直接编辑 stock_balance。"
+    },
+    {
+      "ruleId": "POL-SOD-01",
+      "title": "不相容岗位分离与制单审批互斥规则",
+      "affectedEntities": [
+        "purchase_plan",
+        "purchase_contract",
+        "goods_receipt",
+        "incoming_inspection",
+        "stock_in",
+        "purchase_return",
+        "purchase_invoice",
+        "payment_order",
+        "material_issue",
+        "material_return",
+        "stock_transfer",
+        "stock_count",
+        "inventory_gain_in",
+        "inventory_loss_out",
+        "stock_writeoff"
+      ],
+      "ruleSummary": "所有审批类单据强制执行 maker != checker 职责分离：制单人（createdBy/submittedBy）严禁审批本人提交的单据；goods_receipt 与 purchase_invoice 的 approve 权限严格收口至 dept_manager，warehouse_keeper 不得自批收货单，finance 不得自批发票单。"
+    },
+    {
+      "ruleId": "POL-PREPAY-01",
+      "title": "预付款与应付发票防重复付款规则",
+      "affectedEntities": ["purchase_contract", "purchase_invoice", "payment_order", "payable_ledger_entry"],
+      "ruleSummary": "payable_ledger_entry.payableStage 枚举固定为 provisional | confirmed | prepaid | paid | offset，并记录 contractId 与 invoiceId。合同预付款过账标记为 prepaid，发票三单匹配时记录 allocatedPrepaymentAmount；针对采购发票付款时仅允许支付未核销净额，严禁预付与发票重复付款。"
+    }
+  ],
+  "referenceOracleRules": [
+    {
+      "entity": "purchase_plan",
+      "stockLedgerEffect": "none",
+      "payableLedgerEffect": "none",
+      "invariants": [
+        "totalQty == sum(lines.qty)",
+        "estimatedAmount == sum(lines.qty * lines.unitPrice)",
+        "orderedQty <= totalQty",
+        "maker != checker on approve"
+      ]
+    },
+    {
+      "entity": "purchase_contract",
+      "stockLedgerEffect": "none",
+      "payableLedgerEffect": "none",
+      "invariants": [
+        "totalAmount == sum(lines.qty * lines.unitPrice)",
+        "paidAmount <= totalAmount",
+        "receivedQty <= totalQty * 1.05",
+        "maker != checker on approve"
+      ]
+    },
+    {
+      "entity": "goods_receipt",
+      "stockLedgerEffect": "none",
+      "payableLedgerEffect": "none",
+      "invariants": [
+        "contract.receivedQty <= contract.totalQty * 1.05",
+        "inspectedQty <= totalArrivedQty",
+        "approve restricted to dept_manager (maker != checker)"
+      ]
+    },
+    {
+      "entity": "incoming_inspection",
+      "stockLedgerEffect": "none",
+      "payableLedgerEffect": "none",
+      "invariants": [
+        "totalQualifiedQty + totalRejectedQty == totalInspectedQty",
+        "stockedQty <= totalQualifiedQty",
+        "returnedQty <= rejectedQty"
+      ]
+    },
+    {
+      "entity": "stock_in",
+      "stockLedgerEffect": "increase",
+      "payableLedgerEffect": "increase",
+      "invariants": [
+        "totalQty <= sourceInspection.totalQualifiedQty - sourceInspection.priorStockedQty",
+        "stock_ledger_entry.qtyDelta == +totalQty",
+        "payable_ledger_entry.amountDelta == +totalAmount",
+        "payable_ledger_entry.payableStage == provisional"
+      ]
+    },
+    {
+      "entity": "purchase_return",
+      "stockLedgerEffect": "conditional(sourceType=incoming_inspection: none; sourceType=stock_in: decrease)",
+      "payableLedgerEffect": "conditional(sourceType=incoming_inspection: none; sourceType=stock_in: decrease)",
+      "invariants": [
+        "when sourceType == incoming_inspection: stock_ledger_entry == none and payable_ledger_entry == none (no stock entered, no provisional payable booked)",
+        "when sourceType == incoming_inspection: totalQty <= sourceInspection.rejectedQty - sourceInspection.priorReturnedQty",
+        "when sourceType == stock_in: stock_ledger_entry.qtyDelta == -totalQty and payable_ledger_entry.payableStage == offset",
+        "when sourceType == stock_in: totalQty <= sourceStockIn.totalQty - sourceStockIn.priorReturnedQty"
+      ]
+    },
+    {
+      "entity": "purchase_invoice",
+      "stockLedgerEffect": "none",
+      "payableLedgerEffect": "reconcile_diff",
+      "invariants": [
+        "invoicedQty <= sourceStockIn.totalQty - sourceStockIn.priorInvoicedQty",
+        "allocatedPrepaymentAmount >= 0",
+        "allocatedPrepaymentAmount <= totalAmount",
+        "payable_ledger_entry.payableStage transitions provisional -> confirmed",
+        "approve restricted to dept_manager (maker != checker)"
+      ]
+    },
+    {
+      "entity": "payment_order",
+      "stockLedgerEffect": "none",
+      "payableLedgerEffect": "decrease",
+      "invariants": [
+        "totalAmount > 0",
+        "payable_ledger_entry.payableStage in [prepaid, paid]",
+        "when paying against purchase_invoice: paidAmount <= invoice.totalAmount - invoice.allocatedPrepaymentAmount",
+        "sum(contract.prepaymentOrders.totalAmount) + sum(contract.invoicePaymentOrders.totalAmount) <= contract.totalAmount"
+      ]
+    },
+    {
+      "entity": "material_issue",
+      "stockLedgerEffect": "decrease",
+      "payableLedgerEffect": "none",
+      "invariants": [
+        "availableQtyAtPosting >= issueLine.qty",
+        "stock_ledger_entry.qtyDelta == -totalQty",
+        "resulting stock_balance.onHandQty >= 0"
+      ]
+    },
+    {
+      "entity": "material_return",
+      "stockLedgerEffect": "increase",
+      "payableLedgerEffect": "none",
+      "invariants": [
+        "totalQty <= sourceIssue.totalQty - sourceIssue.priorReturnedQty",
+        "stock_ledger_entry.qtyDelta == +totalQty"
+      ]
+    },
+    {
+      "entity": "stock_transfer",
+      "stockLedgerEffect": "reconcile_diff",
+      "payableLedgerEffect": "none",
+      "invariants": [
+        "fromWarehouseId != toWarehouseId",
+        "sum(stock_ledger_entry.qtyDelta) == 0 across transfer pair"
+      ]
+    },
+    {
+      "entity": "stock_count",
+      "stockLedgerEffect": "none",
+      "payableLedgerEffect": "none",
+      "invariants": [
+        "totalVarianceQty == totalCountedQty - totalBookQty",
+        "bookQty evaluated strictly at postingDate snapshot"
+      ]
+    },
+    {
+      "entity": "inventory_gain_in",
+      "stockLedgerEffect": "increase",
+      "payableLedgerEffect": "none",
+      "invariants": [
+        "totalQty == positiveVarianceSumFromSourceCount",
+        "stock_ledger_entry.qtyDelta == +totalQty"
+      ]
+    },
+    {
+      "entity": "inventory_loss_out",
+      "stockLedgerEffect": "decrease",
+      "payableLedgerEffect": "none",
+      "invariants": [
+        "totalQty == abs(negativeVarianceSumFromSourceCount)",
+        "stock_ledger_entry.qtyDelta == -totalQty"
+      ]
+    },
+    {
+      "entity": "stock_writeoff",
+      "stockLedgerEffect": "decrease",
+      "payableLedgerEffect": "none",
+      "invariants": [
+        "evidencePhotoUrls.length >= 1 before submit_for_approval",
+        "availableQtyAtPosting >= writeoffLine.qty",
+        "stock_ledger_entry.qtyDelta == -totalQty"
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "sampleId": "SMP-01",
+      "description": "来料质检与采购入库样本（合格95件入库、拒收5件隔离退货）",
+      "docType": "incoming_inspection",
+      "docNo": "IQ-20261225-0001",
+      "postingDate": "2026-12-25",
+      "periodCode": "2026-12",
+      "sourceDocNo": "GR-20261225-0001",
+      "lines": [
+        { "skuId": "SKU-A4-PAPER", "batchNo": "B202612-01", "inspectedQty": 100, "qualifiedQty": 95, "rejectedQty": 5 },
+        { "skuId": "SKU-TONER-BK", "batchNo": "B202612-02", "inspectedQty": 20, "qualifiedQty": 20, "rejectedQty": 0 }
+      ],
+      "totalQualifiedQty": 115,
+      "totalRejectedQty": 5
+    },
+    {
+      "sampleId": "SMP-02",
+      "description": "采购发票三单匹配样本（暂估应付转正式应付）",
+      "docType": "purchase_invoice",
+      "docNo": "PI-20261225-0001",
+      "postingDate": "2026-12-25",
+      "periodCode": "2026-12",
+      "sourceDocNo": "SI-20261225-0001",
+      "totalAmount": 6027.5,
+      "taxExclusiveAmount": 5334.07,
+      "taxAmount": 693.43,
+      "payableStage": "confirmed"
+    },
+    {
+      "sampleId": "SMP-03",
+      "description": "盘点差异拆分盘盈入库与盘亏出库样本",
+      "docType": "inventory_loss_out",
+      "docNo": "IL-20261225-0001",
+      "postingDate": "2026-12-25",
+      "periodCode": "2026-12",
+      "sourceDocNo": "SC-20261225-0002",
+      "warehouseId": "WH-MAIN-01",
+      "lines": [
+        { "skuId": "SKU-A4-PAPER", "binCode": "A-01-01", "batchNo": "B202612-01", "qty": 1 }
+      ],
+      "totalQty": 1
+    }
+  ],
+  "hiddenBlindScenarios": [
+    {
+      "scenarioId": "BLIND-01",
+      "title": "并发领用预占与行锁防止负库存",
+      "setup": "WH-MAIN-01 中 SKU-TONER-BK 当前 onHandQty=10, reservedQty=0；请求 A 与请求 B 并发尝试领用 8 件。",
+      "expectedOutcome": "仅首个获取锁的请求成功预占/发料(availableAfter=2)；第二个请求因 availableQty(2) < 8 被硬拦截回滚。"
+    },
+    {
+      "scenarioId": "BLIND-02",
+      "title": "已关闭会计期间禁止跨期倒签过账",
+      "setup": "accounting_period 中 2026-11 状态为 closed；用户尝试提交 postingDate=2026-11-28 的采购入库单或报损单。",
+      "expectedOutcome": "系统硬拦截并提示会计期间 2026-11 已月结关账，不允许过账或作废。"
+    },
+    {
+      "scenarioId": "BLIND-03",
+      "title": "质检拒收数量禁止下推采购入库单",
+      "setup": "incoming_inspection 记录到货 100 件（qualifiedQty=95, rejectedQty=5）；仓管尝试录入入库数量 98 件。",
+      "expectedOutcome": "触发 forbid_over_qualified_qty 硬拦截，仅允许入库 <= 95 件，拒收 5 件须走 purchase_return。"
+    },
+    {
+      "scenarioId": "BLIND-04",
+      "title": "采购发票三单匹配将暂估转为正式应付",
+      "setup": "stock_in 生成暂估应付流水(provisional, +6027.50)；财务过账对应 purchase_invoice。",
+      "expectedOutcome": "payable_ledger_entry 追加暂估冲销与正式应付确认(confirmed)流水，净应付余额准确衔接。"
+    },
+    {
+      "scenarioId": "BLIND-05",
+      "title": "盘点单不直接改账必须拆分为盘盈/盘亏单",
+      "setup": "stock_count 录入实盘差异 +2 与 -1 并完成审批。",
+      "expectedOutcome": "stock_count 本身产生的 stock_ledger_entry 为 0；下推 inventory_gain_in(+2) 与 inventory_loss_out(-1) 过账后更新库存。"
+    },
+    {
+      "scenarioId": "BLIND-06",
+      "title": "跨仓调拨双边平衡守恒",
+      "setup": "从 WH-MAIN-01 调拨 SKU-A4-PAPER 30 件至 WH-SUB-02。",
+      "expectedOutcome": "调出仓 -30、调入仓 +30，总账数量变动净额为 0 且保留原移动加权成本。"
+    }
+  ]
+}

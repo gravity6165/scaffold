@@ -1,0 +1,9 @@
+{
+  "surfaces": {
+    "pc": true,
+    "h5": true
+  },
+  "specsGlob": "specs/*/spec.md",
+  "qaStorageStable": true,
+  "plugins": []
+}

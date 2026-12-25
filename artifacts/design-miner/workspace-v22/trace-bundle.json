@@ -1,0 +1,164 @@
+{
+  "tool": "mine-h5-states",
+  "schema": "demo-factory.trace-bundle.v1",
+  "name": "workspace-v22",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "deviceScaleFactor": 2
+  },
+  "capturedAt": "2026-12-23T14:19:23.225Z",
+  "brandAssetsStripped": true,
+  "copyStripped": true,
+  "totalDurationMs": 2392,
+  "states": [
+    {
+      "state": "initial",
+      "action": "observe",
+      "startMs": 674,
+      "endMs": 855,
+      "elapsedMs": 181,
+      "metrics": {
+        "buttonCount": 16,
+        "inputCount": 1,
+        "linkCount": 0,
+        "sectionCount": 2,
+        "tileGroupCount": 2,
+        "kpiCount": 0,
+        "alertCardCount": 0,
+        "tabCount": 0,
+        "toastCount": 0,
+        "bannerCount": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "textLength": 111
+      },
+      "delta": {
+        "buttonCount": 16,
+        "inputCount": 1,
+        "linkCount": 0,
+        "sectionCount": 2,
+        "tileGroupCount": 2,
+        "kpiCount": 0,
+        "alertCardCount": 0,
+        "tabCount": 0,
+        "toastCount": 0,
+        "bannerCount": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "textLength": 111
+      }
+    },
+    {
+      "state": "search-filter",
+      "action": "fill-first-search-input",
+      "startMs": 864,
+      "endMs": 1093,
+      "elapsedMs": 229,
+      "metrics": {
+        "buttonCount": 8,
+        "inputCount": 1,
+        "linkCount": 0,
+        "sectionCount": 1,
+        "tileGroupCount": 1,
+        "kpiCount": 0,
+        "alertCardCount": 0,
+        "tabCount": 0,
+        "toastCount": 0,
+        "bannerCount": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "textLength": 53
+      },
+      "delta": {
+        "buttonCount": -8,
+        "sectionCount": -1,
+        "tileGroupCount": -1,
+        "textLength": -58
+      }
+    },
+    {
+      "state": "tab-switch",
+      "action": "click-second-tab",
+      "startMs": 1098,
+      "endMs": 1348,
+      "elapsedMs": 250,
+      "metrics": {
+        "buttonCount": 24,
+        "inputCount": 0,
+        "linkCount": 0,
+        "sectionCount": 4,
+        "tileGroupCount": 0,
+        "kpiCount": 0,
+        "alertCardCount": 0,
+        "tabCount": 4,
+        "toastCount": 0,
+        "bannerCount": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "textLength": 376
+      },
+      "delta": {
+        "buttonCount": 16,
+        "inputCount": -1,
+        "sectionCount": 3,
+        "tileGroupCount": -1,
+        "tabCount": 4,
+        "textLength": 323
+      }
+    },
+    {
+      "state": "form-submit-or-error",
+      "action": "skipped-no-submit-button",
+      "startMs": 1351,
+      "endMs": 1535,
+      "elapsedMs": 184,
+      "metrics": {
+        "buttonCount": 24,
+        "inputCount": 0,
+        "linkCount": 0,
+        "sectionCount": 4,
+        "tileGroupCount": 0,
+        "kpiCount": 0,
+        "alertCardCount": 0,
+        "tabCount": 4,
+        "toastCount": 0,
+        "bannerCount": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "textLength": 376
+      },
+      "delta": {}
+    },
+    {
+      "state": "reset",
+      "action": "reload-initial-route",
+      "startMs": 1541,
+      "endMs": 2312,
+      "elapsedMs": 771,
+      "metrics": {
+        "buttonCount": 16,
+        "inputCount": 1,
+        "linkCount": 0,
+        "sectionCount": 2,
+        "tileGroupCount": 2,
+        "kpiCount": 0,
+        "alertCardCount": 0,
+        "tabCount": 0,
+        "toastCount": 0,
+        "bannerCount": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "textLength": 111
+      },
+      "delta": {
+        "buttonCount": -8,
+        "inputCount": 1,
+        "sectionCount": -2,
+        "tileGroupCount": 2,
+        "tabCount": -4,
+        "textLength": -265
+      }
+    }
+  ]
+}

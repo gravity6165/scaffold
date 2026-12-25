@@ -1,0 +1,192 @@
+{
+  "target": "workspace",
+  "generatedAt": "2026-12-23T13:37:43.999Z",
+  "results": [
+    {
+      "name": "baseline-v20-light",
+      "file": "/working_dir/c_ac4d5fffcd40172c/demo-factory-scaffold/artifacts/visual-compiler/workspace/baseline-v20-light.png",
+      "dimensions": [
+        780,
+        1688
+      ],
+      "mode": "light",
+      "whitespaceRatio": 0.9389,
+      "brandColorAreaPct": 0.75,
+      "iconPaletteDiversity": 3,
+      "orphanVoidScore": 0.5385,
+      "cardCanvasLuminanceDelta": 9.07,
+      "overallScore": 37,
+      "diagnostics": [
+        "whitespaceRatio 0.939 above 0.68 (screen feels overly sparse)",
+        "brandColorAreaPct 0.75% below 3.0% (monochrome visual energy)",
+        "orphanVoidScore 0.538 above 0.28 (asymmetric right-side row voids)"
+      ],
+      "meta": {
+        "contentBands": 13,
+        "voidBands": 7,
+        "canvasMedianLum": 245.93,
+        "cardMedianLum": 255,
+        "activeHueBinsDeg": [
+          180,
+          210,
+          330
+        ],
+        "hueBucketSharesPct": {
+          "0": 0,
+          "30": 0,
+          "60": 0,
+          "90": 0,
+          "120": 0,
+          "150": 0,
+          "180": 9.07,
+          "210": 82.06,
+          "240": 0,
+          "270": 0,
+          "300": 0,
+          "330": 8.87
+        }
+      }
+    },
+    {
+      "name": "candidate-a-light",
+      "file": "/working_dir/c_ac4d5fffcd40172c/demo-factory-scaffold/artifacts/visual-compiler/workspace/candidate-a-light.png",
+      "dimensions": [
+        780,
+        1688
+      ],
+      "mode": "light",
+      "whitespaceRatio": 0.7919,
+      "brandColorAreaPct": 2.46,
+      "iconPaletteDiversity": 6,
+      "orphanVoidScore": 0.0667,
+      "cardCanvasLuminanceDelta": 9.07,
+      "overallScore": 77,
+      "diagnostics": [
+        "whitespaceRatio 0.792 above 0.68 (screen feels overly sparse)",
+        "brandColorAreaPct 2.46% below 3.0% (monochrome visual energy)"
+      ],
+      "meta": {
+        "contentBands": 15,
+        "voidBands": 1,
+        "canvasMedianLum": 245.93,
+        "cardMedianLum": 255,
+        "activeHueBinsDeg": [
+          0,
+          30,
+          150,
+          210,
+          240,
+          330
+        ],
+        "hueBucketSharesPct": {
+          "0": 0.86,
+          "30": 3.77,
+          "60": 0,
+          "90": 0,
+          "120": 0,
+          "150": 4.94,
+          "180": 0,
+          "210": 66.48,
+          "240": 11.82,
+          "270": 0,
+          "300": 0,
+          "330": 12.13
+        }
+      }
+    },
+    {
+      "name": "candidate-b-light",
+      "file": "/working_dir/c_ac4d5fffcd40172c/demo-factory-scaffold/artifacts/visual-compiler/workspace/candidate-b-light.png",
+      "dimensions": [
+        780,
+        1688
+      ],
+      "mode": "light",
+      "whitespaceRatio": 0.8925,
+      "brandColorAreaPct": 2,
+      "iconPaletteDiversity": 6,
+      "orphanVoidScore": 0.1333,
+      "cardCanvasLuminanceDelta": 9.07,
+      "overallScore": 70,
+      "diagnostics": [
+        "whitespaceRatio 0.892 above 0.68 (screen feels overly sparse)",
+        "brandColorAreaPct 2.00% below 3.0% (monochrome visual energy)"
+      ],
+      "meta": {
+        "contentBands": 15,
+        "voidBands": 2,
+        "canvasMedianLum": 245.93,
+        "cardMedianLum": 255,
+        "activeHueBinsDeg": [
+          0,
+          30,
+          150,
+          210,
+          240,
+          330
+        ],
+        "hueBucketSharesPct": {
+          "0": 0.41,
+          "30": 3.78,
+          "60": 0,
+          "90": 0,
+          "120": 0,
+          "150": 9.37,
+          "180": 0.1,
+          "210": 64.39,
+          "240": 7.06,
+          "270": 0,
+          "300": 0,
+          "330": 14.89
+        }
+      }
+    },
+    {
+      "name": "candidate-c-light",
+      "file": "/working_dir/c_ac4d5fffcd40172c/demo-factory-scaffold/artifacts/visual-compiler/workspace/candidate-c-light.png",
+      "dimensions": [
+        780,
+        1688
+      ],
+      "mode": "light",
+      "whitespaceRatio": 0.9069,
+      "brandColorAreaPct": 2.05,
+      "iconPaletteDiversity": 6,
+      "orphanVoidScore": 0.1429,
+      "cardCanvasLuminanceDelta": 9.07,
+      "overallScore": 70,
+      "diagnostics": [
+        "whitespaceRatio 0.907 above 0.68 (screen feels overly sparse)",
+        "brandColorAreaPct 2.05% below 3.0% (monochrome visual energy)"
+      ],
+      "meta": {
+        "contentBands": 14,
+        "voidBands": 2,
+        "canvasMedianLum": 245.93,
+        "cardMedianLum": 255,
+        "activeHueBinsDeg": [
+          0,
+          30,
+          150,
+          210,
+          240,
+          330
+        ],
+        "hueBucketSharesPct": {
+          "0": 0.84,
+          "30": 4.6,
+          "60": 0,
+          "90": 0,
+          "120": 0,
+          "150": 6.03,
+          "180": 0,
+          "210": 63.78,
+          "240": 13.34,
+          "270": 0,
+          "300": 0,
+          "330": 11.4
+        }
+      }
+    }
+  ]
+}

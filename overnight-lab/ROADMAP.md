@@ -1,0 +1,19 @@
+# Demo Factory Scaffold Evolution Roadmap
+
+> 基于 Overnight Lab 多轮跨行业/跨系统蓝图演练，驱动脚手架从单一标杆域演进为通用企业级双端 Demo 工厂。
+
+## Phase 1：多行业蓝图压测与基线建立
+- 建立 `overnight-lab/` 实验台、账本 `ledger.json` 与 12 维缺口池 `gaps-backlog.md`。
+- 完成 Round 01：汽车零部件离散制造 MES/QMS（报工与节拍异常处置）。
+- 后续覆盖更多系统类型与行业（WMS/SRM/CRM/EAM/FSM 等）。
+
+## Phase 2：编译器与 Archetype 调度加固
+- 修复 `compose-from-blueprint.mjs` 在多原型分发、字段中文映射、`seedDictionary` 消费中的缺口。
+- 强化 `verify-domain-blueprints.mjs` 对文案预算、状态机可达性与跨端契约的静态门禁。
+
+## Phase 3：双端生成模板与运行时闭环升级
+- 针对复杂表单、泳道看板、安灯/审批流程详情页补齐交互与数据联动。
+- 完善端到端自动验证与回归基线。
+
+## Phase 4：无人值守闭环迭代
+- 形成「蓝图生成 -> 试编译 -> 缺陷归档 -> 脚手架升级 -> 全量回归」的可持续演进流水线。

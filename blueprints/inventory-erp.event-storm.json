@@ -1,0 +1,583 @@
+{
+  "schemaVersion": "2.0.0",
+  "blueprintId": "inventory-erp",
+  "domainName": "企业进销存全链路管理",
+  "scope": "基于 SAP MM、金蝶云星空与 ERPNext 行业基准对齐的企业级进销存模型（7主档 + 15可过账单据 + 3不可变台账）",
+  "pivotalNodes": [
+    {
+      "nodeId": "NODE-01",
+      "stageOrder": 1,
+      "stageName": "采购计划",
+      "domainEvent": "PurchasePlanApproved",
+      "aggregateEntity": "purchase_plan",
+      "targetDocumentEntity": "purchase_plan",
+      "actorRoles": ["planner", "dept_manager"],
+      "command": "ApprovePurchasePlan",
+      "stockImpact": "none",
+      "glImpact": "none",
+      "ledgerEffectSummary": "无库存影响(none)，无财务应付影响(none)，仅冻结计划口径",
+      "writebacks": [],
+      "summary": "内部采购需求汇总审批通过，仅冻结计划口径，不产生库存或财务流水。"
+    },
+    {
+      "nodeId": "NODE-02",
+      "stageOrder": 2,
+      "stageName": "签署采购合同",
+      "domainEvent": "PurchaseContractSigned",
+      "aggregateEntity": "purchase_contract",
+      "targetDocumentEntity": "purchase_contract",
+      "actorRoles": ["buyer", "dept_manager"],
+      "command": "SignPurchaseContract",
+      "stockImpact": "none",
+      "glImpact": "none",
+      "ledgerEffectSummary": "无库存影响(none)，无财务应付影响(none)，回写采购计划 orderedQty",
+      "writebacks": [
+        {
+          "targetEntity": "purchase_plan",
+          "field": "orderedQty",
+          "formula": "orderedQty + contractLine.qty"
+        }
+      ],
+      "summary": "参考供应商价目表与供应商确认单价、税率与交期形成商业承诺，回写计划已下单数量。"
+    },
+    {
+      "nodeId": "NODE-03",
+      "stageOrder": 3,
+      "stageName": "收货登记",
+      "domainEvent": "GoodsReceiptRecorded",
+      "aggregateEntity": "goods_receipt",
+      "targetDocumentEntity": "goods_receipt",
+      "actorRoles": ["warehouse_keeper"],
+      "command": "RecordGoodsReceipt",
+      "stockImpact": "none",
+      "glImpact": "none",
+      "ledgerEffectSummary": "无库存影响(none)，无财务应付影响(none)，回写合同 receivedQty",
+      "writebacks": [
+        {
+          "targetEntity": "purchase_contract",
+          "field": "receivedQty",
+          "formula": "receivedQty + receiptLine.arrivedQty"
+        }
+      ],
+      "summary": "到货扫码清点并记录到货数量与批号，质检判定前不计入可用库存，受105%超收容差硬拦截。"
+    },
+    {
+      "nodeId": "NODE-04",
+      "stageOrder": 4,
+      "stageName": "来料质检",
+      "domainEvent": "IncomingInspectionPosted",
+      "aggregateEntity": "incoming_inspection",
+      "targetDocumentEntity": "incoming_inspection",
+      "actorRoles": ["qc_inspector", "dept_manager"],
+      "command": "PostIncomingInspection",
+      "stockImpact": "none",
+      "glImpact": "none",
+      "ledgerEffectSummary": "无库存影响(none)，无财务应付影响(none)，回写收货单 inspectedQty",
+      "writebacks": [
+        {
+          "targetEntity": "goods_receipt",
+          "field": "inspectedQty",
+          "formula": "inspectedQty + inspectionLine.inspectedQty"
+        }
+      ],
+      "summary": "由独立质检员判定 qualifiedQty 与 rejectedQty，仅合格数量允许下推采购入库，不合格数量可下推采购退货。"
+    },
+    {
+      "nodeId": "NODE-05",
+      "stageOrder": 5,
+      "stageName": "采购入库",
+      "domainEvent": "StockInPosted",
+      "aggregateEntity": "stock_in",
+      "targetDocumentEntity": "stock_in",
+      "actorRoles": ["warehouse_keeper", "dept_manager"],
+      "command": "PostStockIn",
+      "stockImpact": "stock_ledger_entry.increase",
+      "glImpact": "payable_ledger_entry.increase",
+      "ledgerEffectSummary": "增加库存流水与库位批次余额，并生成暂估应付流水(payableStage=provisional)",
+      "writebacks": [
+        {
+          "targetEntity": "incoming_inspection",
+          "field": "stockedQty",
+          "formula": "stockedQty + stockInLine.qty"
+        },
+        {
+          "targetEntity": "purchase_contract",
+          "field": "stockedQty",
+          "formula": "stockedQty + stockInLine.qty"
+        },
+        {
+          "targetEntity": "stock_balance",
+          "field": "onHandQty",
+          "formula": "onHandQty + stockInLine.qty"
+        }
+      ],
+      "summary": "合格货品按库位、批次与效期上架入库，更新移动加权平均成本并自动生成暂估应付流水。"
+    },
+    {
+      "nodeId": "NODE-06",
+      "stageOrder": 6,
+      "stageName": "采购退货",
+      "domainEvent": "PurchaseReturnPosted",
+      "aggregateEntity": "purchase_return",
+      "targetDocumentEntity": "purchase_return",
+      "actorRoles": ["warehouse_keeper", "buyer", "dept_manager"],
+      "command": "PostPurchaseReturn",
+      "stockImpact": "conditional(sourceType=incoming_inspection: none; sourceType=stock_in: stock_ledger_entry.decrease)",
+      "glImpact": "conditional(sourceType=incoming_inspection: none; sourceType=stock_in: payable_ledger_entry.decrease)",
+      "ledgerEffectSummary": "按 sourceType 条件过账：sourceType=incoming_inspection（入库前拒收）时库存与应付均无影响(none)；sourceType=stock_in（入库后退货）时扣减库存流水并冲减应付流水(payableStage=offset)",
+      "writebacks": [
+        {
+          "targetEntity": "incoming_inspection",
+          "field": "returnedQty",
+          "formula": "when sourceType=incoming_inspection: returnedQty + returnLine.qty"
+        },
+        {
+          "targetEntity": "stock_in",
+          "field": "returnedQty",
+          "formula": "when sourceType=stock_in: returnedQty + returnLine.qty"
+        },
+        {
+          "targetEntity": "stock_balance",
+          "field": "onHandQty",
+          "formula": "when sourceType=stock_in: onHandQty - returnLine.qty"
+        }
+      ],
+      "summary": "针对质检拒收（未入库、零库存零应付扣减）或已入库不良物资（扣减批次库存并冲减暂估/正式应付）发起退回供应商闭环。"
+    },
+    {
+      "nodeId": "NODE-07",
+      "stageOrder": 7,
+      "stageName": "采购发票三单匹配",
+      "domainEvent": "PurchaseInvoiceMatched",
+      "aggregateEntity": "purchase_invoice",
+      "targetDocumentEntity": "purchase_invoice",
+      "actorRoles": ["finance", "buyer", "dept_manager"],
+      "command": "PostPurchaseInvoice",
+      "stockImpact": "none",
+      "glImpact": "payable_ledger_entry.reconcile_diff",
+      "ledgerEffectSummary": "无库存影响(none)；执行三单匹配将暂估应付(provisional)转为正式应付(confirmed)",
+      "writebacks": [
+        {
+          "targetEntity": "stock_in",
+          "field": "invoicedQty",
+          "formula": "invoicedQty + invoiceLine.qty"
+        }
+      ],
+      "summary": "校验采购合同、采购入库单与发票价格数量差异，将暂估应付冲销并确认正式应付流水。"
+    },
+    {
+      "nodeId": "NODE-08",
+      "stageOrder": 8,
+      "stageName": "供应商付款",
+      "domainEvent": "SupplierPaymentPosted",
+      "aggregateEntity": "payment_order",
+      "targetDocumentEntity": "payment_order",
+      "actorRoles": ["buyer", "finance", "dept_manager"],
+      "command": "PostSupplierPayment",
+      "stockImpact": "none",
+      "glImpact": "payable_ledger_entry.decrease",
+      "ledgerEffectSummary": "无库存影响(none)；核销正式应付(payableStage=paid)或登记合同预付流水(payableStage=prepaid)，并扣减已分摊预付款防重复付款",
+      "writebacks": [
+        {
+          "targetEntity": "purchase_invoice",
+          "field": "paidAmount",
+          "formula": "paidAmount + paymentOrder.totalAmount"
+        },
+        {
+          "targetEntity": "purchase_contract",
+          "field": "paidAmount",
+          "formula": "paidAmount + paymentOrder.totalAmount"
+        }
+      ],
+      "summary": "依据正式采购发票（扣除 allocatedPrepaymentAmount）或合同预付条款执行对外付款过账，冲减供应商应付余额。"
+    },
+    {
+      "nodeId": "NODE-09",
+      "stageOrder": 9,
+      "stageName": "物资领用",
+      "domainEvent": "MaterialIssuePosted",
+      "aggregateEntity": "material_issue",
+      "targetDocumentEntity": "material_issue",
+      "actorRoles": ["requester", "warehouse_keeper", "dept_manager"],
+      "command": "PostMaterialIssue",
+      "stockImpact": "stock_ledger_entry.decrease",
+      "glImpact": "none",
+      "ledgerEffectSummary": "扣减库存变动流水并释放预占量，无财务应付影响(none)",
+      "writebacks": [
+        {
+          "targetEntity": "stock_balance",
+          "field": "onHandQty",
+          "formula": "onHandQty - issueLine.qty"
+        }
+      ],
+      "summary": "审批通过后先预占可用库存，发料过账时按 FEFO 效期先出扣减批次库存并防负库存。"
+    },
+    {
+      "nodeId": "NODE-10",
+      "stageOrder": 10,
+      "stageName": "领用退料",
+      "domainEvent": "MaterialReturnPosted",
+      "aggregateEntity": "material_return",
+      "targetDocumentEntity": "material_return",
+      "actorRoles": ["requester", "warehouse_keeper", "dept_manager"],
+      "command": "PostMaterialReturn",
+      "stockImpact": "stock_ledger_entry.increase",
+      "glImpact": "none",
+      "ledgerEffectSummary": "追加库存增加流水并恢复原批次可用库存，无财务应付影响(none)",
+      "writebacks": [
+        {
+          "targetEntity": "material_issue",
+          "field": "returnedQty",
+          "formula": "returnedQty + returnLine.qty"
+        },
+        {
+          "targetEntity": "stock_balance",
+          "field": "onHandQty",
+          "formula": "onHandQty + returnLine.qty"
+        }
+      ],
+      "summary": "部门退回多余或未使用完好物资，关联原领用单校验可退上限后回加库位批次余额。"
+    },
+    {
+      "nodeId": "NODE-11",
+      "stageOrder": 11,
+      "stageName": "跨仓库存调拨",
+      "domainEvent": "StockTransferPosted",
+      "aggregateEntity": "stock_transfer",
+      "targetDocumentEntity": "stock_transfer",
+      "actorRoles": ["warehouse_keeper", "dept_manager"],
+      "command": "PostStockTransfer",
+      "stockImpact": "stock_ledger_entry.reconcile_diff",
+      "glImpact": "none",
+      "ledgerEffectSummary": "同步追加调出仓扣减与调入仓增加双边平衡流水，无财务应付影响(none)",
+      "writebacks": [
+        {
+          "targetEntity": "stock_balance",
+          "field": "onHandQty",
+          "formula": "fromWh: onHandQty - qty, toWh: onHandQty + qty"
+        }
+      ],
+      "summary": "支持多仓间物资移库与在途确认，保持集团总库存数量与移动加权成本守恒。"
+    },
+    {
+      "nodeId": "NODE-12",
+      "stageOrder": 12,
+      "stageName": "库存盘点",
+      "domainEvent": "StockCountSubmitted",
+      "aggregateEntity": "stock_count",
+      "targetDocumentEntity": "stock_count",
+      "actorRoles": ["warehouse_keeper", "dept_manager"],
+      "command": "SubmitStockCount",
+      "stockImpact": "none",
+      "glImpact": "none",
+      "ledgerEffectSummary": "无库存影响(none)，仅记录实盘数与账面快照差异供下推盘盈/盘亏单",
+      "writebacks": [],
+      "summary": "按过账时点账面快照录入实盘结果，本身不直接改账，差异拆分下推盘盈入库或盘亏出库。"
+    },
+    {
+      "nodeId": "NODE-13",
+      "stageOrder": 13,
+      "stageName": "盘盈入库",
+      "domainEvent": "InventoryGainInPosted",
+      "aggregateEntity": "inventory_gain_in",
+      "targetDocumentEntity": "inventory_gain_in",
+      "actorRoles": ["warehouse_keeper", "dept_manager"],
+      "command": "PostInventoryGainIn",
+      "stockImpact": "stock_ledger_entry.increase",
+      "glImpact": "none",
+      "ledgerEffectSummary": "追加盘盈库存增加流水并更新实时库存余额，无财务应付影响(none)",
+      "writebacks": [
+        {
+          "targetEntity": "stock_count",
+          "field": "adjustedGainQty",
+          "formula": "adjustedGainQty + gainLine.qty"
+        },
+        {
+          "targetEntity": "stock_balance",
+          "field": "onHandQty",
+          "formula": "onHandQty + gainLine.qty"
+        }
+      ],
+      "summary": "由已审批库存盘点单的正差异行 BOTP 下推生成，审批后增加对应库位批次库存。"
+    },
+    {
+      "nodeId": "NODE-14",
+      "stageOrder": 14,
+      "stageName": "盘亏出库",
+      "domainEvent": "InventoryLossOutPosted",
+      "aggregateEntity": "inventory_loss_out",
+      "targetDocumentEntity": "inventory_loss_out",
+      "actorRoles": ["warehouse_keeper", "dept_manager"],
+      "command": "PostInventoryLossOut",
+      "stockImpact": "stock_ledger_entry.decrease",
+      "glImpact": "none",
+      "ledgerEffectSummary": "追加盘亏库存减少流水并更新实时库存余额，无财务应付影响(none)",
+      "writebacks": [
+        {
+          "targetEntity": "stock_count",
+          "field": "adjustedLossQty",
+          "formula": "adjustedLossQty + lossLine.qty"
+        },
+        {
+          "targetEntity": "stock_balance",
+          "field": "onHandQty",
+          "formula": "onHandQty - lossLine.qty"
+        }
+      ],
+      "summary": "由已审批库存盘点单的负差异行 BOTP 下推生成，审批后扣减对应库位批次库存。"
+    },
+    {
+      "nodeId": "NODE-15",
+      "stageOrder": 15,
+      "stageName": "库存报损",
+      "domainEvent": "StockWriteoffPosted",
+      "aggregateEntity": "stock_writeoff",
+      "targetDocumentEntity": "stock_writeoff",
+      "actorRoles": ["warehouse_keeper", "dept_manager"],
+      "command": "PostStockWriteoff",
+      "stockImpact": "stock_ledger_entry.decrease",
+      "glImpact": "none",
+      "ledgerEffectSummary": "追加库存报损减少流水并更新实时余额，无财务应付影响(none)",
+      "writebacks": [
+        {
+          "targetEntity": "stock_balance",
+          "field": "onHandQty",
+          "formula": "onHandQty - writeoffLine.qty"
+        }
+      ],
+      "summary": "对破损、过期或报废库存留存现场照片证据后审批报损过账，追加库存减少流水。"
+    }
+  ],
+  "policies": [
+    {
+      "policyId": "POL-01",
+      "name": "计划转合同",
+      "wheneverEvent": "PurchasePlanApproved",
+      "triggerEvent": "PurchasePlanApproved",
+      "triggerCommand": "SignPurchaseContract",
+      "sourceEntity": "purchase_plan",
+      "targetEntity": "purchase_contract",
+      "downstreamEntity": "purchase_contract",
+      "mappingRule": "仅允许已过账且剩余未转单数量大于零的计划行下推采购合同，默认匹配供应商价目表参考价。",
+      "excessPolicy": "forbid_over_plan_qty"
+    },
+    {
+      "policyId": "POL-02",
+      "name": "合同转收货登记",
+      "wheneverEvent": "PurchaseContractSigned",
+      "triggerEvent": "PurchaseContractSigned",
+      "triggerCommand": "RecordGoodsReceipt",
+      "sourceEntity": "purchase_contract",
+      "targetEntity": "goods_receipt",
+      "downstreamEntity": "goods_receipt",
+      "mappingRule": "支持分批到货收货，累计到货收货数量不得超过合同数量的105%容差上限。",
+      "excessPolicy": "forbid_over_105_pct"
+    },
+    {
+      "policyId": "POL-03",
+      "name": "收货登记转来料质检",
+      "wheneverEvent": "GoodsReceiptRecorded",
+      "triggerEvent": "GoodsReceiptRecorded",
+      "triggerCommand": "PostIncomingInspection",
+      "sourceEntity": "goods_receipt",
+      "targetEntity": "incoming_inspection",
+      "downstreamEntity": "incoming_inspection",
+      "mappingRule": "收货单过账后下推来料质检单，质检员按批判定 qualifiedQty 与 rejectedQty。",
+      "excessPolicy": "forbid_over_arrived_qty"
+    },
+    {
+      "policyId": "POL-04",
+      "name": "质检合格转采购入库",
+      "wheneverEvent": "IncomingInspectionPosted",
+      "triggerEvent": "IncomingInspectionPosted",
+      "triggerCommand": "PostStockIn",
+      "sourceEntity": "incoming_inspection",
+      "targetEntity": "stock_in",
+      "downstreamEntity": "stock_in",
+      "mappingRule": "仅允许将质检合格数量(qualifiedQty)下推至采购入库单，拒收数量严禁入库。",
+      "excessPolicy": "forbid_over_qualified_qty"
+    },
+    {
+      "policyId": "POL-05",
+      "name": "质检或入库转采购退货",
+      "wheneverEvent": "IncomingInspectionPosted",
+      "triggerEvent": "IncomingInspectionPosted",
+      "triggerCommand": "PostPurchaseReturn",
+      "sourceEntity": "incoming_inspection",
+      "targetEntity": "purchase_return",
+      "downstreamEntity": "purchase_return",
+      "mappingRule": "不合格数量或入库后不良品可下推采购退货单，退货数量严禁超过可退上限。",
+      "excessPolicy": "forbid_over_returnable_qty"
+    },
+    {
+      "policyId": "POL-06",
+      "name": "入库三单匹配转采购发票",
+      "wheneverEvent": "StockInPosted",
+      "triggerEvent": "StockInPosted",
+      "triggerCommand": "PostPurchaseInvoice",
+      "sourceEntity": "stock_in",
+      "targetEntity": "purchase_invoice",
+      "downstreamEntity": "purchase_invoice",
+      "mappingRule": "按已过账采购入库单下推采购发票单执行三单匹配，将暂估应付转化为正式应付。",
+      "excessPolicy": "forbid_over_stocked_qty"
+    },
+    {
+      "policyId": "POL-07",
+      "name": "发票或合同转付款单",
+      "wheneverEvent": "PurchaseInvoiceMatched",
+      "triggerEvent": "PurchaseInvoiceMatched",
+      "triggerCommand": "PostSupplierPayment",
+      "sourceEntity": "purchase_invoice",
+      "targetEntity": "payment_order",
+      "downstreamEntity": "payment_order",
+      "mappingRule": "优先依据正式采购发票付款，支持合同预付条款下推，累计付款严禁超合同与发票应付总额。",
+      "excessPolicy": "forbid_over_payable_amount"
+    },
+    {
+      "policyId": "POL-08",
+      "name": "领用单转领用退料",
+      "wheneverEvent": "MaterialIssuePosted",
+      "triggerEvent": "MaterialIssuePosted",
+      "triggerCommand": "PostMaterialReturn",
+      "sourceEntity": "material_issue",
+      "targetEntity": "material_return",
+      "downstreamEntity": "material_return",
+      "mappingRule": "部门多领物资按源领用单下推退料，累计退料数量严禁超过原已发料数量。",
+      "excessPolicy": "forbid_over_issued_qty"
+    },
+    {
+      "policyId": "POL-09",
+      "name": "盘点正差异转盘盈入库",
+      "wheneverEvent": "StockCountSubmitted",
+      "triggerEvent": "StockCountSubmitted",
+      "triggerCommand": "PostInventoryGainIn",
+      "sourceEntity": "stock_count",
+      "targetEntity": "inventory_gain_in",
+      "downstreamEntity": "inventory_gain_in",
+      "mappingRule": "仅实盘数大于账面数的正差异行允许下推盘盈入库单。",
+      "excessPolicy": "exact_variance_match"
+    },
+    {
+      "policyId": "POL-10",
+      "name": "盘点负差异转盘亏出库",
+      "wheneverEvent": "StockCountSubmitted",
+      "triggerEvent": "StockCountSubmitted",
+      "triggerCommand": "PostInventoryLossOut",
+      "sourceEntity": "stock_count",
+      "targetEntity": "inventory_loss_out",
+      "downstreamEntity": "inventory_loss_out",
+      "mappingRule": "仅实盘数小于账面数的负差异行允许下推盘亏出库单。",
+      "excessPolicy": "exact_variance_match"
+    }
+  ],
+  "readModels": [
+    {
+      "id": "stock_balance",
+      "name": "实时库存台账",
+      "sourceLedgers": ["stock_ledger_entry"],
+      "grain": "warehouseId + binCode + skuId + batchNo",
+      "keyMetrics": ["onHandQty", "reservedQty", "availableQty", "movingAvgCost", "totalValue"]
+    },
+    {
+      "id": "stock_ledger_entry",
+      "name": "库存变动流水",
+      "sourceLedgers": ["stock_ledger_entry"],
+      "grain": "postingTimestamp + entryId",
+      "keyMetrics": ["qtyDelta", "balanceAfter", "unitCost", "periodCode", "sourceDocNo"]
+    },
+    {
+      "id": "payable_ledger_entry",
+      "name": "采购应付流水",
+      "sourceLedgers": ["payable_ledger_entry"],
+      "grain": "postingTimestamp + entryId",
+      "keyMetrics": ["amountDelta", "balanceAfter", "payableStage", "periodCode", "sourceDocNo"]
+    },
+    {
+      "id": "pending_approvals_inbox",
+      "name": "待我审批汇总",
+      "sourceLedgers": [
+        "purchase_plan",
+        "purchase_contract",
+        "goods_receipt",
+        "incoming_inspection",
+        "stock_in",
+        "purchase_return",
+        "purchase_invoice",
+        "payment_order",
+        "material_issue",
+        "material_return",
+        "stock_transfer",
+        "stock_count",
+        "inventory_gain_in",
+        "inventory_loss_out",
+        "stock_writeoff"
+      ],
+      "grain": "docType + docId",
+      "keyMetrics": ["pendingCount", "submittedAt", "applicantId", "totalAmount"]
+    }
+  ],
+  "hotSpots": [
+    {
+      "id": "HS-01",
+      "title": "收货清点与质检职责分离",
+      "risk": "若仓管员同时收货与判定合格数，存在舞弊与不良品混入可用库位的内控风险。",
+      "mitigation": "引入独立 qc_inspector 角色与 incoming_inspection 单据，仅合格数量允许下推采购入库。"
+    },
+    {
+      "id": "HS-02",
+      "title": "暂估应付长期挂账与三单差异",
+      "risk": "入库直接付款而不经发票核对会导致税务进项缺失与价格差异失控。",
+      "mitigation": "引入 purchase_invoice 三单匹配节点，将 payableStage 由 provisional 转为 confirmed。"
+    },
+    {
+      "id": "HS-03",
+      "title": "跨期倒签过账破坏财务月结",
+      "risk": "已结账会计期间被补录单据会造成历史存货成本与报表余额失真。",
+      "mitigation": "新增 accounting_period 主档，过账前强制校验 postingDate 所属 periodCode 状态为 open。"
+    },
+    {
+      "id": "HS-04",
+      "title": "并发领用防负库存与效期先出",
+      "risk": "多人同时申请同一批次库存可能造成超发负库存或近效期物资积压过期。",
+      "mitigation": "审批通过后预占 reservedQty，发料过账时持行锁校验 availableQty 并默认按 FEFO 顺序扣减。"
+    },
+    {
+      "id": "HS-05",
+      "title": "盘点单直接改账缺乏差异审批",
+      "risk": "盘点单直接写入库存变动流水会模糊实盘记录与盈亏财务调整责任。",
+      "mitigation": "stock_count 设为库存影响 none，差异必须拆分下推 inventory_gain_in 与 inventory_loss_out。"
+    }
+  ],
+  "gateChecklist": [
+    {
+      "id": "ES-01",
+      "rule": "对齐 SAP MM + 金蝶云星空 + ERPNext 六切片审计并覆盖全部7个P0缺口",
+      "evidencePath": "blueprints/inventory-erp.industry-benchmark.json",
+      "verified": true
+    },
+    {
+      "id": "ES-02",
+      "rule": "三层实体模型(7主档+15单据+3不可变台账)职责清晰且主档零孤儿",
+      "evidencePath": "blueprints/inventory-erp.blueprint.json",
+      "verified": true
+    },
+    {
+      "id": "ES-03",
+      "rule": "逆向闭环(来料质检/采购退货/领用退料)与盘盈盘亏拆分均已落盘",
+      "evidencePath": "blueprints/inventory-erp.blueprint.json",
+      "verified": true
+    },
+    {
+      "id": "ES-04",
+      "rule": "三单匹配暂估转正式应付、会计期间锁账及库位批次成本维度已落盘",
+      "evidencePath": "blueprints/inventory-erp.rules.json",
+      "verified": true
+    },
+    {
+      "id": "ES-05",
+      "rule": "双端27个单一职责PC菜单与分角色移动端工作台磁贴全部解耦合规",
+      "evidencePath": "blueprints/inventory-erp.blueprint.json",
+      "verified": true
+    }
+  ]
+}
