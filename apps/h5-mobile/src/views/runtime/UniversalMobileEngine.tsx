@@ -1303,8 +1303,11 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
 
   const pendingApprovals = useMemo(() => {
     void snapshot.revision;
-    return store.listPendingApprovals();
-  }, [store, snapshot.revision]);
+    void snapshot.activeRole;
+    return store
+      .listPendingApprovals()
+      .filter((item) => store.canRoleDecideApproval(item.entityKey, item.record.id));
+  }, [store, snapshot.revision, snapshot.activeRole]);
 
   const totalRecordCount = useMemo(() => {
     return Object.values(snapshot.records).reduce((sum, rows) => sum + (Array.isArray(rows) ? rows.length : 0), 0);
@@ -1369,7 +1372,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
 
   const tabs: BottomTabItem[] = [
     { id: 'workspace', label: '工作台', icon: <LayoutGrid className="h-5 w-5" /> },
-    { id: 'messages', label: '消息', icon: <MessageSquare className="h-5 w-5" /> },
+    { id: 'messages', label: '消息', icon: <MessageSquare className="h-5 w-5" />, badge: snapshot.auditLogs.length },
     { id: 'todo', label: '待办', icon: <CheckSquare className="h-5 w-5" />, badge: pendingApprovals.length },
     { id: 'profile', label: '我的', icon: <UserCircle className="h-5 w-5" /> }
   ];

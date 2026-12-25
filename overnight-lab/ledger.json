@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "lastUpdated": "2026-12-25T13:07:23-08:00",
+  "lastUpdated": "2026-12-25T14:11:10-08:00",
   "rounds": [
     {
       "roundId": "round-01",
@@ -163,6 +163,42 @@
       ],
       "openMustFixCount": 3,
       "openEnhancementCount": 2
+    },
+    {
+      "roundId": "round-06",
+      "date": "2026-12-25",
+      "businessInstance": "renewables-eam-cmms",
+      "businessName": "新能源风电与光伏场站设备运维系统",
+      "systemType": "EAM/CMMS",
+      "industry": "新能源风电与光伏场站运维",
+      "complexity": "复杂",
+      "roles": [
+        "station_manager",
+        "field_engineer",
+        "safety_supervisor",
+        "spare_parts_keeper"
+      ],
+      "firstTryBuildPass": true,
+      "score": 8.5,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/renewables-eam-cmms.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-06.md",
+      "highlights": [
+        "FOURTH CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 196ms, 10 PC pages, 26 Zone-0 locks, 3 gates, PC 14/14 static pages, H5 tsc && vite build all exit 0)",
+        "Verified Round 05 upgrades live: PC sidebar & /approvals route RBAC gating (field_engineer blocked), H5 standalone 我的 tab role switcher & reset, persistent 取证附件 surviving reload & wiped on reset",
+        "/approvals populated real 负责人 & 更新时间 (2026-12-25 14:20, 0 '-' cells); PC tables deduplicated 编号 columns, exposed 5-7 workflow status tabs including terminal states, real ISO dates, 0 raw English keys or cross-domain leaks",
+        "Score jumped +0.2 from 8.3 to 8.5 (full 6-round trajectory: 5.0 -> 5.0 -> 6.2 -> 7.8 -> 8.3 -> 8.5)"
+      ],
+      "fixedInRound": [
+        "Fixed remaining React Hydration #418 source in demoStore.tsx / AdminShell.tsx (deferring localStorage reads to post-mount useEffect)",
+        "Added non-draft workflow edit lock (locking 编辑/删除 once workflow documents leave draft/rejected)",
+        "Blocked StepWizard Step 1 -> Step 3 direct header jump",
+        "Resolved Tree sidebar labels to Chinese asset names instead of raw codes",
+        "Formatted updatedAt as YYYY-MM-DD HH:mm",
+        "Filtered H5 待办 by active role and synced 消息 tab badge to real audit log count"
+      ],
+      "openMustFixCount": 3,
+      "openEnhancementCount": 2
     }
   ],
   "stageReviews": [
@@ -177,6 +213,18 @@
       "coveredSystemCount": 3,
       "totalSystemFamilies": 9,
       "reportPath": "overnight-lab/reviews/review-01.md"
+    },
+    {
+      "reviewId": "review-02",
+      "date": "2026-12-25",
+      "roundsCovered": [
+        "round-04",
+        "round-05",
+        "round-06"
+      ],
+      "coveredSystemCount": 6,
+      "totalSystemFamilies": 9,
+      "reportPath": "overnight-lab/reviews/review-02.md"
     }
   ],
   "coveredSystems": [
@@ -184,26 +232,29 @@
     "OA/BPM",
     "ERP",
     "WMS/TMS",
-    "CRM/SRM/OMS"
+    "CRM/SRM/OMS",
+    "EAM/CMMS"
   ],
   "coveredIndustries": [
     "汽车零部件离散制造",
     "工程总包与建筑施工",
     "跨境贸易与供应链分销",
     "电商仓配与冷链履约",
-    "医疗器械B2B渠道与临床招投标"
+    "医疗器械B2B渠道与临床招投标",
+    "新能源风电与光伏场站运维"
   ],
   "nextRound": {
-    "roundId": "round-06",
-    "target": "设备资产与维保 EAM/CMMS — 新能源风电与光伏场站设备台账、预防性巡检计划与故障抢修备件领用",
-    "businessInstance": "renewables-eam-cmms",
+    "roundId": "round-07",
+    "target": "人力资源与薪酬绩效 HRM — 连锁零售多门店排班考勤、绩效考核与算薪审批",
+    "businessInstance": "retail-hrm-payroll",
     "complexity": "复杂",
-    "stageReviewAfter": "review-02.md (Rounds 04-06)",
+    "stageReviewAfter": "review-03.md (Rounds 07-09)",
     "focusAreas": [
-      "非草稿态提单角色编辑锁",
-      "step-wizard 中间步骤头跳转守卫",
+      "零 React #418 hydration 回归验证",
+      "非草稿态工作流编辑锁",
+      "StepWizard 步骤头跨步跳转守卫",
       "树侧边栏中文节点名展示",
-      "回归验证R05路由级RBAC、H5我的Tab角色切换与重置数据、持久化取证附件与7状态筛选Tab"
+      "H5 按激活角色过滤待办与消息角标同步审计日志计数"
     ]
   }
 }

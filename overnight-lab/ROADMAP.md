@@ -10,9 +10,10 @@
 - [x] 完成 Stage Review 01：覆盖 `3/9` 系统家族，沉淀首次构建率 `0% -> 100%` 与得分 `5.0 -> 6.2` 基线（详见 `reviews/review-01.md`）。
 - [x] 完成 Round 04：仓储物流 WMS/TMS + 电商仓配波次拣货与动态库存盘点（`wms-wave-picking`，连续第二轮首次构建全通，得分 `7.8 / 10`，详见 `rounds/round-04.md`）。
 - [x] 完成 Round 05：CRM/SRM/OMS 商业管理 — 医疗器械 B2B 经销商授权与临床招投标系统（`medtech-crm-srm`，连续第三轮首次构建全通，得分 `8.3 / 10`，详见 `rounds/round-05.md`）。
-- [ ] 进行中 — Round 06：设备资产与维保 EAM/CMMS — 新能源风电与光伏场站设备台账、预防性巡检计划与故障抢修备件领用（`renewables-eam-cmms`，复杂度 `复杂`）。
-- [ ] 待执行 — Stage Review 02（`reviews/review-02.md`）：汇总 Rounds 04–06。
-- [ ] 后续覆盖更多系统类型与行业（FSM/HRIS 等）。
+- [x] 完成 Round 06：设备资产与维保 EAM/CMMS — 新能源风电与光伏场站设备运维系统（`renewables-eam-cmms`，连续第四轮首次构建全通，得分 `8.5 / 10`，详见 `rounds/round-06.md`）。
+- [x] 完成 Stage Review 02（`reviews/review-02.md`）：汇总 Rounds 04–06，覆盖 `6/9` 系统家族，全 6 轮得分 `5.0 -> 5.0 -> 6.2 -> 7.8 -> 8.3 -> 8.5`。
+- [ ] 待执行 — Round 07：人力资源与薪酬绩效 HRM — 连锁零售多门店排班考勤、绩效考核与算薪审批（`retail-hrm-payroll`，复杂度 `复杂`，推进覆盖至 `7/9` 系统家族）。
+- [ ] 后续完成 Stage 3（Rounds 07–09）并输出 Stage Review 03。
 
 ## Phase 2：编译器与 Archetype 调度加固
 - 修复 `compose-from-blueprint.mjs` 在多原型分发、字段中文映射、`seedDictionary` 消费中的缺口。

@@ -253,6 +253,18 @@ function cloneDeep<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+function formatTimestamp(value: string): string {
+  const trimmed = String(value ?? '').trim();
+  if (!trimmed) {
+    return '';
+  }
+  const isoMatch = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(trimmed);
+  if (isoMatch) {
+    return `${isoMatch[1]} ${isoMatch[2]}`;
+  }
+  return trimmed.slice(0, 16);
+}
+
 function getEntityKey(entity: BlueprintEntitySchema): string {
   return String(entity.key ?? entity.id ?? '').trim();
 }
@@ -759,8 +771,8 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
       ...cloneDeep(draft),
       id,
       status: initialStatus,
-      createdAt: snapshot.simulatedClock,
-      updatedAt: snapshot.simulatedClock
+      createdAt: formatTimestamp(snapshot.simulatedClock),
+      updatedAt: formatTimestamp(snapshot.simulatedClock)
     };
 
     if (isEffectiveDatedEntity(entity)) {
@@ -817,7 +829,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
       ...cloneDeep(previous),
       ...cloneDeep(patch),
       id: previous.id,
-      updatedAt: snapshot.simulatedClock
+      updatedAt: formatTimestamp(snapshot.simulatedClock)
     };
 
     const validation = validatePayload(entityKey, merged, { requireMandatoryAttachments: false });
@@ -830,7 +842,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
       const prevHistory = Array.isArray(previous.versionHistory) ? cloneDeep(previous.versionHistory) : [];
       const archivedSnapshot: Record<string, unknown> = cloneDeep(previous);
       delete archivedSnapshot.versionHistory;
-      archivedSnapshot.archivedAt = snapshot.simulatedClock;
+      archivedSnapshot.archivedAt = formatTimestamp(snapshot.simulatedClock);
       archivedSnapshot.version = prevVersion;
       if (typeof archivedSnapshot.versionNo !== 'number') {
         archivedSnapshot.versionNo = prevVersion;
@@ -1012,7 +1024,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
     const updated: BlueprintRecord = {
       ...cloneDeep(current),
       status: resolvedToStatus,
-      updatedAt: snapshot.simulatedClock
+      updatedAt: formatTimestamp(snapshot.simulatedClock)
     };
     const nextRows = existing.slice();
     nextRows[idx] = updated;
@@ -1141,7 +1153,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
                 ? row.createdAt.trim()
                 : '';
           const resolvedUpdatedAt = rawUpdated
-            ? rawUpdated.replace('T', ' ').replace(':00Z', '').slice(0, 16)
+            ? formatTimestamp(rawUpdated)
             : '2026-12-25 10:30';
 
           items.push({

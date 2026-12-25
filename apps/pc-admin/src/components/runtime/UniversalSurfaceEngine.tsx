@@ -300,6 +300,17 @@ function isTerminalRecordStatus(
   return false;
 }
 
+function isEditableWorkflowStatus(
+  status: string,
+  stateMachine?: BlueprintStateMachine
+): boolean {
+  const normalized = status.trim().toLowerCase();
+  if (stateMachine && Array.isArray(stateMachine.transitions) && stateMachine.transitions.length > 0) {
+    return normalized === '' || normalized === 'draft' || normalized === 'rejected';
+  }
+  return !isTerminalRecordStatus(status, stateMachine);
+}
+
 function isNonNegativeNumberField(fieldKey: string): boolean {
   return NON_NEGATIVE_FIELD_RE.test(fieldKey);
 }
@@ -1391,6 +1402,26 @@ function buildInitialSubTables(
   return result;
 }
 
+function resolveTreeNodeLabel(records: BlueprintRecord[], nodeId: string): string {
+  if (nodeId === '未分类') {
+    return nodeId;
+  }
+  const matched = records.find(
+    (r) => String(r.id ?? '').trim() === nodeId || String(r.code ?? '').trim() === nodeId
+  );
+  if (!matched) {
+    return nodeId;
+  }
+  const nameKeys = ['assetName', 'regionName', 'orgName', 'nodeName', 'siteName', 'stationName', 'name', 'title', 'label'];
+  for (const key of nameKeys) {
+    const val = matched[key];
+    if (typeof val === 'string' && val.trim().length > 0 && val.trim() !== nodeId) {
+      return val.trim();
+    }
+  }
+  return nodeId;
+}
+
 function buildTreeNodesFromRecords(
   records: BlueprintRecord[],
   groupField: string
@@ -1405,9 +1436,9 @@ function buildTreeNodesFromRecords(
       id: '__all__',
       label: '全部节点',
       badge: records.length,
-      children: Array.from(counts.entries()).map(([label, badge]) => ({
-        id: label,
-        label,
+      children: Array.from(counts.entries()).map(([nodeId, badge]) => ({
+        id: nodeId,
+        label: resolveTreeNodeLabel(records, nodeId),
         badge
       }))
     }
@@ -2956,6 +2987,12 @@ function BlueprintEntityPageInner({
           setWizardStep(targetStep);
           return;
         }
+        if (targetStep > safeStep + 1) {
+          const err = '请按步骤依次完成当前阶段';
+          setFormError(err);
+          toast.error(err);
+          return;
+        }
         const batchToCheck = safeStep === 0 ? firstBatch : secondBatch;
         const requirePrimary = safeStep === 0 && viewMode === 'create';
         const stepErr = validateBlueprintFormBatch(batchToCheck, formValues, requirePrimary);
@@ -3117,7 +3154,7 @@ function BlueprintEntityPageInner({
 
   if (viewMode === 'detail' && activeRecord) {
     const isPending = isPendingApprovalStatus(String(activeRecord.status ?? ''));
-    const isTerminal = isTerminalRecordStatus(String(activeRecord.status ?? ''), stateMachine);
+    const isEditable = isEditableWorkflowStatus(String(activeRecord.status ?? ''), stateMachine);
     const headerMeta: DetailMetaItem[] = entityFieldKeys
       .filter((k) => k !== 'status')
       .map((key) => ({
@@ -3232,7 +3269,7 @@ function BlueprintEntityPageInner({
                         </span>
                       )}
                     </div>
-                    {!isTerminal && canUpdate && (
+                    {isEditable && canUpdate && (
                       <label htmlFor={inputId} className="cursor-pointer">
                         <input
                           id={inputId}
@@ -3374,7 +3411,7 @@ function BlueprintEntityPageInner({
                 <ArrowLeft className="h-3.5 w-3.5" />
                 返回列表
               </Button>
-              {canUpdate && !isTerminal && (
+              {canUpdate && isEditable && (
                 <Button onClick={() => openEditView(activeRecord)}>编辑</Button>
               )}
               {isPending ? (
@@ -3457,7 +3494,7 @@ function BlueprintEntityPageInner({
       rowActions={(row) => {
         const statusStr = String(row.status ?? '');
         const isPending = isPendingApprovalStatus(statusStr);
-        const isTerminal = isTerminalRecordStatus(statusStr, stateMachine);
+        const isEditable = isEditableWorkflowStatus(statusStr, stateMachine);
         const canApprove = isPending && store.canRoleDecideApproval(entityKey, row.id, 'approved');
         const canReject = isPending && store.canRoleDecideApproval(entityKey, row.id, 'rejected');
         return (
@@ -3465,7 +3502,7 @@ function BlueprintEntityPageInner({
             <Button variant="link" onClick={() => openDetailView(row)}>
               查看
             </Button>
-            {canUpdate && !isTerminal && (
+            {canUpdate && isEditable && (
               <Button variant="link" onClick={() => openEditView(row)}>
                 编辑
               </Button>
@@ -3480,7 +3517,7 @@ function BlueprintEntityPageInner({
                 驳回
               </Button>
             )}
-            {canDelete && !isTerminal && (
+            {canDelete && isEditable && (
               <Button variant="danger-link" onClick={() => setDeleteTargetId(row.id)}>
                 删除
               </Button>
@@ -3701,7 +3738,7 @@ function BlueprintEntityPageInner({
                 </div>
               </div>
               <div className="flex items-center justify-end gap-3 border-t border-[var(--border-split)] pt-2">
-                {canUpdate && !isTerminalRecordStatus(String(rec.status ?? ''), stateMachine) && (
+                {canUpdate && isEditableWorkflowStatus(String(rec.status ?? ''), stateMachine) && (
                   <Button variant="link" onClick={() => openEditView(rec)}>
                     编辑
                   </Button>

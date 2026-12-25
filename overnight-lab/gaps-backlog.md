@@ -19,18 +19,27 @@
 
 ---
 
-## 必须补
+## 必须补（Stage 3 / Round 07+）
 
 <!-- 记录阻断编译、破坏闭环或严重失真的缺口 -->
-- `[R05][维度3 非草稿态提单角色编辑锁]` 提单角色在非草稿审批态下仍可编辑单据（例如 `sales_rep` 在 `dealer_auth_application` 处于 `pending_director_approval` 时仍可编辑）。
-- `[R05][维度6 步骤向导跳转守卫]` `step-wizard` 中间步骤头跳转守卫缺失（需拦截在未访问 Step 2 的情况下从 Step 1 直接跳至 Step 3）。
-- `[R05][维度4/5 树侧边栏中文节点名]` `tree-table` 左侧树侧边栏需展示中文节点名称（如 `华东大区`），替代原始编码（如 `RT-20261225-01`）。
+- `[R06][维度5 次要描述/设备字段拟真度]` 消除 `资产节点名称1` / `重点巡检设备1` 等带编号兜底文案，以及 `关联抢修工单` 中的自引用外键编码（如 `SRO-01`）。
+- `[R06][维度3/9 /approvals 复合标题]` `/approvals` 审批列表标题需组合场站与单据类型/主题，而非仅展示场站名称。
+- `[R06][维度10 H5 L3 详情重复编号行]` H5 详情页去重同时展示 `单据编号` 与 `<module>编号` 的重复行。
 
 ## 建议增强
 
 <!-- 记录体验打磨、表达力提升或效率优化建议 -->
-- `[R02/R03/R04/R05][维度5/6 拟真数据]` Mock 种子跨字段算术一致性（如 `cnyAmount = foreignAmount * exchangeRate`），首页柱状图各实体条数差异化（不再平铺为 12）。
-- `[R02/R04][维度1/7 看板拖拽]` 看板卡片支持拖拽流转。
+- `[R02/R03/R04/R05/R06][维度5/6 拟真数据]` Mock 种子跨字段算术一致性（如 `total = qty * price`、`cnyAmount = foreignAmount * exchangeRate`），首页柱状图各实体条数差异化（不再平铺为 12）。
+- `[R02/R04/R06][维度1/7 看板拖拽与批量操作]` 看板卡片支持拖拽流转状态，以及多实体列表批量操作。
+
+## 已修复归档（Round 06）
+
+- `[R06-FIXED][台账维度11]` 修复 `demoStore.tsx` / `AdminShell.tsx` 中残留的 React Hydration `#418` 源头（将 `localStorage` 读取延迟至挂载后 `useEffect`）。
+- `[R06-FIXED][台账维度3]` 新增非草稿态工作流编辑锁（单据一旦离开 `draft`/`rejected` 即锁定 `编辑`/`删除`）。
+- `[R06-FIXED][台账维度6]` 拦截 `StepWizard` 从 Step 1 直接点击步骤头跳转至 Step 3。
+- `[R06-FIXED][台账维度4/5]` `tree-table` 左侧树侧边栏标签解析为中文资产名称，替代原始编码。
+- `[R06-FIXED][台账维度9/10]` 统一 `updatedAt` 展示格式为 `YYYY-MM-DD HH:mm`；H5 `待办` 按当前激活角色过滤，且 `消息` Tab 角标同步真实审计日志条数。
+- `[R05-VERIFIED-R06][台账维度3/8/9/10]` 验证 PC 侧边栏与 `/approvals` 路由级 RBAC 门控（`field_engineer` 拦截）、H5 `我的` Tab 角色切换（`profile-role-btn-*`）与重置（`profile-reset-btn`）、持久化 `取证附件` 跨 `page.reload()` 保留且重置清除、`/approvals` 真实 `负责人`/`更新时间`（`0` 个 `-`）、PC 表格 `编号` 去重与 `5–7` 个含终态状态筛选 Tab。
 
 ## 已修复归档（Round 05）
 
