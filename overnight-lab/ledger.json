@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "lastUpdated": "2026-12-25T15:04:09-08:00",
+  "lastUpdated": "2026-12-25T15:39:30-08:00",
   "rounds": [
     {
       "roundId": "round-01",
@@ -233,6 +233,40 @@
       ],
       "openMustFixCount": 2,
       "openEnhancementCount": 1
+    },
+    {
+      "roundId": "round-08",
+      "date": "2026-12-25",
+      "businessInstance": "hardware-plm-pms",
+      "businessName": "智能硬件新产品研发立项与试产评审系统",
+      "systemType": "PMS/PLM",
+      "industry": "消费电子与智能硬件研发制造",
+      "complexity": "复杂",
+      "roles": [
+        "rd_director",
+        "project_manager",
+        "hardware_engineer",
+        "npi_quality_engineer"
+      ],
+      "firstTryBuildPass": true,
+      "score": 8.4,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/hardware-plm-pms.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-08.md",
+      "highlights": [
+        "SIXTH CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 186ms, 10 PC pages, 26 Zone-0 locks, 3 gates, PC 14/14 static pages, H5 tsc && vite build all exit 0)",
+        "ZERO React Hydration #418 errors across all 4 roles x 4 routes reloads + H5 (0 console errors, 0 pageerrors, 0 failed assets, 0 horizontal overflow)",
+        "Verified Round 07 upgrades live: universal PC direct-route RBAC guard (/pilot-run-reviews and /approvals hidden & blocked with 访问受限 under hardware_engineer), H5 create form 100% Chinese (10/10 fields), 取证附件 tab + upload + reload persistence on /ecn-change-orders, StepWizard sequential jump guard on /pilot-run-reviews",
+        "Score rebounded +0.2 from 8.2 to 8.4 (8-round trajectory: 5.0 -> 5.0 -> 6.2 -> 7.8 -> 8.3 -> 8.5 -> 8.2 -> 8.4)"
+      ],
+      "fixedInRound": [
+        "Added obsolete/deprecated/released/analyzing/verifying Chinese localization + added obsolete/deprecated to TERMINAL_STATUS_SET (fixing P0 unlocked 编辑 on obsolete BOM nodes)",
+        "Implemented entity-scoped status label lookup in H5 待办 (preventing cross-entity status label collision like 待总监立项审 vs 待总监终审冻结) and suppressed raw technical parentId/level/path rows in H5 L3 detail",
+        "Eliminated cross-domain postpartum (28天尊享套系) and cold-chain (批次效期不足三分之二) seed leaks from compose-from-blueprint.mjs",
+        "Fixed month precedence over plan (plannedMonth: \"2026-12\") and prevented title/site/factory fields from falling back to 备注说明已核实"
+      ],
+      "openMustFixCount": 0,
+      "openEnhancementCount": 3
     }
   ],
   "stageReviews": [
@@ -268,7 +302,8 @@
     "WMS/TMS",
     "CRM/SRM/OMS",
     "EAM/CMMS",
-    "HRM"
+    "HRM",
+    "PMS/PLM"
   ],
   "coveredIndustries": [
     "汽车零部件离散制造",
@@ -277,19 +312,20 @@
     "电商仓配与冷链履约",
     "医疗器械B2B渠道与临床招投标",
     "新能源风电与光伏场站运维",
-    "连锁零售多门店人事与薪酬管理"
+    "连锁零售多门店人事与薪酬管理",
+    "消费电子与智能硬件研发制造"
   ],
   "nextRound": {
-    "roundId": "round-08",
-    "target": "项目与研发管理 PMS/PLM — 智能硬件新产品研发立项、BOM 工程变更与试产评审",
-    "businessInstance": "hardware-plm-pms",
+    "roundId": "round-09",
+    "target": "数据分析与 BI 预警平台 — 集团多业态经营指标监控、异常阈值预警与整改督办闭环",
+    "businessInstance": "enterprise-bi-alerting",
     "complexity": "复杂",
     "stageReviewAfter": "review-03.md (Rounds 07-09)",
     "focusAreas": [
-      "永久 React #418 hydration 修复回归验证",
-      "全量 PC 直接路由 RBAC 守卫",
-      "H5 新建表单中文字段标签",
-      "修复后的 unit / month/quarter/year / 人员姓名种子启发式规则"
+      "9/9 全系统家族矩阵覆盖收官与 Stage Review 03 (review-03.md)",
+      "回归验证 obsolete/deprecated 终态锁与 H5 实体作用域状态标签",
+      "Mock 种子跨字段算术一致性与首页柱状图各实体条数差异化",
+      "PC 表头/单元格数值单位格式化 (%, 元, 天) 与 StepWizard 负数即时钳制"
     ]
   }
 }

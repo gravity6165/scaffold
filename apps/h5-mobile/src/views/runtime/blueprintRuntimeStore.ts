@@ -249,7 +249,12 @@ const STORE_STATUS_LABEL_MAP: Record<string, string> = {
   published: '已发布',
   calibrated: '已校准',
   self_evaluated: '已自评',
-  manager_scored: '已初评'
+  manager_scored: '已初评',
+  obsolete: '已淘汰',
+  deprecated: '已弃用',
+  released: '已放行',
+  analyzing: '分析中',
+  verifying: '验证中'
 };
 
 const PENDING_APPROVAL_STATUS_RE = /(?:pending|submitted|review|audit|verify|待审批|待审核|待复核|待核验|待造价|待财务|待总监)/i;

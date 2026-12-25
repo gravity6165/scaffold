@@ -256,7 +256,12 @@ const STATUS_LABEL_MAP: Record<string, string> = {
   published: '已发布',
   calibrated: '已校准',
   self_evaluated: '已自评',
-  manager_scored: '已初评'
+  manager_scored: '已初评',
+  obsolete: '已淘汰',
+  deprecated: '已弃用',
+  released: '已放行',
+  analyzing: '分析中',
+  verifying: '验证中'
 };
 
 const STATUS_BADGE_MAP: Record<string, string> = {
@@ -644,24 +649,42 @@ function getStatusBadgeClass(status: string | undefined): string {
   return STATUS_BADGE_MAP[status] ?? 'border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[var(--m-text-secondary)]';
 }
 
-function resolveStatusLabel(status: string | undefined, statusEnums?: Readonly<Record<string, unknown>>): string {
+function findStatusLabelInGroup(group: unknown, status: string): string | null {
+  if (isRecord(group) && typeof group[status] === 'string' && group[status].trim()) {
+    return group[status].trim();
+  }
+  if (Array.isArray(group)) {
+    for (const item of group) {
+      if (isRecord(item) && (item.value === status || item.id === status) && typeof item.label === 'string' && item.label.trim()) {
+        return item.label.trim();
+      }
+    }
+  }
+  return null;
+}
+
+function resolveStatusLabel(
+  status: string | undefined,
+  statusEnums?: Readonly<Record<string, unknown>>,
+  entityKey?: string
+): string {
   if (!status) {
     return '待审批';
+  }
+  if (entityKey && statusEnums && Object.prototype.hasOwnProperty.call(statusEnums, entityKey)) {
+    const scoped = findStatusLabelInGroup(statusEnums[entityKey], status);
+    if (scoped) {
+      return scoped;
+    }
   }
   if (STATUS_LABEL_MAP[status]) {
     return STATUS_LABEL_MAP[status];
   }
   if (statusEnums) {
     for (const group of Object.values(statusEnums)) {
-      if (isRecord(group) && typeof group[status] === 'string' && group[status].trim()) {
-        return group[status].trim();
-      }
-      if (Array.isArray(group)) {
-        for (const item of group) {
-          if (isRecord(item) && (item.value === status || item.id === status) && typeof item.label === 'string' && item.label.trim()) {
-            return item.label.trim();
-          }
-        }
+      const matched = findStatusLabelInGroup(group, status);
+      if (matched) {
+        return matched;
       }
     }
   }
@@ -1074,7 +1097,7 @@ function BlueprintApprovalScreen({
               </div>
             </div>
             <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(record.status))}>
-              {resolveStatusLabel(record.status, statusEnums)}
+              {resolveStatusLabel(record.status, statusEnums, entityKey)}
             </span>
           </section>
 
@@ -1208,9 +1231,23 @@ function BlueprintDetailScreen({
   const isPending = store
     .listPendingApprovals()
     .some((item) => item.entityKey === entityKey && item.record.id === record.id);
-  const displayEntries = Object.entries(record).filter(
-    ([key]) => !['versionHistory', 'attachments'].includes(key)
+  const declaredFields = Array.isArray(entity.fields) ? entity.fields : [];
+  const declaredFieldKeys = new Set(
+    declaredFields
+      .map((field) => (typeof field === 'string' ? field : field.name))
+      .filter(Boolean)
   );
+  const hasDeclaredFields = declaredFieldKeys.size > 0;
+  const syntheticMetaKeys = new Set(['parentId', 'level', 'path']);
+  const displayEntries = Object.entries(record).filter(([key]) => {
+    if (key === 'versionHistory' || key === 'attachments') {
+      return false;
+    }
+    if (hasDeclaredFields && syntheticMetaKeys.has(key) && !declaredFieldKeys.has(key)) {
+      return false;
+    }
+    return true;
+  });
 
   return (
     <div data-testid="blueprint-detail-screen" className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
@@ -1229,7 +1266,7 @@ function BlueprintDetailScreen({
                 </div>
               </div>
               <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(record.status))}>
-                {resolveStatusLabel(record.status, statusEnums)}
+                {resolveStatusLabel(record.status, statusEnums, entityKey)}
               </span>
             </div>
 
@@ -1239,7 +1276,7 @@ function BlueprintDetailScreen({
                   <span className="shrink-0 text-[var(--m-text-secondary)]">{resolveFieldLabel(key, entity, entityFieldLabels)}</span>
                   <span className="min-w-0 break-all text-right text-[var(--m-text-primary)]">
                     {key === 'status' && typeof val === 'string'
-                      ? resolveStatusLabel(val, statusEnums)
+                      ? resolveStatusLabel(val, statusEnums, entityKey)
                       : formatFieldValue(val)}
                   </span>
                 </div>
@@ -1523,7 +1560,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
                       {getRecordTitle(row, entity.label ?? l2View.entityKey)}
                     </div>
                     <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(row.status))}>
-                      {resolveStatusLabel(row.status, bundle.statusEnums)}
+                      {resolveStatusLabel(row.status, bundle.statusEnums, l2View.entityKey)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-[12px] tabular-nums text-[var(--m-text-secondary)]">
@@ -1677,7 +1714,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
                       {getRecordTitle(item.record, resolvedEntityLabel)}
                     </div>
                     <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(item.record.status))}>
-                      {resolveStatusLabel(item.record.status, bundle.statusEnums)}
+                      {resolveStatusLabel(item.record.status, bundle.statusEnums, item.entityKey)}
                     </span>
                   </div>
                   <div className="truncate text-[12px] text-[var(--m-text-secondary)]">

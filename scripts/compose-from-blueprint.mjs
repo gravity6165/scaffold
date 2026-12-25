@@ -1077,7 +1077,12 @@ const MASTER_STATUS_LABELS = {
   published: '已发布',
   calibrated: '已校准',
   self_evaluated: '已自评',
-  manager_scored: '已初评'
+  manager_scored: '已初评',
+  obsolete: '已淘汰',
+  deprecated: '已弃用',
+  released: '已放行',
+  analyzing: '分析中',
+  verifying: '验证中'
 };
 
 function generateEnumsTs(blueprint) {
@@ -1360,7 +1365,8 @@ const DEFAULT_SEED_POOLS = {
   diagnosisCodes: ['J18.9 肺炎', 'K35.8 急性阑尾炎', 'O82.0 剖宫产术', 'S06.0 轻微脑震荡', 'M51.2 腰椎间盘突出', 'I10 原发性高血压'],
   questionCategories: ['过敏与忌口', '口味偏好', '分娩与恢复', '喂养计划', '作息与加餐'],
   answerValues: ['无明确食物过敏', '偏好清淡少油少盐', '顺产产后第3天', '纯母乳喂养需催乳汤', '晚间需要温热加餐'],
-  defectReasons: ['外包装轻微破损', '实测温度略高', '批次效期不足三分之二', '外观色泽不符合一级标准', '数量短缺待补发'],
+  dietaryDefectReasons: ['外包装轻微破损', '实测温度略高', '批次效期不足三分之二', '外观色泽不符合一级标准', '数量短缺待补发'],
+  defectReasons: ['性能指标偏离标准阈值', '结构装配公差超标', '功能稳定性测试未通过', '关键参数校验异常', '可靠性老化测试不达标', '接口兼容性异常'],
   returnReasons: ['质量抽检不合格退回', '送货规格与订单不符', '保质期临近按约拒收', '多发数量原路退回'],
   rejectReasons: ['属免责条款范围不予赔付', '未过等待期暂不符合理赔条件', '票据资料不全请补充后重提', '超出年度保额上限'],
   stations: ['1号药膳灶', '2号小炒灶', '3号清蒸柜', '4号炖汤炉'],
@@ -1369,6 +1375,9 @@ const DEFAULT_SEED_POOLS = {
   sourceTypes: ['业务单据', '定时汇总', '人工补录', '系统生成'],
   effectTypes: ['入库增加', '出库扣减', '调拨移库', '盘点调整'],
   changeSources: ['营养师调整', '产妇自助提交', '问卷自动回写', '收盘反馈回写'],
+  neutralPackages: ['标准工业封装', '高可靠性规格', '企业级标准版', '通用标准规格'],
+  neutralSites: ['华南研发中心', '华东中试基地', '苏州制造中心', '上海测试实验室'],
+  neutralTitles: ['专项研发评审议题', '关键变更协同事项', '量产导入核查任务', '可靠性验证跟踪单'],
   neutralZones: ['东区标准线', '西区专用线', '南区直达线'],
   neutralCartLines: ['A线通道', 'B线通道', 'C线通道'],
   neutralDepartments: ['生产制造部', '品质管理部', '采购供应部', '设备运维部', '仓储物流部', '财务结算部', '客户服务部', '综合管理部'],
@@ -1735,6 +1744,15 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     const iPool = domainKind === 'insurance' ? DEFAULT_SEED_POOLS.insuranceItems : DEFAULT_SEED_POOLS.erpSkus;
     return pickFromPool(iPool, rowIndex, '医疗器械耗材费');
   }
+  if (lower.includes('month')) {
+    return '2026-12';
+  }
+  if (lower.includes('quarter')) {
+    return '2026-Q4';
+  }
+  if (lower.includes('year') && !lower.includes('salary')) {
+    return '2026';
+  }
   if (lower.includes('plan') || lower.includes('template') || lower.includes('sop') || lower.includes('policy') || lower.includes('contract')) {
     if (lower.includes('date') || lower.includes('time')) {
       return deterministicDate(`${entityId}:${name}`, rowIndex);
@@ -1753,7 +1771,8 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return pickFromPool(DEFAULT_SEED_POOLS.dietaryStages, rowIndex, '排露期(1-7天)');
   }
   if (lower.includes('package')) {
-    return pickFromPool(DEFAULT_SEED_POOLS.dietaryPackages, rowIndex, '28天尊享套系');
+    const pkgPool = isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryPackages : DEFAULT_SEED_POOLS.neutralPackages;
+    return pickFromPool(resolveOverridePool(seedContext, 'packages') || pkgPool, rowIndex, isDietaryDomain ? '28天尊享套系' : '标准工业封装');
   }
   if (lower.includes('mealslotcode')) {
     return pickFromPool(DEFAULT_SEED_POOLS.mealSlotCodes, rowIndex, 'L');
@@ -1788,8 +1807,12 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   if (lower.includes('notificationchannel')) {
     return pickFromPool(DEFAULT_SEED_POOLS.notificationChannels, rowIndex, '微信服务号');
   }
-  if (lower.includes('address') || lower.includes('location')) {
+  if (lower.includes('address')) {
     return pickFromPool(DEFAULT_SEED_POOLS.addresses, rowIndex, '上海市静安区南京西路1266号');
+  }
+  if (/(?:site|factory|base|center|lab|plant|campus|location)/i.test(lower)) {
+    const sitePool = resolveOverridePool(seedContext, 'sites') || resolveOverridePool(seedContext, 'locations') || DEFAULT_SEED_POOLS.neutralSites;
+    return pickFromPool(sitePool, rowIndex, '华南研发中心');
   }
   if (lower.includes('diagnosis')) {
     return pickFromPool(DEFAULT_SEED_POOLS.diagnosisCodes, rowIndex, 'O82.0 剖宫产术');
@@ -1801,7 +1824,8 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return pickFromPool(DEFAULT_SEED_POOLS.answerValues, rowIndex, '偏好清淡少油少盐');
   }
   if (lower.includes('defect')) {
-    return pickFromPool(DEFAULT_SEED_POOLS.defectReasons, rowIndex, '外包装轻微破损');
+    const defectPool = resolveOverridePool(seedContext, 'defectSymptoms') || (isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryDefectReasons : DEFAULT_SEED_POOLS.defectReasons);
+    return pickFromPool(defectPool, rowIndex, isDietaryDomain ? '外包装轻微破损' : '性能指标偏离标准阈值');
   }
   if (lower.includes('returnreason')) {
     return pickFromPool(DEFAULT_SEED_POOLS.returnReasons, rowIndex, '质量抽检不合格退回');
@@ -1834,14 +1858,9 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   if (lower.includes('reason') || lower.includes('purpose') || lower.includes('lossdescription')) {
     return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.reasons : DEFAULT_SEED_POOLS.neutralReasons, rowIndex, isDietaryDomain ? '产妇反馈偏咸需减盐' : '业务计划调整');
   }
-  if (lower.includes('month')) {
-    return '2026-12';
-  }
-  if (lower.includes('quarter')) {
-    return '2026-Q4';
-  }
-  if (lower.includes('year') && !lower.includes('salary')) {
-    return '2026';
+  if (/(?:title|subject|topic|summary)/i.test(lower)) {
+    const titlePool = resolveOverridePool(seedContext, 'titles') || resolveOverridePool(seedContext, 'projects') || DEFAULT_SEED_POOLS.neutralTitles;
+    return pickFromPool(titlePool, rowIndex, '专项研发评审议题');
   }
   if (lower.includes('note') || lower.includes('remark') || lower.includes('comment')) {
     return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.notes : DEFAULT_SEED_POOLS.neutralNotes, rowIndex, isDietaryDomain ? '已与产妇及家属确认无误' : '备注说明已核实');

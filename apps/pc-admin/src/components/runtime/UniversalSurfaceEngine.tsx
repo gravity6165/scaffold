@@ -231,7 +231,9 @@ const TERMINAL_STATUS_SET = new Set<string>([
   'retired',
   'scrapped',
   'resigned',
-  'terminated'
+  'terminated',
+  'obsolete',
+  'deprecated'
 ]);
 
 interface RolePermissionEntry {
@@ -1095,7 +1097,12 @@ const STATUS_LABEL_MAP: Record<string, string> = {
   published: '已发布',
   calibrated: '已校准',
   self_evaluated: '已自评',
-  manager_scored: '已初评'
+  manager_scored: '已初评',
+  obsolete: '已淘汰',
+  deprecated: '已弃用',
+  released: '已放行',
+  analyzing: '分析中',
+  verifying: '验证中'
 };
 
 const KANBAN_SUBTITLE_SKIP_KEYS = new Set<string>([

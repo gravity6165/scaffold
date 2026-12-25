@@ -19,17 +19,23 @@
 
 ---
 
-## 必须补（Stage 3 / Round 08+）
+## 必须补（Stage 3 / Round 09+）
 
 <!-- 记录阻断编译、破坏闭环或严重失真的缺口 -->
-- `[R07][维度3/8 advanced-detail 附件页签切换与按钮权限]` 排查 `/leave-overtime-requests`（`advanced-detail`）点击 `取证附件` Tab 未切换激活面板，以及 `store_associate` 在 `LOR-20261225-03`（`待人资终审`）仍看到 `同意` 按钮的问题。
-- `[R06/R07][维度3/9/10 /approvals 复合标题与 H5 L2 卡片标题]` `/approvals` 审批列表标题需组合实体类型与业务主题；H5 L2 卡片标题应展示记录名称而非重复模块名称。
+- 暂无阻断性必须补项（Round 08 已清零 P0 终态锁泄漏与跨领域种子串味）。
 
 ## 建议增强
 
 <!-- 记录体验打磨、表达力提升或效率优化建议 -->
-- `[R02/R03/R04/R05/R06/R07][维度5/6 拟真数据]` Mock 种子跨字段算术一致性（如 `total = qty * price`、`cnyAmount = foreignAmount * exchangeRate`），首页柱状图各实体条数差异化。
-- `[R02/R04/R06][维度1/7 看板拖拽与批量操作]` 看板卡片支持拖拽流转状态，以及多实体列表批量操作。
+- `[R02/R03/R04/R05/R06/R07/R08][维度5/6 拟真数据]` Mock 种子跨字段算术一致性（如 `yieldRatePct = Math.round(goodQty / plannedQty * 100)`、`total = qty * price`、`cnyAmount = foreignAmount * exchangeRate`）。
+- `[R02/R04/R06/R08][维度1/7 首页图表差异化与看板拖拽]` 首页柱状图各实体条数差异化，以及看板卡片支持拖拽流转状态与多实体列表批量操作。
+- `[R08][维度6/9 数值单位与负数钳制]` PC 表头/单元格补齐数值单位格式化（`%`、`元`、`天`），以及 `StepWizard` 数字输入框负数即时钳制（clamping）。
+
+## 已修复归档（Round 08）
+
+- `[R08-FIXED][台账维度3/4/10]` 新增 `obsolete: '已淘汰'` 及 `deprecated`/`released`/`analyzing`/`verifying` 中文化映射，并将 `obsolete`/`deprecated` 加入 `TERMINAL_STATUS_SET`（修复 P0 淘汰 BOM 节点未锁定 `编辑`）；H5 `待办` 实现实体作用域状态标签查找（防止 `待总监立项审` vs `待总监终审冻结` 碰撞）；H5 L3 详情页屏蔽 `parentId`/`level`/`path` 原始技术行。
+- `[R08-FIXED][台账维度5]` 清理 `compose-from-blueprint.mjs` 中残留的跨领域种子泄漏（产后 `28天尊享套系` 与冷链 `批次效期不足三分之二`）；修复 `month` 优先级高于 `plan`（`plannedMonth: "2026-12"`）；防止 `title`/`site`/`factory` 回退为 `备注说明已核实`。
+- `[R07-VERIFIED-R08][台账维度3/4/6/8/11]` 实机验证 **ZERO React Hydration `#418` 错误**（全部 4 角色 × 4 路由重载 + H5，0 console errors / 0 `pageerror`s / 0 failed assets / 0 水平溢出）；全量 PC 直接路由 RBAC 守卫通过（`hardware_engineer` 下 `/pilot-run-reviews` 与 `/approvals` 侧边栏隐藏且直连 URL 提示 `访问受限`）；H5 新建表单 100% 中文化（10/10 字段无原始 camelCase 键）；`/ecn-change-orders` `取证附件` Tab 切换 + 上传 + 重载持久化通过；`/pilot-run-reviews` `StepWizard` 顺序跳转守卫通过。
 
 ## 已修复归档（Round 07）
 

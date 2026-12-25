@@ -13,8 +13,8 @@
 - [x] 完成 Round 06：设备资产与维保 EAM/CMMS — 新能源风电与光伏场站设备运维系统（`renewables-eam-cmms`，连续第四轮首次构建全通，得分 `8.5 / 10`，详见 `rounds/round-06.md`）。
 - [x] 完成 Stage Review 02（`reviews/review-02.md`）：汇总 Rounds 04–06，覆盖 `6/9` 系统家族，全 6 轮得分 `5.0 -> 5.0 -> 6.2 -> 7.8 -> 8.3 -> 8.5`。
 - [x] 完成 Round 07：人力资源与薪酬绩效 HRM — 连锁零售多门店排班考勤与算薪审批系统（`retail-hrm-payroll`，连续第五轮首次构建全通，得分 `8.2 / 10`，推进覆盖至 `7/9` 系统家族，详见 `rounds/round-07.md`）。
-- [ ] 待执行 — Round 08：项目与研发管理 PMS/PLM — 智能硬件新产品研发立项、BOM 工程变更与试产评审（`hardware-plm-pms`，复杂度 `复杂`，推进覆盖至 `8/9` 系统家族）。
-- [ ] 后续完成 Stage 3（Rounds 07–09）并输出 Stage Review 03。
+- [x] 完成 Round 08：项目与研发管理 PMS/PLM — 智能硬件新产品研发立项与试产评审系统（`hardware-plm-pms`，连续第六轮首次构建全通，得分 `8.4 / 10`，推进覆盖至 `8/9` 系统家族，详见 `rounds/round-08.md`）。
+- [ ] 待执行 — Round 09：数据分析与 BI 预警平台 — 集团多业态经营指标监控、异常阈值预警与整改督办闭环（`enterprise-bi-alerting`，复杂度 `复杂`，完成 `9/9` 全系统家族矩阵覆盖并输出 Stage Review 03 `reviews/review-03.md`）。
 
 ## Phase 2：编译器与 Archetype 调度加固
 - 修复 `compose-from-blueprint.mjs` 在多原型分发、字段中文映射、`seedDictionary` 消费中的缺口。
