@@ -229,7 +229,9 @@ const TERMINAL_STATUS_SET = new Set<string>([
   'discontinued',
   'inactive',
   'retired',
-  'scrapped'
+  'scrapped',
+  'resigned',
+  'terminated'
 ]);
 
 interface RolePermissionEntry {
@@ -1082,7 +1084,18 @@ const STATUS_LABEL_MAP: Record<string, string> = {
   normal: '正常',
   warning: '预警中',
   offline: '已离线',
-  online: '在线'
+  online: '在线',
+  preparing: '筹备中',
+  probation: '试用期',
+  leave: '休假中',
+  resigned: '已离职',
+  onboarding: '入职中',
+  terminated: '已终止',
+  on_hold: '已挂起',
+  published: '已发布',
+  calibrated: '已校准',
+  self_evaluated: '已自评',
+  manager_scored: '已初评'
 };
 
 const KANBAN_SUBTITLE_SKIP_KEYS = new Set<string>([
@@ -2247,6 +2260,13 @@ function BlueprintEntityPageInner({
   const [detailAttachments, setDetailAttachments] = useState<
     Record<string, Record<string, UniversalAttachmentRecord[]>>
   >({});
+  const isRouteUnauthorized = Boolean(
+    matchingPcRoute &&
+      Array.isArray(matchingPcRoute.roles) &&
+      matchingPcRoute.roles.length > 0 &&
+      snapshot.activeRole &&
+      !matchingPcRoute.roles.includes(snapshot.activeRole)
+  );
   const canCreate = useMemo(
     () => canRolePerformEntityAction(bundle.permissions, snapshot.activeRole, entityKey, 'create'),
     [bundle.permissions, snapshot.activeRole, entityKey]
@@ -2751,6 +2771,24 @@ function BlueprintEntityPageInner({
         .slice(0, 3),
     [entityFieldKeys]
   );
+
+  if (isRouteUnauthorized) {
+    return (
+      <div className="flex flex-col gap-[var(--layout-gap)]">
+        <PageHeader title={entityLabel} />
+        <Card title="访问受限">
+          <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
+            <div className="text-[15px] font-medium text-[var(--text-primary)]">
+              当前角色无权访问该模块
+            </div>
+            <div className="text-[13px] text-[var(--text-secondary)]">
+              请在右上角切换至具备访问权限的角色后重试
+            </div>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   if (viewMode === 'create' || viewMode === 'edit') {
     const visibleFormFields = fieldSchemas.filter((f) => evaluateCondition(f.visibleWhen, formValues));

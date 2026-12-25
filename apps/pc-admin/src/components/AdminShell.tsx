@@ -174,11 +174,17 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     if (!blueprintStore) {
       return;
     }
-    blueprintStore.hydrateFromStorage();
-    setBlueprintActiveRole(blueprintStore.activeRole);
-    return blueprintStore.subscribe(() => {
+    const timer = window.setTimeout(() => {
+      blueprintStore.hydrateFromStorage();
+      setBlueprintActiveRole(blueprintStore.activeRole);
+    }, 0);
+    const unsubscribe = blueprintStore.subscribe(() => {
       setBlueprintActiveRole(blueprintStore.activeRole);
     });
+    return () => {
+      window.clearTimeout(timer);
+      unsubscribe();
+    };
   }, [blueprintStore]);
 
   useEffect(() => {

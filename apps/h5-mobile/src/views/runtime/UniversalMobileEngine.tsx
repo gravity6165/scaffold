@@ -245,7 +245,18 @@ const STATUS_LABEL_MAP: Record<string, string> = {
   normal: '正常',
   warning: '预警中',
   offline: '已离线',
-  online: '在线'
+  online: '在线',
+  preparing: '筹备中',
+  probation: '试用期',
+  leave: '休假中',
+  resigned: '已离职',
+  onboarding: '入职中',
+  terminated: '已终止',
+  on_hold: '已挂起',
+  published: '已发布',
+  calibrated: '已校准',
+  self_evaluated: '已自评',
+  manager_scored: '已初评'
 };
 
 const STATUS_BADGE_MAP: Record<string, string> = {
@@ -779,12 +790,14 @@ function SchemaModeContent({
 function BlueprintEntityFormScreen({
   store,
   entity,
+  entityFieldLabels,
   initialDraft,
   onBack,
   onSuccess
 }: {
   store: BlueprintRuntimeStore;
   entity: BlueprintEntitySchema;
+  entityFieldLabels?: Readonly<Record<string, string>>;
   initialDraft?: Record<string, unknown>;
   onBack: () => void;
   onSuccess: (record: BlueprintRecord) => void;
@@ -866,7 +879,7 @@ function BlueprintEntityFormScreen({
 
           <section className="space-y-3 rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3">
             {fields.map((field) => {
-              const label = field.label || field.name;
+              const label = resolveFieldLabel(field.name, entity, entityFieldLabels);
               const rawVal = values[field.name];
               const strVal = rawVal === undefined || rawVal === null ? '' : String(rawVal);
 
@@ -1530,6 +1543,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
         <BlueprintEntityFormScreen
           store={store}
           entity={entity}
+          entityFieldLabels={bundle.entityFieldLabels?.[l2View.entityKey]}
           onBack={() => setL2View({ kind: 'entity-list', entityKey: l2View.entityKey })}
           onSuccess={() => setL2View({ kind: 'entity-list', entityKey: l2View.entityKey })}
         />

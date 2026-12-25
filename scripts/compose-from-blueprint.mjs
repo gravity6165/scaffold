@@ -1066,7 +1066,18 @@ const MASTER_STATUS_LABELS = {
   normal: '正常',
   warning: '预警中',
   offline: '已离线',
-  online: '在线'
+  online: '在线',
+  preparing: '筹备中',
+  probation: '试用期',
+  leave: '休假中',
+  resigned: '已离职',
+  onboarding: '入职中',
+  terminated: '已终止',
+  on_hold: '已挂起',
+  published: '已发布',
+  calibrated: '已校准',
+  self_evaluated: '已自评',
+  manager_scored: '已初评'
 };
 
 function generateEnumsTs(blueprint) {
@@ -1676,7 +1687,7 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   }
   if (
     !/(?:code|no|num|number|serial|seq)$/i.test(name) &&
-    /(?:auditor|picker|supervisor|operator|manager|owner|inspector|driver|handler|creator|approver|assignee|coordinator|specialist|officer|director|lead|staff|person|user|buyer|seller|keeper|reporter|nutritionist|assessor|chef|runner|collectedby|retainedby|cashier|finance|adjuster|reviewer|contactname|empname|updatedby|closedby|requesterid|planner)/i.test(name)
+    /(?:auditor|picker|supervisor|operator|manager|owner|inspector|driver|handler|creator|approver|assignee|coordinator|specialist|officer|director|lead|staff|person|user|buyer|seller|keeper|reporter|nutritionist|assessor|chef|runner|collectedby|retainedby|cashier|finance|adjuster|reviewer|contactname|empname|updatedby|closedby|requesterid|planner|employee|applicant|appraisee|candidate|member|associate|clerk|worker)/i.test(name)
   ) {
     return pickFromPool(resolveOverridePool(seedContext, 'staff') || DEFAULT_SEED_POOLS.staff, rowIndex, '周静怡');
   }
@@ -1765,7 +1776,7 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   if (lower.includes('freshness')) {
     return pickFromPool(DEFAULT_SEED_POOLS.freshnessGrades, rowIndex, '特级鲜品');
   }
-  if (lower.includes('unit') && !lower.includes('price') && !lower.includes('cost')) {
+  if (/^(?:unit|uom|measureunit|baseunit|packunit|stockunit|salesunit|purchaseunit|qtyunit)$/i.test(lower)) {
     return pickFromPool(DEFAULT_SEED_POOLS.units, rowIndex, '千克');
   }
   if (lower.includes('settlementterm')) {
@@ -1822,6 +1833,15 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   }
   if (lower.includes('reason') || lower.includes('purpose') || lower.includes('lossdescription')) {
     return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.reasons : DEFAULT_SEED_POOLS.neutralReasons, rowIndex, isDietaryDomain ? '产妇反馈偏咸需减盐' : '业务计划调整');
+  }
+  if (lower.includes('month')) {
+    return '2026-12';
+  }
+  if (lower.includes('quarter')) {
+    return '2026-Q4';
+  }
+  if (lower.includes('year') && !lower.includes('salary')) {
+    return '2026';
   }
   if (lower.includes('note') || lower.includes('remark') || lower.includes('comment')) {
     return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.notes : DEFAULT_SEED_POOLS.neutralNotes, rowIndex, isDietaryDomain ? '已与产妇及家属确认无误' : '备注说明已核实');

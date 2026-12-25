@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { evaluateCondition } from './evaluateCondition';
 import type { ConditionExpr } from './evaluateCondition';
 
@@ -238,7 +238,18 @@ const STORE_STATUS_LABEL_MAP: Record<string, string> = {
   normal: '正常',
   warning: '预警中',
   offline: '已离线',
-  online: '在线'
+  online: '在线',
+  preparing: '筹备中',
+  probation: '试用期',
+  leave: '休假中',
+  resigned: '已离职',
+  onboarding: '入职中',
+  terminated: '已终止',
+  on_hold: '已挂起',
+  published: '已发布',
+  calibrated: '已校准',
+  self_evaluated: '已自评',
+  manager_scored: '已初评'
 };
 
 const PENDING_APPROVAL_STATUS_RE = /(?:pending|submitted|review|audit|verify|待审批|待审核|待复核|待核验|待造价|待财务|待总监)/i;
@@ -1330,8 +1341,18 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
 }
 
 export function useBlueprintStore(store: BlueprintRuntimeStore): BlueprintRuntimeSnapshot {
+  const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
-    store.hydrateFromStorage();
+    const timer = window.setTimeout(() => {
+      store.hydrateFromStorage();
+      setHydrated(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [store]);
-  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
+  const liveSnapshot = useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+    store.getServerSnapshot
+  );
+  return hydrated ? liveSnapshot : store.getServerSnapshot();
 }

@@ -19,18 +19,24 @@
 
 ---
 
-## 必须补（Stage 3 / Round 07+）
+## 必须补（Stage 3 / Round 08+）
 
 <!-- 记录阻断编译、破坏闭环或严重失真的缺口 -->
-- `[R06][维度5 次要描述/设备字段拟真度]` 消除 `资产节点名称1` / `重点巡检设备1` 等带编号兜底文案，以及 `关联抢修工单` 中的自引用外键编码（如 `SRO-01`）。
-- `[R06][维度3/9 /approvals 复合标题]` `/approvals` 审批列表标题需组合场站与单据类型/主题，而非仅展示场站名称。
-- `[R06][维度10 H5 L3 详情重复编号行]` H5 详情页去重同时展示 `单据编号` 与 `<module>编号` 的重复行。
+- `[R07][维度3/8 advanced-detail 附件页签切换与按钮权限]` 排查 `/leave-overtime-requests`（`advanced-detail`）点击 `取证附件` Tab 未切换激活面板，以及 `store_associate` 在 `LOR-20261225-03`（`待人资终审`）仍看到 `同意` 按钮的问题。
+- `[R06/R07][维度3/9/10 /approvals 复合标题与 H5 L2 卡片标题]` `/approvals` 审批列表标题需组合实体类型与业务主题；H5 L2 卡片标题应展示记录名称而非重复模块名称。
 
 ## 建议增强
 
 <!-- 记录体验打磨、表达力提升或效率优化建议 -->
-- `[R02/R03/R04/R05/R06][维度5/6 拟真数据]` Mock 种子跨字段算术一致性（如 `total = qty * price`、`cnyAmount = foreignAmount * exchangeRate`），首页柱状图各实体条数差异化（不再平铺为 12）。
+- `[R02/R03/R04/R05/R06/R07][维度5/6 拟真数据]` Mock 种子跨字段算术一致性（如 `total = qty * price`、`cnyAmount = foreignAmount * exchangeRate`），首页柱状图各实体条数差异化。
 - `[R02/R04/R06][维度1/7 看板拖拽与批量操作]` 看板卡片支持拖拽流转状态，以及多实体列表批量操作。
+
+## 已修复归档（Round 07）
+
+- `[R07-FIXED][台账维度11]` 永久根治 React Hydration `#418`：在 `useBlueprintStore` 与 `AdminShell` 中通过 `setTimeout(..., 0)` 延迟 `hydrateFromStorage()` 并增加 `hydrated` 门控，使 SSR 与客户端初始水合树在所有 Suspense 边界 100% 一致。
+- `[R07-FIXED][台账维度3/4/10]` PC 端将 `route.roles` 直接路由 RBAC 守卫扩展至全部业务实体路由（如 `/monthly-payroll-batches`）；H5 新建表单接入 `entityFieldLabels` 中文字段标签映射。
+- `[R07-FIXED][台账维度3/4/5]` 扩展 HRM 及通用主数据状态中文映射（`preparing`/`probation`/`leave`/`resigned`/`onboarding`/`terminated` 等）并为 `resigned`/`terminated` 增加终态锁定；修复 `compose-from-blueprint.mjs` 中 `unit`（组织 vs 包装单位）、`month`/`quarter`/`year` 及 `employee`/`applicant`/`appraisee` 人名种子启发式规则。
+- `[R06-VERIFIED-R07][台账维度3/4/6/9/10]` 验证非草稿态工作流编辑锁、`StepWizard` 顺序跳转守卫（Step 1 直点 `3 确认提交` 提示 `请按步骤依次完成当前阶段`）、树侧边栏中文节点名（`华东旗舰一区`/`华南核心二区`/`西南重点三区` 联动 `10 -> 4` 行）、全部 9 个 PC 路由 `YYYY-MM-DD HH:mm` 格式与 H5 角色态 `待办`/`消息` 角标同步（`人资总监 10 -> 门店店长 6 -> 薪酬专员 8 -> 门店员工 0`）。
 
 ## 已修复归档（Round 06）
 

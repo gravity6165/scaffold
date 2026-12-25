@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "lastUpdated": "2026-12-25T14:11:10-08:00",
+  "lastUpdated": "2026-12-25T15:04:09-08:00",
   "rounds": [
     {
       "roundId": "round-01",
@@ -199,6 +199,40 @@
       ],
       "openMustFixCount": 3,
       "openEnhancementCount": 2
+    },
+    {
+      "roundId": "round-07",
+      "date": "2026-12-25",
+      "businessInstance": "retail-hrm-payroll",
+      "businessName": "连锁零售多门店排班考勤与算薪审批系统",
+      "systemType": "HRM",
+      "industry": "连锁零售多门店人事与薪酬管理",
+      "complexity": "复杂",
+      "roles": [
+        "hr_director",
+        "store_manager",
+        "payroll_specialist",
+        "store_associate"
+      ],
+      "firstTryBuildPass": true,
+      "score": 8.2,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/retail-hrm-payroll.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-07.md",
+      "highlights": [
+        "FIFTH CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 195ms, 10 PC pages, 26 Zone-0 locks, 3 gates, PC 14/14 static pages, H5 tsc && vite build all exit 0)",
+        "0 console errors, 0 horizontal overflow across PC & H5; slight -0.3 dip strictly due to HRM-specific untranslated master statuses (preparing/probation/leave/resigned), unitCode/unitName matching packaging units, and #418 hydration root cause finally pinpointed",
+        "Verified Round 06 upgrades live: non-draft workflow edit lock, StepWizard sequential jump guard, tree sidebar Chinese labels (10->4 rows), clean YYYY-MM-DD HH:mm updatedAt across all 9 PC routes, H5 role-scoped 待办 (10->6->8->0) & 消息 badge sync",
+        "Score 8.2/10 (trajectory: 5.0 -> 5.0 -> 6.2 -> 7.8 -> 8.3 -> 8.5 -> 8.2)"
+      ],
+      "fixedInRound": [
+        "Permanent React Hydration #418 fix: deferred hydrateFromStorage() via setTimeout(..., 0) + hydrated gate in useBlueprintStore & AdminShell",
+        "Universal PC direct-route RBAC guard (route.roles enforced on all entity routes like /monthly-payroll-batches) + H5 create form Chinese field labels (entityFieldLabels lookup)",
+        "Expanded HRM & universal master status labels (preparing/probation/leave/resigned/onboarding/terminated etc.) + terminal lock for resigned/terminated",
+        "Fixed compose-from-blueprint.mjs unit (org vs packaging), month/quarter/year, and employee/applicant/appraisee person-name seed heuristics"
+      ],
+      "openMustFixCount": 2,
+      "openEnhancementCount": 1
     }
   ],
   "stageReviews": [
@@ -233,7 +267,8 @@
     "ERP",
     "WMS/TMS",
     "CRM/SRM/OMS",
-    "EAM/CMMS"
+    "EAM/CMMS",
+    "HRM"
   ],
   "coveredIndustries": [
     "汽车零部件离散制造",
@@ -241,20 +276,20 @@
     "跨境贸易与供应链分销",
     "电商仓配与冷链履约",
     "医疗器械B2B渠道与临床招投标",
-    "新能源风电与光伏场站运维"
+    "新能源风电与光伏场站运维",
+    "连锁零售多门店人事与薪酬管理"
   ],
   "nextRound": {
-    "roundId": "round-07",
-    "target": "人力资源与薪酬绩效 HRM — 连锁零售多门店排班考勤、绩效考核与算薪审批",
-    "businessInstance": "retail-hrm-payroll",
+    "roundId": "round-08",
+    "target": "项目与研发管理 PMS/PLM — 智能硬件新产品研发立项、BOM 工程变更与试产评审",
+    "businessInstance": "hardware-plm-pms",
     "complexity": "复杂",
     "stageReviewAfter": "review-03.md (Rounds 07-09)",
     "focusAreas": [
-      "零 React #418 hydration 回归验证",
-      "非草稿态工作流编辑锁",
-      "StepWizard 步骤头跨步跳转守卫",
-      "树侧边栏中文节点名展示",
-      "H5 按激活角色过滤待办与消息角标同步审计日志计数"
+      "永久 React #418 hydration 修复回归验证",
+      "全量 PC 直接路由 RBAC 守卫",
+      "H5 新建表单中文字段标签",
+      "修复后的 unit / month/quarter/year / 人员姓名种子启发式规则"
     ]
   }
 }
