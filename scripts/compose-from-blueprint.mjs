@@ -1388,6 +1388,14 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return smStates[rowIndex % smStates.length];
   }
   if (name === 'status') {
+    const statusEnumVals = Array.isArray(norm.enum) && norm.enum.length > 0
+      ? norm.enum
+      : (Array.isArray(norm.values) && norm.values.length > 0
+        ? norm.values
+        : (Array.isArray(norm.options) && norm.options.length > 0 ? norm.options : []));
+    if (statusEnumVals.length > 0) {
+      return statusEnumVals[rowIndex % statusEnumVals.length];
+    }
     return 'active';
   }
   if (type === 'enum') {
