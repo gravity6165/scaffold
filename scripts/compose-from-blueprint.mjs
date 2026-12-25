@@ -1046,7 +1046,23 @@ const MASTER_STATUS_LABELS = {
   in_progress: '进行中',
   delayed: '已延期',
   closed: '已关闭',
-  settled: '已结算'
+  settled: '已结算',
+  available: '可用',
+  frozen: '已冻结',
+  near_expiry: '临期预警',
+  locked: '已锁定',
+  maintenance: '维护中',
+  suspended: '已暂停',
+  expired: '已过期',
+  reserved: '已预留',
+  quarantine: '待检隔离',
+  damaged: '残次受损',
+  scrapped: '已报废',
+  retired: '已退役',
+  normal: '正常',
+  warning: '预警中',
+  offline: '已离线',
+  online: '在线'
 };
 
 function generateEnumsTs(blueprint) {
@@ -1651,7 +1667,7 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   if (lower.includes('mother') || lower.includes('patient') || lower.includes('customer') || lower.includes('claimant') || lower.includes('holdername') || lower.includes('insuredname') || lower.includes('reportername') || lower.includes('payeename')) {
     return pickFromPool(resolveOverridePool(seedContext, 'persons') || DEFAULT_SEED_POOLS.persons, rowIndex, '林晚晴');
   }
-  if (lower.includes('approver') || lower.includes('owner') || lower.includes('inspector') || lower.includes('requesterid') || lower.includes('buyer') || lower.includes('planner') || lower.includes('keeper') || lower.includes('operator') || lower.includes('nutritionist') || lower.includes('assessor') || lower.includes('chef') || lower.includes('runner') || lower.includes('collectedby') || lower.includes('retainedby') || lower.includes('cashier') || lower.includes('finance') || lower.includes('manager') || lower.includes('adjuster') || lower.includes('reviewer') || lower.includes('contactname') || lower.includes('empname') || lower.includes('updatedby') || lower.includes('closedby')) {
+  if (/(?:auditor|picker|supervisor|operator|manager|owner|inspector|driver|handler|creator|approver|assignee|coordinator|specialist|officer|director|lead|staff|person|user|buyer|seller|keeper|reporter|nutritionist|assessor|chef|runner|collectedby|retainedby|cashier|finance|adjuster|reviewer|contactname|empname|updatedby|closedby|requesterid|planner)/i.test(name)) {
     return pickFromPool(resolveOverridePool(seedContext, 'staff') || DEFAULT_SEED_POOLS.staff, rowIndex, '周静怡');
   }
   if (lower.includes('requesterrole') || lower === 'roleid') {

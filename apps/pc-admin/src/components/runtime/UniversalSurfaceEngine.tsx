@@ -225,8 +225,48 @@ const TERMINAL_STATUS_SET = new Set<string>([
   'rejected',
   'voided',
   'disputed',
-  'cancelled'
+  'cancelled',
+  'discontinued',
+  'inactive',
+  'retired',
+  'scrapped'
 ]);
+
+interface RolePermissionEntry {
+  entity?: string;
+  actions?: string[];
+}
+
+interface RolePermissionsConfigItem {
+  role?: string;
+  permissions?: RolePermissionEntry[];
+}
+
+function canRolePerformEntityAction(
+  permissionsConfig: unknown,
+  roleId: string,
+  entityKey: string,
+  action: 'create' | 'update' | 'delete'
+): boolean {
+  if (!Array.isArray(permissionsConfig) || !roleId || !entityKey) {
+    return true;
+  }
+  const roleEntry = permissionsConfig.find(
+    (item): item is RolePermissionsConfigItem =>
+      Boolean(item) && typeof item === 'object' && (item as RolePermissionsConfigItem).role === roleId
+  );
+  if (!roleEntry || !Array.isArray(roleEntry.permissions)) {
+    return true;
+  }
+  const entityEntry = roleEntry.permissions.find(
+    (perm) => perm && typeof perm === 'object' && perm.entity === entityKey
+  );
+  if (!entityEntry || !Array.isArray(entityEntry.actions)) {
+    return true;
+  }
+  const actionSet = new Set(entityEntry.actions.map((a) => String(a).trim().toLowerCase()));
+  return actionSet.has(action) || actionSet.has('write') || actionSet.has('*');
+}
 
 const NON_NEGATIVE_FIELD_RE = /(?:amount|qty|quantity|rate|duration|days|weight|price|cost|budget|total|count|hours|minutes|percent|ratio|period|cycle|score|number)/i;
 
@@ -1015,7 +1055,23 @@ const STATUS_LABEL_MAP: Record<string, string> = {
   paid: '已付款',
   completed: '已完成',
   cancelled: '已取消',
-  voided: '已作废'
+  voided: '已作废',
+  available: '可用',
+  frozen: '已冻结',
+  near_expiry: '临期预警',
+  locked: '已锁定',
+  maintenance: '维护中',
+  suspended: '已暂停',
+  expired: '已过期',
+  reserved: '已预留',
+  quarantine: '待检隔离',
+  damaged: '残次受损',
+  scrapped: '已报废',
+  retired: '已退役',
+  normal: '正常',
+  warning: '预警中',
+  offline: '已离线',
+  online: '在线'
 };
 
 const KANBAN_SUBTITLE_SKIP_KEYS = new Set<string>([
@@ -2122,6 +2178,21 @@ function BlueprintEntityPageInner({
     () => (activeRecordId ? rawRecords.find((r) => r.id === activeRecordId) ?? null : null),
     [activeRecordId, rawRecords]
   );
+  const [detailAttachments, setDetailAttachments] = useState<
+    Record<string, Record<string, UniversalAttachmentRecord[]>>
+  >({});
+  const canCreate = useMemo(
+    () => canRolePerformEntityAction(bundle.permissions, snapshot.activeRole, entityKey, 'create'),
+    [bundle.permissions, snapshot.activeRole, entityKey]
+  );
+  const canUpdate = useMemo(
+    () => canRolePerformEntityAction(bundle.permissions, snapshot.activeRole, entityKey, 'update'),
+    [bundle.permissions, snapshot.activeRole, entityKey]
+  );
+  const canDelete = useMemo(
+    () => canRolePerformEntityAction(bundle.permissions, snapshot.activeRole, entityKey, 'delete'),
+    [bundle.permissions, snapshot.activeRole, entityKey]
+  );
 
   const statusEnumOptions = useMemo(() => {
     const defined = bundle.statusEnums[entityKey];
@@ -2243,10 +2314,49 @@ function BlueprintEntityPageInner({
 
   const filteredRecords = useMemo(() => {
     const q = keyword.trim().toLowerCase();
+    const matchingTreeIds = new Set<string>();
+    if (isTreeTopology && selectedTreeId !== '__all__') {
+      matchingTreeIds.add(selectedTreeId);
+      let expanded = true;
+      while (expanded) {
+        expanded = false;
+        for (const candidate of rawRecords) {
+          const candidateId = String(candidate.id ?? '').trim();
+          if (!candidateId || matchingTreeIds.has(candidateId)) {
+            continue;
+          }
+          const isChild = Object.entries(candidate).some(([fieldKey, fieldVal]) => {
+            if (!/^parent.*id$/i.test(fieldKey) && fieldKey !== groupField) {
+              return false;
+            }
+            const refId = String(fieldVal ?? '').trim();
+            return refId.length > 0 && matchingTreeIds.has(refId);
+          });
+          if (isChild) {
+            matchingTreeIds.add(candidateId);
+            expanded = true;
+          }
+        }
+      }
+    }
     return rawRecords.filter((row) => {
       if (isTreeTopology && selectedTreeId !== '__all__') {
+        const rowId = String(row.id ?? '').trim();
+        const rowCode = String(row.code ?? '').trim();
         const rowGroup = String(row[groupField] ?? '未分类').trim() || '未分类';
-        if (rowGroup !== selectedTreeId) {
+        const matchesParentField = Object.entries(row).some(([fieldKey, fieldVal]) => {
+          if (!/^parent.*id$/i.test(fieldKey)) {
+            return false;
+          }
+          const refId = String(fieldVal ?? '').trim();
+          return refId.length > 0 && matchingTreeIds.has(refId);
+        });
+        if (
+          !matchingTreeIds.has(rowId) &&
+          !(rowCode && matchingTreeIds.has(rowCode)) &&
+          !matchingTreeIds.has(rowGroup) &&
+          !matchesParentField
+        ) {
           return false;
         }
       }
@@ -3043,7 +3153,102 @@ function BlueprintEntityPageInner({
       { key: 'role', title: '操作角色', render: (r) => <span className="whitespace-nowrap">{r.role}</span> }
     ];
 
-    if (subTableSchemas.length > 0 || surfaceEntry?.temporalMode === 'effective-dated' || Array.isArray(activeRecord.versionHistory)) {
+    if (attachmentSchemas.length > 0) {
+      const normalizedSeedAtts = normalizeAttachmentsFromRecord(activeRecord, attachmentSchemas);
+      const localRecordAtts = detailAttachments[activeRecord.id] ?? {};
+      const totalAttCount = attachmentSchemas.reduce((acc, slot) => {
+        const files = localRecordAtts[slot.key] ?? normalizedSeedAtts[slot.key] ?? [];
+        return acc + files.length;
+      }, 0);
+      tabs.push({
+        key: '__attachments',
+        label: '取证附件',
+        badge: totalAttCount,
+        content: (
+          <div className="space-y-3">
+            {attachmentSchemas.map((slot) => {
+              const files = localRecordAtts[slot.key] ?? normalizedSeedAtts[slot.key] ?? [];
+              const inputId = `detail-att-${activeRecord.id}-${slot.key}`;
+              return (
+                <div
+                  key={slot.key}
+                  className="rounded-[6px] border border-[var(--border-split)] bg-[var(--surface-subtle)] p-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-primary)]">
+                      <Paperclip className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+                      <span>{slot.label}</span>
+                      {slot.required && (
+                        <span className="rounded-[4px] border border-[var(--danger-border)] bg-[var(--danger-bg)] px-1.5 py-0.5 text-[11px] font-normal text-[var(--danger-text)]">
+                          必填
+                        </span>
+                      )}
+                    </div>
+                    {!isTerminal && canUpdate && (
+                      <label htmlFor={inputId} className="cursor-pointer">
+                        <input
+                          id={inputId}
+                          type="file"
+                          multiple
+                          accept={slot.accept}
+                          className="hidden"
+                          onChange={(e) => {
+                            const selected = Array.from(e.target.files ?? []);
+                            if (selected.length === 0) {
+                              return;
+                            }
+                            const added: UniversalAttachmentRecord[] = selected.map((file, idx) => ({
+                              id: `${slot.key}-${Date.now()}-${idx}`,
+                              name: file.name,
+                              size: file.size,
+                              type: file.type || 'application/octet-stream'
+                            }));
+                            setDetailAttachments((prev) => {
+                              const currentRec = prev[activeRecord.id] ?? {};
+                              const existingFiles = currentRec[slot.key] ?? normalizedSeedAtts[slot.key] ?? [];
+                              return {
+                                ...prev,
+                                [activeRecord.id]: {
+                                  ...currentRec,
+                                  [slot.key]: [...existingFiles, ...added]
+                                }
+                              };
+                            });
+                            toast.success(`已添加 ${added.length} 个附件`);
+                            e.target.value = '';
+                          }}
+                        />
+                        <span className="inline-flex h-[28px] items-center gap-1 rounded-[6px] border border-[var(--border-color)] bg-[var(--surface-card)] px-2.5 text-[12px] text-[var(--text-primary)] hover:bg-[var(--surface-hover)]">
+                          <Upload className="h-3.5 w-3.5" />
+                          上传附件
+                        </span>
+                      </label>
+                    )}
+                  </div>
+                  {files.length > 0 ? (
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      {files.map((file) => (
+                        <span
+                          key={file.id}
+                          className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border-split)] bg-[var(--surface-card)] px-2 py-1 text-[12px] text-[var(--text-primary)]"
+                        >
+                          <FileText className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+                          <span className="max-w-[220px] truncate">{file.name}</span>
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="mt-2 text-[12px] text-[var(--text-secondary)]">暂无已上传附件</div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )
+      });
+    }
+
+    if (subTableSchemas.length > 0 || surfaceEntry?.temporalMode === 'effective-dated' || Array.isArray(activeRecord.versionHistory) || attachmentSchemas.length > 0) {
       tabs.unshift({
         key: '__basic_detail',
         label: '基础详情',
@@ -3115,7 +3320,7 @@ function BlueprintEntityPageInner({
                 <ArrowLeft className="h-3.5 w-3.5" />
                 返回列表
               </Button>
-              {!isTerminal && (
+              {canUpdate && !isTerminal && (
                 <Button onClick={() => openEditView(activeRecord)}>编辑</Button>
               )}
               {isPending ? (
@@ -3206,7 +3411,7 @@ function BlueprintEntityPageInner({
             <Button variant="link" onClick={() => openDetailView(row)}>
               查看
             </Button>
-            {!isTerminal && (
+            {canUpdate && !isTerminal && (
               <Button variant="link" onClick={() => openEditView(row)}>
                 编辑
               </Button>
@@ -3221,7 +3426,7 @@ function BlueprintEntityPageInner({
                 驳回
               </Button>
             )}
-            {!isTerminal && (
+            {canDelete && !isTerminal && (
               <Button variant="danger-link" onClick={() => setDeleteTargetId(row.id)}>
                 删除
               </Button>
@@ -3294,10 +3499,12 @@ function BlueprintEntityPageInner({
         <RefreshCw className="h-3.5 w-3.5" />
         刷新列表
       </Button>
-      <Button variant="primary" onClick={openCreateView}>
-        <Plus className="h-3.5 w-3.5" />
-        {createButtonLabel}
-      </Button>
+      {canCreate && (
+        <Button variant="primary" onClick={openCreateView}>
+          <Plus className="h-3.5 w-3.5" />
+          {createButtonLabel}
+        </Button>
+      )}
     </>
   );
 
@@ -3440,7 +3647,7 @@ function BlueprintEntityPageInner({
                 </div>
               </div>
               <div className="flex items-center justify-end gap-3 border-t border-[var(--border-split)] pt-2">
-                {!isTerminalRecordStatus(String(rec.status ?? ''), stateMachine) && (
+                {canUpdate && !isTerminalRecordStatus(String(rec.status ?? ''), stateMachine) && (
                   <Button variant="link" onClick={() => openEditView(rec)}>
                     编辑
                   </Button>

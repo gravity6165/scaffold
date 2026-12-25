@@ -229,7 +229,23 @@ const STATUS_LABEL_MAP: Record<string, string> = {
   pending_verify: '待核验',
   pending: '待处理',
   submitted: '已提交',
-  draft: '草稿'
+  draft: '草稿',
+  available: '可用',
+  frozen: '已冻结',
+  near_expiry: '临期预警',
+  locked: '已锁定',
+  maintenance: '维护中',
+  suspended: '已暂停',
+  expired: '已过期',
+  reserved: '已预留',
+  quarantine: '待检隔离',
+  damaged: '残次受损',
+  scrapped: '已报废',
+  retired: '已退役',
+  normal: '正常',
+  warning: '预警中',
+  offline: '已离线',
+  online: '在线'
 };
 
 const STATUS_BADGE_MAP: Record<string, string> = {

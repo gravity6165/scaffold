@@ -22,16 +22,24 @@
 ## 必须补
 
 <!-- 记录阻断编译、破坏闭环或严重失真的缺口 -->
-- `[R03][维度11/12 Hydration]` `/approvals` 及客户端 store 在 SSR hydration 阶段读取状态导致 React hydration `#418` 不匹配。
-- `[R03][维度6/8 向导与附件]` `StepWizardShell` 点击步骤头可直接跳转绕过 Step 1/2 校验；`customs_declaration` 详情流转视图缺少附件上传面板。
-- `[R03][维度3 终态与流转 RBAC]` 主数据实体 `discontinued`/`已停用` 终态守卫缺失；详情页非审批流转缺少 RBAC 守卫（如 `trade_specialist` 流转 `customs_declaration` 草稿）。
-- `[R02/R03][维度5/10 移动端角色切换]` H5 独立模式（脱离 `DevicePreview` 外置面板）下，`我的` Tab 缺少应用内角色切换器与 `重置数据` 入口。
+- `[R04][维度3 PC 路由与侧边栏门控]` PC 路由/侧边栏导航未与 `pcRoutes.gen.ts` 的 `roles` 声明对齐（例如对无权限角色隐藏 `/approvals` 侧边栏入口）。
+- `[R02/R03/R04][维度5/10 移动端角色切换]` H5 独立模式（脱离 `DevicePreview` 外置面板）下，`我的` Tab 缺少应用内角色切换器与 `重置数据` 入口。
+- `[R04][维度4/9 表格列去重与状态筛选 Tab]` PC 表格冗余的 `编号` + 领域业务编码双列需去重；工作流状态筛选 Tab 上限为 4 个状态（隐藏了后续状态）。
+- `[R04][维度3/9 审批中心行元数据]` `/approvals` 行记录需展示真实的 `负责人`、`更新时间` 及业务标题，替代当前的 `-` 占位符和重复单据编号。
 
 ## 建议增强
 
 <!-- 记录体验打磨、表达力提升或效率优化建议 -->
-- `[R02/R03][维度6 拟真数据]` Mock 种子跨字段算术一致性（如 `cnyAmount = foreignAmount * exchangeRate`），首页柱状图各实体条数差异化（不再平铺为 12）。
-- `[R02][维度1/4 树表与看板]` 树表行级展开/折叠交互，看板卡片支持拖拽流转。
+- `[R02/R03/R04][维度6 拟真数据]` Mock 种子跨字段算术一致性（如 `cnyAmount = foreignAmount * exchangeRate`），首页柱状图各实体条数差异化（不再平铺为 12）。
+- `[R02/R04][维度1/7 看板拖拽]` 看板卡片支持拖拽流转。
+
+## 已修复归档（Round 04）
+
+- `[R04-FIXED][台账维度3]` 补齐 RBAC 行级与新建操作守卫（只读权限角色 `wave_picker` 不再看到 `编辑`/`删除`/`新增`）及主数据终态锁定（`discontinued`/`inactive`/`archived`/`retired`/`scrapped`）。
+- `[R04-FIXED][台账维度8]` 详情流转视图新增可交互附件取证上传面板（`count_evidence_photos`）。
+- `[R04-FIXED][台账维度1/2]` `tree-table` 支持节点点击联动筛选当前节点及其后代节点（`warehouse_bin`）。
+- `[R04-FIXED][台账维度4、5]` 跨编译器与 PC / H5 运行时扩展主数据状态中文字典（`available`/`frozen`/`near_expiry`/`locked`/`maintenance`/`suspended` 等）；修复 Mock 种子人员字段启发式规则（`主责盘点员`/`指派拣货员`/`波次下发主管` 不再填入单据编号）。
+- `[R03-VERIFIED-R04][台账维度6、11、12]` 验证 `0` React hydration `#418` 错误、`StepWizardShell` 拦截空 Step 1 直跳 Step 2/3 及 `-999` 负数量输入、PC `重置数据` 恢复审批计数（`9 -> 8 -> reload -> 8 -> 9`）。
 
 ## 已修复归档（Round 03）
 

@@ -8,8 +8,9 @@
 - [x] 完成 Round 02：工程总包进度款审批与合同变更系统 OA/BPM（`epc-contract-bpm`，多级审批/金额校验/RBAC 守卫，得分 `5.0 / 10`，详见 `rounds/round-02.md`）。
 - [x] 完成 Round 03：核心经营 ERP + 跨境贸易多币种订单与库存锁定（`cross-border-erp`，首次一次性构建全通，得分 `6.2 / 10`，详见 `rounds/round-03.md`）。
 - [x] 完成 Stage Review 01：覆盖 `3/9` 系统家族，沉淀首次构建率 `0% -> 100%` 与得分 `5.0 -> 6.2` 基线（详见 `reviews/review-01.md`）。
-- [ ] 进行中 — Round 04：仓储物流 WMS/TMS + 电商仓配波次拣货与动态库存盘点（`wms-wave-picking`，复杂度 `复杂`）。
-- [ ] 后续覆盖更多系统类型与行业（SRM/CRM/EAM/FSM 等）。
+- [x] 完成 Round 04：仓储物流 WMS/TMS + 电商仓配波次拣货与动态库存盘点（`wms-wave-picking`，连续第二轮首次构建全通，得分 `7.8 / 10`，详见 `rounds/round-04.md`）。
+- [ ] 进行中 — Round 05：CRM/SRM/OMS 商业管理 — 医疗器械 B2B 经销商授权、返利阶梯与临床招投标线索跟进（`medtech-crm-srm`，复杂度 `复杂`）。
+- [ ] 后续覆盖更多系统类型与行业（EAM/FSM/HRIS 等）。
 
 ## Phase 2：编译器与 Archetype 调度加固
 - 修复 `compose-from-blueprint.mjs` 在多原型分发、字段中文映射、`seedDictionary` 消费中的缺口。

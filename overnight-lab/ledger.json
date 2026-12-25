@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "lastUpdated": "2026-12-25T11:26:16-08:00",
+  "lastUpdated": "2026-12-25T12:05:08-08:00",
   "rounds": [
     {
       "roundId": "round-01",
@@ -88,6 +88,43 @@
       ],
       "openMustFixCount": 4,
       "openEnhancementCount": 2
+    },
+    {
+      "roundId": "round-04",
+      "date": "2026-12-25",
+      "businessInstance": "wms-wave-picking",
+      "businessName": "电商仓配波次拣货与动态库存盘点系统",
+      "systemType": "WMS/TMS",
+      "industry": "电商仓配与冷链履约",
+      "complexity": "复杂",
+      "roles": [
+        "warehouse_supervisor",
+        "wave_picker",
+        "inventory_auditor",
+        "dispatch_coordinator"
+      ],
+      "firstTryBuildPass": true,
+      "score": 7.8,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/wms-wave-picking.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-04.md",
+      "highlights": [
+        "SECOND CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 204ms, 10 PC pages, 26 Zone-0 locks, 3 gates, PC 14/14 static pages, H5 tsc && vite build all exit 0)",
+        "0 console errors, 0 React hydration #418 errors, 0 pageerrors, 0 horizontal overflow across all 10 PC routes and H5 (390x844)",
+        "0 业务字段, 0 duplicate 编号/金额 headers on all 7 PC routes, 0 raw English snake_case keys on H5 L3 detail",
+        "/approvals aggregated all 4 workflow modules (9 total), Quick Launch badge synced (9->7), default views exact, StepWizardShell & Reset Data verified (9->8->reload->8->9)",
+        "Score jumped +1.6 from 6.2 to 7.8 (trajectory: 5.0 -> 5.0 -> 6.2 -> 7.8)"
+      ],
+      "fixedInRound": [
+        "RBAC row/create action guards (read-only wave_picker no longer sees 编辑/删除/新增)",
+        "Terminal master status lock (discontinued/inactive/archived/retired/scrapped)",
+        "Interactive attachment evidence upload panel in detail view (count_evidence_photos)",
+        "Tree-table node click filtering (warehouse_bin node + descendants)",
+        "Expanded master status Chinese localization dictionary (available/frozen/near_expiry/locked/maintenance/suspended etc.) across compiler + PC & H5 runtime",
+        "Fixed mock seed person-name heuristic so person fields (主责盘点员/指派拣货员/波次下发主管) no longer receive document codes"
+      ],
+      "openMustFixCount": 4,
+      "openEnhancementCount": 2
     }
   ],
   "stageReviews": [
@@ -107,23 +144,25 @@
   "coveredSystems": [
     "MES/QMS",
     "OA/BPM",
-    "ERP"
+    "ERP",
+    "WMS/TMS"
   ],
   "coveredIndustries": [
     "汽车零部件离散制造",
     "工程总包与建筑施工",
-    "跨境贸易与供应链分销"
+    "跨境贸易与供应链分销",
+    "电商仓配与冷链履约"
   ],
   "nextRound": {
-    "roundId": "round-04",
-    "target": "仓储物流 WMS/TMS + 电商仓配波次拣货与动态库存盘点",
-    "businessInstance": "wms-wave-picking",
+    "roundId": "round-05",
+    "target": "CRM/SRM/OMS 商业管理 — 医疗器械 B2B 经销商授权、返利阶梯与临床招投标线索跟进",
+    "businessInstance": "medtech-crm-srm",
     "complexity": "复杂",
     "focusAreas": [
-      "树表展开折叠交互",
-      "批量波次聚合",
-      "条码/二维码扫码核验",
-      "回归验证R03 ENTITY_FIELD_LABELS与多实体审批聚合"
+      "多阶段销售漏斗",
+      "返利阶梯计算",
+      "经销商资质附件取证",
+      "回归验证R04 RBAC行级守卫、附件上传面板与主数据状态中文化"
     ]
   }
 }
