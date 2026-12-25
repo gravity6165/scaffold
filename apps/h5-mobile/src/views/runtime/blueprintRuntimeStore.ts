@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { evaluateCondition } from './evaluateCondition';
 import type { ConditionExpr } from './evaluateCondition';
 
@@ -138,6 +138,9 @@ export interface PendingApprovalItem {
   entityKey: string;
   entityLabel: string;
   record: BlueprintRecord;
+  title?: string;
+  owner?: string;
+  updatedAt?: string;
   allowedRoles?: string[];
   approveAllowedRoles?: string[];
   rejectAllowedRoles?: string[];
@@ -160,6 +163,8 @@ export interface BlueprintRuntimeStore {
   readonly auditLogs: BlueprintAuditLog[];
   subscribe: (listener: () => void) => () => void;
   getSnapshot: () => BlueprintRuntimeSnapshot;
+  getServerSnapshot: () => BlueprintRuntimeSnapshot;
+  hydrateFromStorage: () => void;
   listRecords: (entityKey: string) => BlueprintRecord[];
   getRecord: (entityKey: string, id: string) => BlueprintRecord | undefined;
   createRecord: (entityKey: string, draft: Record<string, unknown>) => MutationResult;
@@ -572,8 +577,32 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
     }
   }
 
-  let snapshot: BlueprintRuntimeSnapshot = loadInitialSnapshot();
+  const serverSnapshot: BlueprintRuntimeSnapshot = buildFreshSnapshot();
+  let snapshot: BlueprintRuntimeSnapshot = serverSnapshot;
+  let hydrated = false;
   const listeners = new Set<() => void>();
+
+  function hydrateFromStorage(): void {
+    if (hydrated) {
+      return;
+    }
+    hydrated = true;
+    const storage = getStorage();
+    if (!storage) {
+      return;
+    }
+    const loaded = loadInitialSnapshot();
+    const changed =
+      loaded.revision !== snapshot.revision ||
+      loaded.activeRole !== snapshot.activeRole ||
+      loaded.simulatedClock !== snapshot.simulatedClock ||
+      loaded.auditLogs.length !== snapshot.auditLogs.length ||
+      JSON.stringify(loaded.records) !== JSON.stringify(snapshot.records);
+    if (changed) {
+      snapshot = loaded;
+      listeners.forEach((listener) => listener());
+    }
+  }
 
   function persistSnapshot(next: BlueprintRuntimeSnapshot): void {
     const storage = getStorage();
@@ -1039,10 +1068,89 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
           const approveAllowedRoles = Array.isArray(approveTr?.allowedRoles) ? approveTr.allowedRoles : [];
           const rejectAllowedRoles = Array.isArray(rejectTr?.allowedRoles) ? rejectTr.allowedRoles : [];
           const allowedRoles = approveAllowedRoles.length > 0 ? approveAllowedRoles : rejectAllowedRoles;
+          const titleCandidates = [
+            'title',
+            'name',
+            'subject',
+            'label',
+            'hospitalName',
+            'dealerName',
+            'customerName',
+            'supplierName',
+            'accountName',
+            'productName',
+            'projectName',
+            'contractName'
+          ];
+          let resolvedTitle = '';
+          for (const key of titleCandidates) {
+            const val = row[key];
+            if (typeof val === 'string' && val.trim().length > 0) {
+              resolvedTitle = val.trim();
+              break;
+            }
+          }
+          if (!resolvedTitle) {
+            for (const [key, val] of Object.entries(row)) {
+              if (/name$|title$/i.test(key) && typeof val === 'string' && val.trim().length > 0) {
+                resolvedTitle = val.trim();
+                break;
+              }
+            }
+          }
+          if (!resolvedTitle) {
+            const codeVal = row.code;
+            resolvedTitle =
+              typeof codeVal === 'string' && codeVal.trim().length > 0
+                ? codeVal.trim()
+                : row.id;
+          }
+
+          const ownerCandidates = [
+            'owner',
+            'assignee',
+            'applicant',
+            'creator',
+            'manager',
+            'salesRep',
+            'repName',
+            'director',
+            'officer',
+            'accountant',
+            'contactName',
+            'department'
+          ];
+          let resolvedOwner = '';
+          for (const key of ownerCandidates) {
+            const val = row[key];
+            if (typeof val === 'string' && val.trim().length > 0) {
+              resolvedOwner = val.trim();
+              break;
+            }
+          }
+          if (!resolvedOwner) {
+            const fallbackRoleId =
+              allowedRoles[0] || snapshot.activeRole || initialRole;
+            resolvedOwner = resolveRoleLabel(bundle, fallbackRoleId);
+          }
+
+          const rawUpdated =
+            typeof row.updatedAt === 'string' && row.updatedAt.trim().length > 0
+              ? row.updatedAt.trim()
+              : typeof row.createdAt === 'string' && row.createdAt.trim().length > 0
+                ? row.createdAt.trim()
+                : '';
+          const resolvedUpdatedAt = rawUpdated
+            ? rawUpdated.replace('T', ' ').replace(':00Z', '').slice(0, 16)
+            : '2026-12-25 10:30';
+
           items.push({
             entityKey,
             entityLabel,
             record: row,
+            title: resolvedTitle,
+            owner: resolvedOwner,
+            updatedAt: resolvedUpdatedAt,
             allowedRoles,
             approveAllowedRoles,
             rejectAllowedRoles
@@ -1190,6 +1298,10 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
     getSnapshot(): BlueprintRuntimeSnapshot {
       return snapshot;
     },
+    getServerSnapshot(): BlueprintRuntimeSnapshot {
+      return serverSnapshot;
+    },
+    hydrateFromStorage,
     listRecords,
     getRecord,
     createRecord,
@@ -1206,5 +1318,8 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
 }
 
 export function useBlueprintStore(store: BlueprintRuntimeStore): BlueprintRuntimeSnapshot {
-  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+  useEffect(() => {
+    store.hydrateFromStorage();
+  }, [store]);
+  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
 }

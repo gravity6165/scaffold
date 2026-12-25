@@ -1719,6 +1719,56 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
                 </span>
               </div>
             </section>
+
+            <section className="space-y-2.5 rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3">
+              <div className="text-[13px] font-medium text-[var(--m-text-primary)]">切换角色</div>
+              <div className="flex flex-wrap gap-2">
+                {roles.map((r) => {
+                  const active = r.id === snapshot.activeRole;
+                  return (
+                    <Button
+                      key={r.id}
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      data-testid={`profile-role-btn-${r.id}`}
+                      onClick={() => {
+                        store.setActiveRole(r.id);
+                        setL2View(null);
+                      }}
+                      className={cn(
+                        'h-auto rounded-md border px-3 py-1.5 text-[12px] transition-colors',
+                        active
+                          ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] font-medium text-white hover:bg-[var(--brand-primary)] hover:text-white'
+                          : 'border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[var(--m-text-secondary)] hover:text-[var(--m-text-primary)]'
+                      )}
+                    >
+                      {r.label}
+                    </Button>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3">
+              <Button
+                type="button"
+                variant="ghost"
+                data-testid="profile-reset-btn"
+                onClick={() => {
+                  if (typeof window !== 'undefined' && !window.confirm('确认重置所有演示数据吗')) {
+                    return;
+                  }
+                  store.resetAll();
+                  setL2View(null);
+                  setActiveTab('workspace');
+                }}
+                className="flex h-auto w-full items-center justify-center gap-1.5 rounded-md border border-[var(--m-border)] bg-[var(--m-surface-inset)] px-3 py-2.5 text-[13px] font-medium text-[var(--h5-danger)] transition-colors hover:bg-[var(--m-surface-inset)] hover:text-[var(--h5-danger)] active:opacity-80"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>重置演示数据</span>
+              </Button>
+            </section>
           </main>
         </div>
       );

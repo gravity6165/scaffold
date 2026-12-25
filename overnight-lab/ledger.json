@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "lastUpdated": "2026-12-25T12:05:08-08:00",
+  "lastUpdated": "2026-12-25T13:07:23-08:00",
   "rounds": [
     {
       "roundId": "round-01",
@@ -125,6 +125,44 @@
       ],
       "openMustFixCount": 4,
       "openEnhancementCount": 2
+    },
+    {
+      "roundId": "round-05",
+      "date": "2026-12-25",
+      "businessInstance": "medtech-crm-srm",
+      "businessName": "医疗器械B2B经销商授权与临床招投标系统",
+      "systemType": "CRM/SRM/OMS",
+      "industry": "医疗器械B2B渠道与临床招投标",
+      "complexity": "复杂",
+      "roles": [
+        "channel_director",
+        "sales_rep",
+        "compliance_officer",
+        "rebate_accountant"
+      ],
+      "firstTryBuildPass": true,
+      "score": 8.3,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/medtech-crm-srm.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-05.md",
+      "highlights": [
+        "THIRD CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 181ms, 10 PC pages, 26 Zone-0 locks, 3 gates, PC 14/14 static pages, H5 tsc && vite build all exit 0)",
+        "0 raw English status codes anywhere on PC or H5 (可用/临期预警/已停产/已冻结/已停用/待审核/已暂停)",
+        "Tree node click filter on /master/region-territories returned node + descendants (RT-01 -> 4 rows, RT-07 -> 2 rows)",
+        "取证附件 tab rendered 经营许可与授权扫描件 with interactive <input type='file'> and hid upload input on terminal records (已生效授权/已驳回申请)",
+        "RBAC row/create guards hid 新增/编辑/删除 for sales_rep on read-only modules; terminal master records (已停产/已停用) hid 编辑/删除",
+        "Score jumped +0.5 from 7.8 to 8.3 (trajectory: 5.0 -> 5.0 -> 6.2 -> 7.8 -> 8.3), ZERO P0 defects"
+      ],
+      "fixedInRound": [
+        "Post-hydration localStorage role sync (fixing React #418 mismatch after role switch + reload)",
+        "PC sidebar & /approvals route-level RBAC gating (sales_rep blocked from /approvals)",
+        "H5 standalone 我的 tab interactive role switcher + 重置演示数据",
+        "Seed date field detection (effectiveDate/expiryDate -> ISO dates instead of 备注说明已核实) + code-vs-person guard (leadCode no longer matches lead person regex)",
+        "Persistent 取证附件 uploads via store",
+        "/approvals real owner/updatedAt/title metadata, PC table 编号 column dedup, and uncapped workflow status filter tabs (up to 7 statuses)"
+      ],
+      "openMustFixCount": 3,
+      "openEnhancementCount": 2
     }
   ],
   "stageReviews": [
@@ -145,24 +183,27 @@
     "MES/QMS",
     "OA/BPM",
     "ERP",
-    "WMS/TMS"
+    "WMS/TMS",
+    "CRM/SRM/OMS"
   ],
   "coveredIndustries": [
     "汽车零部件离散制造",
     "工程总包与建筑施工",
     "跨境贸易与供应链分销",
-    "电商仓配与冷链履约"
+    "电商仓配与冷链履约",
+    "医疗器械B2B渠道与临床招投标"
   ],
   "nextRound": {
-    "roundId": "round-05",
-    "target": "CRM/SRM/OMS 商业管理 — 医疗器械 B2B 经销商授权、返利阶梯与临床招投标线索跟进",
-    "businessInstance": "medtech-crm-srm",
+    "roundId": "round-06",
+    "target": "设备资产与维保 EAM/CMMS — 新能源风电与光伏场站设备台账、预防性巡检计划与故障抢修备件领用",
+    "businessInstance": "renewables-eam-cmms",
     "complexity": "复杂",
+    "stageReviewAfter": "review-02.md (Rounds 04-06)",
     "focusAreas": [
-      "多阶段销售漏斗",
-      "返利阶梯计算",
-      "经销商资质附件取证",
-      "回归验证R04 RBAC行级守卫、附件上传面板与主数据状态中文化"
+      "非草稿态提单角色编辑锁",
+      "step-wizard 中间步骤头跳转守卫",
+      "树侧边栏中文节点名展示",
+      "回归验证R05路由级RBAC、H5我的Tab角色切换与重置数据、持久化取证附件与7状态筛选Tab"
     ]
   }
 }

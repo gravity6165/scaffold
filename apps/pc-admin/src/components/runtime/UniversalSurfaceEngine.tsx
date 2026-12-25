@@ -1153,18 +1153,53 @@ function resolveStatusLabel(
 }
 
 function inferRecordTitle(record: BlueprintRecord): string {
-  const candidates = ['title', 'name', 'subject', 'label', 'code'];
+  const candidates = [
+    'title',
+    'name',
+    'subject',
+    'label',
+    'hospitalName',
+    'dealerName',
+    'customerName',
+    'supplierName',
+    'accountName',
+    'productName',
+    'projectName',
+    'contractName'
+  ];
   for (const key of candidates) {
     const val = record[key];
     if (typeof val === 'string' && val.trim().length > 0) {
       return val.trim();
     }
   }
+  for (const [key, val] of Object.entries(record)) {
+    if (/name$|title$/i.test(key) && typeof val === 'string' && val.trim().length > 0) {
+      return val.trim();
+    }
+  }
+  const codeVal = record.code;
+  if (typeof codeVal === 'string' && codeVal.trim().length > 0) {
+    return codeVal.trim();
+  }
   return record.id;
 }
 
 function inferRecordOwner(record: BlueprintRecord): string {
-  const candidates = ['owner', 'assignee', 'applicant', 'creator', 'department'];
+  const candidates = [
+    'owner',
+    'assignee',
+    'applicant',
+    'creator',
+    'manager',
+    'salesRep',
+    'repName',
+    'director',
+    'officer',
+    'accountant',
+    'contactName',
+    'department'
+  ];
   for (const key of candidates) {
     const val = record[key];
     if (typeof val === 'string' && val.trim().length > 0) {
@@ -2398,7 +2433,7 @@ function BlueprintEntityPageInner({
     const opts: SegmentedFilterOption[] = [
       { value: '__all__', label: '全部', count: rawRecords.length }
     ];
-    for (const item of statusEnumOptions.slice(0, 4)) {
+    for (const item of statusEnumOptions.slice(0, 7)) {
       const count = rawRecords.filter((r) => String(r.status ?? '') === item.value).length;
       opts.push({ value: item.value, label: item.label, count });
     }
@@ -2567,7 +2602,20 @@ function BlueprintEntityPageInner({
   };
 
   const listColumns = useMemo<ColumnDef<BlueprintRecord>[]>(() => {
-    const primaryCodeKey = findPrimaryCodeKey(entityFieldKeys);
+    const rawPrimaryCodeKey = findPrimaryCodeKey(entityFieldKeys);
+    const nonCodeCandidates = entityFieldKeys.filter(
+      (k) => k !== 'status' && !CODE_FIELD_SET.has(k)
+    );
+    const firstCandidateKey = nonCodeCandidates[0];
+    const firstCandidateLabel = firstCandidateKey
+      ? clampUiLabel(getFieldLabel(firstCandidateKey, entityFieldLabels), 8)
+      : '';
+    const promoteFirstCodeCol =
+      !rawPrimaryCodeKey &&
+      Boolean(firstCandidateKey) &&
+      /(?:编号|单号|编码)$/.test(firstCandidateLabel);
+
+    const primaryCodeKey = rawPrimaryCodeKey ?? (promoteFirstCodeCol ? firstCandidateKey : null);
     const codeKey = primaryCodeKey ?? 'id';
     const codeTitle = primaryCodeKey
       ? clampUiLabel(getFieldLabel(primaryCodeKey, entityFieldLabels), 8)
@@ -2593,8 +2641,8 @@ function BlueprintEntityPageInner({
     const reservedTailCount = subTableKeys.length > 0 ? 3 : 2;
     const maxMiddleCols = Math.max(1, 7 - 1 - reservedTailCount);
 
-    const displayKeys = entityFieldKeys
-      .filter((k) => k !== 'status' && !CODE_FIELD_SET.has(k))
+    const displayKeys = nonCodeCandidates
+      .filter((k) => k !== primaryCodeKey)
       .slice(0, maxMiddleCols);
 
     for (const key of displayKeys) {
@@ -3203,18 +3251,24 @@ function BlueprintEntityPageInner({
                               size: file.size,
                               type: file.type || 'application/octet-stream'
                             }));
-                            setDetailAttachments((prev) => {
-                              const currentRec = prev[activeRecord.id] ?? {};
-                              const existingFiles = currentRec[slot.key] ?? normalizedSeedAtts[slot.key] ?? [];
-                              return {
-                                ...prev,
-                                [activeRecord.id]: {
-                                  ...currentRec,
-                                  [slot.key]: [...existingFiles, ...added]
-                                }
-                              };
+                            const currentRec = detailAttachments[activeRecord.id] ?? {};
+                            const existingFiles = currentRec[slot.key] ?? normalizedSeedAtts[slot.key] ?? [];
+                            const updatedFiles = [...existingFiles, ...added];
+                            setDetailAttachments((prev) => ({
+                              ...prev,
+                              [activeRecord.id]: {
+                                ...(prev[activeRecord.id] ?? {}),
+                                [slot.key]: updatedFiles
+                              }
+                            }));
+                            const persistRes = store.updateRecord(entityKey, activeRecord.id, {
+                              [slot.key]: updatedFiles
                             });
-                            toast.success(`已添加 ${added.length} 个附件`);
+                            if (!persistRes.ok) {
+                              toast.error(persistRes.error);
+                            } else {
+                              toast.success(`已添加 ${added.length} 个附件`);
+                            }
                             e.target.value = '';
                           }}
                         />
@@ -3744,10 +3798,10 @@ function BlueprintOverviewPageInner({
       entityKey: item.entityKey,
       entityLabel: item.entityLabel,
       recordId: item.record.id,
-      title: inferRecordTitle(item.record),
-      owner: inferRecordOwner(item.record),
+      title: item.title || inferRecordTitle(item.record),
+      owner: item.owner || inferRecordOwner(item.record),
       status: resolveStatusLabel(item.entityKey, String(item.record.status ?? ''), bundle),
-      updatedAt: formatCellValue(item.record.updatedAt)
+      updatedAt: item.updatedAt || formatCellValue(item.record.updatedAt) || '2026-12-25 10:30'
     }));
   }, [store, snapshot.revision, bundle]);
 
@@ -3992,6 +4046,25 @@ function BlueprintApprovalCenterPage({
 }) {
   const snapshot = useBlueprintStore(store);
 
+  const approvalsRoute = useMemo(() => {
+    return bundle.pcRoutes.find((route) => {
+      const normalized = route.route.startsWith('/') ? route.route : `/${route.route}`;
+      return (
+        normalized === '/approvals' ||
+        route.templateCapability === 'agent-approvals' ||
+        route.archetypeId === 'agent-approvals'
+      );
+    });
+  }, [bundle.pcRoutes]);
+
+  const isRoleUnauthorized = Boolean(
+    approvalsRoute &&
+      Array.isArray(approvalsRoute.roles) &&
+      approvalsRoute.roles.length > 0 &&
+      snapshot.activeRole &&
+      !approvalsRoute.roles.includes(snapshot.activeRole)
+  );
+
   const pendingItems = useMemo<PendingApprovalRow[]>(() => {
     void snapshot.revision;
     return store.listPendingApprovals().map((item) => ({
@@ -3999,10 +4072,10 @@ function BlueprintApprovalCenterPage({
       entityKey: item.entityKey,
       entityLabel: bundle.entityLabels[item.entityKey] || item.entityLabel || item.entityKey,
       recordId: item.record.id,
-      title: inferRecordTitle(item.record),
-      owner: inferRecordOwner(item.record),
+      title: item.title || inferRecordTitle(item.record),
+      owner: item.owner || inferRecordOwner(item.record),
       status: resolveStatusLabel(item.entityKey, String(item.record.status ?? ''), bundle),
-      updatedAt: formatCellValue(item.record.updatedAt)
+      updatedAt: item.updatedAt || formatCellValue(item.record.updatedAt) || '2026-12-25 10:30'
     }));
   }, [store, snapshot.revision, bundle]);
 
@@ -4017,6 +4090,24 @@ function BlueprintApprovalCenterPage({
   const moduleCount = useMemo(() => {
     return new Set(pendingItems.map((row) => row.entityKey)).size;
   }, [pendingItems]);
+
+  if (isRoleUnauthorized) {
+    return (
+      <div className="flex flex-col gap-[var(--layout-gap)]">
+        <PageHeader title="审批中心" />
+        <Card title="访问受限">
+          <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
+            <div className="text-[15px] font-medium text-[var(--text-primary)]">
+              当前角色无权访问审批中心
+            </div>
+            <div className="text-[13px] text-[var(--text-secondary)]">
+              请在右上角切换至具备审批权限的角色后重试
+            </div>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   const kpis: KpiMetric[] = [
     { label: '待审批总数', value: pendingItems.length },

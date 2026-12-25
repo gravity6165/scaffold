@@ -961,6 +961,10 @@ function generateTypesTs(blueprint) {
       }
       lines.push(`  ${fName}${optional}: ${tsType};`);
     }
+    if (!emittedKeys.has('updatedAt')) {
+      lines.push('  updatedAt?: string;');
+      emittedKeys.add('updatedAt');
+    }
     if (isTree) {
       if (!emittedKeys.has('parentId')) {
         lines.push('  parentId?: string | null;');
@@ -1615,10 +1619,13 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return pickFromPool(override, rowIndex, '');
   }
 
-  if (/(?:time|plannedstart|plannedend)/i.test(lower) || /[a-z0-9]At$/.test(name)) {
+  if (/(?:time)/i.test(lower) || /[a-z0-9]At$/.test(name)) {
     return deterministicDateTime(`${entityId}:${name}`, rowIndex).replace('T', ' ').replace(':00Z', '');
   }
-  if (lower.includes('date')) {
+  if (/(?:date|deadline|effective|expir|validfrom|validto|validuntil|starton|endon)/i.test(lower)) {
+    if (/(?:expir|validto|validuntil|effectiveto|enddate|endon|deadline)/i.test(lower)) {
+      return rowIndex % 2 === 0 ? '2027-06-30' : '2027-12-31';
+    }
     return deterministicDate(`${entityId}:${name}`, rowIndex);
   }
   if (lower.includes('phone')) {
@@ -1667,7 +1674,10 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   if (lower.includes('mother') || lower.includes('patient') || lower.includes('customer') || lower.includes('claimant') || lower.includes('holdername') || lower.includes('insuredname') || lower.includes('reportername') || lower.includes('payeename')) {
     return pickFromPool(resolveOverridePool(seedContext, 'persons') || DEFAULT_SEED_POOLS.persons, rowIndex, '林晚晴');
   }
-  if (/(?:auditor|picker|supervisor|operator|manager|owner|inspector|driver|handler|creator|approver|assignee|coordinator|specialist|officer|director|lead|staff|person|user|buyer|seller|keeper|reporter|nutritionist|assessor|chef|runner|collectedby|retainedby|cashier|finance|adjuster|reviewer|contactname|empname|updatedby|closedby|requesterid|planner)/i.test(name)) {
+  if (
+    !/(?:code|no|num|number|serial|seq)$/i.test(name) &&
+    /(?:auditor|picker|supervisor|operator|manager|owner|inspector|driver|handler|creator|approver|assignee|coordinator|specialist|officer|director|lead|staff|person|user|buyer|seller|keeper|reporter|nutritionist|assessor|chef|runner|collectedby|retainedby|cashier|finance|adjuster|reviewer|contactname|empname|updatedby|closedby|requesterid|planner)/i.test(name)
+  ) {
     return pickFromPool(resolveOverridePool(seedContext, 'staff') || DEFAULT_SEED_POOLS.staff, rowIndex, '周静怡');
   }
   if (lower.includes('requesterrole') || lower === 'roleid') {
@@ -2037,6 +2047,9 @@ function generateSeedData(blueprint) {
         } else {
           row[norm.name] = defaultValueForField(norm, entityId, i, smStates, seedContext);
         }
+      }
+      if (!row.updatedAt) {
+        row.updatedAt = '2026-12-25 14:20';
       }
 
       if (isTree) {

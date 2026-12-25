@@ -150,7 +150,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     [blueprintBundle]
   );
   const [blueprintActiveRole, setBlueprintActiveRole] = useState<string>(
-    () => blueprintStore?.activeRole || blueprintBundle?.roles[0]?.id || ''
+    () => blueprintBundle?.roles[0]?.id || ''
   );
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -174,6 +174,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     if (!blueprintStore) {
       return;
     }
+    blueprintStore.hydrateFromStorage();
     setBlueprintActiveRole(blueprintStore.activeRole);
     return blueprintStore.subscribe(() => {
       setBlueprintActiveRole(blueprintStore.activeRole);
@@ -295,23 +296,33 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         visible: true,
         status: '启用'
       };
-      const routeItems = blueprintBundle.pcRoutes.map((route, idx) => ({
-        id: route.id || `bp-route-${idx + 1}`,
-        name: route.title || route.route,
-        group: route.group || route.module || '业务模块',
-        path: route.route.startsWith('/') ? route.route : `/${route.route}`,
-        icon: route.icon || 'FileText',
-        sort: idx + 1,
-        visible: true,
-        status: '启用'
-      }));
+      const routeItems = blueprintBundle.pcRoutes
+        .filter((route) => {
+          if (!Array.isArray(route.roles) || route.roles.length === 0) {
+            return true;
+          }
+          if (!blueprintActiveRole) {
+            return true;
+          }
+          return route.roles.includes(blueprintActiveRole);
+        })
+        .map((route, idx) => ({
+          id: route.id || `bp-route-${idx + 1}`,
+          name: route.title || route.route,
+          group: route.group || route.module || '业务模块',
+          path: route.route.startsWith('/') ? route.route : `/${route.route}`,
+          icon: route.icon || 'FileText',
+          sort: idx + 1,
+          visible: true,
+          status: '启用'
+        }));
       return [overviewItem, ...routeItems];
     }
     return state.menus
       .filter((m) => m.path !== '/requisitions' && m.path !== '/wallboard')
       .filter((m) => m.visible && m.status === '启用' && activeRole.menuIds.includes(m.id))
       .sort((a, b) => a.sort - b.sort);
-  }, [blueprintBundle, state.menus, activeRole.menuIds]);
+  }, [blueprintBundle, blueprintActiveRole, state.menus, activeRole.menuIds]);
 
   const allowedMenus = allAllowedMenus;
 
