@@ -929,17 +929,89 @@ function generateTypesTs(blueprint) {
     entityTypeEntries.push({ entityId, ifaceName });
     lines.push(`export interface ${ifaceName} {`);
     const fields = entity && Array.isArray(entity.fields) ? entity.fields : [];
+    const emittedKeys = new Set();
+    const hasIdField = fields.some((f) => String(f && f.name ? f.name : '').trim() === 'id');
+    if (!hasIdField) {
+      lines.push('  id: string;');
+      emittedKeys.add('id');
+    }
+    const topology = entity && typeof entity.topology === 'string' ? entity.topology.trim() : '';
+    const temporalMode = entity && typeof entity.temporalMode === 'string' ? entity.temporalMode.trim() : '';
+    const isTree = topology === 'tree';
+    const isEffectiveDated = topology === 'effective-dated' || temporalMode === 'effective-dated' || temporalMode === 'versioned';
+    const treeParentField = (entity && entity.treeConfig && typeof entity.treeConfig.parentField === 'string')
+      ? entity.treeConfig.parentField.trim()
+      : '';
     for (const field of fields) {
       const fName = String(field.name || '').trim();
       if (!fName) {
         continue;
       }
-      const optional = field.required === false ? '?' : '';
+      emittedKeys.add(fName);
+      const isNullable = field.nullable === true
+        || /^parent.*Id$/i.test(fName)
+        || (isTree && (fName === 'parentId' || fName === treeParentField));
+      const optional = (field.required === false || isNullable) ? '?' : '';
       let tsType = mapFieldTypeToTs(field);
       if (fName === 'status' && smStatusMap.has(entityId)) {
         tsType = smStatusMap.get(entityId).typeName;
       }
+      if (isNullable && !tsType.includes('null')) {
+        tsType = `${tsType} | null`;
+      }
       lines.push(`  ${fName}${optional}: ${tsType};`);
+    }
+    if (isTree) {
+      if (!emittedKeys.has('parentId')) {
+        lines.push('  parentId?: string | null;');
+        emittedKeys.add('parentId');
+      }
+      if (!emittedKeys.has('level')) {
+        lines.push('  level?: number;');
+        emittedKeys.add('level');
+      }
+      if (!emittedKeys.has('path')) {
+        lines.push('  path?: string;');
+        emittedKeys.add('path');
+      }
+    }
+    if (isEffectiveDated) {
+      if (!emittedKeys.has('versionNo')) {
+        lines.push('  versionNo?: number;');
+        emittedKeys.add('versionNo');
+      }
+      if (!emittedKeys.has('effectiveFrom')) {
+        lines.push('  effectiveFrom?: string;');
+        emittedKeys.add('effectiveFrom');
+      }
+      if (!emittedKeys.has('effectiveTo')) {
+        lines.push('  effectiveTo?: string;');
+        emittedKeys.add('effectiveTo');
+      }
+      if (!emittedKeys.has('versionHistory')) {
+        lines.push('  versionHistory?: Record<string, unknown>[];');
+        emittedKeys.add('versionHistory');
+      }
+    }
+    const subTables = entity && Array.isArray(entity.subTables) ? entity.subTables : [];
+    for (const subTable of subTables) {
+      const subKey = typeof subTable === 'string'
+        ? subTable.trim()
+        : String((subTable && (subTable.id || subTable.name)) || '').trim();
+      if (subKey && !emittedKeys.has(subKey)) {
+        lines.push(`  ${subKey}?: Record<string, unknown>[];`);
+        emittedKeys.add(subKey);
+      }
+    }
+    const attachments = entity && Array.isArray(entity.attachments) ? entity.attachments : [];
+    for (const att of attachments) {
+      const attKey = typeof att === 'string'
+        ? att.trim()
+        : String((att && (att.id || att.name)) || '').trim();
+      if (attKey && !emittedKeys.has(attKey)) {
+        lines.push(`  ${attKey}?: Record<string, unknown>[];`);
+        emittedKeys.add(attKey);
+      }
     }
     lines.push('}');
     lines.push('');
@@ -1215,10 +1287,56 @@ function pickFromPool(pool, index, fallback) {
 
 function resolveOverridePool(seedContext, key) {
   const dict = seedContext && seedContext.seedDictionary;
-  if (dict && typeof dict === 'object' && Array.isArray(dict[key]) && dict[key].length > 0) {
+  if (!dict || typeof dict !== 'object' || !key) {
+    return null;
+  }
+  const hasItems = (val) => Array.isArray(val) && val.length > 0;
+  if (hasItems(dict[key])) {
     return dict[key];
   }
-  return null;
+  const entries = Object.entries(dict).filter(([, val]) => hasItems(val));
+  if (entries.length === 0) {
+    return null;
+  }
+  const rawLower = String(key).trim().toLowerCase();
+  const singularize = (s) => {
+    if (s.endsWith('ies') && s.length > 4) return `${s.slice(0, -3)}y`;
+    if (s.endsWith('es') && s.length > 3) return s.slice(0, -2);
+    if (s.endsWith('s') && s.length > 2) return s.slice(0, -1);
+    return s;
+  };
+  const candidates = new Set([rawLower, `${rawLower}s`, `${rawLower}es`, singularize(rawLower)]);
+  const stripped = rawLower.replace(/(name|names|code|codes|label|labels|title|titles|id|ids|text|desc|description)$/i, '');
+  if (stripped && stripped.length >= 3) {
+    candidates.add(stripped);
+    candidates.add(`${stripped}s`);
+    candidates.add(`${stripped}es`);
+    candidates.add(singularize(stripped));
+  }
+  for (const [dk, dv] of entries) {
+    const dkLower = dk.toLowerCase();
+    const dkSing = singularize(dkLower);
+    if (candidates.has(dkLower) || candidates.has(dkSing)) {
+      return dv;
+    }
+  }
+  if (/(code|no)$/i.test(rawLower)) {
+    return null;
+  }
+  let bestMatch = null;
+  let bestLen = 0;
+  const fieldStem = stripped && stripped.length >= 4 ? stripped : rawLower;
+  for (const [dk, dv] of entries) {
+    const dkLower = dk.toLowerCase();
+    const dkStem = singularize(dkLower);
+    if (dkStem.length >= 4 && (rawLower.includes(dkStem) || fieldStem.includes(dkStem))) {
+      if (dkStem.length > bestLen) {
+        bestLen = dkStem.length;
+        bestMatch = dv;
+      }
+    }
+  }
+  return bestMatch;
 }
 
 function defaultValueForField(field, entityId, rowIndex, smStates, seedContext = null) {
@@ -1235,10 +1353,11 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return formatBusinessCode(prefix, rowIndex, true);
   }
   if (name === 'revision') {
-    return 1;
+    return type === 'string' ? '1' : 1;
   }
   if (name === 'versionNo' || name === 'planVersionNo') {
-    return (rowIndex % 2) + 1;
+    const ver = (rowIndex % 2) + 1;
+    return type === 'string' ? `V${ver}.0` : ver;
   }
   if (name === 'effectiveFrom' || name === 'startDate') {
     return rowIndex % 2 === 0 ? '2026-01-01' : '2026-07-01';
