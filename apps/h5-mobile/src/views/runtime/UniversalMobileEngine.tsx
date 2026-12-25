@@ -141,6 +141,7 @@ export type ActiveBlueprintBundleInput = {
   readonly roles?: readonly unknown[];
   readonly statusEnums?: Readonly<Record<string, unknown>>;
   readonly entityLabels?: Readonly<Record<string, string>>;
+  readonly entityFieldLabels?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly initialSeed?: Readonly<Record<string, readonly unknown[]>>;
   readonly createInitialSeed?: () => Record<string, unknown[]>;
   readonly stateMachines?: readonly unknown[];
@@ -201,6 +202,9 @@ const STATUS_LABEL_MAP: Record<string, string> = {
   approved: '已通过',
   completed: '已完成',
   active: '生效中',
+  credit_hold: '授信冻结',
+  pending_audit: '待审核',
+  discontinued: '已停产',
   inactive: '已停用',
   signed: '已签署',
   resolved: '已处理',
@@ -637,7 +641,15 @@ function resolveStatusLabel(status: string | undefined, statusEnums?: Readonly<R
   return status;
 }
 
-function resolveFieldLabel(key: string, entity: BlueprintEntitySchema): string {
+function resolveFieldLabel(
+  key: string,
+  entity: BlueprintEntitySchema,
+  entityFieldLabels?: Readonly<Record<string, string>>
+): string {
+  const mapped = entityFieldLabels?.[key];
+  if (typeof mapped === 'string' && mapped.trim() && /[\u4e00-\u9fff]/.test(mapped)) {
+    return mapped.trim();
+  }
   const fields = Array.isArray(entity.fields) ? entity.fields : [];
   for (const field of fields) {
     if (typeof field !== 'string' && field.name === key && field.label && field.label.trim()) {
@@ -1150,6 +1162,7 @@ function BlueprintDetailScreen({
   entity,
   record,
   statusEnums,
+  entityFieldLabels,
   onBack,
   onOpenApproval
 }: {
@@ -1157,6 +1170,7 @@ function BlueprintDetailScreen({
   entity: BlueprintEntitySchema;
   record: BlueprintRecord;
   statusEnums?: Readonly<Record<string, unknown>>;
+  entityFieldLabels?: Readonly<Record<string, string>>;
   onBack: () => void;
   onOpenApproval: () => void;
 }) {
@@ -1193,7 +1207,7 @@ function BlueprintDetailScreen({
             <div className="mt-3 divide-y divide-[var(--m-divider)] border-t border-[var(--m-divider)]">
               {displayEntries.map(([key, val]) => (
                 <div key={key} className="flex items-start justify-between gap-3 py-2 text-[12px]">
-                  <span className="shrink-0 text-[var(--m-text-secondary)]">{resolveFieldLabel(key, entity)}</span>
+                  <span className="shrink-0 text-[var(--m-text-secondary)]">{resolveFieldLabel(key, entity, entityFieldLabels)}</span>
                   <span className="min-w-0 break-all text-right text-[var(--m-text-primary)]">
                     {key === 'status' && typeof val === 'string'
                       ? resolveStatusLabel(val, statusEnums)
@@ -1228,7 +1242,7 @@ function BlueprintDetailScreen({
                       >
                         {Object.entries(row)
                           .slice(0, 4)
-                          .map(([k, v]) => `${resolveFieldLabel(k, entity)}: ${formatFieldValue(v)}`)
+                          .map(([k, v]) => `${resolveFieldLabel(k, entity, entityFieldLabels)}: ${formatFieldValue(v)}`)
                           .join(' / ')}
                       </div>
                     ))}
@@ -1537,6 +1551,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
         entity={entity}
         record={record}
         statusEnums={bundle.statusEnums}
+        entityFieldLabels={bundle.entityFieldLabels?.[l2View.entityKey]}
         onBack={() => setL2View({ kind: 'entity-list', entityKey: l2View.entityKey })}
         onOpenApproval={() =>
           setL2View({

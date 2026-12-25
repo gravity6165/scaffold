@@ -211,6 +211,9 @@ const STORE_STATUS_LABEL_MAP: Record<string, string> = {
   disputed: '存在争议',
   paid: '已付款',
   active: '生效中',
+  credit_hold: '授信冻结',
+  pending_audit: '待审核',
+  discontinued: '已停产',
   inactive: '已停用',
   completed: '已完成',
   cancelled: '已取消',
@@ -218,9 +221,9 @@ const STORE_STATUS_LABEL_MAP: Record<string, string> = {
 };
 
 const PENDING_APPROVAL_STATUS_RE = /(?:pending|submitted|review|audit|verify|待审批|待审核|待复核|待核验|待造价|待财务|待总监)/i;
-const APPROVAL_TO_RE = /(?:approv|verif|pass|agree|accept|pending_finance|pending_director)/i;
-const APPROVAL_LABEL_RE = /(?:同意|批准|通过|核实|复核|审定)/i;
-const APPROVE_DECISION_RE = /(?:approv|verif|pass|agree|accept|active|effective|published|pending_finance|pending_director|同意|批准|通过|核实|复核|审定)/i;
+const APPROVAL_TO_RE = /(?:approv|verif|pass|agree|accept|clear|lock|confirm|pending_finance|pending_director)/i;
+const APPROVAL_LABEL_RE = /(?:同意|批准|通过|核实|复核|审定|放行|锁库|确认)/i;
+const APPROVE_DECISION_RE = /(?:approv|verif|pass|agree|accept|clear|lock|confirm|active|effective|published|pending_finance|pending_director|同意|批准|通过|核实|复核|审定|放行|锁库|确认)/i;
 const REJECT_DECISION_RE = /(?:reject|rejected|disput|returned|cancelled|draft|驳回|退回|争议)/i;
 
 const DEFAULT_CLOCK = '2026-07-01T09:00:00Z';
@@ -417,7 +420,12 @@ function isApprovalEdge(tr: BlueprintTransitionRule): boolean {
   const action = String(tr.action ?? '');
   const to = String(tr.to ?? '');
   const label = String(tr.label ?? '');
-  return APPROVAL_TO_RE.test(to) || APPROVAL_LABEL_RE.test(action) || APPROVAL_LABEL_RE.test(label);
+  return (
+    APPROVAL_TO_RE.test(to) ||
+    APPROVAL_TO_RE.test(action) ||
+    APPROVAL_LABEL_RE.test(action) ||
+    APPROVAL_LABEL_RE.test(label)
+  );
 }
 
 function hasOutgoingApprovalTransition(

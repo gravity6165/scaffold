@@ -1033,6 +1033,22 @@ function generateTypesTs(blueprint) {
   return `${lines.join('\n')}`;
 }
 
+const MASTER_STATUS_LABELS = {
+  active: '生效中',
+  inactive: '已停用',
+  draft: '草稿',
+  credit_hold: '授信冻结',
+  pending_audit: '待审核',
+  discontinued: '已停产',
+  planning: '规划中',
+  archived: '已归档',
+  paused: '已暂停',
+  in_progress: '进行中',
+  delayed: '已延期',
+  closed: '已关闭',
+  settled: '已结算'
+};
+
 function generateEnumsTs(blueprint) {
   const roles = (blueprint.domain && Array.isArray(blueprint.domain.roles) ? blueprint.domain.roles : [])
     .map((role) => ({
@@ -1051,11 +1067,73 @@ function generateEnumsTs(blueprint) {
     }));
   }
 
+  const entities = Array.isArray(blueprint.entities) ? blueprint.entities : [];
+  for (const entity of entities) {
+    const entityId = getEntityId(entity);
+    if (!entityId || statusEnums[entityId]) {
+      continue;
+    }
+    const fields = entity && Array.isArray(entity.fields) ? entity.fields : [];
+    const statusField = fields.find((f) => {
+      const norm = normalizeFieldDef(f);
+      return norm.name === 'status';
+    });
+    if (statusField && typeof statusField === 'object' && Array.isArray(statusField.values) && statusField.values.length > 0) {
+      statusEnums[entityId] = statusField.values
+        .filter((v) => typeof v === 'string' && v.trim())
+        .map((v) => {
+          const val = v.trim();
+          return {
+            id: val,
+            label: MASTER_STATUS_LABELS[val] || val,
+            category: val === 'active' ? 'active' : 'normal'
+          };
+        });
+    }
+  }
+
   const entityLabels = {};
+  const entityFieldLabels = {};
   const pcBindings = Array.isArray(blueprint.pcBindings) ? blueprint.pcBindings : [];
-  for (const entity of Array.isArray(blueprint.entities) ? blueprint.entities : []) {
+  for (const entity of entities) {
     const entityId = getEntityId(entity);
     entityLabels[entityId] = getEntityLabel(entity, pcBindings);
+
+    const fieldMap = {};
+    const fields = entity && Array.isArray(entity.fields) ? entity.fields : [];
+    for (const field of fields) {
+      const norm = normalizeFieldDef(field);
+      const key = norm.name;
+      if (key) {
+        fieldMap[key] = resolveFieldLabel(field, key);
+      }
+    }
+    const subTables = entity && Array.isArray(entity.subTables) ? entity.subTables : [];
+    for (const subTable of subTables) {
+      const subKey = typeof subTable === 'string'
+        ? subTable.trim()
+        : String((subTable && (subTable.id || subTable.name)) || '').trim();
+      if (subKey) {
+        fieldMap[subKey] = resolveFieldLabel(subTable, subKey);
+      }
+      const subFields = subTable && Array.isArray(subTable.fields) ? subTable.fields : [];
+      for (const sf of subFields) {
+        const snorm = normalizeFieldDef(sf);
+        if (snorm.name) {
+          fieldMap[snorm.name] = resolveFieldLabel(sf, snorm.name);
+        }
+      }
+    }
+    const attachments = entity && Array.isArray(entity.attachments) ? entity.attachments : [];
+    for (const att of attachments) {
+      const attKey = typeof att === 'string'
+        ? att.trim()
+        : String((att && (att.id || att.name)) || '').trim();
+      if (attKey) {
+        fieldMap[attKey] = resolveFieldLabel(att, attKey);
+      }
+    }
+    entityFieldLabels[entityId] = fieldMap;
   }
 
   const lines = [
@@ -1064,6 +1142,8 @@ function generateEnumsTs(blueprint) {
     `export const STATUS_ENUMS = ${JSON.stringify(statusEnums, null, 2)} as const;`,
     '',
     `export const ENTITY_LABELS = ${JSON.stringify(entityLabels, null, 2)} as const;`,
+    '',
+    `export const ENTITY_FIELD_LABELS = ${JSON.stringify(entityFieldLabels, null, 2)} as const;`,
     ''
   ];
 

@@ -664,12 +664,7 @@ function resolveListArchetype(
   if (surfaceEntry?.topology === 'tree' || cap.includes('tree')) {
     return 'tree';
   }
-  if (
-    cap.includes('kanban') ||
-    cap.includes('board') ||
-    surfaceEntry?.topology === 'batch-aggregation' ||
-    (Array.isArray(stateMachine?.states) && stateMachine.states.length >= 4)
-  ) {
+  if (cap.includes('kanban') || cap.includes('board')) {
     return 'kanban';
   }
   if (
@@ -938,8 +933,13 @@ function translateCamelCaseToChinese(fieldKey: string): string {
 
 function resolveFieldLabel(
   fieldKey: string,
-  fieldMeta?: { label?: string } | null
+  fieldMeta?: { label?: string } | null,
+  entityFieldLabels?: Readonly<Record<string, string>>
 ): string {
+  const mappedLabel = entityFieldLabels?.[fieldKey];
+  if (typeof mappedLabel === 'string' && mappedLabel.trim() && /[\u4e00-\u9fff]/.test(mappedLabel)) {
+    return mappedLabel.trim();
+  }
   const metaLabel = typeof fieldMeta?.label === 'string' ? fieldMeta.label.trim() : '';
   if (metaLabel && metaLabel !== fieldKey && /[\u4e00-\u9fff]/.test(metaLabel)) {
     return metaLabel;
@@ -953,8 +953,11 @@ function resolveFieldLabel(
   return translateCamelCaseToChinese(fieldKey);
 }
 
-function getFieldLabel(key: string): string {
-  return resolveFieldLabel(key);
+function getFieldLabel(
+  key: string,
+  entityFieldLabels?: Readonly<Record<string, string>>
+): string {
+  return resolveFieldLabel(key, undefined, entityFieldLabels);
 }
 
 function formatCellValue(value: unknown): string {
@@ -985,6 +988,9 @@ function formatBytes(size: number): string {
 
 const STATUS_LABEL_MAP: Record<string, string> = {
   active: '生效中',
+  credit_hold: '授信冻结',
+  pending_audit: '待审核',
+  discontinued: '已停产',
   inactive: '已停用',
   draft: '草稿',
   planning: '规划中',
@@ -1170,7 +1176,8 @@ function normalizeSubTableLabel(sub: Record<string, unknown>, fallback: string):
 
 function normalizeSubTableColumns(
   sub: Record<string, unknown>,
-  sampleRows: Record<string, unknown>[]
+  sampleRows: Record<string, unknown>[],
+  entityFieldLabels?: Readonly<Record<string, string>>
 ): UniversalSubTableColumnSchema[] {
   const rawCols = Array.isArray(sub.columns)
     ? sub.columns
@@ -1180,11 +1187,11 @@ function normalizeSubTableColumns(
   if (rawCols.length > 0) {
     return rawCols.map((col) => {
       if (typeof col === 'string') {
-        return { key: col, label: getFieldLabel(col), type: 'text' };
+        return { key: col, label: getFieldLabel(col, entityFieldLabels), type: 'text' };
       }
       const obj = (col ?? {}) as Record<string, unknown>;
       const key = String(obj.key ?? obj.name ?? obj.id ?? '');
-      const label = String(obj.label ?? obj.title ?? getFieldLabel(key));
+      const label = String(obj.label ?? obj.title ?? getFieldLabel(key, entityFieldLabels));
       const rawType = String(obj.type ?? 'text');
       const type: 'text' | 'number' | 'select' =
         rawType === 'number' ? 'number' : rawType === 'select' ? 'select' : 'text';
@@ -1203,7 +1210,7 @@ function normalizeSubTableColumns(
       .slice(0, 5)
       .map((k) => ({
         key: k,
-        label: getFieldLabel(k),
+        label: getFieldLabel(k, entityFieldLabels),
         type: typeof first[k] === 'number' ? 'number' : 'text'
       }));
   }
@@ -2139,6 +2146,8 @@ function BlueprintEntityPageInner({
     }));
   }, [bundle, entityKey, rawRecords]);
 
+  const entityFieldLabels = bundle.entityFieldLabels?.[entityKey];
+
   const subTableSchemas = useMemo<UniversalSubTableSchema[]>(() => {
     const rawSubs = surfaceEntry?.subTables ?? [];
     return rawSubs.map((sub, idx) => {
@@ -2155,10 +2164,10 @@ function BlueprintEntityPageInner({
         key,
         label,
         minRows: 0,
-        columns: normalizeSubTableColumns(sub, sampleRows)
+        columns: normalizeSubTableColumns(sub, sampleRows, entityFieldLabels)
       };
     });
-  }, [surfaceEntry?.subTables, rawRecords]);
+  }, [surfaceEntry?.subTables, rawRecords, entityFieldLabels]);
 
   const subTableKeys = useMemo(
     () => subTableSchemas.map((s) => s.key),
@@ -2213,12 +2222,12 @@ function BlueprintEntityPageInner({
         const type = inferFieldType(key, sample[key]);
         return {
           key,
-          label: getFieldLabel(key),
+          label: getFieldLabel(key, entityFieldLabels),
           type,
           required: key === 'title' || key === 'name'
         };
       });
-  }, [entityFieldKeys, rawRecords]);
+  }, [entityFieldKeys, rawRecords, entityFieldLabels]);
 
   const formArchetype = useMemo<FormArchetype>(
     () => resolveFormArchetype(matchingPcRoute, surfaceEntry, entityKey, fieldSchemas.length),
@@ -2450,7 +2459,9 @@ function BlueprintEntityPageInner({
   const listColumns = useMemo<ColumnDef<BlueprintRecord>[]>(() => {
     const primaryCodeKey = findPrimaryCodeKey(entityFieldKeys);
     const codeKey = primaryCodeKey ?? 'id';
-    const codeTitle = primaryCodeKey ? clampUiLabel(getFieldLabel(primaryCodeKey), 8) : '编号';
+    const codeTitle = primaryCodeKey
+      ? clampUiLabel(getFieldLabel(primaryCodeKey, entityFieldLabels), 8)
+      : '编号';
 
     const cols: ColumnDef<BlueprintRecord>[] = [
       {
@@ -2480,7 +2491,7 @@ function BlueprintEntityPageInner({
       const isTitleCol = key === 'title' || key === 'name';
       cols.push({
         key,
-        title: clampUiLabel(getFieldLabel(key), 8),
+        title: clampUiLabel(getFieldLabel(key, entityFieldLabels), 8),
         sortable: true,
         sortValue: (row) => {
           const v = row[key];
@@ -2952,7 +2963,7 @@ function BlueprintEntityPageInner({
     const headerMeta: DetailMetaItem[] = entityFieldKeys
       .filter((k) => k !== 'status')
       .map((key) => ({
-        label: getFieldLabel(key),
+        label: getFieldLabel(key, entityFieldLabels),
         value: formatCellValue(activeRecord[key])
       }));
 
@@ -3419,7 +3430,7 @@ function BlueprintEntityPageInner({
                       className="flex items-center justify-between gap-2 text-[12px]"
                     >
                       <span className="shrink-0 text-[var(--text-secondary)]">
-                        {clampUiLabel(getFieldLabel(key), 8)}
+                        {clampUiLabel(getFieldLabel(key, entityFieldLabels), 8)}
                       </span>
                       <span className="truncate text-[var(--text-primary)]">
                         {formatCellValue(rec[key])}
@@ -3659,7 +3670,15 @@ function BlueprintOverviewPageInner({
           {quickLaunchRoutes.map((route) => {
             const href = route.route.startsWith('/') ? route.route : `/${route.route}`;
             const primaryEntity = route.entities?.[0];
-            const count = primaryEntity ? (snapshot.records[primaryEntity]?.length ?? 0) : 0;
+            const isApprovalRoute =
+              href === '/approvals' ||
+              route.templateCapability === 'agent-approvals' ||
+              route.archetypeId === 'agent-approvals';
+            const count = isApprovalRoute
+              ? pendingItems.length
+              : primaryEntity
+                ? (snapshot.records[primaryEntity]?.length ?? 0)
+                : 0;
             return (
               <Link
                 key={route.id || href}

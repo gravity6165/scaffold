@@ -22,15 +22,23 @@
 ## 必须补
 
 <!-- 记录阻断编译、破坏闭环或严重失真的缺口 -->
-- `[R02][维度4/6 表单与表格]` 表头与向导表单存在重复泛型标签（多个 `编号`/`金额`/`业务字段`），需优先直读蓝图 `field.label` 而非二次泛化映射。
-- `[R02][维度5 移动端角色切换]` H5 `我的` 或独立预览模式下缺少可直接切换角色的控件（目前依赖外置 `DevicePreview` 右侧面板）。
-- `[R02][维度1/4 树表与看板]` 树表缺少行级展开/折叠交互，部分看板状态列计数与筛选统计不一致，PC 存在 React hydration `#418` 警告需排查。
+- `[R03][维度11/12 Hydration]` `/approvals` 及客户端 store 在 SSR hydration 阶段读取状态导致 React hydration `#418` 不匹配。
+- `[R03][维度6/8 向导与附件]` `StepWizardShell` 点击步骤头可直接跳转绕过 Step 1/2 校验；`customs_declaration` 详情流转视图缺少附件上传面板。
+- `[R03][维度3 终态与流转 RBAC]` 主数据实体 `discontinued`/`已停用` 终态守卫缺失；详情页非审批流转缺少 RBAC 守卫（如 `trade_specialist` 流转 `customs_declaration` 草稿）。
+- `[R02/R03][维度5/10 移动端角色切换]` H5 独立模式（脱离 `DevicePreview` 外置面板）下，`我的` Tab 缺少应用内角色切换器与 `重置数据` 入口。
 
 ## 建议增强
 
 <!-- 记录体验打磨、表达力提升或效率优化建议 -->
-- `[R02][维度6 拟真数据]` 子表金额汇总联动（如 `netPayableAmount = appliedAmount - retentionDeducted`），首页柱状图各实体条数差异化。
-- `[R02][维度4 看板交互]` 看板卡片支持拖拽流转。
+- `[R02/R03][维度6 拟真数据]` Mock 种子跨字段算术一致性（如 `cnyAmount = foreignAmount * exchangeRate`），首页柱状图各实体条数差异化（不再平铺为 12）。
+- `[R02][维度1/4 树表与看板]` 树表行级展开/折叠交互，看板卡片支持拖拽流转。
+
+## 已修复归档（Round 03）
+
+- `[R03-FIXED][台账维度4、6、10]` 将蓝图 `ENTITY_FIELD_LABELS` 直接透传至 PC 与 H5 运行时引擎，消除 `业务字段`、重复 `编号`/`金额` 及 H5 详情页 14 个原始英文键名。
+- `[R03-FIXED][台账维度3、4]` 将主数据实体 `status` 枚举（`credit_hold`、`pending_audit`、`discontinued`）透传至 `STATUS_ENUMS` 及本地化映射。
+- `[R03-FIXED][台账维度2、3、10]` 扩展 PC 与 H5 `blueprintRuntimeStore.ts` 中的 `APPROVAL_TO_RE`，使 `/approvals` 与 H5 `待办` 统一聚合全部 4 个模块（`export_sales_order`、`inventory_allocation`、`customs_declaration`、`fx_settlement`），并同步 Quick Launch `审批中心` 角标计数。
+- `[R03-FIXED][台账维度2、9]` 将 `list-crud`、`step-wizard`、`advanced-detail` 实体默认视图由看板修正为 `列表视图`。
 
 ## 已修复归档（Round 02）
 

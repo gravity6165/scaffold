@@ -55,6 +55,7 @@ export interface ActiveBlueprintBundle {
   readonly roles: readonly BlueprintRoleEntry[];
   readonly statusEnums: Readonly<Record<string, readonly BlueprintStatusEnumOption[]>>;
   readonly entityLabels: Readonly<Record<string, string>>;
+  readonly entityFieldLabels?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly initialSeed: Readonly<Record<string, readonly BlueprintRecord[]>>;
   readonly createInitialSeed: (...args: never[]) => Record<string, BlueprintRecord[]>;
   readonly stateMachines: readonly BlueprintStateMachine[];

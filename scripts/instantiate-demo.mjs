@@ -145,7 +145,7 @@ function collectBlueprintRouteEntries(blueprint) {
 
 function buildBundleImports() {
   return [
-    `import { ROLE_ENUM, STATUS_ENUMS, ENTITY_LABELS } from '../../generated/enums.gen';`,
+    `import { ROLE_ENUM, STATUS_ENUMS, ENTITY_LABELS, ENTITY_FIELD_LABELS } from '../../generated/enums.gen';`,
     `import { INITIAL_SEED, createInitialSeed } from '../../generated/mockSeed.gen';`,
     `import {`,
     `  STATE_MACHINES,`,
@@ -181,6 +181,7 @@ function buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle) {
     '  roles: ROLE_ENUM,',
     '  statusEnums: STATUS_ENUMS,',
     '  entityLabels: ENTITY_LABELS,',
+    '  entityFieldLabels: ENTITY_FIELD_LABELS,',
     '  initialSeed: INITIAL_SEED,',
     '  createInitialSeed,',
     '  stateMachines: STATE_MACHINES,',
@@ -261,6 +262,7 @@ function buildPcBundleBridgeSource(blueprintId, blueprintName, blueprintTitle) {
     '  readonly roles: readonly BlueprintRoleEntry[];',
     '  readonly statusEnums: Readonly<Record<string, readonly BlueprintStatusEnumOption[]>>;',
     '  readonly entityLabels: Readonly<Record<string, string>>;',
+    '  readonly entityFieldLabels?: Readonly<Record<string, Readonly<Record<string, string>>>>;',
     '  readonly initialSeed: Readonly<Record<string, readonly BlueprintRecord[]>>;',
     '  readonly createInitialSeed: (...args: never[]) => Record<string, BlueprintRecord[]>;',
     '  readonly stateMachines: readonly BlueprintStateMachine[];',
@@ -295,6 +297,7 @@ function buildH5BundleBridgeSource(blueprintId, blueprintName, blueprintTitle) {
     '  readonly roles?: readonly (string | { readonly id: string; readonly name?: string; readonly label?: string })[];',
     '  readonly statusEnums?: Readonly<Record<string, readonly unknown[]>>;',
     '  readonly entityLabels?: Readonly<Record<string, string>>;',
+    '  readonly entityFieldLabels?: Readonly<Record<string, Readonly<Record<string, string>>>>;',
     '  readonly initialSeed?: Readonly<Record<string, readonly Record<string, unknown>[]>>;',
     '  readonly createInitialSeed?: () => Record<string, Record<string, unknown>[]>;',
     '  readonly stateMachines?: readonly Record<string, unknown>[];',

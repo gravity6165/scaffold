@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "lastUpdated": "2026-12-25T10:20:04-08:00",
+  "lastUpdated": "2026-12-25T11:26:16-08:00",
   "rounds": [
     {
       "roundId": "round-01",
@@ -60,27 +60,70 @@
       ],
       "openMustFixCount": 3,
       "openEnhancementCount": 2
+    },
+    {
+      "roundId": "round-03",
+      "date": "2026-12-25",
+      "businessInstance": "cross-border-erp",
+      "businessName": "跨境贸易多币种订单与库存锁定系统",
+      "systemType": "ERP",
+      "industry": "跨境贸易与供应链分销",
+      "complexity": "复杂",
+      "firstTryBuildPass": true,
+      "score": 6.2,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/cross-border-erp.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-03.md",
+      "highlights": [
+        "FIRST-TRY PASS one-shot build (instantiate 156ms, 10 PC pages, 26 Zone-0 locks, 3 gates, PC 14/14 static pages, H5 tsc && vite build all exit 0)",
+        "0 console errors, 0 horizontal overflow, 0 postpartum leaks",
+        "Dedicated /approvals inbox, RBAC guards, terminal-state hiding, form validation (-88888/>100 chars), and Reset Data (2->3) all verified",
+        "Score jumped +1.2 from 5.0 to 6.2"
+      ],
+      "fixedInRound": [
+        "Propagated ENTITY_FIELD_LABELS from blueprint into PC & H5 runtime engines (eliminates 业务字段, duplicate 编号/金额, and 14 raw English keys on H5 detail)",
+        "Propagated master entity status enums (credit_hold, pending_audit, discontinued) into STATUS_ENUMS & localized maps",
+        "Expanded APPROVAL_TO_RE in PC & H5 blueprintRuntimeStore.ts to aggregate all 4 modules (export_sales_order, inventory_allocation, customs_declaration, fx_settlement) + synced Quick Launch 审批中心 badge count",
+        "Defaulted list-crud, step-wizard, and advanced-detail entities to 列表视图 instead of Kanban"
+      ],
+      "openMustFixCount": 4,
+      "openEnhancementCount": 2
+    }
+  ],
+  "stageReviews": [
+    {
+      "reviewId": "review-01",
+      "date": "2026-12-25",
+      "roundsCovered": [
+        "round-01",
+        "round-02",
+        "round-03"
+      ],
+      "coveredSystemCount": 3,
+      "totalSystemFamilies": 9,
+      "reportPath": "overnight-lab/reviews/review-01.md"
     }
   ],
   "coveredSystems": [
     "MES/QMS",
-    "OA/BPM"
+    "OA/BPM",
+    "ERP"
   ],
   "coveredIndustries": [
     "汽车零部件离散制造",
-    "工程总包与建筑施工"
+    "工程总包与建筑施工",
+    "跨境贸易与供应链分销"
   ],
   "nextRound": {
-    "roundId": "round-03",
-    "target": "核心经营 ERP + 跨境贸易多币种订单与库存锁定",
-    "businessInstance": "cross-border-erp",
+    "roundId": "round-04",
+    "target": "仓储物流 WMS/TMS + 电商仓配波次拣货与动态库存盘点",
+    "businessInstance": "wms-wave-picking",
     "complexity": "复杂",
-    "stageReview": "overnight-lab/reviews/review-01.md",
     "focusAreas": [
-      "直读蓝图field.label消除泛型重名",
-      "H5独立预览角色切换",
-      "树表展开折叠与看板计数一致性",
-      "多币种订单与库存锁定联动"
+      "树表展开折叠交互",
+      "批量波次聚合",
+      "条码/二维码扫码核验",
+      "回归验证R03 ENTITY_FIELD_LABELS与多实体审批聚合"
     ]
   }
 }
