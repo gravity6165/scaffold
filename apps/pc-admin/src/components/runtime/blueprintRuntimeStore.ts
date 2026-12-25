@@ -268,6 +268,31 @@ function resolveInitialRole(bundle: BlueprintBundleInput): string {
   return 'admin';
 }
 
+function resolveRoleLabel(bundle: BlueprintBundleInput, roleId: string): string {
+  const roles = bundle.roles;
+  if (Array.isArray(roles)) {
+    for (const raw of roles) {
+      const item = raw as BlueprintRoleEntry | string;
+      if (typeof item === 'string') {
+        if (item === roleId) {
+          return item;
+        }
+      } else if (item && item.id === roleId) {
+        const label =
+          typeof item.name === 'string' && item.name.trim()
+            ? item.name.trim()
+            : typeof item.label === 'string' && item.label.trim()
+              ? item.label.trim()
+              : '';
+        if (label) {
+          return label;
+        }
+      }
+    }
+  }
+  return roleId;
+}
+
 function normalizeSeedRecords(seed: Record<string, BlueprintRecord[]>): Record<string, BlueprintRecord[]> {
   const cloned = cloneDeep(seed);
   const result: Record<string, BlueprintRecord[]> = {};
@@ -810,9 +835,10 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
         snapshot.activeRole &&
         !matchedRule.allowedRoles.includes(snapshot.activeRole)
       ) {
+        const roleLabel = resolveRoleLabel(bundle, snapshot.activeRole);
         return {
           ok: false,
-          error: `当前角色「${snapshot.activeRole}」无权执行该状态流转`,
+          error: `当前角色「${roleLabel}」无权执行该状态流转`,
           blockedBy: 'role_forbidden'
         };
       }

@@ -3,9 +3,10 @@
 > 基于 Overnight Lab 多轮跨行业/跨系统蓝图演练，驱动脚手架从单一标杆域演进为通用企业级双端 Demo 工厂。
 
 ## Phase 1：多行业蓝图压测与基线建立
-- 建立 `overnight-lab/` 实验台、账本 `ledger.json` 与 12 维缺口池 `gaps-backlog.md`。
-- 完成 Round 01：汽车零部件离散制造 MES/QMS（报工与节拍异常处置）。
-- 后续覆盖更多系统类型与行业（WMS/SRM/CRM/EAM/FSM 等）。
+- [x] 建立 `overnight-lab/` 实验台、账本 `ledger.json` 与 12 维缺口池 `gaps-backlog.md`。
+- [x] 完成 Round 01：汽车零部件离散制造 MES/QMS（`auto-parts-mes`，报工与节拍异常处置，得分 `5.0 / 10`，详见 `rounds/round-01.md`）。
+- [ ] 进行中 — Round 02：办公协同 OA/BPM + 工程总包进度款审批与合同变更（中等至复杂，重点验证多级审批、金额校验、附件取证与权限隔离）。
+- [ ] 后续覆盖更多系统类型与行业（WMS/SRM/CRM/EAM/FSM 等）。
 
 ## Phase 2：编译器与 Archetype 调度加固
 - 修复 `compose-from-blueprint.mjs` 在多原型分发、字段中文映射、`seedDictionary` 消费中的缺口。

@@ -1258,6 +1258,16 @@ const DEFAULT_SEED_POOLS = {
   sourceTypes: ['业务单据', '定时汇总', '人工补录', '系统生成'],
   effectTypes: ['入库增加', '出库扣减', '调拨移库', '盘点调整'],
   changeSources: ['营养师调整', '产妇自助提交', '问卷自动回写', '收盘反馈回写'],
+  neutralZones: ['东区标准线', '西区专用线', '南区直达线'],
+  neutralCartLines: ['A线通道', 'B线通道', 'C线通道'],
+  neutralDepartments: ['生产制造部', '品质管理部', '采购供应部', '设备运维部', '仓储物流部', '财务结算部', '客户服务部', '综合管理部'],
+  neutralPlans: ['标准作业方案', '常规执行计划', '季度保障方案', '精益改善方案', '年度框架计划', '重点专项方案'],
+  neutralSuppliers: ['华兴供应链中心', '恒达精密工业供应', '中联综合服务商', '博瑞材料科技', '精工标准件直供', '新锐设备服务商'],
+  neutralRolesZh: ['业务专员', '班组主管', '质检员', '采购专员', '仓管员', '运营经理', '审核主管', '系统管理员'],
+  neutralReasons: ['业务计划调整', '现场核查优化', '客户需求变更', '质量复核调整', '设备例行维护', '物料供应变更'],
+  neutralNotes: ['备注说明已核实', '已按标准流程登记', '经主管复核确认', '现场资料已归档备查', '系统自动同步记录', '已完成信息核验'],
+  neutralStations: ['一号作业工位', '二号作业工位', '三号作业工位', '四号作业工位'],
+  neutralChangeSources: ['人工调整', '系统自动回写', '业务申请变更', '复核确认更新'],
   categories: ['核心业务', '标准分类', '专项管理', '常规类别'],
   binCodes: ['A01-01-02', 'A01-02-04', 'B02-01-01', 'B02-03-03', 'C01-01-05', 'C03-02-01'],
   plateQrs: ['PL-301-B', 'PL-302-L', 'PL-303-D', 'PL-501-L', 'PL-502-D', 'PL-601-B'],
@@ -1265,14 +1275,22 @@ const DEFAULT_SEED_POOLS = {
 };
 
 function detectDomainKind(blueprint) {
-  const id = String((blueprint && blueprint.id) || '').toLowerCase();
-  if (id.includes('diet') || id.includes('postpartum') || id.includes('meal') || id.includes('maternal')) {
+  const probe = [
+    blueprint && blueprint.slug,
+    blueprint && blueprint.id,
+    blueprint && blueprint.name,
+    blueprint && blueprint.domain
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+  if (/(?:postpartum|dietary|diet|meal|maternal|月子|膳食)/i.test(probe)) {
     return 'dietary';
   }
-  if (id.includes('insur') || id.includes('claim') || id.includes('policy')) {
+  if (/(?:insur|claim|policy)/i.test(probe)) {
     return 'insurance';
   }
-  if (id.includes('erp') || id.includes('inventory') || id.includes('warehouse') || id.includes('supply')) {
+  if (/(?:erp|inventory|warehouse|supply)/i.test(probe)) {
     return 'erp';
   }
   return 'general';
@@ -1346,7 +1364,8 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   const type = String(norm.type || 'string').trim().toLowerCase();
   const idx = rowIndex + 1;
   const h = deterministicHash(`${entityId}:${name}:${rowIndex}`);
-  const domainKind = (seedContext && seedContext.domainKind) || 'dietary';
+  const domainKind = (seedContext && seedContext.domainKind) || 'general';
+  const isDietaryDomain = domainKind === 'dietary';
   const prefix = shortEntityPrefix(entityId);
 
   if (name === 'id' || norm.primaryKey) {
@@ -1492,6 +1511,12 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return pickFromPool(override, rowIndex, '');
   }
 
+  if (/(?:time|plannedstart|plannedend)/i.test(lower) || /[a-z0-9]At$/.test(name)) {
+    return deterministicDateTime(`${entityId}:${name}`, rowIndex).replace('T', ' ').replace(':00Z', '');
+  }
+  if (lower.includes('date')) {
+    return deterministicDate(`${entityId}:${name}`, rowIndex);
+  }
   if (lower.includes('phone')) {
     return `138${String(10000000 + (h % 89999999)).padStart(8, '0')}`;
   }
@@ -1527,13 +1552,13 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return pickFromPool(DEFAULT_SEED_POOLS.floors, rowIndex, '3层静养区');
   }
   if (lower.includes('deliveryzone')) {
-    return pickFromPool(DEFAULT_SEED_POOLS.zones, rowIndex, '东区恒温配送线');
+    return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.zones : DEFAULT_SEED_POOLS.neutralZones, rowIndex, isDietaryDomain ? '东区恒温配送线' : '东区标准线');
   }
   if (lower.includes('cartline')) {
-    return pickFromPool(DEFAULT_SEED_POOLS.cartLines, rowIndex, 'A线餐车');
+    return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.cartLines : DEFAULT_SEED_POOLS.neutralCartLines, rowIndex, isDietaryDomain ? 'A线餐车' : 'A线通道');
   }
   if (lower.includes('dept')) {
-    return pickFromPool(DEFAULT_SEED_POOLS.departments, rowIndex, '营养膳食部');
+    return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.departments : DEFAULT_SEED_POOLS.neutralDepartments, rowIndex, isDietaryDomain ? '营养膳食部' : '生产制造部');
   }
   if (lower.includes('mother') || lower.includes('patient') || lower.includes('customer') || lower.includes('claimant') || lower.includes('holdername') || lower.includes('insuredname') || lower.includes('reportername') || lower.includes('payeename')) {
     return pickFromPool(resolveOverridePool(seedContext, 'persons') || DEFAULT_SEED_POOLS.persons, rowIndex, '林晚晴');
@@ -1542,7 +1567,7 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return pickFromPool(resolveOverridePool(seedContext, 'staff') || DEFAULT_SEED_POOLS.staff, rowIndex, '周静怡');
   }
   if (lower.includes('requesterrole') || lower === 'roleid') {
-    return pickFromPool(DEFAULT_SEED_POOLS.rolesZh, rowIndex, '营养师');
+    return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.rolesZh : DEFAULT_SEED_POOLS.neutralRolesZh, rowIndex, isDietaryDomain ? '营养师' : '业务专员');
   }
   if (lower.includes('hospital') || lower.includes('networkname')) {
     return pickFromPool(resolveOverridePool(seedContext, 'hospitals') || DEFAULT_SEED_POOLS.hospitals, rowIndex, '协和医院国际部');
@@ -1553,8 +1578,10 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   if (lower.includes('supplier') || lower.includes('vendor')) {
     const supPool = domainKind === 'erp'
       ? DEFAULT_SEED_POOLS.suppliersErp
-      : (domainKind === 'insurance' ? DEFAULT_SEED_POOLS.suppliersInsurance : DEFAULT_SEED_POOLS.suppliersDietary);
-    return pickFromPool(resolveOverridePool(seedContext, 'suppliers') || supPool, rowIndex, '绿野生态有机农场');
+      : (domainKind === 'insurance'
+        ? DEFAULT_SEED_POOLS.suppliersInsurance
+        : (isDietaryDomain ? DEFAULT_SEED_POOLS.suppliersDietary : DEFAULT_SEED_POOLS.neutralSuppliers));
+    return pickFromPool(resolveOverridePool(seedContext, 'suppliers') || supPool, rowIndex, isDietaryDomain ? '绿野生态有机农场' : '华兴供应链中心');
   }
   if (lower.includes('dishcategory')) {
     return pickFromPool(DEFAULT_SEED_POOLS.dietaryCategories, rowIndex, '热菜荤菜');
@@ -1592,8 +1619,10 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     }
     const plPool = domainKind === 'insurance'
       ? DEFAULT_SEED_POOLS.insurancePolicies
-      : (domainKind === 'erp' ? DEFAULT_SEED_POOLS.erpPlans : DEFAULT_SEED_POOLS.dietaryPlans);
-    return pickFromPool(resolveOverridePool(seedContext, 'plans') || plPool, rowIndex, '产后第1周排露调理方案');
+      : (domainKind === 'erp'
+        ? DEFAULT_SEED_POOLS.erpPlans
+        : (isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryPlans : DEFAULT_SEED_POOLS.neutralPlans));
+    return pickFromPool(resolveOverridePool(seedContext, 'plans') || plPool, rowIndex, isDietaryDomain ? '产后第1周排露调理方案' : '标准作业方案');
   }
   if (lower.includes('stage')) {
     return pickFromPool(DEFAULT_SEED_POOLS.dietaryStages, rowIndex, '排露期(1-7天)');
@@ -1656,7 +1685,7 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return pickFromPool(DEFAULT_SEED_POOLS.rejectReasons, rowIndex, '票据资料不全请补充后重提');
   }
   if (lower.includes('station')) {
-    return pickFromPool(DEFAULT_SEED_POOLS.stations, rowIndex, '1号药膳灶');
+    return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.stations : DEFAULT_SEED_POOLS.neutralStations, rowIndex, isDietaryDomain ? '1号药膳灶' : '一号作业工位');
   }
   if (lower.includes('fridge')) {
     return pickFromPool(DEFAULT_SEED_POOLS.fridges, rowIndex, 'LY-01留样柜');
@@ -1678,13 +1707,13 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return pickFromPool(times, rowIndex, '17:00');
   }
   if (lower.includes('reason') || lower.includes('purpose') || lower.includes('lossdescription')) {
-    return pickFromPool(DEFAULT_SEED_POOLS.reasons, rowIndex, '产妇反馈偏咸需减盐');
+    return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.reasons : DEFAULT_SEED_POOLS.neutralReasons, rowIndex, isDietaryDomain ? '产妇反馈偏咸需减盐' : '业务计划调整');
   }
   if (lower.includes('note') || lower.includes('remark') || lower.includes('comment')) {
-    return pickFromPool(DEFAULT_SEED_POOLS.notes, rowIndex, '已与产妇及家属确认无误');
+    return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.notes : DEFAULT_SEED_POOLS.neutralNotes, rowIndex, isDietaryDomain ? '已与产妇及家属确认无误' : '备注说明已核实');
   }
   if (lower.includes('changesource')) {
-    return pickFromPool(DEFAULT_SEED_POOLS.changeSources, rowIndex, '营养师调整');
+    return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.changeSources : DEFAULT_SEED_POOLS.neutralChangeSources, rowIndex, isDietaryDomain ? '营养师调整' : '人工调整');
   }
   if (lower.includes('sourcetype')) {
     return pickFromPool(DEFAULT_SEED_POOLS.sourceTypes, rowIndex, '业务单据');
@@ -1693,7 +1722,7 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return pickFromPool(DEFAULT_SEED_POOLS.effectTypes, rowIndex, '入库增加');
   }
   if (lower.includes('category')) {
-    const cPool = domainKind === 'erp' ? DEFAULT_SEED_POOLS.erpCategories : (domainKind === 'dietary' ? DEFAULT_SEED_POOLS.dietaryCategories : DEFAULT_SEED_POOLS.categories);
+    const cPool = domainKind === 'erp' ? DEFAULT_SEED_POOLS.erpCategories : (isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryCategories : DEFAULT_SEED_POOLS.categories);
     return pickFromPool(cPool, rowIndex, '常规类别');
   }
   if (lower.includes('termtype')) {
@@ -1748,7 +1777,7 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     const labelZh = resolveFieldLabel(norm, name);
     return `${labelZh}${idx}`;
   }
-  return pickFromPool(DEFAULT_SEED_POOLS.notes, rowIndex, '已按标准流程登记');
+  return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.notes : DEFAULT_SEED_POOLS.neutralNotes, rowIndex, '备注说明已核实');
 }
 
 function defaultAttachmentType(acceptedTypes, attIdx) {

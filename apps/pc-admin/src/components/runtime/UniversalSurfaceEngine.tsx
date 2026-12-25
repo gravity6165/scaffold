@@ -1873,6 +1873,25 @@ export function UniversalSurfaceEngine({
 
 type EntityViewMode = 'list' | 'create' | 'edit' | 'detail';
 
+const DASHBOARD_CAPABILITIES = new Set<string>([
+  'dashboard-analytics',
+  'report-analytics',
+  'dashboard-workbench'
+]);
+
+function isDashboardRoute(
+  routeEntry: BlueprintPcRouteEntry | undefined,
+  currentRoute: string
+): boolean {
+  const normalized = normalizeRoutePath(currentRoute).toLowerCase();
+  if (normalized === '/dashboard') {
+    return true;
+  }
+  const cap = String(routeEntry?.templateCapability ?? '').trim().toLowerCase();
+  const arch = String(routeEntry?.archetypeId ?? '').trim().toLowerCase();
+  return DASHBOARD_CAPABILITIES.has(cap) || DASHBOARD_CAPABILITIES.has(arch);
+}
+
 export function BlueprintEntityPage({
   entityKey,
   route
@@ -1897,6 +1916,11 @@ export function BlueprintEntityPage({
         </Card>
       </div>
     );
+  }
+
+  const routeEntry = findRouteEntry(bundle.pcRoutes, entityKey, currentRoute);
+  if (isDashboardRoute(routeEntry, currentRoute)) {
+    return <BlueprintOverviewPage />;
   }
 
   return (
@@ -1985,7 +2009,10 @@ function BlueprintEntityPageInner({
     if (Array.isArray(defined) && defined.length > 0) {
       return defined.map((item) => ({
         value: item.id,
-        label: item.label || item.id
+        label:
+          item.label && item.label !== item.id
+            ? item.label
+            : resolveStatusLabel(entityKey, item.id, bundle)
       }));
     }
     const unique = new Set<string>();
@@ -1994,8 +2021,11 @@ function BlueprintEntityPageInner({
         unique.add(row.status.trim());
       }
     }
-    return Array.from(unique).map((st) => ({ value: st, label: st }));
-  }, [bundle.statusEnums, entityKey, rawRecords]);
+    return Array.from(unique).map((st) => ({
+      value: st,
+      label: resolveStatusLabel(entityKey, st, bundle)
+    }));
+  }, [bundle, entityKey, rawRecords]);
 
   const subTableSchemas = useMemo<UniversalSubTableSchema[]>(() => {
     const rawSubs = surfaceEntry?.subTables ?? [];
@@ -2122,7 +2152,7 @@ function BlueprintEntityPageInner({
       : rawRecords.filter((r) => PENDING_STATUS_SET.has(String(r.status ?? ''))).length;
     const bucket2Count = bucket2
       ? rawRecords.filter((r) => String(r.status ?? '') === bucket2.value).length
-      : rawRecords.filter((r) => !PENDING_STATUS_SET.has(String(r.status ?? ''))).length;
+      : Math.max(0, rawRecords.length - bucket1Count);
     const childTotal = rawRecords.reduce((acc, rec) => acc + countChildItems(rec, subTableKeys), 0);
 
     return [

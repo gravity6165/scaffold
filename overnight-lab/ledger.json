@@ -1,7 +1,50 @@
 {
   "schemaVersion": "1.0.0",
-  "lastUpdated": "2026-12-25T08:20:00-08:00",
-  "rounds": [],
-  "coveredSystems": [],
-  "coveredIndustries": []
+  "lastUpdated": "2026-12-25T08:33:43-08:00",
+  "rounds": [
+    {
+      "roundId": "round-01",
+      "date": "2026-12-25",
+      "businessInstance": "auto-parts-mes",
+      "businessName": "汽车零部件离散制造 MES 报工与节拍异常处置系统",
+      "systemType": "MES/QMS",
+      "industry": "汽车零部件离散制造",
+      "complexity": "复杂",
+      "score": 5.0,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/auto-parts-mes.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-01.md",
+      "highlights": [
+        "0 console/page errors",
+        "Clean build after compiler type fix (commit db0fee7)",
+        "H5 L2 approval loop works end-to-end"
+      ],
+      "fixedInRound": [
+        "Tree parent nullable type (parentNodeId?: string | null), auto id: string + structural fields in types.gen.ts, string versionNo, seedDictionary fuzzy lookup (scripts/compose-from-blueprint.mjs, commit db0fee7)",
+        "Cross-domain postpartum seed isolation (removed 1号药膳灶 / 产后第1周排露调理方案 from non-dietary domains)",
+        "/dashboard analytics dispatch fix",
+        "active status localization + KPI 其他状态 math fix",
+        "Chinese role name in RBAC denial toast"
+      ],
+      "openMustFixCount": 4,
+      "openEnhancementCount": 3
+    }
+  ],
+  "coveredSystems": [
+    "MES/QMS"
+  ],
+  "coveredIndustries": [
+    "汽车零部件离散制造"
+  ],
+  "nextRound": {
+    "roundId": "round-02",
+    "target": "办公协同 OA/BPM + 工程总包进度款审批与合同变更",
+    "complexity": "中等至复杂",
+    "focusAreas": [
+      "多级审批",
+      "金额校验",
+      "附件取证",
+      "权限隔离"
+    ]
+  }
 }
