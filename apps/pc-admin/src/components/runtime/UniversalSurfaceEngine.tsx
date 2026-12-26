@@ -246,54 +246,97 @@ interface RolePermissionsConfigItem {
   permissions?: RolePermissionEntry[];
 }
 
-function canRolePerformEntityAction(
+interface RolePermissionsObjectEntry {
+  entities?: Record<string, unknown>;
+  permissions?: RolePermissionEntry[];
+  modules?: string[];
+}
+
+function hasConfiguredPermissions(permissionsConfig: unknown): boolean {
+  if (Array.isArray(permissionsConfig)) {
+    return permissionsConfig.length > 0;
+  }
+  if (permissionsConfig && typeof permissionsConfig === 'object') {
+    return Object.keys(permissionsConfig as Record<string, unknown>).length > 0;
+  }
+  return false;
+}
+
+function resolveRoleEntityActions(
+  permissionsConfig: unknown,
+  roleId: string,
+  entityKey: string
+): string[] | null {
+  if (!hasConfiguredPermissions(permissionsConfig)) {
+    return ['*'];
+  }
+  if (!roleId || !entityKey) {
+    return null;
+  }
+  if (Array.isArray(permissionsConfig)) {
+    const roleEntry = permissionsConfig.find(
+      (item): item is RolePermissionsConfigItem =>
+        Boolean(item) && typeof item === 'object' && (item as RolePermissionsConfigItem).role === roleId
+    );
+    if (!roleEntry || !Array.isArray(roleEntry.permissions)) {
+      return null;
+    }
+    const entityEntry = roleEntry.permissions.find(
+      (perm) => perm && typeof perm === 'object' && perm.entity === entityKey
+    );
+    if (!entityEntry || !Array.isArray(entityEntry.actions)) {
+      return null;
+    }
+    return entityEntry.actions.map((a) => String(a).trim().toLowerCase()).filter(Boolean);
+  }
+  if (typeof permissionsConfig === 'object') {
+    const record = permissionsConfig as Record<string, unknown>;
+    const rawRole = record[roleId];
+    if (!rawRole || typeof rawRole !== 'object') {
+      return null;
+    }
+    const roleObj = rawRole as RolePermissionsObjectEntry;
+    if (roleObj.entities && typeof roleObj.entities === 'object' && !Array.isArray(roleObj.entities)) {
+      const rawActions = roleObj.entities[entityKey];
+      if (!Array.isArray(rawActions)) {
+        return null;
+      }
+      return rawActions.map((a) => String(a).trim().toLowerCase()).filter(Boolean);
+    }
+    if (Array.isArray(roleObj.permissions)) {
+      const entityEntry = roleObj.permissions.find(
+        (perm) => perm && typeof perm === 'object' && perm.entity === entityKey
+      );
+      if (!entityEntry || !Array.isArray(entityEntry.actions)) {
+        return null;
+      }
+      return entityEntry.actions.map((a) => String(a).trim().toLowerCase()).filter(Boolean);
+    }
+  }
+  return null;
+}
+
+export function canRolePerformEntityAction(
   permissionsConfig: unknown,
   roleId: string,
   entityKey: string,
   action: 'create' | 'update' | 'delete'
 ): boolean {
-  if (!Array.isArray(permissionsConfig) || !roleId || !entityKey) {
-    return true;
+  const actions = resolveRoleEntityActions(permissionsConfig, roleId, entityKey);
+  if (!actions || actions.length === 0) {
+    return false;
   }
-  const roleEntry = permissionsConfig.find(
-    (item): item is RolePermissionsConfigItem =>
-      Boolean(item) && typeof item === 'object' && (item as RolePermissionsConfigItem).role === roleId
-  );
-  if (!roleEntry || !Array.isArray(roleEntry.permissions)) {
-    return true;
-  }
-  const entityEntry = roleEntry.permissions.find(
-    (perm) => perm && typeof perm === 'object' && perm.entity === entityKey
-  );
-  if (!entityEntry || !Array.isArray(entityEntry.actions)) {
-    return true;
-  }
-  const actionSet = new Set(entityEntry.actions.map((a) => String(a).trim().toLowerCase()));
-  return actionSet.has(action) || actionSet.has('write') || actionSet.has('*');
+  const actionSet = new Set(actions);
+  return actionSet.has(action) || actionSet.has('write') || actionSet.has('*') || actionSet.has('all');
 }
 
-function canRoleViewEntity(
+export function canRoleViewEntity(
   permissionsConfig: unknown,
   roleId: string,
   entityKey: string
 ): boolean {
-  if (!Array.isArray(permissionsConfig) || !roleId || !entityKey) {
-    return true;
-  }
-  const roleEntry = permissionsConfig.find(
-    (item): item is RolePermissionsConfigItem =>
-      Boolean(item) && typeof item === 'object' && (item as RolePermissionsConfigItem).role === roleId
-  );
-  if (!roleEntry || !Array.isArray(roleEntry.permissions)) {
-    return true;
-  }
-  const entityEntry = roleEntry.permissions.find(
-    (perm) => perm && typeof perm === 'object' && perm.entity === entityKey
-  );
-  if (!entityEntry || !Array.isArray(entityEntry.actions)) {
-    return true;
-  }
-  return entityEntry.actions.length > 0;
+  const actions = resolveRoleEntityActions(permissionsConfig, roleId, entityKey);
+  return Boolean(actions && actions.length > 0);
 }
 
 const NON_NEGATIVE_FIELD_RE = /(?:amount|qty|quantity|rate|duration|days|weight|price|cost|budget|total|count|hours|minutes|percent|ratio|period|cycle|score|number)/i;
