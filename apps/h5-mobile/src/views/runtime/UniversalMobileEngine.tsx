@@ -653,13 +653,18 @@ function getRecordTitle(record: BlueprintRecord, fallback: string): string {
       return val.trim();
     }
   }
-  for (const candidate of ['orderNo', 'code']) {
+  for (const [key, val] of Object.entries(record)) {
+    if (/(?:Theme|Headline|Label|Caption|Description)$/i.test(key) && typeof val === 'string' && val.trim()) {
+      return val.trim();
+    }
+  }
+  for (const candidate of ['orderNo', 'code', 'ticketNo', 'docNo']) {
     const val = record[candidate];
     if (typeof val === 'string' && val.trim()) {
       return val.trim();
     }
   }
-  return fallback || record.id;
+  return record.id || fallback;
 }
 
 function getRecordMeta(record: BlueprintRecord): string {
@@ -1750,9 +1755,12 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
                     </span>
                   </div>
                   <div className="truncate text-[12px] text-[var(--m-text-secondary)]">
-                    {getRecordTitle(item.record, resolvedEntityLabel) !== resolvedEntityLabel
-                      ? `${resolvedEntityLabel} ${item.record.id}`
-                      : item.record.id}
+                    {(() => {
+                      const cardTitle = getRecordTitle(item.record, resolvedEntityLabel);
+                      return cardTitle !== resolvedEntityLabel && cardTitle !== item.record.id
+                        ? `${resolvedEntityLabel} ${item.record.id}`
+                        : resolvedEntityLabel;
+                    })()}
                   </div>
                   <div className="flex items-center justify-between border-t border-[var(--m-divider)] pt-2">
                     <span className="text-[11px] tabular-nums text-[var(--m-text-tertiary)]">

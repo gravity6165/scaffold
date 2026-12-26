@@ -753,19 +753,38 @@ function tokenizeAndTranslateFieldKey(fieldKey) {
   return joined.length > 8 ? joined.slice(0, 8) : joined;
 }
 
+function splitNumericUnitLabel(rawLabel) {
+  const s = String(rawLabel || '').trim();
+  if (!s) return { label: s, unit: null };
+  if (/(百分比|百分数)$/.test(s) && s.length > 3) {
+    return { label: s.replace(/(百分比|百分数)$/, ''), unit: '%' };
+  }
+  if (/摄氏度$/.test(s) && s.length > 3) {
+    return { label: s.replace(/摄氏度$/, ''), unit: '℃' };
+  }
+  if (/万元$/.test(s) && s.length > 2) {
+    return { label: s.replace(/万元$/, ''), unit: '万元' };
+  }
+  const yuanMatch = s.match(/^(.*(?:金额|总额|单价|费用|成本|预算|营收|利润|收入|价格))元$/);
+  if (yuanMatch && yuanMatch[1]) {
+    return { label: yuanMatch[1], unit: '元' };
+  }
+  return { label: s, unit: null };
+}
+
 function resolveFieldLabel(field, fieldKey) {
   if (field && typeof field === 'object') {
     if (typeof field.label === 'string' && hasCjk(field.label)) {
-      return field.label.trim();
+      return splitNumericUnitLabel(field.label).label;
     }
     if (typeof field.title === 'string' && hasCjk(field.title)) {
-      return field.title.trim();
+      return splitNumericUnitLabel(field.title).label;
     }
     if (typeof field.displayName === 'string' && hasCjk(field.displayName)) {
-      return field.displayName.trim();
+      return splitNumericUnitLabel(field.displayName).label;
     }
     if (typeof field.name === 'string' && hasCjk(field.name)) {
-      return field.name.trim();
+      return splitNumericUnitLabel(field.name).label;
     }
   }
   if (fieldKey && Object.prototype.hasOwnProperty.call(CHINESE_FIELD_LABELS, fieldKey)) {
@@ -2089,6 +2108,80 @@ function reconcileSeedRecordInvariants(record, fields, rowIdx) {
       record[maxKey] = Number((minVal + delta).toFixed(1));
     }
   }
+
+  const budgetKey = keysToCheck.find((k) => /(?:budget|planned|target)(?:Amount|Value|Cost|Revenue|Sales)(?:Yuan|Cny|Usd|Wan)?$/i.test(k));
+  const actualKey = keysToCheck.find((k) => /(?:actual|achieved|realized)(?:Amount|Value|Cost|Revenue|Sales)(?:Yuan|Cny|Usd|Wan)?$/i.test(k));
+  if (budgetKey && actualKey && budgetKey !== actualKey) {
+    let budgetVal = Number(record[budgetKey]);
+    if (!Number.isFinite(budgetVal) || budgetVal <= 0) {
+      budgetVal = 100 + ((rowIdx % 8) * 25);
+      record[budgetKey] = budgetVal;
+    }
+    const varianceFactor = 0.85 + ((rowIdx % 7) * 0.05);
+    const actualVal = Number((budgetVal * varianceFactor).toFixed(2));
+    record[actualKey] = actualVal;
+    const varAmountKey = keysToCheck.find((k) => /(?:variance|diff|deviation)(?:Amount|Value)(?:Yuan|Cny|Usd|Wan)?$/i.test(k));
+    if (varAmountKey) {
+      record[varAmountKey] = Number((actualVal - budgetVal).toFixed(2));
+    }
+    const varPctKey = keysToCheck.find((k) => /(?:variance|diff|deviation)(?:Pct|Percent|Rate|Ratio)$/i.test(k));
+    if (varPctKey) {
+      record[varPctKey] = Number((((actualVal - budgetVal) / budgetVal) * 100).toFixed(1));
+    }
+  }
+
+  const qtyKey = keysToCheck.find((k) => /(?:^qty$|^quantity$|^orderQty$|^lineQty$|^itemQty$|^purchaseQty$|^shipQty$|^count$)/i.test(k));
+  const priceKey = keysToCheck.find((k) => /(?:unitPrice|price|unitCost)$/i.test(k));
+  const lineAmtKey = keysToCheck.find((k) => /(?:lineTotal|subtotal|lineAmount|totalPrice|orderAmount|amount)$/i.test(k));
+  if (qtyKey && priceKey && lineAmtKey && qtyKey !== priceKey && priceKey !== lineAmtKey && qtyKey !== lineAmtKey) {
+    const q = Math.max(1, Math.round(Number(record[qtyKey]) || (10 + rowIdx * 5)));
+    const p = Math.max(1, Number(record[priceKey]) || 50);
+    record[qtyKey] = q;
+    record[priceKey] = Number(p.toFixed(2));
+    record[lineAmtKey] = Number((q * p).toFixed(2));
+  }
+
+  const fxKey = keysToCheck.find((k) => /(?:fxRate|exchangeRate)$/i.test(k));
+  const foreignAmtKey = keysToCheck.find((k) => /(?:usdAmount|foreignAmount|originalAmount|origAmount)$/i.test(k));
+  const baseAmtKey = keysToCheck.find((k) => /(?:cnyAmount|localAmount|baseAmount|convertedAmount|rmbAmount)$/i.test(k));
+  if (fxKey && foreignAmtKey && baseAmtKey && fxKey !== foreignAmtKey && foreignAmtKey !== baseAmtKey) {
+    const fx = Number(record[fxKey]) > 0 ? Number(record[fxKey]) : 7.18;
+    const foreignVal = Number(record[foreignAmtKey]) > 0 ? Number(record[foreignAmtKey]) : 1000;
+    record[fxKey] = Number(fx.toFixed(4));
+    record[foreignAmtKey] = Number(foreignVal.toFixed(2));
+    record[baseAmtKey] = Number((foreignVal * fx).toFixed(2));
+  }
+}
+
+function reconcileParentSubTableTotals(parentRow, subTables, parentSubRowsMap) {
+  if (!parentRow || !Array.isArray(subTables) || subTables.length === 0) return;
+  for (const subTable of subTables) {
+    const subKey = String((subTable && (subTable.name || subTable.id)) || '').trim();
+    const subRows = parentSubRowsMap.get(subKey);
+    const subFields = Array.isArray(subTable && subTable.fields) ? subTable.fields : [];
+    if (!Array.isArray(subRows) || subRows.length === 0) continue;
+    for (let j = 0; j < subRows.length; j += 1) {
+      reconcileSeedRecordInvariants(subRows[j], subFields, j);
+    }
+    const sampleKeys = Object.keys(subRows[0]).filter((k) => typeof subRows[0][k] === 'number' && Number.isFinite(subRows[0][k]));
+    const sumAmountKey = sampleKeys.find((k) => /(?:lineTotal|subtotal|lineAmount|amount|totalPrice)$/i.test(k));
+    const sumActualKey = sampleKeys.find((k) => /^actualAmount/i.test(k));
+    const sumBudgetKey = sampleKeys.find((k) => /^budgetAmount/i.test(k));
+    const sumVarKey = sampleKeys.find((k) => /(?:variance|diff)(?:Amount|Value)/i.test(k));
+
+    for (const pk of Object.keys(parentRow)) {
+      if (typeof parentRow[pk] !== 'number') continue;
+      if (/^totalVariance/i.test(pk)) {
+        if (sumVarKey) {
+          parentRow[pk] = Number(subRows.reduce((acc, r) => acc + (Number(r[sumVarKey]) || 0), 0).toFixed(2));
+        } else if (sumActualKey && sumBudgetKey) {
+          parentRow[pk] = Number(subRows.reduce((acc, r) => acc + ((Number(r[sumActualKey]) || 0) - (Number(r[sumBudgetKey]) || 0)), 0).toFixed(2));
+        }
+      } else if (/^(?:totalAmount|grandTotal|sumAmount|totalOrderAmount|totalCost|totalFee)/i.test(pk) && sumAmountKey) {
+        parentRow[pk] = Number(subRows.reduce((acc, r) => acc + (Number(r[sumAmountKey]) || 0), 0).toFixed(2));
+      }
+    }
+  }
 }
 
 function generateSeedData(blueprint) {
@@ -2226,6 +2319,16 @@ function generateSeedData(blueprint) {
         }
       }
 
+      if (subTables.length > 0) {
+        const subMap = new Map();
+        for (const st of subTables) {
+          const sk = String((st && (st.name || st.id)) || '').trim();
+          if (sk && Array.isArray(row[sk])) {
+            subMap.set(sk, row[sk]);
+          }
+        }
+        reconcileParentSubTableTotals(row, subTables, subMap);
+      }
       reconcileSeedRecordInvariants(row, fields, i);
 
       rows.push(row);
@@ -2472,7 +2575,7 @@ function generateStoreTs() {
   return lines.join('\n');
 }
 
-const VERBOSE_ENTITY_SUFFIX_RE = /(审批箱|评估单|申请单|通知单|汇总快照|登记单|质检单|批次单|配送单|反馈单|计划单|合同单|入库单|出库单|退货单|发票单|付款单|领用单|退料单|调拨单|盘点单|报损单|定损单|核赔单|采购单|工单|档案|台账|主档|目录|配置|快照|食谱|字典|模板|画像|单|表)$/;
+const VERBOSE_ENTITY_SUFFIX_RE = /(审批箱|评估单|申请单|通知单|汇总快照|登记单|质检单|批次单|配送单|反馈单|计划单|合同单|入库单|出库单|退货单|发票单|付款单|领用单|退料单|调拨单|盘点单|报损单|定损单|核赔单|采购单|工作单|预警单|整改单|评审单|异常单|督办单|工单|记录|档案|台账|主档|目录|配置|快照|食谱|字典|模板|画像|单|表)$/;
 
 function buildCreateButtonLabel(rawLabel) {
   const original = String(rawLabel || '').trim().replace(/\s+/g, '');
@@ -2606,7 +2709,8 @@ function resolveConciseTileLabel(tile, entityMap, pcBindings) {
     const entity = entityMap.get(targetEntity);
     const resolved = getEntityLabel(entity || targetEntity, pcBindings);
     if (hasCjk(resolved)) {
-      return resolved.length > 6 ? resolved.slice(0, 6) : resolved;
+      const stripped = resolved.replace(VERBOSE_ENTITY_SUFFIX_RE, '').trim() || resolved;
+      return stripped.length > 6 ? stripped.replace(/^(?:集团|企业|多业态|专项|核心|智能)/, '').trim() || stripped : stripped;
     }
   }
   for (const cand of candidates) {

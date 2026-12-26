@@ -670,6 +670,42 @@ interface AuditLogRow {
   role: string;
 }
 
+function splitNumericUnitLabel(rawLabel: string): { label: string; unit: string | null } {
+  const s = String(rawLabel || '').trim();
+  if (!s) return { label: s, unit: null };
+  if (/(百分比|百分数)$/.test(s) && s.length > 3) {
+    return { label: s.replace(/(百分比|百分数)$/, ''), unit: '%' };
+  }
+  if (/摄氏度$/.test(s) && s.length > 3) {
+    return { label: s.replace(/摄氏度$/, ''), unit: '℃' };
+  }
+  if (/万元$/.test(s) && s.length > 2) {
+    return { label: s.replace(/万元$/, ''), unit: '万元' };
+  }
+  const yuanMatch = s.match(/^(.*(?:金额|总额|单价|费用|成本|预算|营收|利润|收入|价格))元$/);
+  if (yuanMatch && yuanMatch[1]) {
+    return { label: yuanMatch[1], unit: '元' };
+  }
+  return { label: s, unit: null };
+}
+
+function resolveSemanticButtonLabel(raw: string, maxLen = 10): string {
+  const cleaned = raw
+    .replace(/[（）【】()·—]/g, '')
+    .trim();
+  if (cleaned.length <= maxLen) {
+    return cleaned;
+  }
+  const compact = cleaned
+    .replace(/^(?:提交|发起|流转至)/, '')
+    .replace(/(?:处理|审批|流转)$/, '')
+    .trim();
+  if (compact.length > 0 && compact.length <= maxLen) {
+    return compact;
+  }
+  return cleaned;
+}
+
 function clampUiLabel(raw: string, maxLen: number): string {
   const cleaned = raw
     .replace(/[（）【】()·—]/g, '')
@@ -1017,11 +1053,11 @@ function resolveFieldLabel(
 ): string {
   const mappedLabel = entityFieldLabels?.[fieldKey];
   if (typeof mappedLabel === 'string' && mappedLabel.trim() && /[\u4e00-\u9fff]/.test(mappedLabel)) {
-    return mappedLabel.trim();
+    return splitNumericUnitLabel(mappedLabel).label;
   }
   const metaLabel = typeof fieldMeta?.label === 'string' ? fieldMeta.label.trim() : '';
   if (metaLabel && metaLabel !== fieldKey && /[\u4e00-\u9fff]/.test(metaLabel)) {
-    return metaLabel;
+    return splitNumericUnitLabel(metaLabel).label;
   }
   if (FIELD_LABEL_MAP[fieldKey]) {
     return FIELD_LABEL_MAP[fieldKey];
@@ -3499,7 +3535,7 @@ function BlueprintEntityPageInner({
                     variant="primary"
                     onClick={() => handleTransition(activeRecord.id, tr.to)}
                   >
-                    {clampUiLabel(tr.label || resolveStatusLabel(entityKey, tr.to, bundle), 6)}
+                    {resolveSemanticButtonLabel(tr.label || resolveStatusLabel(entityKey, tr.to, bundle), 10)}
                   </Button>
                 ))
               )}
@@ -3729,9 +3765,9 @@ function BlueprintEntityPageInner({
                               variant="link"
                               onClick={() => handleTransition(rec.id, nextTr.to)}
                             >
-                              {clampUiLabel(
+                              {resolveSemanticButtonLabel(
                                 nextTr.label || resolveStatusLabel(entityKey, nextTr.to, bundle),
-                                6
+                                10
                               )}
                             </Button>
                           )
