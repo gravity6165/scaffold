@@ -54,7 +54,8 @@ const scripts = [
   'scripts/verify-archetype-intelligence.mjs',
   'scripts/verify-p2-polish-gates.mjs',
   'scripts/verify-batch1-contracts.mjs',
-  'scripts/verify-batch2-pc.mjs'
+  'scripts/verify-batch2-pc.mjs',
+  'scripts/verify-batch3-h5.mjs'
 ];
 
 if (config.surfaces.pc) {

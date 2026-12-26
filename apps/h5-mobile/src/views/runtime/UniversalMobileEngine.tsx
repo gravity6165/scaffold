@@ -1124,18 +1124,49 @@ function BlueprintApprovalScreen({
 
       <main className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-3 py-3">
         <div className="space-y-3">
-          <section className="flex items-center justify-between gap-3 rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] px-3 py-2.5">
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[13px] font-semibold text-[var(--m-text-primary)]">
-                {getRecordTitle(record, entity.label ?? entityKey)}
+          <section className="rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="text-[14px] font-semibold leading-snug text-[var(--m-text-primary)]">
+                  {getRecordTitle(record, entity.label ?? entityKey)}
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-[var(--m-text-secondary)]">
+                  <span>发起人：{String(record.owner ?? record.requester ?? record.applicant ?? '系统用户')}</span>
+                  <span className="tabular-nums">提交时间：{String(record.createdAt ?? record.updatedAt ?? '-')}</span>
+                </div>
               </div>
-              <div className="mt-0.5 text-[11px] tabular-nums text-[var(--m-text-secondary)]">
-                {getRecordMeta(record)}
-              </div>
+              <span className={cn('shrink-0 rounded px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(record.status))}>
+                {resolveStatusLabel(record.status, statusEnums, entityKey)}
+              </span>
             </div>
-            <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(record.status))}>
-              {resolveStatusLabel(record.status, statusEnums, entityKey)}
-            </span>
+            <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-[var(--m-divider)] pt-2.5">
+              {Object.entries(record)
+                .filter(([k, v]) => !['id', 'code', 'status', 'title', 'name', 'summary', 'description', 'note', 'reason', 'createdAt', 'updatedAt', 'owner', 'requester', 'applicant'].includes(k) && v !== null && v !== undefined && typeof v !== 'object')
+                .slice(0, 3)
+                .map(([k, v]) => (
+                  <div key={k} className="min-w-0">
+                    <div className="truncate text-[10px] text-[var(--m-text-tertiary)]">
+                      {COMMON_FIELD_LABEL_MAP[k] || k}
+                    </div>
+                    <div className="truncate text-[12px] font-medium tabular-nums text-[var(--m-text-primary)]">
+                      {String(v)}
+                    </div>
+                  </div>
+                ))}
+            </div>
+            <div className="mt-2.5 border-t border-[var(--m-divider)] pt-2 text-[12px] text-[var(--m-text-secondary)]">
+              <span className="text-[var(--m-text-tertiary)]">申请事由：</span>
+              <span>{String(record.reason ?? record.description ?? record.summary ?? record.note ?? '常规业务流转审批申请')}</span>
+            </div>
+            {Array.isArray(record.attachments) && record.attachments.length > 0 ? (
+              <div className="mt-2 flex flex-wrap gap-1.5 border-t border-[var(--m-divider)] pt-2">
+                {record.attachments.slice(0, 3).map((att: unknown, idx: number) => (
+                  <span key={idx} className="rounded bg-[var(--m-surface-inset)] px-2 py-0.5 text-[11px] text-[var(--m-text-secondary)]">
+                    {typeof att === 'string' ? att : `附件${idx + 1}`}
+                  </span>
+                ))}
+              </div>
+            ) : null}
           </section>
 
           <section className="rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3">
@@ -1217,26 +1248,48 @@ function BlueprintApprovalScreen({
             当前角色仅可查看
           </div>
         ) : null}
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-4 gap-2">
+          <MobileButton
+            tone="default"
+            size="medium"
+            block
+            disabled={!canDecide}
+            data-testid="approval-addsign-btn"
+            onClick={() => showToast('已发起加签流程', 'info')}
+            className="h-10 rounded-lg text-[12px]"
+          >
+            加签
+          </MobileButton>
+          <MobileButton
+            tone="default"
+            size="medium"
+            block
+            disabled={!canDecide}
+            data-testid="approval-forward-btn"
+            onClick={() => showToast('已转发至相关协同人', 'info')}
+            className="h-10 rounded-lg text-[12px]"
+          >
+            转发
+          </MobileButton>
           <MobileButton
             tone="danger"
-            size="large"
+            size="medium"
             block
             disabled={!canDecide}
             data-testid="approval-reject-btn"
             onClick={() => handleDecision('rejected')}
-            className="h-11 rounded-lg text-[14px] font-semibold"
+            className="h-10 rounded-lg text-[13px] font-semibold"
           >
             驳回
           </MobileButton>
           <MobileButton
             tone="primary"
-            size="large"
+            size="medium"
             block
             disabled={!canDecide}
             data-testid="approval-approve-btn"
             onClick={() => handleDecision('approved')}
-            className="h-11 rounded-lg text-[14px] font-semibold"
+            className="h-10 rounded-lg text-[13px] font-semibold"
           >
             同意
           </MobileButton>
@@ -1679,29 +1732,39 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
           <MobileNavBar title="消息" className="shrink-0" />
           <main className="scrollbar-none min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-3">
             {logs.length === 0 ? (
-              <div className="rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] py-8">
+              <div className="rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] py-8">
                 <MobileEmpty status="default" title="暂无新消息" description="业务流转与签批动态会实时展示在此" />
               </div>
             ) : (
-              logs.map((log) => (
-                <div
-                  key={log.id}
-                  className="flex items-start gap-2.5 rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3"
-                >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-primary-soft)] text-[var(--brand-primary)]">
-                    <Bell className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[13px] font-medium text-[var(--m-text-primary)]">{log.summary}</div>
-                    {log.note ? (
-                      <div className="mt-0.5 text-[12px] text-[var(--m-text-secondary)]">{log.note}</div>
-                    ) : null}
-                    <div className="mt-1 text-[11px] tabular-nums text-[var(--m-text-tertiary)]">
-                      {log.timestamp}
+              logs.map((log) => {
+                const entityName = bundle.entityLabels?.[log.entityKey] || log.entityKey || '业务单据';
+                const statusTag = /驳回|reject/i.test(log.action) ? '已驳回' : /同意|approve/i.test(log.action) ? '已通过' : '流转通知';
+                return (
+                  <div
+                    key={log.id}
+                    data-testid="notification-item-structured"
+                    className="flex items-start gap-2.5 rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3"
+                  >
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-primary-soft)] text-[var(--brand-primary)]">
+                      <Bell className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="text-[13px] font-medium leading-snug text-[var(--m-text-primary)]">
+                          {log.action || log.summary}
+                        </div>
+                        <span className="shrink-0 rounded bg-[var(--m-surface-inset)] px-1.5 py-0.5 text-[10px] text-[var(--m-text-secondary)]">
+                          {statusTag}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-[var(--m-text-secondary)]">
+                        <span className="truncate font-mono">{entityName} {log.recordId || ''}</span>
+                        <span className="shrink-0 tabular-nums text-[var(--m-text-tertiary)]">{log.timestamp}</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </main>
         </div>
@@ -1785,85 +1848,48 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
         <div data-testid="blueprint-profile-tab" className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
           <MobileNavBar title="我的" className="shrink-0" />
           <main className="scrollbar-none min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
-            <section className="flex items-center gap-3 rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-4">
+            <section className="flex items-center gap-3 rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand-primary-soft)] text-[16px] font-semibold text-[var(--brand-primary)]">
                 {activeRoleObj.label.slice(0, 1)}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[15px] font-semibold text-[var(--m-text-primary)]">
+                <div className="text-[15px] font-semibold leading-snug text-[var(--m-text-primary)]">
                   {activeRoleObj.label}
                 </div>
-                <div className="mt-0.5 truncate text-[12px] text-[var(--m-text-secondary)]">
+                <div className="mt-0.5 break-words text-[12px] leading-snug text-[var(--m-text-secondary)]">
                   {workspaceTitle}
                 </div>
               </div>
             </section>
 
-            <section className="divide-y divide-[var(--m-divider)] rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)]">
-              <div className="flex items-center justify-between px-3 py-3 text-[13px]">
-                <span className="text-[var(--m-text-secondary)]">当前空间</span>
-                <span className="font-medium text-[var(--m-text-primary)]">{workspaceTitle}</span>
+            <section className="divide-y divide-[var(--m-divider)] rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)]">
+              <div className="flex items-start justify-between gap-3 px-3 py-3 text-[13px]">
+                <span className="shrink-0 text-[var(--m-text-secondary)]">当前空间</span>
+                <span className="max-w-[65%] break-words text-right font-medium leading-snug text-[var(--m-text-primary)]">
+                  {workspaceTitle}
+                </span>
               </div>
-              <div className="flex items-center justify-between px-3 py-3 text-[13px]">
-                <span className="text-[var(--m-text-secondary)]">业务角色</span>
-                <span className="font-medium text-[var(--m-text-primary)]">{activeRoleObj.label}</span>
+              <div className="flex items-center justify-between gap-3 px-3 py-3 text-[13px]">
+                <span className="shrink-0 text-[var(--m-text-secondary)]">业务角色</span>
+                <span className="text-right font-medium text-[var(--m-text-primary)]">{activeRoleObj.label}</span>
               </div>
-              <div className="flex items-center justify-between px-3 py-3 text-[13px]">
-                <span className="text-[var(--m-text-secondary)]">待办数量</span>
+              <div className="flex items-center justify-between gap-3 px-3 py-3 text-[13px]">
+                <span className="shrink-0 text-[var(--m-text-secondary)]">待办数量</span>
                 <span className="font-medium tabular-nums text-[var(--m-text-primary)]">
                   {pendingApprovals.length} 项
                 </span>
               </div>
             </section>
 
-            <section className="space-y-2.5 rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3">
-              <div className="text-[13px] font-medium text-[var(--m-text-primary)]">切换角色</div>
-              <div className="flex flex-wrap gap-2">
-                {roles.map((r) => {
-                  const active = r.id === snapshot.activeRole;
-                  return (
-                    <Button
-                      key={r.id}
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      data-testid={`profile-role-btn-${r.id}`}
-                      onClick={() => {
-                        store.setActiveRole(r.id);
-                        setL2View(null);
-                      }}
-                      className={cn(
-                        'h-auto rounded-md border px-3 py-1.5 text-[12px] transition-colors',
-                        active
-                          ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] font-medium text-white hover:bg-[var(--brand-primary)] hover:text-white'
-                          : 'border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[var(--m-text-secondary)] hover:text-[var(--m-text-primary)]'
-                      )}
-                    >
-                      {r.label}
-                    </Button>
-                  );
-                })}
+            <section className="divide-y divide-[var(--m-divider)] rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)]">
+              <div className="flex items-center justify-between px-3 py-3 text-[13px]">
+                <span className="text-[var(--m-text-secondary)]">应用入口</span>
+                <span className="font-medium tabular-nums text-[var(--m-text-primary)]">{visibleTiles.length} 项</span>
               </div>
-            </section>
-
-            <section className="rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3">
-              <Button
-                type="button"
-                variant="ghost"
-                data-testid="profile-reset-btn"
-                onClick={() => {
-                  if (typeof window !== 'undefined' && !window.confirm('确认重置所有演示数据吗')) {
-                    return;
-                  }
-                  store.resetAll();
-                  setL2View(null);
-                  setActiveTab('workspace');
-                }}
-                className="flex h-auto w-full items-center justify-center gap-1.5 rounded-md border border-[var(--m-border)] bg-[var(--m-surface-inset)] px-3 py-2.5 text-[13px] font-medium text-[var(--h5-danger)] transition-colors hover:bg-[var(--m-surface-inset)] hover:text-[var(--h5-danger)] active:opacity-80"
-              >
-                <RotateCcw className="h-4 w-4" />
-                <span>重置演示数据</span>
-              </Button>
+              <div className="flex items-center justify-between px-3 py-3 text-[13px]">
+                <span className="text-[var(--m-text-secondary)]">业务记录</span>
+                <span className="font-medium tabular-nums text-[var(--m-text-primary)]">{totalRecordCount} 条</span>
+              </div>
             </section>
           </main>
         </div>
