@@ -262,7 +262,7 @@ jobs:
                   text = meta_tag + "\n" + text
               html_path.write_text(text, encoding="utf-8")
           PYEOF
-            - name: Deploy to Cloudflare Pages
+      - name: Deploy to Cloudflare Pages
         if: steps.guard.outputs.should_deploy == 'true'
         shell: bash
         env:
@@ -274,3 +274,4 @@ jobs:
           BRANCH="${{ steps.guard.outputs.cf_branch }}"
           npx --yes wrangler@latest pages project create "$PROJECT" --production-branch="$BRANCH" 2>&1 || true
           npx --yes wrangler@latest pages deploy .cf-deploy-dist --project-name="$PROJECT" --branch="$BRANCH" --commit-dirty=true
+
