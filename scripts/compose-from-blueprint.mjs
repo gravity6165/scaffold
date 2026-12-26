@@ -2039,6 +2039,58 @@ function generateAttachmentsForRow(entityId, rowId, rowIndex, attachments) {
   return result;
 }
 
+function reconcileSeedRecordInvariants(record, fields, rowIdx) {
+  if (!record || typeof record !== 'object') return;
+  const numericEntries = Object.entries(record).filter(
+    ([, val]) => typeof val === 'number' && Number.isFinite(val)
+  );
+  const fieldKeys = Array.isArray(fields)
+    ? fields.map((f) => normalizeFieldDef(f).name).filter(Boolean)
+    : [];
+  const keysToCheck = numericEntries.map(([k]) => k);
+
+  const plannedKey = keysToCheck.find((k) => /(?:planned|target|total|batch|order)(?:Qty|Quantity|Count|Num)$/i.test(k));
+  const goodKey = keysToCheck.find((k) => /(?:good|qualified|pass|ok|actual|completed)(?:Qty|Quantity|Count|Num)$/i.test(k));
+  if (plannedKey && goodKey) {
+    let planned = Number(record[plannedKey]);
+    if (!Number.isFinite(planned) || planned < 50) {
+      planned = 100 + ((rowIdx % 8) * 25);
+      record[plannedKey] = planned;
+    }
+    const ratio = 0.88 + ((rowIdx % 11) * 0.01);
+    const good = Math.min(planned, Math.max(1, Math.round(planned * ratio)));
+    record[goodKey] = good;
+
+    const rateKey = keysToCheck.find((k) => /(?:yield|pass|qualified|ok|completion)(?:Rate(?:Pct|Percent)?|Ratio|Pct|Percent)$/i.test(k))
+      || fieldKeys.find((k) => /(?:yield|pass|qualified|ok|completion)(?:Rate(?:Pct|Percent)?|Ratio|Pct|Percent)$/i.test(k) && typeof record[k] === 'number');
+    if (rateKey) {
+      record[rateKey] = Number(((good / planned) * 100).toFixed(1));
+    }
+  }
+
+  const lowerKeyMap = new Map(keysToCheck.map((k) => [k.toLowerCase(), k]));
+  for (const key of keysToCheck) {
+    let maxKey = null;
+    const minMatch = /^min(.+)$/i.exec(key);
+    const lowerMatch = /^lower(.+)$/i.exec(key);
+    if (minMatch) {
+      maxKey = lowerKeyMap.get(`max${minMatch[1].toLowerCase()}`) || null;
+    } else if (lowerMatch) {
+      maxKey = lowerKeyMap.get(`upper${lowerMatch[1].toLowerCase()}`) || null;
+    }
+    if (!maxKey || maxKey === key) continue;
+    const minVal = Number(record[key]);
+    const maxVal = Number(record[maxKey]);
+    if (Number.isFinite(minVal) && Number.isFinite(maxVal) && minVal >= maxVal) {
+      const isTemp = /temp/i.test(key) || /temp/i.test(maxKey);
+      const delta = isTemp
+        ? (rowIdx % 2 === 0 ? 4 : 6)
+        : Math.max(2, Math.round(Math.abs(minVal) * 0.25 * 10) / 10);
+      record[maxKey] = Number((minVal + delta).toFixed(1));
+    }
+  }
+}
+
 function generateSeedData(blueprint) {
   const entities = Array.isArray(blueprint.entities) ? blueprint.entities : [];
   const stateMachines = Array.isArray(blueprint.stateMachines) ? blueprint.stateMachines : [];
@@ -2173,6 +2225,8 @@ function generateSeedData(blueprint) {
           row[k] = v;
         }
       }
+
+      reconcileSeedRecordInvariants(row, fields, i);
 
       rows.push(row);
     }

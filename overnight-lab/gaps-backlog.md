@@ -19,19 +19,26 @@
 
 ---
 
-## 必须补 Stage 4 与 Round 10
+## 必须补 Stage 4 与 Round 11
 
 <!-- 记录阻断编译、破坏闭环或严重失真的缺口 -->
-- 暂无阻断性必须补项，Round 09 已清零跨领域种子池污染、上游系统兜底值泄漏与快捷入口越权暴露。
+- 暂无阻断性必须补项，Round 10 已根治跨字段算术不可能值、反转或零宽度温度区间以及 PC `/dashboard` 指标与表格越权泄漏。
 
 ## 建议增强
 
 <!-- 记录体验打磨、表达力提升或效率优化建议 -->
-- `[R02/R03/R04/R05/R06/R07/R08/R09][维度5/6 拟真数据]` Mock 种子跨字段算术一致性，如 `yieldRatePct = Math.round(goodQty / plannedQty * 100)`、`total = qty * price` 与 `cnyAmount = foreignAmount * exchangeRate`。
-- `[R02/R04/R06/R08/R09][维度1/7 首页图表差异化与看板拖拽]` 首页柱状图各实体条数差异化，以及看板卡片支持拖拽流转状态与多实体列表批量操作。
-- `[R09][维度4/10 H5 卡片标题语义化]` H5 列表与 `待办` 卡片当前重复显示实体名称，需改为优先展示记录标题或主题。
-- `[R08/R09][维度4/6/9 数值单位与负数钳制]` PC 表头、单元格与字段标签补齐数值单位格式化，消除 `预计挽回金额元` 等无空格单位后缀，以及 `StepWizard` 数字输入框负数即时钳制。
-- `[R09][维度4 状态短标签截断治理]` 审批状态短标签避免硬切片丢失末字，如 `待内审实效核` 应完整保留 `验`。
+- `[R10][维度5 行业专属种子标题与规格]` 种子生成器在部分字段仍残留通用中性标题与五金规格文案，例如 `100双/盒` 与 `M8×30mm`，需进一步强化领域专属表达。
+- `[R08/R09/R10][维度6 StepWizard 负数即时钳制]` `StepWizard` 数字输入框虽设置 `min="0"`，但在 DOM 值层面仍可保留 `-50`，需补充即时钳制。
+- `[R08/R09/R10][维度4/9 数值单位格式化]` 部分字段标签与单元格缺少清晰单位后缀格式，例如 `成品收率百分数` 未补齐 `%` 以及 `预计挽回金额元` 无空格拼接。
+- `[R10][维度9 侧边栏品牌与图表横轴截断]` 侧边栏品牌区与首页柱状图横轴标签存在局部截断，需优化排版宽度与省略策略。
+- `[R02/R04/R06/R08/R09/R10][维度1/7 首页图表差异化与看板拖拽]` 首页柱状图各实体条数差异化，以及看板卡片支持拖拽流转状态与多实体列表批量操作。
+
+## 已修复归档 Round 10
+
+- `[R10-FIXED][台账维度5/6]` 在 `scripts/compose-from-blueprint.mjs` 新增 `reconcileSeedRecordInvariants`，联动约束 `plannedQty` 与 `goodQty` 满足 `0 < good <= planned` 且 `planned >= 50`，并实时重算 `yieldRatePct` 达成 `12/12` 精确匹配；强制校验 `min* < max*` 与 `lower* < upper*` 严格区间不变量，达成 `12/12` 行满足 `minTempC < maxTempC`。
+- `[R10-FIXED][台账维度4/10]` 在 `apps/h5-mobile/src/views/runtime/UniversalMobileEngine.tsx` 升级 `getRecordTitle`，优先解析 `*Title` `*Subject` `*Topic` `*Summary` 与非人名 `*Name` 键，并对 `待办` 副标题与实体标签重复时去重。
+- `[R10-FIXED][台账维度3/9/12]` 在 `apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx` 新增 `canRoleViewEntity`，按激活角色全量过滤 `/dashboard` 的 KPI 卡片、柱状图、状态分布图与 `待我审批` 表格，`coldchain_ops` 实机验证 `totalRecords=60` `pendingKpi=0` `modulesKpi=6` 且 `0` 条未授权行。
+- `[R09-VERIFIED-R10][台账维度3/4/8/11]` 实机验证连续第 8 轮零手改首次构建 `PASS`，实例化耗时 `216ms`，修复后 `npm run verify` 输出 `ALL 17 GATES PASSED`；`0` 跨领域泄漏、`/dashboard` 侧边栏与快捷入口 RBAC 隐藏生效、内联详情页 `取证附件` 重置实时清空、`新增质量偏差` CTA 纯净、`0` console errors、`0` `pageerror`s、`0` React Hydration `#418`、`0` 水平溢出，综合得分 `8.5 / 10`。
 
 ## 已修复归档 Round 09
 

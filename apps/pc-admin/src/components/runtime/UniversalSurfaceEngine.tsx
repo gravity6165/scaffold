@@ -272,6 +272,30 @@ function canRolePerformEntityAction(
   return actionSet.has(action) || actionSet.has('write') || actionSet.has('*');
 }
 
+function canRoleViewEntity(
+  permissionsConfig: unknown,
+  roleId: string,
+  entityKey: string
+): boolean {
+  if (!Array.isArray(permissionsConfig) || !roleId || !entityKey) {
+    return true;
+  }
+  const roleEntry = permissionsConfig.find(
+    (item): item is RolePermissionsConfigItem =>
+      Boolean(item) && typeof item === 'object' && (item as RolePermissionsConfigItem).role === roleId
+  );
+  if (!roleEntry || !Array.isArray(roleEntry.permissions)) {
+    return true;
+  }
+  const entityEntry = roleEntry.permissions.find(
+    (perm) => perm && typeof perm === 'object' && perm.entity === entityKey
+  );
+  if (!entityEntry || !Array.isArray(entityEntry.actions)) {
+    return true;
+  }
+  return entityEntry.actions.length > 0;
+}
+
 const NON_NEGATIVE_FIELD_RE = /(?:amount|qty|quantity|rate|duration|days|weight|price|cost|budget|total|count|hours|minutes|percent|ratio|period|cycle|score|number)/i;
 
 function isPendingApprovalStatus(status: string): boolean {
@@ -3862,30 +3886,72 @@ function BlueprintOverviewPageInner({
 }) {
   const snapshot = useBlueprintStore(store);
 
+  const accessibleRoutes = useMemo(() => {
+    return bundle.pcRoutes.filter((route) => {
+      if (!Array.isArray(route.roles) || route.roles.length === 0) {
+        return true;
+      }
+      if (!snapshot.activeRole) {
+        return true;
+      }
+      return route.roles.includes(snapshot.activeRole);
+    });
+  }, [bundle.pcRoutes, snapshot.activeRole]);
+
+  const hasApprovalsAccess = useMemo(() => {
+    const approvalsRoute = bundle.pcRoutes.find(
+      (route) =>
+        route.route.trim() === '/approvals' ||
+        route.templateCapability === 'agent-approvals' ||
+        route.archetypeId === 'agent-approvals'
+    );
+    if (!approvalsRoute || !Array.isArray(approvalsRoute.roles) || approvalsRoute.roles.length === 0) {
+      return true;
+    }
+    if (!snapshot.activeRole) {
+      return true;
+    }
+    return approvalsRoute.roles.includes(snapshot.activeRole);
+  }, [bundle.pcRoutes, snapshot.activeRole]);
+
+  const visibleRecordEntries = useMemo(() => {
+    return Object.entries(snapshot.records).filter(([entityKey]) =>
+      canRoleViewEntity(bundle.permissions, snapshot.activeRole, entityKey)
+    );
+  }, [snapshot.records, bundle.permissions, snapshot.activeRole]);
+
   const pendingItems = useMemo<PendingApprovalRow[]>(() => {
-    return store.listPendingApprovals().map((item) => ({
-      id: `${item.entityKey}:${item.record.id}`,
-      entityKey: item.entityKey,
-      entityLabel: item.entityLabel,
-      recordId: item.record.id,
-      title: item.title || inferRecordTitle(item.record),
-      owner: item.owner || inferRecordOwner(item.record),
-      status: resolveStatusLabel(item.entityKey, String(item.record.status ?? ''), bundle),
-      updatedAt: item.updatedAt || formatCellValue(item.record.updatedAt) || '2026-12-25 10:30'
-    }));
-  }, [store, snapshot.revision, bundle]);
+    if (!hasApprovalsAccess) {
+      return [];
+    }
+    return store
+      .listPendingApprovals()
+      .filter((item) =>
+        canRoleViewEntity(bundle.permissions, snapshot.activeRole, item.entityKey)
+      )
+      .map((item) => ({
+        id: `${item.entityKey}:${item.record.id}`,
+        entityKey: item.entityKey,
+        entityLabel: item.entityLabel,
+        recordId: item.record.id,
+        title: item.title || inferRecordTitle(item.record),
+        owner: item.owner || inferRecordOwner(item.record),
+        status: resolveStatusLabel(item.entityKey, String(item.record.status ?? ''), bundle),
+        updatedAt: item.updatedAt || formatCellValue(item.record.updatedAt) || '2026-12-25 10:30'
+      }));
+  }, [store, snapshot.revision, snapshot.activeRole, bundle, hasApprovalsAccess]);
 
   const totalRecords = useMemo(() => {
-    return Object.values(snapshot.records).reduce(
-      (acc, rows) => acc + (Array.isArray(rows) ? rows.length : 0),
+    return visibleRecordEntries.reduce(
+      (acc, [, rows]) => acc + (Array.isArray(rows) ? rows.length : 0),
       0
     );
-  }, [snapshot.records]);
+  }, [visibleRecordEntries]);
 
   const kpis: KpiMetric[] = [
     { label: '记录总数', value: totalRecords },
     { label: '待审批事项', value: pendingItems.length },
-    { label: '业务模块数', value: bundle.pcRoutes.length },
+    { label: '业务模块数', value: accessibleRoutes.length },
     { label: '操作日志数', value: snapshot.auditLogs.length }
   ];
 
@@ -3929,24 +3995,15 @@ function BlueprintOverviewPageInner({
   ];
 
   const quickLaunchRoutes = useMemo(() => {
-    const accessible = bundle.pcRoutes.filter((route) => {
-      if (!Array.isArray(route.roles) || route.roles.length === 0) {
-        return true;
-      }
-      if (!snapshot.activeRole) {
-        return true;
-      }
-      return route.roles.includes(snapshot.activeRole);
-    });
-    const operational = accessible.filter((route) => {
+    const operational = accessibleRoutes.filter((route) => {
       const normalized = route.route.trim();
       return normalized !== '/' && normalized !== '/dashboard' && normalized !== '/workbench';
     });
-    return (operational.length > 0 ? operational : accessible).slice(0, 6);
-  }, [bundle.pcRoutes, snapshot.activeRole]);
+    return (operational.length > 0 ? operational : accessibleRoutes).slice(0, 6);
+  }, [accessibleRoutes]);
 
   const entityVolumeData = useMemo(() => {
-    return Object.entries(snapshot.records)
+    return visibleRecordEntries
       .map(([key, rows]) => ({
         label: clampUiLabel(bundle.entityLabels[key] || key, 8),
         value: Array.isArray(rows) ? rows.length : 0
@@ -3954,11 +4011,11 @@ function BlueprintOverviewPageInner({
       .filter((item) => item.value > 0)
       .sort((a, b) => b.value - a.value)
       .slice(0, 6);
-  }, [snapshot.records, bundle.entityLabels]);
+  }, [visibleRecordEntries, bundle.entityLabels]);
 
   const statusDistributionData = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const [entityKey, rows] of Object.entries(snapshot.records)) {
+    for (const [entityKey, rows] of visibleRecordEntries) {
       if (!Array.isArray(rows)) {
         continue;
       }
@@ -3974,7 +4031,7 @@ function BlueprintOverviewPageInner({
       .map(([label, value]) => ({ label, value }))
       .sort((a, b) => b.value - a.value)
       .slice(0, 6);
-  }, [snapshot.records, bundle]);
+  }, [visibleRecordEntries, bundle]);
 
   const volumeChartSpec = useMemo<ChartSpec>(
     () => ({

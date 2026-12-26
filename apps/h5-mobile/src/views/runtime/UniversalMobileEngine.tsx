@@ -620,8 +620,40 @@ function resolveTiles(
   });
 }
 
+const EXCLUDED_RECORD_TITLE_NAME_KEYS = new Set([
+  'ownerName',
+  'assigneeName',
+  'creatorName',
+  'approverName',
+  'deptName',
+  'roleName',
+  'statusName',
+  'updatedByName'
+]);
+
 function getRecordTitle(record: BlueprintRecord, fallback: string): string {
-  for (const candidate of ['title', 'name', 'subject', 'orderNo', 'code', 'projectName']) {
+  for (const candidate of ['title', 'subject', 'name', 'projectName']) {
+    const val = record[candidate];
+    if (typeof val === 'string' && val.trim()) {
+      return val.trim();
+    }
+  }
+  for (const [key, val] of Object.entries(record)) {
+    if (/(?:Title|Subject|Topic|Summary)$/.test(key) && typeof val === 'string' && val.trim()) {
+      return val.trim();
+    }
+  }
+  for (const [key, val] of Object.entries(record)) {
+    if (
+      /Name$/.test(key) &&
+      !EXCLUDED_RECORD_TITLE_NAME_KEYS.has(key) &&
+      typeof val === 'string' &&
+      val.trim()
+    ) {
+      return val.trim();
+    }
+  }
+  for (const candidate of ['orderNo', 'code']) {
     const val = record[candidate];
     if (typeof val === 'string' && val.trim()) {
       return val.trim();
@@ -1718,7 +1750,9 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
                     </span>
                   </div>
                   <div className="truncate text-[12px] text-[var(--m-text-secondary)]">
-                    {resolvedEntityLabel} {item.record.id}
+                    {getRecordTitle(item.record, resolvedEntityLabel) !== resolvedEntityLabel
+                      ? `${resolvedEntityLabel} ${item.record.id}`
+                      : item.record.id}
                   </div>
                   <div className="flex items-center justify-between border-t border-[var(--m-divider)] pt-2">
                     <span className="text-[11px] tabular-nums text-[var(--m-text-tertiary)]">
