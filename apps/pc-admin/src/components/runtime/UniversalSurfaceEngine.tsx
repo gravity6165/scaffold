@@ -3026,7 +3026,7 @@ function BlueprintEntityPageInner({
       </div>
     ) : undefined;
 
-    if (formArchetype === 'wizard') {
+    if (formArchetype === 'wizard' && viewMode === 'create') {
       const splitPoint = Math.ceil(visibleFormFields.length / 2);
       const firstBatch = visibleFormFields.slice(0, splitPoint);
       const secondBatch = visibleFormFields.slice(splitPoint);
@@ -3120,7 +3120,7 @@ function BlueprintEntityPageInner({
               返回列表
             </Button>
           }
-          errorBanner={errorBannerNode}
+          errorBanner={undefined}
           footerLeft={<Button onClick={backToList}>取消</Button>}
           footerActions={
             <>
@@ -3508,26 +3508,12 @@ function BlueprintEntityPageInner({
                 <Button onClick={() => openEditView(activeRecord)}>编辑</Button>
               )}
               {isPending ? (
-                <>
-                  {canReject && (
-                    <Button
-                      variant="danger"
-                      onClick={() => handleDecision(activeRecord.id, 'rejected')}
-                    >
-                      <X className="h-3.5 w-3.5" />
-                      驳回
-                    </Button>
-                  )}
-                  {canApprove && (
-                    <Button
-                      variant="primary"
-                      onClick={() => handleDecision(activeRecord.id, 'approved')}
-                    >
-                      <Check className="h-3.5 w-3.5" />
-                      同意
-                    </Button>
-                  )}
-                </>
+                <a
+                  href="/approvals"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-[var(--brand-primary)] px-3 text-[12px] font-medium text-white hover:opacity-90"
+                >
+                  去审批中心处理
+                </a>
               ) : (
                 permittedTransitions.map((tr) => (
                   <Button
@@ -3543,8 +3529,11 @@ function BlueprintEntityPageInner({
           }
           headerMeta={headerMeta}
           statusSteps={workflowSteps.length >= 2 ? workflowSteps : undefined}
-          tabs={tabs}
+          tabs={tabs.length <= 1 ? [] : tabs}
         />
+        {tabs.length === 1 && (
+          <Card title={tabs[0].label}>{tabs[0].content}</Card>
+        )}
         <ConfirmDialog
           open={deleteTargetId !== null}
           title="确认删除"
@@ -4217,6 +4206,10 @@ function BlueprintApprovalCenterPage({
   toast: ReturnType<typeof useToast>;
 }) {
   const snapshot = useBlueprintStore(store);
+  const [activeTab, setActiveTab] = useState<'pending' | 'mine' | 'done' | 'cc'>('pending');
+  const [selectedId, setSelectedId] = useState<string>('');
+  const [comment, setComment] = useState<string>('');
+  const [autoNext, setAutoNext] = useState<boolean>(true);
 
   const approvalsRoute = useMemo(() => {
     return bundle.pcRoutes.find((route) => {
@@ -4251,17 +4244,28 @@ function BlueprintApprovalCenterPage({
     }));
   }, [store, snapshot.revision, bundle]);
 
-  const myActionableCount = useMemo(() => {
+  const doneItems = useMemo<PendingApprovalRow[]>(() => {
     void snapshot.revision;
-    void snapshot.activeRole;
-    return pendingItems.filter((row) =>
-      store.canRoleDecideApproval(row.entityKey, row.recordId)
-    ).length;
-  }, [pendingItems, store, snapshot.revision, snapshot.activeRole]);
+    return snapshot.auditLogs
+      .filter((log) => /同意|驳回|approve|reject/i.test(String(log.action || '')))
+      .slice(0, 20)
+      .map((log, idx) => ({
+        id: `done:${log.id || idx}`,
+        entityKey: String(log.entityKey || ''),
+        entityLabel: bundle.entityLabels[String(log.entityKey || '')] || String(log.entityKey || '审批单据'),
+        recordId: String(log.recordId || '-'),
+        title: String(log.note || log.action || '已办理审批'),
+        owner: String(log.role || snapshot.activeRole || '当前角色'),
+        status: String(log.action || '已办理'),
+        updatedAt: String(log.timestamp || '2026-12-25 10:30')
+      }));
+  }, [snapshot.auditLogs, snapshot.revision, snapshot.activeRole, bundle]);
 
-  const moduleCount = useMemo(() => {
-    return new Set(pendingItems.map((row) => row.entityKey)).size;
-  }, [pendingItems]);
+  const activeList = activeTab === 'pending' ? pendingItems : activeTab === 'done' ? doneItems : [];
+  const selectedRow = useMemo(
+    () => activeList.find((r) => r.id === selectedId) ?? activeList[0] ?? null,
+    [activeList, selectedId]
+  );
 
   if (isRoleUnauthorized) {
     return (
@@ -4281,98 +4285,161 @@ function BlueprintApprovalCenterPage({
     );
   }
 
-  const kpis: KpiMetric[] = [
-    { label: '待审批总数', value: pendingItems.length },
-    { label: '我可处理', value: myActionableCount },
-    { label: '涉及模块数', value: moduleCount },
-    { label: '审批动态数', value: snapshot.auditLogs.length }
+  const badgeCount = pendingItems.length > 99 ? '99+' : String(pendingItems.length);
+  const tabDefs: Array<{ id: 'pending' | 'mine' | 'done' | 'cc'; label: string }> = [
+    { id: 'pending', label: `待我审批 ${badgeCount}` },
+    { id: 'mine', label: '我发起的' },
+    { id: 'done', label: '已办理' },
+    { id: 'cc', label: '抄送我的' }
   ];
 
-  const handleDecision = (
-    entityKey: string,
-    recordId: string,
-    decision: 'approved' | 'rejected'
-  ) => {
-    const result = store.decideApproval(entityKey, recordId, decision);
+  const handleDecision = (decision: 'approved' | 'rejected') => {
+    if (!selectedRow || activeTab !== 'pending') return;
+    const currentIdx = pendingItems.findIndex((r) => r.id === selectedRow.id);
+    const result = store.decideApproval(selectedRow.entityKey, selectedRow.recordId, decision, comment.trim() || undefined);
     if (!result.ok) {
       toast.error(result.error);
       return;
     }
     toast.success(result.message);
+    setComment('');
+    if (autoNext) {
+      const remaining = pendingItems.filter((r) => r.id !== selectedRow.id);
+      const next = remaining[currentIdx] ?? remaining[0] ?? null;
+      setSelectedId(next ? next.id : '');
+    }
   };
 
-  const columns: ColumnDef<PendingApprovalRow>[] = [
-    {
-      key: 'recordId',
-      title: '单据编号',
-      sortable: true,
-      render: (row) => (
-        <span className="font-mono text-[12px] text-[var(--brand-primary)]">{row.recordId}</span>
-      )
-    },
-    { key: 'entityLabel', title: '业务模块', sortable: true, render: (row) => row.entityLabel },
-    {
-      key: 'title',
-      title: '标题',
-      sortable: true,
-      render: (row) => <span className="font-medium text-[var(--text-primary)]">{row.title}</span>
-    },
-    { key: 'owner', title: '负责人', sortable: true, render: (row) => row.owner },
-    { key: 'status', title: '当前状态', render: (row) => <StatusBadge status={row.status} /> },
-    {
-      key: 'updatedAt',
-      title: '更新时间',
-      sortable: true,
-      render: (row) => <span className="tabular-nums text-[var(--text-secondary)]">{row.updatedAt}</span>
-    }
-  ];
-
   return (
-    <div className="flex flex-col gap-[var(--layout-gap)]">
+    <div className="flex flex-col gap-[var(--layout-gap)]" data-testid="approval-split-workbench">
       <PageHeader
         title="审批中心"
         actions={
-          <Button onClick={() => toast.success('审批列表已刷新')}>
+          <Button onClick={() => toast.success('审批队列已刷新')}>
             <RefreshCw className="h-3.5 w-3.5" />
-            刷新列表
+            刷新队列
           </Button>
         }
       />
-      <KpiRow items={kpis} variant="strip" />
-      <Card title="跨模块待审批事项">
-        <DataTable
-          columns={columns}
-          data={pendingItems}
-          emptyText="暂无待审批事项"
-          rowActions={(row) => {
-            const canApprove = store.canRoleDecideApproval(row.entityKey, row.recordId, 'approved');
-            const canReject = store.canRoleDecideApproval(row.entityKey, row.recordId, 'rejected');
-            if (!canApprove && !canReject) {
-              return <span className="text-[12px] text-[var(--text-secondary)]">当前角色仅可查看</span>;
-            }
-            return (
-              <>
-                {canApprove && (
-                  <Button
-                    variant="link"
-                    onClick={() => handleDecision(row.entityKey, row.recordId, 'approved')}
-                  >
-                    同意
-                  </Button>
-                )}
-                {canReject && (
-                  <Button
-                    variant="danger-link"
-                    onClick={() => handleDecision(row.entityKey, row.recordId, 'rejected')}
-                  >
-                    驳回
-                  </Button>
-                )}
-              </>
-            );
-          }}
-        />
-      </Card>
+
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border-split)] pb-2">
+        {tabDefs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => {
+              setActiveTab(tab.id);
+              setSelectedId('');
+            }}
+            className={`rounded-[6px] px-3 py-1.5 text-[12px] font-medium transition-colors ${
+              activeTab === tab.id
+                ? 'bg-[var(--brand-primary)] text-white'
+                : 'bg-[var(--surface-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+        <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-[12px] text-[var(--text-secondary)]">
+          <input
+            type="checkbox"
+            checked={autoNext}
+            onChange={(e) => setAutoNext(e.target.checked)}
+            className="h-3.5 w-3.5"
+          />
+          提交后自动进入下一单
+        </label>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="flex flex-col gap-2 rounded-[8px] border border-[var(--border-split)] bg-[var(--surface-card)] p-3 lg:col-span-4">
+          {activeList.length === 0 ? (
+            <div className="py-10 text-center text-[13px] text-[var(--text-secondary)]">
+              当前页签暂无记录
+            </div>
+          ) : (
+            activeList.map((row) => {
+              const isSelected = selectedRow?.id === row.id;
+              return (
+                <button
+                  key={row.id}
+                  type="button"
+                  onClick={() => setSelectedId(row.id)}
+                  className={`flex flex-col gap-1 rounded-[6px] border p-2.5 text-left transition-colors ${
+                    isSelected
+                      ? 'border-[var(--brand-primary)] bg-[var(--surface-subtle)]'
+                      : 'border-[var(--border-split)] bg-[var(--surface-card)] hover:bg-[var(--surface-subtle)]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-[13px] font-medium text-[var(--text-primary)]">
+                      {row.title}
+                    </span>
+                    <StatusBadge status={row.status} />
+                  </div>
+                  <div className="flex items-center justify-between text-[12px] text-[var(--text-secondary)]">
+                    <span className="font-mono text-[12px] tabular-nums text-[var(--brand-primary)]">
+                      {row.recordId}
+                    </span>
+                    <span>{row.owner}</span>
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        <div className="flex flex-col gap-4 rounded-[8px] border border-[var(--border-split)] bg-[var(--surface-card)] p-4 lg:col-span-8">
+          {!selectedRow ? (
+            <div className="py-16 text-center text-[13px] text-[var(--text-secondary)]">
+              请从左侧队列选择一条审批单据查看详情
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-split)] pb-3">
+                <div className="space-y-1">
+                  <div className="text-[16px] font-semibold text-[var(--text-primary)]">
+                    {selectedRow.title}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 text-[12px] text-[var(--text-secondary)]">
+                    <span className="font-mono text-[12px] tabular-nums text-[var(--brand-primary)]">
+                      {selectedRow.recordId}
+                    </span>
+                    <span>{selectedRow.entityLabel}</span>
+                    <span>申请人 {selectedRow.owner}</span>
+                    <span className="tabular-nums">{selectedRow.updatedAt}</span>
+                  </div>
+                </div>
+                <StatusBadge status={selectedRow.status} />
+              </div>
+
+              {activeTab === 'pending' && (
+                <div className="space-y-3">
+                  <textarea
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    placeholder="请输入审批意见"
+                    rows={3}
+                    className="w-full rounded-[6px] border border-[var(--border-split)] bg-[var(--surface-card)] px-3 py-2 text-[13px] text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)]"
+                  />
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <Button onClick={() => toast.success('已发起加签协同')}>加签</Button>
+                    <Button onClick={() => toast.success('已转发给相关负责人')}>转发</Button>
+                    <Button variant="danger" onClick={() => handleDecision('rejected')}>
+                      <X className="h-3.5 w-3.5" />
+                      驳回
+                    </Button>
+                    <Button variant="primary" onClick={() => handleDecision('approved')}>
+                      <Check className="h-3.5 w-3.5" />
+                      同意
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

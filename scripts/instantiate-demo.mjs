@@ -169,6 +169,75 @@ function buildBundleImports() {
   ];
 }
 
+function pickBrandColor(blueprintId) {
+  const palette = ['#1677ff', '#0d9488', '#4f46e5', '#2563eb', '#059669', '#d97706', '#7c3aed', '#0284c7'];
+  let hash = 0;
+  const s = String(blueprintId || 'demo');
+  for (let i = 0; i < s.length; i += 1) {
+    hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
+  }
+  return palette[hash % palette.length];
+}
+
+function writeBlueprintLayoutMetadata(targetDir, blueprint) {
+  const bpId = String(blueprint?.id || blueprint?.slug || 'demo-app').trim();
+  const title = String(blueprint?.name || blueprint?.title || '业务运营中心').trim();
+  const desc = String(blueprint?.businessGoal || blueprint?.description || `${title} 双端业务工作台`).replace(/[\r\n]+/g, ' ').trim();
+  const color = pickBrandColor(bpId);
+  const layoutPath = path.join(targetDir, 'apps/pc-admin/src/app/layout.tsx');
+  if (fs.existsSync(layoutPath)) {
+    const layoutSource = [
+      "import React from 'react';",
+      "import type { Metadata } from 'next';",
+      "import './globals.css';",
+      "import { DemoProvider } from '@/store/demoStore';",
+      "import { ToastProvider } from '@/components/ui/ToastProvider';",
+      '',
+      'export const metadata: Metadata = {',
+      `  title: ${JSON.stringify(title)},`,
+      `  description: ${JSON.stringify(desc)},`,
+      '  icons: {',
+      "    icon: '/favicon.svg'",
+      '  },',
+      '  robots: {',
+      '    index: false,',
+      '    follow: false',
+      '  }',
+      '};',
+      '',
+      'export default function RootLayout({ children }: { children: React.ReactNode }) {',
+      '  return (',
+      '    <html lang="zh-CN">',
+      '      <body>',
+      '        <ToastProvider>',
+      '          <DemoProvider>{children}</DemoProvider>',
+      '        </ToastProvider>',
+      '      </body>',
+      '    </html>',
+      '  );',
+      '}',
+      ''
+    ].join('\n');
+    fs.writeFileSync(layoutPath, layoutSource, 'utf8');
+  }
+  const svg = [
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">',
+    `  <rect width="32" height="32" rx="7" fill="${color}"/>`,
+    '  <path d="M16 6L6 11.2L16 16.4L26 11.2L16 6Z" fill="#ffffff"/>',
+    '  <path d="M6 16.4L16 21.6L26 16.4" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.9"/>',
+    '  <path d="M6 21.6L16 26.8L26 21.6" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.65"/>',
+    '</svg>',
+    ''
+  ].join('\n');
+  const iconAppPath = path.join(targetDir, 'apps/pc-admin/src/app/icon.svg');
+  if (fs.existsSync(path.dirname(iconAppPath))) {
+    fs.writeFileSync(iconAppPath, svg, 'utf8');
+  }
+  const faviconPubDir = path.join(targetDir, 'apps/pc-admin/public');
+  fs.mkdirSync(faviconPubDir, { recursive: true });
+  fs.writeFileSync(path.join(faviconPubDir, 'favicon.svg'), svg, 'utf8');
+}
+
 function buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle) {
   return [
     'export const ACTIVE_BLUEPRINT_BUNDLE: ActiveBlueprintBundle | null = {',
@@ -480,6 +549,7 @@ function main() {
   fs.writeFileSync(path.join(targetDir, 'zone0-lock.json'), `${JSON.stringify(zone0Lock, null, 2)}\n`, 'utf8');
 
   const elapsedMs = Date.now() - startedAt;
+  writeBlueprintLayoutMetadata(targetDir, blueprint);
   console.log(JSON.stringify({
     ok: true,
     targetDir,
