@@ -1,0 +1,599 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "agri-supply-trace",
+  "name": "农资供应链采购与产地溯源平台",
+  "systemType": "供应链溯源",
+  "industry": "现代农业与农资流通",
+  "complexity": "标准",
+  "domain": {
+    "id": "agri-supply-trace",
+    "key": "agri-supply-trace",
+    "name": "农资供应链采购与产地溯源平台",
+    "requiresLedger": false,
+    "description": "农资供应链采购与产地溯源平台双端演示系统，覆盖农资产品库、溯源批次单、农资采购单等核心业务流程。",
+    "roles": [
+      {
+        "id": "supply_director",
+        "label": "供应链总监",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "buyer",
+        "label": "农资采购员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "trace_qc",
+        "label": "溯源质检员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": [
+      "华北农资大仓",
+      "东北种子中心",
+      "江南化肥分拨站",
+      "西南果蔬基地"
+    ],
+    "people": [
+      "罗文华",
+      "梁志鹏",
+      "谢芳芳",
+      "宋宇航"
+    ],
+    "titles": [
+      "有机复合肥秋季直采批次",
+      "优质稻种东北产地溯源单",
+      "生物防治菌剂入库核验批次",
+      "滴灌水肥一体化器材采购单"
+    ]
+  },
+  "entities": [
+    {
+      "id": "agri_product",
+      "name": "农资产品库",
+      "createButtonLabel": "新增产品",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "skuCode",
+          "label": "产品编码",
+          "type": "string"
+        },
+        {
+          "name": "productName",
+          "label": "产品名称",
+          "type": "string"
+        },
+        {
+          "name": "specText",
+          "label": "包装规格",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "trace_batch",
+      "name": "溯源批次单",
+      "createButtonLabel": "登记批次",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "batchCode",
+          "label": "批次号",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "产地批次说明",
+          "type": "string"
+        },
+        {
+          "name": "quantity",
+          "label": "批次数量",
+          "type": "number"
+        },
+        {
+          "name": "summary",
+          "label": "质检结论",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "agri_purchase",
+      "name": "农资采购单",
+      "createButtonLabel": "发起采购",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "poCode",
+          "label": "采购单号",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "采购主题",
+          "type": "string"
+        },
+        {
+          "name": "totalAmount",
+          "label": "采购总额",
+          "type": "number"
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "trace_batch",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "submit",
+          "from": "draft",
+          "to": "pending_approval",
+          "label": "提交审批",
+          "allowedRoles": [
+            "supply_director",
+            "buyer",
+            "trace_qc"
+          ]
+        },
+        {
+          "id": "approve",
+          "from": "pending_approval",
+          "to": "approved",
+          "label": "同意通过",
+          "allowedRoles": [
+            "supply_director"
+          ]
+        },
+        {
+          "id": "reject",
+          "from": "pending_approval",
+          "to": "rejected",
+          "label": "驳回修改",
+          "allowedRoles": [
+            "supply_director"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "agri_purchase",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "submit",
+          "from": "draft",
+          "to": "pending_approval",
+          "label": "提交审批",
+          "allowedRoles": [
+            "supply_director",
+            "buyer",
+            "trace_qc"
+          ]
+        },
+        {
+          "id": "approve",
+          "from": "pending_approval",
+          "to": "approved",
+          "label": "同意通过",
+          "allowedRoles": [
+            "supply_director"
+          ]
+        },
+        {
+          "id": "reject",
+          "from": "pending_approval",
+          "to": "rejected",
+          "label": "驳回修改",
+          "allowedRoles": [
+            "supply_director"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": {
+    "supply_director": {
+      "label": "供应链总监",
+      "modules": [
+        "overview-dashboard",
+        "mod-agri_product",
+        "mod-trace_batch",
+        "mod-agri_purchase"
+      ],
+      "entities": {
+        "agri_product": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "trace_batch": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "agri_purchase": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ]
+      }
+    },
+    "buyer": {
+      "label": "农资采购员",
+      "modules": [
+        "overview-dashboard",
+        "mod-agri_product",
+        "mod-trace_batch",
+        "mod-agri_purchase"
+      ],
+      "entities": {
+        "agri_product": [
+          "read",
+          "create",
+          "update"
+        ],
+        "trace_batch": [
+          "read",
+          "create",
+          "update"
+        ],
+        "agri_purchase": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    },
+    "trace_qc": {
+      "label": "溯源质检员",
+      "modules": [
+        "overview-dashboard",
+        "mod-agri_product",
+        "mod-trace_batch",
+        "mod-agri_purchase"
+      ],
+      "entities": {
+        "agri_product": [
+          "read",
+          "create",
+          "update"
+        ],
+        "trace_batch": [
+          "read",
+          "create",
+          "update"
+        ],
+        "agri_purchase": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    }
+  },
+  "workflows": [
+    {
+      "id": "wf-trace_batch-approval",
+      "name": "溯源批次单审批流",
+      "entity": "trace_batch",
+      "trigger": "submit",
+      "steps": [
+        {
+          "id": "step-submit",
+          "label": "发起申请",
+          "role": "buyer"
+        },
+        {
+          "id": "step-approve",
+          "label": "主管审批",
+          "role": "supply_director"
+        }
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "经营总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "supply_director",
+        "buyer",
+        "trace_qc"
+      ],
+      "entities": [
+        "agri_product",
+        "trace_batch",
+        "agri_purchase"
+      ]
+    },
+    {
+      "moduleId": "mod-agri_product",
+      "moduleName": "农资产品库",
+      "route": "/agri-product",
+      "floorplan": "list",
+      "primaryEntity": "agri_product",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "supply_director",
+        "buyer",
+        "trace_qc"
+      ],
+      "entities": [
+        "agri_product"
+      ]
+    },
+    {
+      "moduleId": "mod-trace_batch",
+      "moduleName": "溯源批次单",
+      "route": "/trace-batch",
+      "floorplan": "list",
+      "primaryEntity": "trace_batch",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "supply_director",
+        "buyer",
+        "trace_qc"
+      ],
+      "entities": [
+        "trace_batch"
+      ]
+    },
+    {
+      "moduleId": "mod-agri_purchase",
+      "moduleName": "农资采购单",
+      "route": "/agri-purchase",
+      "floorplan": "list",
+      "primaryEntity": "agri_purchase",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "supply_director",
+        "buyer",
+        "trace_qc"
+      ],
+      "entities": [
+        "agri_purchase"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "移动工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "supply_director",
+        "buyer",
+        "trace_qc"
+      ],
+      "entities": [
+        "trace_batch",
+        "agri_purchase"
+      ]
+    },
+    {
+      "moduleId": "m-trace_batch",
+      "moduleName": "溯源批次单",
+      "scenario": "list",
+      "route": "/trace-batch",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "supply_director",
+        "buyer",
+        "trace_qc"
+      ],
+      "entities": [
+        "trace_batch"
+      ]
+    },
+    {
+      "moduleId": "m-agri_purchase",
+      "moduleName": "农资采购单",
+      "scenario": "list",
+      "route": "/agri-purchase",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "supply_director",
+        "buyer",
+        "trace_qc"
+      ],
+      "entities": [
+        "agri_purchase"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-agri_product",
+      "label": "农资产品",
+      "group": "基础资料",
+      "roles": [
+        "supply_director",
+        "buyer",
+        "trace_qc"
+      ],
+      "dutyType": "query",
+      "targetRoute": "/agri-product",
+      "targetEntity": "agri_product"
+    },
+    {
+      "tileId": "tile-trace_batch",
+      "label": "溯源批次",
+      "group": "核心业务",
+      "roles": [
+        "supply_director",
+        "buyer",
+        "trace_qc"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/trace-batch",
+      "targetEntity": "trace_batch"
+    },
+    {
+      "tileId": "tile-agri_purchase",
+      "label": "农资采购",
+      "group": "核心业务",
+      "roles": [
+        "supply_director",
+        "buyer",
+        "trace_qc"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/agri-purchase",
+      "targetEntity": "agri_purchase"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "trace_batch",
+      "to": "agri_product",
+      "type": "reference"
+    }
+  ],
+  "orchestrations": [],
+  "demoScripts": [
+    {
+      "id": "DS-01",
+      "name": "农资供应链采购与产地溯源平台核心闭环",
+      "steps": [
+        {
+          "stepId": "S1",
+          "role": "buyer",
+          "surface": "PC",
+          "action": "创建溯源批次单并提交审批",
+          "statePreset": "trace_batch.status = pending_approval"
+        },
+        {
+          "stepId": "S2",
+          "role": "supply_director",
+          "surface": "H5",
+          "action": "在审批中心完成同意或驳回",
+          "statePreset": "trace_batch.status = approved"
+        }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "acc-1",
+      "title": "双端建单审批闭环",
+      "steps": [
+        "创建溯源批次单",
+        "切换供应链总监完成审批"
+      ]
+    }
+  ],
+  "businessRules": [
+    "所有审批动作统一在审批中心处理",
+    "编号字段使用等宽字体展示"
+  ],
+  "terminology": {
+    "core": "供应链溯源"
+  },
+  "forbiddenTerms": [
+    "TBD",
+    "Lorem ipsum"
+  ]
+}

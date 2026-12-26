@@ -1,0 +1,599 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "food-testing-lims",
+  "name": "食品检测实验室 LIMS 样品报告系统",
+  "systemType": "检测LIMS",
+  "industry": "第三方检验检测认证",
+  "complexity": "标准",
+  "domain": {
+    "id": "food-testing-lims",
+    "key": "food-testing-lims",
+    "name": "食品检测实验室 LIMS 样品报告系统",
+    "requiresLedger": false,
+    "description": "食品检测实验室 LIMS 样品报告系统双端演示系统，覆盖检测标准库、样品受理单、检测报告签发单等核心业务流程。",
+    "roles": [
+      {
+        "id": "lab_director",
+        "label": "实验室主任",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "sample_receiver",
+        "label": "收样专员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "chemist",
+        "label": "检测工程师",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": [
+      "理化检测室",
+      "微生物实验室",
+      "农残色谱室",
+      "报告签发中心"
+    ],
+    "people": [
+      "顾明辉",
+      "董佳宁",
+      "潘志伟",
+      "田雨欣"
+    ],
+    "titles": [
+      "有机牛奶菌落总数检测委托",
+      "冷链车厘子农残筛查报告",
+      "烘焙糕点食品添加剂检测单",
+      "包装饮用水重金属核验报告"
+    ]
+  },
+  "entities": [
+    {
+      "id": "test_method",
+      "name": "检测标准库",
+      "createButtonLabel": "新增标准",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "methodCode",
+          "label": "标准编码",
+          "type": "string"
+        },
+        {
+          "name": "methodName",
+          "label": "检测项目",
+          "type": "string"
+        },
+        {
+          "name": "unitText",
+          "label": "检出单位",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "sample_intake",
+      "name": "样品受理单",
+      "createButtonLabel": "登记收样",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "sampleCode",
+          "label": "样品编号",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "样品名称与委托",
+          "type": "string"
+        },
+        {
+          "name": "sampleCount",
+          "label": "样品件数",
+          "type": "integer"
+        },
+        {
+          "name": "summary",
+          "label": "保存条件",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "lab_report",
+      "name": "检测报告签发单",
+      "createButtonLabel": "编制报告",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "reportCode",
+          "label": "报告编号",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "报告主题",
+          "type": "string"
+        },
+        {
+          "name": "conclusion",
+          "label": "综合结论",
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "sample_intake",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "submit",
+          "from": "draft",
+          "to": "pending_approval",
+          "label": "提交审批",
+          "allowedRoles": [
+            "lab_director",
+            "sample_receiver",
+            "chemist"
+          ]
+        },
+        {
+          "id": "approve",
+          "from": "pending_approval",
+          "to": "approved",
+          "label": "同意通过",
+          "allowedRoles": [
+            "lab_director"
+          ]
+        },
+        {
+          "id": "reject",
+          "from": "pending_approval",
+          "to": "rejected",
+          "label": "驳回修改",
+          "allowedRoles": [
+            "lab_director"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "lab_report",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "submit",
+          "from": "draft",
+          "to": "pending_approval",
+          "label": "提交审批",
+          "allowedRoles": [
+            "lab_director",
+            "sample_receiver",
+            "chemist"
+          ]
+        },
+        {
+          "id": "approve",
+          "from": "pending_approval",
+          "to": "approved",
+          "label": "同意通过",
+          "allowedRoles": [
+            "lab_director"
+          ]
+        },
+        {
+          "id": "reject",
+          "from": "pending_approval",
+          "to": "rejected",
+          "label": "驳回修改",
+          "allowedRoles": [
+            "lab_director"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": {
+    "lab_director": {
+      "label": "实验室主任",
+      "modules": [
+        "overview-dashboard",
+        "mod-test_method",
+        "mod-sample_intake",
+        "mod-lab_report"
+      ],
+      "entities": {
+        "test_method": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "sample_intake": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "lab_report": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ]
+      }
+    },
+    "sample_receiver": {
+      "label": "收样专员",
+      "modules": [
+        "overview-dashboard",
+        "mod-test_method",
+        "mod-sample_intake",
+        "mod-lab_report"
+      ],
+      "entities": {
+        "test_method": [
+          "read",
+          "create",
+          "update"
+        ],
+        "sample_intake": [
+          "read",
+          "create",
+          "update"
+        ],
+        "lab_report": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    },
+    "chemist": {
+      "label": "检测工程师",
+      "modules": [
+        "overview-dashboard",
+        "mod-test_method",
+        "mod-sample_intake",
+        "mod-lab_report"
+      ],
+      "entities": {
+        "test_method": [
+          "read",
+          "create",
+          "update"
+        ],
+        "sample_intake": [
+          "read",
+          "create",
+          "update"
+        ],
+        "lab_report": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    }
+  },
+  "workflows": [
+    {
+      "id": "wf-sample_intake-approval",
+      "name": "样品受理单审批流",
+      "entity": "sample_intake",
+      "trigger": "submit",
+      "steps": [
+        {
+          "id": "step-submit",
+          "label": "发起申请",
+          "role": "sample_receiver"
+        },
+        {
+          "id": "step-approve",
+          "label": "主管审批",
+          "role": "lab_director"
+        }
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "经营总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "lab_director",
+        "sample_receiver",
+        "chemist"
+      ],
+      "entities": [
+        "test_method",
+        "sample_intake",
+        "lab_report"
+      ]
+    },
+    {
+      "moduleId": "mod-test_method",
+      "moduleName": "检测标准库",
+      "route": "/test-method",
+      "floorplan": "list",
+      "primaryEntity": "test_method",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "lab_director",
+        "sample_receiver",
+        "chemist"
+      ],
+      "entities": [
+        "test_method"
+      ]
+    },
+    {
+      "moduleId": "mod-sample_intake",
+      "moduleName": "样品受理单",
+      "route": "/sample-intake",
+      "floorplan": "list",
+      "primaryEntity": "sample_intake",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "lab_director",
+        "sample_receiver",
+        "chemist"
+      ],
+      "entities": [
+        "sample_intake"
+      ]
+    },
+    {
+      "moduleId": "mod-lab_report",
+      "moduleName": "检测报告签发单",
+      "route": "/lab-report",
+      "floorplan": "list",
+      "primaryEntity": "lab_report",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "lab_director",
+        "sample_receiver",
+        "chemist"
+      ],
+      "entities": [
+        "lab_report"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "移动工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "lab_director",
+        "sample_receiver",
+        "chemist"
+      ],
+      "entities": [
+        "sample_intake",
+        "lab_report"
+      ]
+    },
+    {
+      "moduleId": "m-sample_intake",
+      "moduleName": "样品受理单",
+      "scenario": "list",
+      "route": "/sample-intake",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "lab_director",
+        "sample_receiver",
+        "chemist"
+      ],
+      "entities": [
+        "sample_intake"
+      ]
+    },
+    {
+      "moduleId": "m-lab_report",
+      "moduleName": "检测报告签发单",
+      "scenario": "list",
+      "route": "/lab-report",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "lab_director",
+        "sample_receiver",
+        "chemist"
+      ],
+      "entities": [
+        "lab_report"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-test_method",
+      "label": "检测标准",
+      "group": "基础资料",
+      "roles": [
+        "lab_director",
+        "sample_receiver",
+        "chemist"
+      ],
+      "dutyType": "query",
+      "targetRoute": "/test-method",
+      "targetEntity": "test_method"
+    },
+    {
+      "tileId": "tile-sample_intake",
+      "label": "样品受理",
+      "group": "核心业务",
+      "roles": [
+        "lab_director",
+        "sample_receiver",
+        "chemist"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/sample-intake",
+      "targetEntity": "sample_intake"
+    },
+    {
+      "tileId": "tile-lab_report",
+      "label": "检测报告",
+      "group": "核心业务",
+      "roles": [
+        "lab_director",
+        "sample_receiver",
+        "chemist"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/lab-report",
+      "targetEntity": "lab_report"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "sample_intake",
+      "to": "test_method",
+      "type": "reference"
+    }
+  ],
+  "orchestrations": [],
+  "demoScripts": [
+    {
+      "id": "DS-01",
+      "name": "食品检测实验室 LIMS 样品报告系统核心闭环",
+      "steps": [
+        {
+          "stepId": "S1",
+          "role": "sample_receiver",
+          "surface": "PC",
+          "action": "创建样品受理单并提交审批",
+          "statePreset": "sample_intake.status = pending_approval"
+        },
+        {
+          "stepId": "S2",
+          "role": "lab_director",
+          "surface": "H5",
+          "action": "在审批中心完成同意或驳回",
+          "statePreset": "sample_intake.status = approved"
+        }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "acc-1",
+      "title": "双端建单审批闭环",
+      "steps": [
+        "创建样品受理单",
+        "切换实验室主任完成审批"
+      ]
+    }
+  ],
+  "businessRules": [
+    "所有审批动作统一在审批中心处理",
+    "编号字段使用等宽字体展示"
+  ],
+  "terminology": {
+    "core": "检测LIMS"
+  },
+  "forbiddenTerms": [
+    "TBD",
+    "Lorem ipsum"
+  ]
+}

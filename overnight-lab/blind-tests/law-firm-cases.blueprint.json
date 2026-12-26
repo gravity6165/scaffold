@@ -1,0 +1,599 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "law-firm-cases",
+  "name": "律师事务所案件全流程管理系统",
+  "systemType": "案件管理",
+  "industry": "法律服务与诉讼代理",
+  "complexity": "标准",
+  "domain": {
+    "id": "law-firm-cases",
+    "key": "law-firm-cases",
+    "name": "律师事务所案件全流程管理系统",
+    "requiresLedger": false,
+    "description": "律师事务所案件全流程管理系统双端演示系统，覆盖委托客户档案、案件卷宗、庭审日程单等核心业务流程。",
+    "roles": [
+      {
+        "id": "partner",
+        "label": "主办合伙人",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "associate",
+        "label": "执业律师",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "paralegal",
+        "label": "律师助理",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": [
+      "民商事诉讼部",
+      "知识产权业务部",
+      "投融资并购部",
+      "劳动合规部"
+    ],
+    "people": [
+      "沈文博",
+      "何雅琴",
+      "傅子豪",
+      "陆静姝"
+    ],
+    "titles": [
+      "华盛科技合同违约诉讼案",
+      "星辉品牌商标侵权维权案",
+      "东海设备买卖仲裁代理案",
+      "瑞景建设工程款追索案"
+    ]
+  },
+  "entities": [
+    {
+      "id": "legal_client",
+      "name": "委托客户档案",
+      "createButtonLabel": "新增客户",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "clientCode",
+          "label": "客户编码",
+          "type": "string"
+        },
+        {
+          "name": "clientName",
+          "label": "客户名称",
+          "type": "string"
+        },
+        {
+          "name": "contactName",
+          "label": "联系人",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "law_case",
+      "name": "案件卷宗",
+      "createButtonLabel": "立案登记",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "caseCode",
+          "label": "案号",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "案件名称",
+          "type": "string"
+        },
+        {
+          "name": "claimAmount",
+          "label": "标的金额",
+          "type": "number"
+        },
+        {
+          "name": "summary",
+          "label": "案情概要",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "court_hearing",
+      "name": "庭审日程单",
+      "createButtonLabel": "登记开庭",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "hearingCode",
+          "label": "日程编号",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "开庭事项",
+          "type": "string"
+        },
+        {
+          "name": "courtName",
+          "label": "受理法院",
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "law_case",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "submit",
+          "from": "draft",
+          "to": "pending_approval",
+          "label": "提交审批",
+          "allowedRoles": [
+            "partner",
+            "associate",
+            "paralegal"
+          ]
+        },
+        {
+          "id": "approve",
+          "from": "pending_approval",
+          "to": "approved",
+          "label": "同意通过",
+          "allowedRoles": [
+            "partner"
+          ]
+        },
+        {
+          "id": "reject",
+          "from": "pending_approval",
+          "to": "rejected",
+          "label": "驳回修改",
+          "allowedRoles": [
+            "partner"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "court_hearing",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "submit",
+          "from": "draft",
+          "to": "pending_approval",
+          "label": "提交审批",
+          "allowedRoles": [
+            "partner",
+            "associate",
+            "paralegal"
+          ]
+        },
+        {
+          "id": "approve",
+          "from": "pending_approval",
+          "to": "approved",
+          "label": "同意通过",
+          "allowedRoles": [
+            "partner"
+          ]
+        },
+        {
+          "id": "reject",
+          "from": "pending_approval",
+          "to": "rejected",
+          "label": "驳回修改",
+          "allowedRoles": [
+            "partner"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": {
+    "partner": {
+      "label": "主办合伙人",
+      "modules": [
+        "overview-dashboard",
+        "mod-legal_client",
+        "mod-law_case",
+        "mod-court_hearing"
+      ],
+      "entities": {
+        "legal_client": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "law_case": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "court_hearing": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ]
+      }
+    },
+    "associate": {
+      "label": "执业律师",
+      "modules": [
+        "overview-dashboard",
+        "mod-legal_client",
+        "mod-law_case",
+        "mod-court_hearing"
+      ],
+      "entities": {
+        "legal_client": [
+          "read",
+          "create",
+          "update"
+        ],
+        "law_case": [
+          "read",
+          "create",
+          "update"
+        ],
+        "court_hearing": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    },
+    "paralegal": {
+      "label": "律师助理",
+      "modules": [
+        "overview-dashboard",
+        "mod-legal_client",
+        "mod-law_case",
+        "mod-court_hearing"
+      ],
+      "entities": {
+        "legal_client": [
+          "read",
+          "create",
+          "update"
+        ],
+        "law_case": [
+          "read",
+          "create",
+          "update"
+        ],
+        "court_hearing": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    }
+  },
+  "workflows": [
+    {
+      "id": "wf-law_case-approval",
+      "name": "案件卷宗审批流",
+      "entity": "law_case",
+      "trigger": "submit",
+      "steps": [
+        {
+          "id": "step-submit",
+          "label": "发起申请",
+          "role": "associate"
+        },
+        {
+          "id": "step-approve",
+          "label": "主管审批",
+          "role": "partner"
+        }
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "经营总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "partner",
+        "associate",
+        "paralegal"
+      ],
+      "entities": [
+        "legal_client",
+        "law_case",
+        "court_hearing"
+      ]
+    },
+    {
+      "moduleId": "mod-legal_client",
+      "moduleName": "委托客户档案",
+      "route": "/legal-client",
+      "floorplan": "list",
+      "primaryEntity": "legal_client",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "partner",
+        "associate",
+        "paralegal"
+      ],
+      "entities": [
+        "legal_client"
+      ]
+    },
+    {
+      "moduleId": "mod-law_case",
+      "moduleName": "案件卷宗",
+      "route": "/law-case",
+      "floorplan": "list",
+      "primaryEntity": "law_case",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "partner",
+        "associate",
+        "paralegal"
+      ],
+      "entities": [
+        "law_case"
+      ]
+    },
+    {
+      "moduleId": "mod-court_hearing",
+      "moduleName": "庭审日程单",
+      "route": "/court-hearing",
+      "floorplan": "list",
+      "primaryEntity": "court_hearing",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "partner",
+        "associate",
+        "paralegal"
+      ],
+      "entities": [
+        "court_hearing"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "移动工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "partner",
+        "associate",
+        "paralegal"
+      ],
+      "entities": [
+        "law_case",
+        "court_hearing"
+      ]
+    },
+    {
+      "moduleId": "m-law_case",
+      "moduleName": "案件卷宗",
+      "scenario": "list",
+      "route": "/law-case",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "partner",
+        "associate",
+        "paralegal"
+      ],
+      "entities": [
+        "law_case"
+      ]
+    },
+    {
+      "moduleId": "m-court_hearing",
+      "moduleName": "庭审日程单",
+      "scenario": "list",
+      "route": "/court-hearing",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "partner",
+        "associate",
+        "paralegal"
+      ],
+      "entities": [
+        "court_hearing"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-legal_client",
+      "label": "委托客户",
+      "group": "基础资料",
+      "roles": [
+        "partner",
+        "associate",
+        "paralegal"
+      ],
+      "dutyType": "query",
+      "targetRoute": "/legal-client",
+      "targetEntity": "legal_client"
+    },
+    {
+      "tileId": "tile-law_case",
+      "label": "案件卷宗",
+      "group": "核心业务",
+      "roles": [
+        "partner",
+        "associate",
+        "paralegal"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/law-case",
+      "targetEntity": "law_case"
+    },
+    {
+      "tileId": "tile-court_hearing",
+      "label": "庭审日程",
+      "group": "核心业务",
+      "roles": [
+        "partner",
+        "associate",
+        "paralegal"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/court-hearing",
+      "targetEntity": "court_hearing"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "law_case",
+      "to": "legal_client",
+      "type": "reference"
+    }
+  ],
+  "orchestrations": [],
+  "demoScripts": [
+    {
+      "id": "DS-01",
+      "name": "律师事务所案件全流程管理系统核心闭环",
+      "steps": [
+        {
+          "stepId": "S1",
+          "role": "associate",
+          "surface": "PC",
+          "action": "创建案件卷宗并提交审批",
+          "statePreset": "law_case.status = pending_approval"
+        },
+        {
+          "stepId": "S2",
+          "role": "partner",
+          "surface": "H5",
+          "action": "在审批中心完成同意或驳回",
+          "statePreset": "law_case.status = approved"
+        }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "acc-1",
+      "title": "双端建单审批闭环",
+      "steps": [
+        "创建案件卷宗",
+        "切换主办合伙人完成审批"
+      ]
+    }
+  ],
+  "businessRules": [
+    "所有审批动作统一在审批中心处理",
+    "编号字段使用等宽字体展示"
+  ],
+  "terminology": {
+    "core": "案件管理"
+  },
+  "forbiddenTerms": [
+    "TBD",
+    "Lorem ipsum"
+  ]
+}

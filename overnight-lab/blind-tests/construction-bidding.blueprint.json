@@ -1,0 +1,599 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "construction-bidding",
+  "name": "建筑工程招投标与现场签证管理平台",
+  "systemType": "工程招采",
+  "industry": "建筑施工与造价管理",
+  "complexity": "标准",
+  "domain": {
+    "id": "construction-bidding",
+    "key": "construction-bidding",
+    "name": "建筑工程招投标与现场签证管理平台",
+    "requiresLedger": false,
+    "description": "建筑工程招投标与现场签证管理平台双端演示系统，覆盖分包商名录、招标标段、工程变更签证单等核心业务流程。",
+    "roles": [
+      {
+        "id": "cost_director",
+        "label": "造价总监",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "bid_specialist",
+        "label": "招采专员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "site_engineer",
+        "label": "现场工程师",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": [
+      "主体施工部",
+      "机电安装事业部",
+      "装饰装修中心",
+      "成本合约部"
+    ],
+    "people": [
+      "魏强军",
+      "陶思远",
+      "姜丽华",
+      "马志刚"
+    ],
+    "titles": [
+      "科研楼幕墙工程公开招标",
+      "地下室防水材料变更签证",
+      "机电消防联动调试标段评审",
+      "园林景观绿化施工补充签证"
+    ]
+  },
+  "entities": [
+    {
+      "id": "contractor_vendor",
+      "name": "分包商名录",
+      "createButtonLabel": "新增分包商",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "vendorCode",
+          "label": "分包商编码",
+          "type": "string"
+        },
+        {
+          "name": "vendorName",
+          "label": "企业名称",
+          "type": "string"
+        },
+        {
+          "name": "qualLevel",
+          "label": "资质等级",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "bid_package",
+      "name": "招标标段",
+      "createButtonLabel": "发起招标",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "bidCode",
+          "label": "标段编号",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "招标标段名称",
+          "type": "string"
+        },
+        {
+          "name": "budgetAmount",
+          "label": "控制价金额",
+          "type": "number"
+        },
+        {
+          "name": "summary",
+          "label": "评标说明",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "site_visa",
+      "name": "工程变更签证单",
+      "createButtonLabel": "提交签证",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "visaCode",
+          "label": "签证单号",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "变更签证事由",
+          "type": "string"
+        },
+        {
+          "name": "visaAmount",
+          "label": "核定金额",
+          "type": "number"
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "bid_package",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "submit",
+          "from": "draft",
+          "to": "pending_approval",
+          "label": "提交审批",
+          "allowedRoles": [
+            "cost_director",
+            "bid_specialist",
+            "site_engineer"
+          ]
+        },
+        {
+          "id": "approve",
+          "from": "pending_approval",
+          "to": "approved",
+          "label": "同意通过",
+          "allowedRoles": [
+            "cost_director"
+          ]
+        },
+        {
+          "id": "reject",
+          "from": "pending_approval",
+          "to": "rejected",
+          "label": "驳回修改",
+          "allowedRoles": [
+            "cost_director"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "site_visa",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "submit",
+          "from": "draft",
+          "to": "pending_approval",
+          "label": "提交审批",
+          "allowedRoles": [
+            "cost_director",
+            "bid_specialist",
+            "site_engineer"
+          ]
+        },
+        {
+          "id": "approve",
+          "from": "pending_approval",
+          "to": "approved",
+          "label": "同意通过",
+          "allowedRoles": [
+            "cost_director"
+          ]
+        },
+        {
+          "id": "reject",
+          "from": "pending_approval",
+          "to": "rejected",
+          "label": "驳回修改",
+          "allowedRoles": [
+            "cost_director"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": {
+    "cost_director": {
+      "label": "造价总监",
+      "modules": [
+        "overview-dashboard",
+        "mod-contractor_vendor",
+        "mod-bid_package",
+        "mod-site_visa"
+      ],
+      "entities": {
+        "contractor_vendor": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "bid_package": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "site_visa": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ]
+      }
+    },
+    "bid_specialist": {
+      "label": "招采专员",
+      "modules": [
+        "overview-dashboard",
+        "mod-contractor_vendor",
+        "mod-bid_package",
+        "mod-site_visa"
+      ],
+      "entities": {
+        "contractor_vendor": [
+          "read",
+          "create",
+          "update"
+        ],
+        "bid_package": [
+          "read",
+          "create",
+          "update"
+        ],
+        "site_visa": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    },
+    "site_engineer": {
+      "label": "现场工程师",
+      "modules": [
+        "overview-dashboard",
+        "mod-contractor_vendor",
+        "mod-bid_package",
+        "mod-site_visa"
+      ],
+      "entities": {
+        "contractor_vendor": [
+          "read",
+          "create",
+          "update"
+        ],
+        "bid_package": [
+          "read",
+          "create",
+          "update"
+        ],
+        "site_visa": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    }
+  },
+  "workflows": [
+    {
+      "id": "wf-bid_package-approval",
+      "name": "招标标段审批流",
+      "entity": "bid_package",
+      "trigger": "submit",
+      "steps": [
+        {
+          "id": "step-submit",
+          "label": "发起申请",
+          "role": "bid_specialist"
+        },
+        {
+          "id": "step-approve",
+          "label": "主管审批",
+          "role": "cost_director"
+        }
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "经营总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "cost_director",
+        "bid_specialist",
+        "site_engineer"
+      ],
+      "entities": [
+        "contractor_vendor",
+        "bid_package",
+        "site_visa"
+      ]
+    },
+    {
+      "moduleId": "mod-contractor_vendor",
+      "moduleName": "分包商名录",
+      "route": "/contractor-vendor",
+      "floorplan": "list",
+      "primaryEntity": "contractor_vendor",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "cost_director",
+        "bid_specialist",
+        "site_engineer"
+      ],
+      "entities": [
+        "contractor_vendor"
+      ]
+    },
+    {
+      "moduleId": "mod-bid_package",
+      "moduleName": "招标标段",
+      "route": "/bid-package",
+      "floorplan": "list",
+      "primaryEntity": "bid_package",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "cost_director",
+        "bid_specialist",
+        "site_engineer"
+      ],
+      "entities": [
+        "bid_package"
+      ]
+    },
+    {
+      "moduleId": "mod-site_visa",
+      "moduleName": "工程变更签证单",
+      "route": "/site-visa",
+      "floorplan": "list",
+      "primaryEntity": "site_visa",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "cost_director",
+        "bid_specialist",
+        "site_engineer"
+      ],
+      "entities": [
+        "site_visa"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "移动工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "cost_director",
+        "bid_specialist",
+        "site_engineer"
+      ],
+      "entities": [
+        "bid_package",
+        "site_visa"
+      ]
+    },
+    {
+      "moduleId": "m-bid_package",
+      "moduleName": "招标标段",
+      "scenario": "list",
+      "route": "/bid-package",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "cost_director",
+        "bid_specialist",
+        "site_engineer"
+      ],
+      "entities": [
+        "bid_package"
+      ]
+    },
+    {
+      "moduleId": "m-site_visa",
+      "moduleName": "工程变更签证单",
+      "scenario": "list",
+      "route": "/site-visa",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "cost_director",
+        "bid_specialist",
+        "site_engineer"
+      ],
+      "entities": [
+        "site_visa"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-contractor_vendor",
+      "label": "分包商名",
+      "group": "基础资料",
+      "roles": [
+        "cost_director",
+        "bid_specialist",
+        "site_engineer"
+      ],
+      "dutyType": "query",
+      "targetRoute": "/contractor-vendor",
+      "targetEntity": "contractor_vendor"
+    },
+    {
+      "tileId": "tile-bid_package",
+      "label": "招标标段",
+      "group": "核心业务",
+      "roles": [
+        "cost_director",
+        "bid_specialist",
+        "site_engineer"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/bid-package",
+      "targetEntity": "bid_package"
+    },
+    {
+      "tileId": "tile-site_visa",
+      "label": "工程变更",
+      "group": "核心业务",
+      "roles": [
+        "cost_director",
+        "bid_specialist",
+        "site_engineer"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/site-visa",
+      "targetEntity": "site_visa"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "bid_package",
+      "to": "contractor_vendor",
+      "type": "reference"
+    }
+  ],
+  "orchestrations": [],
+  "demoScripts": [
+    {
+      "id": "DS-01",
+      "name": "建筑工程招投标与现场签证管理平台核心闭环",
+      "steps": [
+        {
+          "stepId": "S1",
+          "role": "bid_specialist",
+          "surface": "PC",
+          "action": "创建招标标段并提交审批",
+          "statePreset": "bid_package.status = pending_approval"
+        },
+        {
+          "stepId": "S2",
+          "role": "cost_director",
+          "surface": "H5",
+          "action": "在审批中心完成同意或驳回",
+          "statePreset": "bid_package.status = approved"
+        }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "acc-1",
+      "title": "双端建单审批闭环",
+      "steps": [
+        "创建招标标段",
+        "切换造价总监完成审批"
+      ]
+    }
+  ],
+  "businessRules": [
+    "所有审批动作统一在审批中心处理",
+    "编号字段使用等宽字体展示"
+  ],
+  "terminology": {
+    "core": "工程招采"
+  },
+  "forbiddenTerms": [
+    "TBD",
+    "Lorem ipsum"
+  ]
+}

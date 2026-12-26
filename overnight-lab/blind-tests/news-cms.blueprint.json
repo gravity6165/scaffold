@@ -1,0 +1,680 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "news-cms",
+  "name": "融媒体新闻采编与内容发布平台",
+  "systemType": "CMS内容",
+  "industry": "数字媒体与新闻采编",
+  "complexity": "标准",
+  "domain": {
+    "id": "news-cms",
+    "key": "news-cms",
+    "name": "融媒体新闻采编与内容发布平台",
+    "requiresLedger": false,
+    "description": "融媒体新闻采编与内容发布平台双端演示系统，覆盖栏目频道、选题库、稿件管理、排期发布单等核心业务流程。",
+    "roles": [
+      {
+        "id": "chief_editor",
+        "label": "总编辑",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "reporter",
+        "label": "采编记者",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "channel_ops",
+        "label": "频道运营",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": [
+      "要闻编辑部",
+      "财经新闻中心",
+      "科技融媒部",
+      "民生视觉部"
+    ],
+    "people": [
+      "林知夏",
+      "陈明轩",
+      "周思源",
+      "徐若兰"
+    ],
+    "titles": [
+      "长三角算力协同发展观察",
+      "新能源充电网络下沉县域调研",
+      "城市更新微改造试点探访",
+      "绿色航运燃料供应链新进展"
+    ]
+  },
+  "entities": [
+    {
+      "id": "news_channel",
+      "name": "栏目频道",
+      "createButtonLabel": "新增频道",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "channelCode",
+          "label": "频道编码",
+          "type": "string"
+        },
+        {
+          "name": "channelName",
+          "label": "频道名称",
+          "type": "string"
+        },
+        {
+          "name": "managerName",
+          "label": "负责人",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "news_topic",
+      "name": "选题库",
+      "createButtonLabel": "新建选题",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "topicCode",
+          "label": "选题编码",
+          "type": "string"
+        },
+        {
+          "name": "topicTitle",
+          "label": "选题标题",
+          "type": "string"
+        },
+        {
+          "name": "editorName",
+          "label": "策划编辑",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "news_article",
+      "name": "稿件管理",
+      "createButtonLabel": "新建稿件",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "articleCode",
+          "label": "稿件编号",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "稿件标题",
+          "type": "string"
+        },
+        {
+          "name": "authorName",
+          "label": "采编记者",
+          "type": "string"
+        },
+        {
+          "name": "wordCount",
+          "label": "字数统计",
+          "type": "integer"
+        },
+        {
+          "name": "summary",
+          "label": "摘要说明",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "publish_schedule",
+      "name": "排期发布单",
+      "createButtonLabel": "新建排期",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "scheduleCode",
+          "label": "排期编号",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "排期主题",
+          "type": "string"
+        },
+        {
+          "name": "publishAt",
+          "label": "计划发布时间",
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "news_article",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "submit",
+          "from": "draft",
+          "to": "pending_approval",
+          "label": "提交审批",
+          "allowedRoles": [
+            "chief_editor",
+            "reporter",
+            "channel_ops"
+          ]
+        },
+        {
+          "id": "approve",
+          "from": "pending_approval",
+          "to": "approved",
+          "label": "同意通过",
+          "allowedRoles": [
+            "chief_editor"
+          ]
+        },
+        {
+          "id": "reject",
+          "from": "pending_approval",
+          "to": "rejected",
+          "label": "驳回修改",
+          "allowedRoles": [
+            "chief_editor"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "publish_schedule",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "submit",
+          "from": "draft",
+          "to": "pending_approval",
+          "label": "提交审批",
+          "allowedRoles": [
+            "chief_editor",
+            "reporter",
+            "channel_ops"
+          ]
+        },
+        {
+          "id": "approve",
+          "from": "pending_approval",
+          "to": "approved",
+          "label": "同意通过",
+          "allowedRoles": [
+            "chief_editor"
+          ]
+        },
+        {
+          "id": "reject",
+          "from": "pending_approval",
+          "to": "rejected",
+          "label": "驳回修改",
+          "allowedRoles": [
+            "chief_editor"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": {
+    "chief_editor": {
+      "label": "总编辑",
+      "modules": [
+        "overview-dashboard",
+        "mod-news_channel",
+        "mod-news_topic",
+        "mod-news_article",
+        "mod-publish_schedule"
+      ],
+      "entities": {
+        "news_channel": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "news_topic": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "news_article": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "publish_schedule": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ]
+      }
+    },
+    "reporter": {
+      "label": "采编记者",
+      "modules": [
+        "overview-dashboard",
+        "mod-news_channel",
+        "mod-news_topic",
+        "mod-news_article",
+        "mod-publish_schedule"
+      ],
+      "entities": {
+        "news_channel": [
+          "read",
+          "create",
+          "update"
+        ],
+        "news_topic": [
+          "read",
+          "create",
+          "update"
+        ],
+        "news_article": [
+          "read",
+          "create",
+          "update"
+        ],
+        "publish_schedule": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    },
+    "channel_ops": {
+      "label": "频道运营",
+      "modules": [
+        "overview-dashboard",
+        "mod-news_channel",
+        "mod-news_topic",
+        "mod-news_article",
+        "mod-publish_schedule"
+      ],
+      "entities": {
+        "news_channel": [
+          "read",
+          "create",
+          "update"
+        ],
+        "news_topic": [
+          "read",
+          "create",
+          "update"
+        ],
+        "news_article": [
+          "read",
+          "create",
+          "update"
+        ],
+        "publish_schedule": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    }
+  },
+  "workflows": [
+    {
+      "id": "wf-news_article-approval",
+      "name": "稿件管理审批流",
+      "entity": "news_article",
+      "trigger": "submit",
+      "steps": [
+        {
+          "id": "step-submit",
+          "label": "发起申请",
+          "role": "reporter"
+        },
+        {
+          "id": "step-approve",
+          "label": "主管审批",
+          "role": "chief_editor"
+        }
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "经营总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "chief_editor",
+        "reporter",
+        "channel_ops"
+      ],
+      "entities": [
+        "news_channel",
+        "news_topic",
+        "news_article",
+        "publish_schedule"
+      ]
+    },
+    {
+      "moduleId": "mod-news_channel",
+      "moduleName": "栏目频道",
+      "route": "/news-channel",
+      "floorplan": "list",
+      "primaryEntity": "news_channel",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "chief_editor",
+        "reporter",
+        "channel_ops"
+      ],
+      "entities": [
+        "news_channel"
+      ]
+    },
+    {
+      "moduleId": "mod-news_topic",
+      "moduleName": "选题库",
+      "route": "/news-topic",
+      "floorplan": "list",
+      "primaryEntity": "news_topic",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "chief_editor",
+        "reporter",
+        "channel_ops"
+      ],
+      "entities": [
+        "news_topic"
+      ]
+    },
+    {
+      "moduleId": "mod-news_article",
+      "moduleName": "稿件管理",
+      "route": "/news-article",
+      "floorplan": "list",
+      "primaryEntity": "news_article",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "chief_editor",
+        "reporter",
+        "channel_ops"
+      ],
+      "entities": [
+        "news_article"
+      ]
+    },
+    {
+      "moduleId": "mod-publish_schedule",
+      "moduleName": "排期发布单",
+      "route": "/publish-schedule",
+      "floorplan": "list",
+      "primaryEntity": "publish_schedule",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "chief_editor",
+        "reporter",
+        "channel_ops"
+      ],
+      "entities": [
+        "publish_schedule"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "移动工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "chief_editor",
+        "reporter",
+        "channel_ops"
+      ],
+      "entities": [
+        "news_article",
+        "publish_schedule"
+      ]
+    },
+    {
+      "moduleId": "m-news_article",
+      "moduleName": "稿件管理",
+      "scenario": "list",
+      "route": "/news-article",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "chief_editor",
+        "reporter",
+        "channel_ops"
+      ],
+      "entities": [
+        "news_article"
+      ]
+    },
+    {
+      "moduleId": "m-publish_schedule",
+      "moduleName": "排期发布单",
+      "scenario": "list",
+      "route": "/publish-schedule",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "chief_editor",
+        "reporter",
+        "channel_ops"
+      ],
+      "entities": [
+        "publish_schedule"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-news_channel",
+      "label": "栏目频道",
+      "group": "基础资料",
+      "roles": [
+        "chief_editor",
+        "reporter",
+        "channel_ops"
+      ],
+      "dutyType": "query",
+      "targetRoute": "/news-channel",
+      "targetEntity": "news_channel"
+    },
+    {
+      "tileId": "tile-news_topic",
+      "label": "选题库",
+      "group": "基础资料",
+      "roles": [
+        "chief_editor",
+        "reporter",
+        "channel_ops"
+      ],
+      "dutyType": "query",
+      "targetRoute": "/news-topic",
+      "targetEntity": "news_topic"
+    },
+    {
+      "tileId": "tile-news_article",
+      "label": "稿件管理",
+      "group": "核心业务",
+      "roles": [
+        "chief_editor",
+        "reporter",
+        "channel_ops"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/news-article",
+      "targetEntity": "news_article"
+    },
+    {
+      "tileId": "tile-publish_schedule",
+      "label": "排期发布",
+      "group": "核心业务",
+      "roles": [
+        "chief_editor",
+        "reporter",
+        "channel_ops"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/publish-schedule",
+      "targetEntity": "publish_schedule"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "news_article",
+      "to": "news_channel",
+      "type": "reference"
+    }
+  ],
+  "orchestrations": [],
+  "demoScripts": [
+    {
+      "id": "DS-01",
+      "name": "融媒体新闻采编与内容发布平台核心闭环",
+      "steps": [
+        {
+          "stepId": "S1",
+          "role": "reporter",
+          "surface": "PC",
+          "action": "创建稿件管理并提交审批",
+          "statePreset": "news_article.status = pending_approval"
+        },
+        {
+          "stepId": "S2",
+          "role": "chief_editor",
+          "surface": "H5",
+          "action": "在审批中心完成同意或驳回",
+          "statePreset": "news_article.status = approved"
+        }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "acc-1",
+      "title": "双端建单审批闭环",
+      "steps": [
+        "创建稿件管理",
+        "切换总编辑完成审批"
+      ]
+    }
+  ],
+  "businessRules": [
+    "所有审批动作统一在审批中心处理",
+    "编号字段使用等宽字体展示"
+  ],
+  "terminology": {
+    "core": "CMS内容"
+  },
+  "forbiddenTerms": [
+    "TBD",
+    "Lorem ipsum"
+  ]
+}

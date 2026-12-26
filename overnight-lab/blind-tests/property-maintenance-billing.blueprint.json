@@ -1,0 +1,675 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "property-maintenance-billing",
+  "name": "智慧园区物业报修与收费管理系统",
+  "systemType": "物业运维",
+  "industry": "商业住宅物业管理",
+  "complexity": "标准",
+  "domain": {
+    "id": "property-maintenance-billing",
+    "key": "property-maintenance-billing",
+    "name": "智慧园区物业报修与收费管理系统",
+    "requiresLedger": false,
+    "description": "智慧园区物业报修与收费管理系统双端演示系统，覆盖楼宇房产档案、收费标准、报修工单、物业收费单等核心业务流程。",
+    "roles": [
+      {
+        "id": "property_mgr",
+        "label": "物业经理",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "maintenance_staff",
+        "label": "维修工程师",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "billing_clerk",
+        "label": "收费专员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": [
+      "一号楼服务中心",
+      "二号楼工程部",
+      "商业街物业站",
+      "地下车库运维组"
+    ],
+    "people": [
+      "刘建国",
+      "孙晓明",
+      "郑慧敏",
+      "钱志强"
+    ],
+    "titles": [
+      "A栋3层走廊照明故障维修",
+      "B栋电梯厅空调滴水排查",
+      "商业街排水管网疏通工单",
+      "C区门禁刷卡器更换任务"
+    ]
+  },
+  "entities": [
+    {
+      "id": "building_unit",
+      "name": "楼宇房产档案",
+      "createButtonLabel": "新增房产",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "unitCode",
+          "label": "房产编码",
+          "type": "string"
+        },
+        {
+          "name": "unitName",
+          "label": "门牌位置",
+          "type": "string"
+        },
+        {
+          "name": "areaSqm",
+          "label": "建筑面积",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "id": "fee_standard",
+      "name": "收费标准",
+      "createButtonLabel": "新增标准",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "stdCode",
+          "label": "标准编码",
+          "type": "string"
+        },
+        {
+          "name": "stdName",
+          "label": "收费项目",
+          "type": "string"
+        },
+        {
+          "name": "unitPrice",
+          "label": "单价",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "id": "repair_workorder",
+      "name": "报修工单",
+      "createButtonLabel": "发起报修",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "orderCode",
+          "label": "工单编号",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "报修摘要",
+          "type": "string"
+        },
+        {
+          "name": "location",
+          "label": "故障位置",
+          "type": "string"
+        },
+        {
+          "name": "summary",
+          "label": "处理说明",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "property_bill",
+      "name": "物业收费单",
+      "createButtonLabel": "生成账单",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "billCode",
+          "label": "账单编号",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "账单周期说明",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "label": "应收金额",
+          "type": "number"
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "repair_workorder",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "submit",
+          "from": "draft",
+          "to": "pending_approval",
+          "label": "提交审批",
+          "allowedRoles": [
+            "property_mgr",
+            "maintenance_staff",
+            "billing_clerk"
+          ]
+        },
+        {
+          "id": "approve",
+          "from": "pending_approval",
+          "to": "approved",
+          "label": "同意通过",
+          "allowedRoles": [
+            "property_mgr"
+          ]
+        },
+        {
+          "id": "reject",
+          "from": "pending_approval",
+          "to": "rejected",
+          "label": "驳回修改",
+          "allowedRoles": [
+            "property_mgr"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "property_bill",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "submit",
+          "from": "draft",
+          "to": "pending_approval",
+          "label": "提交审批",
+          "allowedRoles": [
+            "property_mgr",
+            "maintenance_staff",
+            "billing_clerk"
+          ]
+        },
+        {
+          "id": "approve",
+          "from": "pending_approval",
+          "to": "approved",
+          "label": "同意通过",
+          "allowedRoles": [
+            "property_mgr"
+          ]
+        },
+        {
+          "id": "reject",
+          "from": "pending_approval",
+          "to": "rejected",
+          "label": "驳回修改",
+          "allowedRoles": [
+            "property_mgr"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": {
+    "property_mgr": {
+      "label": "物业经理",
+      "modules": [
+        "overview-dashboard",
+        "mod-building_unit",
+        "mod-fee_standard",
+        "mod-repair_workorder",
+        "mod-property_bill"
+      ],
+      "entities": {
+        "building_unit": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "fee_standard": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "repair_workorder": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "property_bill": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ]
+      }
+    },
+    "maintenance_staff": {
+      "label": "维修工程师",
+      "modules": [
+        "overview-dashboard",
+        "mod-building_unit",
+        "mod-fee_standard",
+        "mod-repair_workorder",
+        "mod-property_bill"
+      ],
+      "entities": {
+        "building_unit": [
+          "read",
+          "create",
+          "update"
+        ],
+        "fee_standard": [
+          "read",
+          "create",
+          "update"
+        ],
+        "repair_workorder": [
+          "read",
+          "create",
+          "update"
+        ],
+        "property_bill": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    },
+    "billing_clerk": {
+      "label": "收费专员",
+      "modules": [
+        "overview-dashboard",
+        "mod-building_unit",
+        "mod-fee_standard",
+        "mod-repair_workorder",
+        "mod-property_bill"
+      ],
+      "entities": {
+        "building_unit": [
+          "read",
+          "create",
+          "update"
+        ],
+        "fee_standard": [
+          "read",
+          "create",
+          "update"
+        ],
+        "repair_workorder": [
+          "read",
+          "create",
+          "update"
+        ],
+        "property_bill": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    }
+  },
+  "workflows": [
+    {
+      "id": "wf-repair_workorder-approval",
+      "name": "报修工单审批流",
+      "entity": "repair_workorder",
+      "trigger": "submit",
+      "steps": [
+        {
+          "id": "step-submit",
+          "label": "发起申请",
+          "role": "maintenance_staff"
+        },
+        {
+          "id": "step-approve",
+          "label": "主管审批",
+          "role": "property_mgr"
+        }
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "经营总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "property_mgr",
+        "maintenance_staff",
+        "billing_clerk"
+      ],
+      "entities": [
+        "building_unit",
+        "fee_standard",
+        "repair_workorder",
+        "property_bill"
+      ]
+    },
+    {
+      "moduleId": "mod-building_unit",
+      "moduleName": "楼宇房产档案",
+      "route": "/building-unit",
+      "floorplan": "list",
+      "primaryEntity": "building_unit",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "property_mgr",
+        "maintenance_staff",
+        "billing_clerk"
+      ],
+      "entities": [
+        "building_unit"
+      ]
+    },
+    {
+      "moduleId": "mod-fee_standard",
+      "moduleName": "收费标准",
+      "route": "/fee-standard",
+      "floorplan": "list",
+      "primaryEntity": "fee_standard",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "property_mgr",
+        "maintenance_staff",
+        "billing_clerk"
+      ],
+      "entities": [
+        "fee_standard"
+      ]
+    },
+    {
+      "moduleId": "mod-repair_workorder",
+      "moduleName": "报修工单",
+      "route": "/repair-workorder",
+      "floorplan": "list",
+      "primaryEntity": "repair_workorder",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "property_mgr",
+        "maintenance_staff",
+        "billing_clerk"
+      ],
+      "entities": [
+        "repair_workorder"
+      ]
+    },
+    {
+      "moduleId": "mod-property_bill",
+      "moduleName": "物业收费单",
+      "route": "/property-bill",
+      "floorplan": "list",
+      "primaryEntity": "property_bill",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "property_mgr",
+        "maintenance_staff",
+        "billing_clerk"
+      ],
+      "entities": [
+        "property_bill"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "移动工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "property_mgr",
+        "maintenance_staff",
+        "billing_clerk"
+      ],
+      "entities": [
+        "repair_workorder",
+        "property_bill"
+      ]
+    },
+    {
+      "moduleId": "m-repair_workorder",
+      "moduleName": "报修工单",
+      "scenario": "list",
+      "route": "/repair-workorder",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "property_mgr",
+        "maintenance_staff",
+        "billing_clerk"
+      ],
+      "entities": [
+        "repair_workorder"
+      ]
+    },
+    {
+      "moduleId": "m-property_bill",
+      "moduleName": "物业收费单",
+      "scenario": "list",
+      "route": "/property-bill",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "property_mgr",
+        "maintenance_staff",
+        "billing_clerk"
+      ],
+      "entities": [
+        "property_bill"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-building_unit",
+      "label": "楼宇房产",
+      "group": "基础资料",
+      "roles": [
+        "property_mgr",
+        "maintenance_staff",
+        "billing_clerk"
+      ],
+      "dutyType": "query",
+      "targetRoute": "/building-unit",
+      "targetEntity": "building_unit"
+    },
+    {
+      "tileId": "tile-fee_standard",
+      "label": "收费标准",
+      "group": "基础资料",
+      "roles": [
+        "property_mgr",
+        "maintenance_staff",
+        "billing_clerk"
+      ],
+      "dutyType": "query",
+      "targetRoute": "/fee-standard",
+      "targetEntity": "fee_standard"
+    },
+    {
+      "tileId": "tile-repair_workorder",
+      "label": "报修工单",
+      "group": "核心业务",
+      "roles": [
+        "property_mgr",
+        "maintenance_staff",
+        "billing_clerk"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/repair-workorder",
+      "targetEntity": "repair_workorder"
+    },
+    {
+      "tileId": "tile-property_bill",
+      "label": "物业收费",
+      "group": "核心业务",
+      "roles": [
+        "property_mgr",
+        "maintenance_staff",
+        "billing_clerk"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/property-bill",
+      "targetEntity": "property_bill"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "repair_workorder",
+      "to": "building_unit",
+      "type": "reference"
+    }
+  ],
+  "orchestrations": [],
+  "demoScripts": [
+    {
+      "id": "DS-01",
+      "name": "智慧园区物业报修与收费管理系统核心闭环",
+      "steps": [
+        {
+          "stepId": "S1",
+          "role": "maintenance_staff",
+          "surface": "PC",
+          "action": "创建报修工单并提交审批",
+          "statePreset": "repair_workorder.status = pending_approval"
+        },
+        {
+          "stepId": "S2",
+          "role": "property_mgr",
+          "surface": "H5",
+          "action": "在审批中心完成同意或驳回",
+          "statePreset": "repair_workorder.status = approved"
+        }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "acc-1",
+      "title": "双端建单审批闭环",
+      "steps": [
+        "创建报修工单",
+        "切换物业经理完成审批"
+      ]
+    }
+  ],
+  "businessRules": [
+    "所有审批动作统一在审批中心处理",
+    "编号字段使用等宽字体展示"
+  ],
+  "terminology": {
+    "core": "物业运维"
+  },
+  "forbiddenTerms": [
+    "TBD",
+    "Lorem ipsum"
+  ]
+}

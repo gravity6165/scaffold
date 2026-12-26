@@ -1,0 +1,675 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "university-scheduling",
+  "name": "高校教务排课与教学资源管理系统",
+  "systemType": "教育教务",
+  "industry": "高等教育教务管理",
+  "complexity": "标准",
+  "domain": {
+    "id": "university-scheduling",
+    "key": "university-scheduling",
+    "name": "高校教务排课与教学资源管理系统",
+    "requiresLedger": false,
+    "description": "高校教务排课与教学资源管理系统双端演示系统，覆盖教室资源、课程目录、学期排课表、调停课申请等核心业务流程。",
+    "roles": [
+      {
+        "id": "dean",
+        "label": "教务处长",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "scheduler",
+        "label": "排课专员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "teacher",
+        "label": "任课教师",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": [
+      "计算机学院",
+      "经济管理学院",
+      "外国语学院",
+      "理学院"
+    ],
+    "people": [
+      "张伟明",
+      "王静怡",
+      "李志远",
+      "赵海燕"
+    ],
+    "titles": [
+      "2026秋机器学习主课排期",
+      "高等数学分班教学排课",
+      "大学英语听力实验课安排",
+      "数字经济导论合班排课"
+    ]
+  },
+  "entities": [
+    {
+      "id": "campus_classroom",
+      "name": "教室资源",
+      "createButtonLabel": "新增教室",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "roomCode",
+          "label": "教室编码",
+          "type": "string"
+        },
+        {
+          "name": "roomName",
+          "label": "教室名称",
+          "type": "string"
+        },
+        {
+          "name": "capacity",
+          "label": "座位数",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "id": "course_catalog",
+      "name": "课程目录",
+      "createButtonLabel": "新增课程",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "courseCode",
+          "label": "课程编码",
+          "type": "string"
+        },
+        {
+          "name": "courseName",
+          "label": "课程名称",
+          "type": "string"
+        },
+        {
+          "name": "credits",
+          "label": "学分",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "id": "schedule_plan",
+      "name": "学期排课表",
+      "createButtonLabel": "发起排课",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "planCode",
+          "label": "排课单号",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "排课批次名称",
+          "type": "string"
+        },
+        {
+          "name": "studentCount",
+          "label": "选课人数",
+          "type": "integer"
+        },
+        {
+          "name": "summary",
+          "label": "排课说明",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "class_change_req",
+      "name": "调停课申请",
+      "createButtonLabel": "申请调课",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "reqCode",
+          "label": "申请单号",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "调停课事由",
+          "type": "string"
+        },
+        {
+          "name": "teacherName",
+          "label": "任课教师",
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "schedule_plan",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "submit",
+          "from": "draft",
+          "to": "pending_approval",
+          "label": "提交审批",
+          "allowedRoles": [
+            "dean",
+            "scheduler",
+            "teacher"
+          ]
+        },
+        {
+          "id": "approve",
+          "from": "pending_approval",
+          "to": "approved",
+          "label": "同意通过",
+          "allowedRoles": [
+            "dean"
+          ]
+        },
+        {
+          "id": "reject",
+          "from": "pending_approval",
+          "to": "rejected",
+          "label": "驳回修改",
+          "allowedRoles": [
+            "dean"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "class_change_req",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "submit",
+          "from": "draft",
+          "to": "pending_approval",
+          "label": "提交审批",
+          "allowedRoles": [
+            "dean",
+            "scheduler",
+            "teacher"
+          ]
+        },
+        {
+          "id": "approve",
+          "from": "pending_approval",
+          "to": "approved",
+          "label": "同意通过",
+          "allowedRoles": [
+            "dean"
+          ]
+        },
+        {
+          "id": "reject",
+          "from": "pending_approval",
+          "to": "rejected",
+          "label": "驳回修改",
+          "allowedRoles": [
+            "dean"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": {
+    "dean": {
+      "label": "教务处长",
+      "modules": [
+        "overview-dashboard",
+        "mod-campus_classroom",
+        "mod-course_catalog",
+        "mod-schedule_plan",
+        "mod-class_change_req"
+      ],
+      "entities": {
+        "campus_classroom": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "course_catalog": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "schedule_plan": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "class_change_req": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ]
+      }
+    },
+    "scheduler": {
+      "label": "排课专员",
+      "modules": [
+        "overview-dashboard",
+        "mod-campus_classroom",
+        "mod-course_catalog",
+        "mod-schedule_plan",
+        "mod-class_change_req"
+      ],
+      "entities": {
+        "campus_classroom": [
+          "read",
+          "create",
+          "update"
+        ],
+        "course_catalog": [
+          "read",
+          "create",
+          "update"
+        ],
+        "schedule_plan": [
+          "read",
+          "create",
+          "update"
+        ],
+        "class_change_req": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    },
+    "teacher": {
+      "label": "任课教师",
+      "modules": [
+        "overview-dashboard",
+        "mod-campus_classroom",
+        "mod-course_catalog",
+        "mod-schedule_plan",
+        "mod-class_change_req"
+      ],
+      "entities": {
+        "campus_classroom": [
+          "read",
+          "create",
+          "update"
+        ],
+        "course_catalog": [
+          "read",
+          "create",
+          "update"
+        ],
+        "schedule_plan": [
+          "read",
+          "create",
+          "update"
+        ],
+        "class_change_req": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    }
+  },
+  "workflows": [
+    {
+      "id": "wf-schedule_plan-approval",
+      "name": "学期排课表审批流",
+      "entity": "schedule_plan",
+      "trigger": "submit",
+      "steps": [
+        {
+          "id": "step-submit",
+          "label": "发起申请",
+          "role": "scheduler"
+        },
+        {
+          "id": "step-approve",
+          "label": "主管审批",
+          "role": "dean"
+        }
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "经营总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "dean",
+        "scheduler",
+        "teacher"
+      ],
+      "entities": [
+        "campus_classroom",
+        "course_catalog",
+        "schedule_plan",
+        "class_change_req"
+      ]
+    },
+    {
+      "moduleId": "mod-campus_classroom",
+      "moduleName": "教室资源",
+      "route": "/campus-classroom",
+      "floorplan": "list",
+      "primaryEntity": "campus_classroom",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "dean",
+        "scheduler",
+        "teacher"
+      ],
+      "entities": [
+        "campus_classroom"
+      ]
+    },
+    {
+      "moduleId": "mod-course_catalog",
+      "moduleName": "课程目录",
+      "route": "/course-catalog",
+      "floorplan": "list",
+      "primaryEntity": "course_catalog",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "dean",
+        "scheduler",
+        "teacher"
+      ],
+      "entities": [
+        "course_catalog"
+      ]
+    },
+    {
+      "moduleId": "mod-schedule_plan",
+      "moduleName": "学期排课表",
+      "route": "/schedule-plan",
+      "floorplan": "list",
+      "primaryEntity": "schedule_plan",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "dean",
+        "scheduler",
+        "teacher"
+      ],
+      "entities": [
+        "schedule_plan"
+      ]
+    },
+    {
+      "moduleId": "mod-class_change_req",
+      "moduleName": "调停课申请",
+      "route": "/class-change-req",
+      "floorplan": "list",
+      "primaryEntity": "class_change_req",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "dean",
+        "scheduler",
+        "teacher"
+      ],
+      "entities": [
+        "class_change_req"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "移动工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "dean",
+        "scheduler",
+        "teacher"
+      ],
+      "entities": [
+        "schedule_plan",
+        "class_change_req"
+      ]
+    },
+    {
+      "moduleId": "m-schedule_plan",
+      "moduleName": "学期排课表",
+      "scenario": "list",
+      "route": "/schedule-plan",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "dean",
+        "scheduler",
+        "teacher"
+      ],
+      "entities": [
+        "schedule_plan"
+      ]
+    },
+    {
+      "moduleId": "m-class_change_req",
+      "moduleName": "调停课申请",
+      "scenario": "list",
+      "route": "/class-change-req",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "dean",
+        "scheduler",
+        "teacher"
+      ],
+      "entities": [
+        "class_change_req"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-campus_classroom",
+      "label": "教室资源",
+      "group": "基础资料",
+      "roles": [
+        "dean",
+        "scheduler",
+        "teacher"
+      ],
+      "dutyType": "query",
+      "targetRoute": "/campus-classroom",
+      "targetEntity": "campus_classroom"
+    },
+    {
+      "tileId": "tile-course_catalog",
+      "label": "课程目录",
+      "group": "基础资料",
+      "roles": [
+        "dean",
+        "scheduler",
+        "teacher"
+      ],
+      "dutyType": "query",
+      "targetRoute": "/course-catalog",
+      "targetEntity": "course_catalog"
+    },
+    {
+      "tileId": "tile-schedule_plan",
+      "label": "学期排课",
+      "group": "核心业务",
+      "roles": [
+        "dean",
+        "scheduler",
+        "teacher"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/schedule-plan",
+      "targetEntity": "schedule_plan"
+    },
+    {
+      "tileId": "tile-class_change_req",
+      "label": "调停课申",
+      "group": "核心业务",
+      "roles": [
+        "dean",
+        "scheduler",
+        "teacher"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/class-change-req",
+      "targetEntity": "class_change_req"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "schedule_plan",
+      "to": "campus_classroom",
+      "type": "reference"
+    }
+  ],
+  "orchestrations": [],
+  "demoScripts": [
+    {
+      "id": "DS-01",
+      "name": "高校教务排课与教学资源管理系统核心闭环",
+      "steps": [
+        {
+          "stepId": "S1",
+          "role": "scheduler",
+          "surface": "PC",
+          "action": "创建学期排课表并提交审批",
+          "statePreset": "schedule_plan.status = pending_approval"
+        },
+        {
+          "stepId": "S2",
+          "role": "dean",
+          "surface": "H5",
+          "action": "在审批中心完成同意或驳回",
+          "statePreset": "schedule_plan.status = approved"
+        }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "acc-1",
+      "title": "双端建单审批闭环",
+      "steps": [
+        "创建学期排课表",
+        "切换教务处长完成审批"
+      ]
+    }
+  ],
+  "businessRules": [
+    "所有审批动作统一在审批中心处理",
+    "编号字段使用等宽字体展示"
+  ],
+  "terminology": {
+    "core": "教育教务"
+  },
+  "forbiddenTerms": [
+    "TBD",
+    "Lorem ipsum"
+  ]
+}

@@ -1,0 +1,599 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "hotel-revenue-pms",
+  "name": "精品酒店客房预订与收益管理系统",
+  "systemType": "酒店PMS",
+  "industry": "酒店住宿与收益管理",
+  "complexity": "标准",
+  "domain": {
+    "id": "hotel-revenue-pms",
+    "key": "hotel-revenue-pms",
+    "name": "精品酒店客房预订与收益管理系统",
+    "requiresLedger": false,
+    "description": "精品酒店客房预订与收益管理系统双端演示系统，覆盖房型价格库、客房预订订单、收益调价单等核心业务流程。",
+    "roles": [
+      {
+        "id": "gm",
+        "label": "酒店总经理",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "revenue_mgr",
+        "label": "收益经理",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "front_desk",
+        "label": "前厅接待",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": [
+      "外滩旗舰店",
+      "西湖精品馆",
+      "春熙路度假店",
+      "深圳湾商务店"
+    ],
+    "people": [
+      "吴浩然",
+      "黄晓雯",
+      "高俊杰",
+      "韩雪梅"
+    ],
+    "titles": [
+      "国庆黄金周行政套房调价",
+      "大型展会团队20间预订单",
+      "周末亲子大床房促销策略",
+      "企业协议客户年度房价核定"
+    ]
+  },
+  "entities": [
+    {
+      "id": "room_type",
+      "name": "房型价格库",
+      "createButtonLabel": "新增房型",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "typeCode",
+          "label": "房型编码",
+          "type": "string"
+        },
+        {
+          "name": "typeName",
+          "label": "房型名称",
+          "type": "string"
+        },
+        {
+          "name": "basePrice",
+          "label": "门市基础价",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "id": "guest_booking",
+      "name": "客房预订订单",
+      "createButtonLabel": "新建预订",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "bookingCode",
+          "label": "预订单号",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "预订摘要",
+          "type": "string"
+        },
+        {
+          "name": "totalAmount",
+          "label": "订单金额",
+          "type": "number"
+        },
+        {
+          "name": "summary",
+          "label": "入住备注",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "rate_adjustment",
+      "name": "收益调价单",
+      "createButtonLabel": "发起调价",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "adjCode",
+          "label": "调价单号",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "调价方案名称",
+          "type": "string"
+        },
+        {
+          "name": "targetPrice",
+          "label": "目标售价",
+          "type": "number"
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "guest_booking",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "submit",
+          "from": "draft",
+          "to": "pending_approval",
+          "label": "提交审批",
+          "allowedRoles": [
+            "gm",
+            "revenue_mgr",
+            "front_desk"
+          ]
+        },
+        {
+          "id": "approve",
+          "from": "pending_approval",
+          "to": "approved",
+          "label": "同意通过",
+          "allowedRoles": [
+            "gm"
+          ]
+        },
+        {
+          "id": "reject",
+          "from": "pending_approval",
+          "to": "rejected",
+          "label": "驳回修改",
+          "allowedRoles": [
+            "gm"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "rate_adjustment",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "submit",
+          "from": "draft",
+          "to": "pending_approval",
+          "label": "提交审批",
+          "allowedRoles": [
+            "gm",
+            "revenue_mgr",
+            "front_desk"
+          ]
+        },
+        {
+          "id": "approve",
+          "from": "pending_approval",
+          "to": "approved",
+          "label": "同意通过",
+          "allowedRoles": [
+            "gm"
+          ]
+        },
+        {
+          "id": "reject",
+          "from": "pending_approval",
+          "to": "rejected",
+          "label": "驳回修改",
+          "allowedRoles": [
+            "gm"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": {
+    "gm": {
+      "label": "酒店总经理",
+      "modules": [
+        "overview-dashboard",
+        "mod-room_type",
+        "mod-guest_booking",
+        "mod-rate_adjustment"
+      ],
+      "entities": {
+        "room_type": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "guest_booking": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "rate_adjustment": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ]
+      }
+    },
+    "revenue_mgr": {
+      "label": "收益经理",
+      "modules": [
+        "overview-dashboard",
+        "mod-room_type",
+        "mod-guest_booking",
+        "mod-rate_adjustment"
+      ],
+      "entities": {
+        "room_type": [
+          "read",
+          "create",
+          "update"
+        ],
+        "guest_booking": [
+          "read",
+          "create",
+          "update"
+        ],
+        "rate_adjustment": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    },
+    "front_desk": {
+      "label": "前厅接待",
+      "modules": [
+        "overview-dashboard",
+        "mod-room_type",
+        "mod-guest_booking",
+        "mod-rate_adjustment"
+      ],
+      "entities": {
+        "room_type": [
+          "read",
+          "create",
+          "update"
+        ],
+        "guest_booking": [
+          "read",
+          "create",
+          "update"
+        ],
+        "rate_adjustment": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    }
+  },
+  "workflows": [
+    {
+      "id": "wf-guest_booking-approval",
+      "name": "客房预订订单审批流",
+      "entity": "guest_booking",
+      "trigger": "submit",
+      "steps": [
+        {
+          "id": "step-submit",
+          "label": "发起申请",
+          "role": "revenue_mgr"
+        },
+        {
+          "id": "step-approve",
+          "label": "主管审批",
+          "role": "gm"
+        }
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "经营总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "gm",
+        "revenue_mgr",
+        "front_desk"
+      ],
+      "entities": [
+        "room_type",
+        "guest_booking",
+        "rate_adjustment"
+      ]
+    },
+    {
+      "moduleId": "mod-room_type",
+      "moduleName": "房型价格库",
+      "route": "/room-type",
+      "floorplan": "list",
+      "primaryEntity": "room_type",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "gm",
+        "revenue_mgr",
+        "front_desk"
+      ],
+      "entities": [
+        "room_type"
+      ]
+    },
+    {
+      "moduleId": "mod-guest_booking",
+      "moduleName": "客房预订订单",
+      "route": "/guest-booking",
+      "floorplan": "list",
+      "primaryEntity": "guest_booking",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "gm",
+        "revenue_mgr",
+        "front_desk"
+      ],
+      "entities": [
+        "guest_booking"
+      ]
+    },
+    {
+      "moduleId": "mod-rate_adjustment",
+      "moduleName": "收益调价单",
+      "route": "/rate-adjustment",
+      "floorplan": "list",
+      "primaryEntity": "rate_adjustment",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "gm",
+        "revenue_mgr",
+        "front_desk"
+      ],
+      "entities": [
+        "rate_adjustment"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "移动工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "gm",
+        "revenue_mgr",
+        "front_desk"
+      ],
+      "entities": [
+        "guest_booking",
+        "rate_adjustment"
+      ]
+    },
+    {
+      "moduleId": "m-guest_booking",
+      "moduleName": "客房预订订单",
+      "scenario": "list",
+      "route": "/guest-booking",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "gm",
+        "revenue_mgr",
+        "front_desk"
+      ],
+      "entities": [
+        "guest_booking"
+      ]
+    },
+    {
+      "moduleId": "m-rate_adjustment",
+      "moduleName": "收益调价单",
+      "scenario": "list",
+      "route": "/rate-adjustment",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "gm",
+        "revenue_mgr",
+        "front_desk"
+      ],
+      "entities": [
+        "rate_adjustment"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-room_type",
+      "label": "房型价格",
+      "group": "基础资料",
+      "roles": [
+        "gm",
+        "revenue_mgr",
+        "front_desk"
+      ],
+      "dutyType": "query",
+      "targetRoute": "/room-type",
+      "targetEntity": "room_type"
+    },
+    {
+      "tileId": "tile-guest_booking",
+      "label": "客房预订",
+      "group": "核心业务",
+      "roles": [
+        "gm",
+        "revenue_mgr",
+        "front_desk"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/guest-booking",
+      "targetEntity": "guest_booking"
+    },
+    {
+      "tileId": "tile-rate_adjustment",
+      "label": "收益调价",
+      "group": "核心业务",
+      "roles": [
+        "gm",
+        "revenue_mgr",
+        "front_desk"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/rate-adjustment",
+      "targetEntity": "rate_adjustment"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "guest_booking",
+      "to": "room_type",
+      "type": "reference"
+    }
+  ],
+  "orchestrations": [],
+  "demoScripts": [
+    {
+      "id": "DS-01",
+      "name": "精品酒店客房预订与收益管理系统核心闭环",
+      "steps": [
+        {
+          "stepId": "S1",
+          "role": "revenue_mgr",
+          "surface": "PC",
+          "action": "创建客房预订订单并提交审批",
+          "statePreset": "guest_booking.status = pending_approval"
+        },
+        {
+          "stepId": "S2",
+          "role": "gm",
+          "surface": "H5",
+          "action": "在审批中心完成同意或驳回",
+          "statePreset": "guest_booking.status = approved"
+        }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "acc-1",
+      "title": "双端建单审批闭环",
+      "steps": [
+        "创建客房预订订单",
+        "切换酒店总经理完成审批"
+      ]
+    }
+  ],
+  "businessRules": [
+    "所有审批动作统一在审批中心处理",
+    "编号字段使用等宽字体展示"
+  ],
+  "terminology": {
+    "core": "酒店PMS"
+  },
+  "forbiddenTerms": [
+    "TBD",
+    "Lorem ipsum"
+  ]
+}

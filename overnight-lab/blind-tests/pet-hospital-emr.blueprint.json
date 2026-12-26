@@ -1,0 +1,599 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "pet-hospital-emr",
+  "name": "宠物医院诊疗病历与住院管理系统",
+  "systemType": "医疗EMR",
+  "industry": "宠物医疗与寄养住院",
+  "complexity": "标准",
+  "domain": {
+    "id": "pet-hospital-emr",
+    "key": "pet-hospital-emr",
+    "name": "宠物医院诊疗病历与住院管理系统",
+    "requiresLedger": false,
+    "description": "宠物医院诊疗病历与住院管理系统双端演示系统，覆盖宠物档案、诊疗记录单、住院监护单等核心业务流程。",
+    "roles": [
+      {
+        "id": "chief_vet",
+        "label": "院长兽医",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "vet_doctor",
+        "label": "执业兽医",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "nurse",
+        "label": "住院护理",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": [
+      "内科门诊部",
+      "外科手术中心",
+      "重症住院部",
+      "化验影像室"
+    ],
+    "people": [
+      "许泽宇",
+      "邓雅婷",
+      "蔡明哲",
+      "方思琪"
+    ],
+    "titles": [
+      "金毛犬肠胃炎输液诊疗",
+      "英短猫年度疫苗接种记录",
+      "泰迪犬骨折术后住院监护",
+      "拉布拉多皮肤过敏复诊单"
+    ]
+  },
+  "entities": [
+    {
+      "id": "pet_profile",
+      "name": "宠物档案",
+      "createButtonLabel": "新建档案",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "petCode",
+          "label": "病历号",
+          "type": "string"
+        },
+        {
+          "name": "petName",
+          "label": "宠物昵称",
+          "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "宠主姓名",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "vet_visit",
+      "name": "诊疗记录单",
+      "createButtonLabel": "新建接诊",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "visitCode",
+          "label": "接诊单号",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "主诉与诊断",
+          "type": "string"
+        },
+        {
+          "name": "feeAmount",
+          "label": "诊疗费用",
+          "type": "number"
+        },
+        {
+          "name": "summary",
+          "label": "医嘱摘要",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "inpatient_stay",
+      "name": "住院监护单",
+      "createButtonLabel": "办理住院",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "stayCode",
+          "label": "住院单号",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "住院护理方案",
+          "type": "string"
+        },
+        {
+          "name": "cageNo",
+          "label": "监护笼位",
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "vet_visit",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "submit",
+          "from": "draft",
+          "to": "pending_approval",
+          "label": "提交审批",
+          "allowedRoles": [
+            "chief_vet",
+            "vet_doctor",
+            "nurse"
+          ]
+        },
+        {
+          "id": "approve",
+          "from": "pending_approval",
+          "to": "approved",
+          "label": "同意通过",
+          "allowedRoles": [
+            "chief_vet"
+          ]
+        },
+        {
+          "id": "reject",
+          "from": "pending_approval",
+          "to": "rejected",
+          "label": "驳回修改",
+          "allowedRoles": [
+            "chief_vet"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "inpatient_stay",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "submit",
+          "from": "draft",
+          "to": "pending_approval",
+          "label": "提交审批",
+          "allowedRoles": [
+            "chief_vet",
+            "vet_doctor",
+            "nurse"
+          ]
+        },
+        {
+          "id": "approve",
+          "from": "pending_approval",
+          "to": "approved",
+          "label": "同意通过",
+          "allowedRoles": [
+            "chief_vet"
+          ]
+        },
+        {
+          "id": "reject",
+          "from": "pending_approval",
+          "to": "rejected",
+          "label": "驳回修改",
+          "allowedRoles": [
+            "chief_vet"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": {
+    "chief_vet": {
+      "label": "院长兽医",
+      "modules": [
+        "overview-dashboard",
+        "mod-pet_profile",
+        "mod-vet_visit",
+        "mod-inpatient_stay"
+      ],
+      "entities": {
+        "pet_profile": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "vet_visit": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "inpatient_stay": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ]
+      }
+    },
+    "vet_doctor": {
+      "label": "执业兽医",
+      "modules": [
+        "overview-dashboard",
+        "mod-pet_profile",
+        "mod-vet_visit",
+        "mod-inpatient_stay"
+      ],
+      "entities": {
+        "pet_profile": [
+          "read",
+          "create",
+          "update"
+        ],
+        "vet_visit": [
+          "read",
+          "create",
+          "update"
+        ],
+        "inpatient_stay": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    },
+    "nurse": {
+      "label": "住院护理",
+      "modules": [
+        "overview-dashboard",
+        "mod-pet_profile",
+        "mod-vet_visit",
+        "mod-inpatient_stay"
+      ],
+      "entities": {
+        "pet_profile": [
+          "read",
+          "create",
+          "update"
+        ],
+        "vet_visit": [
+          "read",
+          "create",
+          "update"
+        ],
+        "inpatient_stay": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    }
+  },
+  "workflows": [
+    {
+      "id": "wf-vet_visit-approval",
+      "name": "诊疗记录单审批流",
+      "entity": "vet_visit",
+      "trigger": "submit",
+      "steps": [
+        {
+          "id": "step-submit",
+          "label": "发起申请",
+          "role": "vet_doctor"
+        },
+        {
+          "id": "step-approve",
+          "label": "主管审批",
+          "role": "chief_vet"
+        }
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "经营总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "chief_vet",
+        "vet_doctor",
+        "nurse"
+      ],
+      "entities": [
+        "pet_profile",
+        "vet_visit",
+        "inpatient_stay"
+      ]
+    },
+    {
+      "moduleId": "mod-pet_profile",
+      "moduleName": "宠物档案",
+      "route": "/pet-profile",
+      "floorplan": "list",
+      "primaryEntity": "pet_profile",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "chief_vet",
+        "vet_doctor",
+        "nurse"
+      ],
+      "entities": [
+        "pet_profile"
+      ]
+    },
+    {
+      "moduleId": "mod-vet_visit",
+      "moduleName": "诊疗记录单",
+      "route": "/vet-visit",
+      "floorplan": "list",
+      "primaryEntity": "vet_visit",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "chief_vet",
+        "vet_doctor",
+        "nurse"
+      ],
+      "entities": [
+        "vet_visit"
+      ]
+    },
+    {
+      "moduleId": "mod-inpatient_stay",
+      "moduleName": "住院监护单",
+      "route": "/inpatient-stay",
+      "floorplan": "list",
+      "primaryEntity": "inpatient_stay",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "chief_vet",
+        "vet_doctor",
+        "nurse"
+      ],
+      "entities": [
+        "inpatient_stay"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "移动工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "chief_vet",
+        "vet_doctor",
+        "nurse"
+      ],
+      "entities": [
+        "vet_visit",
+        "inpatient_stay"
+      ]
+    },
+    {
+      "moduleId": "m-vet_visit",
+      "moduleName": "诊疗记录单",
+      "scenario": "list",
+      "route": "/vet-visit",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "chief_vet",
+        "vet_doctor",
+        "nurse"
+      ],
+      "entities": [
+        "vet_visit"
+      ]
+    },
+    {
+      "moduleId": "m-inpatient_stay",
+      "moduleName": "住院监护单",
+      "scenario": "list",
+      "route": "/inpatient-stay",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "chief_vet",
+        "vet_doctor",
+        "nurse"
+      ],
+      "entities": [
+        "inpatient_stay"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-pet_profile",
+      "label": "宠物档案",
+      "group": "基础资料",
+      "roles": [
+        "chief_vet",
+        "vet_doctor",
+        "nurse"
+      ],
+      "dutyType": "query",
+      "targetRoute": "/pet-profile",
+      "targetEntity": "pet_profile"
+    },
+    {
+      "tileId": "tile-vet_visit",
+      "label": "诊疗记录",
+      "group": "核心业务",
+      "roles": [
+        "chief_vet",
+        "vet_doctor",
+        "nurse"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/vet-visit",
+      "targetEntity": "vet_visit"
+    },
+    {
+      "tileId": "tile-inpatient_stay",
+      "label": "住院监护",
+      "group": "核心业务",
+      "roles": [
+        "chief_vet",
+        "vet_doctor",
+        "nurse"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/inpatient-stay",
+      "targetEntity": "inpatient_stay"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "vet_visit",
+      "to": "pet_profile",
+      "type": "reference"
+    }
+  ],
+  "orchestrations": [],
+  "demoScripts": [
+    {
+      "id": "DS-01",
+      "name": "宠物医院诊疗病历与住院管理系统核心闭环",
+      "steps": [
+        {
+          "stepId": "S1",
+          "role": "vet_doctor",
+          "surface": "PC",
+          "action": "创建诊疗记录单并提交审批",
+          "statePreset": "vet_visit.status = pending_approval"
+        },
+        {
+          "stepId": "S2",
+          "role": "chief_vet",
+          "surface": "H5",
+          "action": "在审批中心完成同意或驳回",
+          "statePreset": "vet_visit.status = approved"
+        }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "acc-1",
+      "title": "双端建单审批闭环",
+      "steps": [
+        "创建诊疗记录单",
+        "切换院长兽医完成审批"
+      ]
+    }
+  ],
+  "businessRules": [
+    "所有审批动作统一在审批中心处理",
+    "编号字段使用等宽字体展示"
+  ],
+  "terminology": {
+    "core": "医疗EMR"
+  },
+  "forbiddenTerms": [
+    "TBD",
+    "Lorem ipsum"
+  ]
+}
