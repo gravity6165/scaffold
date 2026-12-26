@@ -34,6 +34,12 @@ function checkInstantiateMeta(src) {
   if (!src.includes('function writeBlueprintLayoutMetadata')) {
     errors.push('instantiate-demo.mjs missing writeBlueprintLayoutMetadata');
   }
+  if (src.includes("icon: '/favicon.svg'")) {
+    errors.push('instantiate-demo.mjs hardcodes root-relative /favicon.svg (breaks NEXT_PUBLIC_BASE_PATH)');
+  }
+  if (!src.includes('NEXT_PUBLIC_BASE_PATH')) {
+    errors.push('instantiate-demo.mjs must resolve favicon path using NEXT_PUBLIC_BASE_PATH');
+  }
   if (!src.includes('favicon.svg') || !src.includes('pickBrandColor')) {
     errors.push('instantiate-demo.mjs missing dynamic brand-colored favicon generation');
   }
@@ -43,6 +49,7 @@ function checkInstantiateMeta(src) {
 if (isSelfTest) {
   if (checkPcEngine('function BlueprintApprovalCenterPage() {}').length === 0) process.exit(1);
   if (checkInstantiateMeta('function instantiate() {}').length === 0) process.exit(1);
+  if (checkInstantiateMeta("function writeBlueprintLayoutMetadata(){} function pickBrandColor(){} icon: '/favicon.svg'").length === 0) process.exit(1);
   const realPc = fs.readFileSync(path.join(root, 'apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx'), 'utf8');
   const realInst = fs.readFileSync(path.join(root, 'scripts/instantiate-demo.mjs'), 'utf8');
   const errs = [...checkPcEngine(realPc), ...checkInstantiateMeta(realInst)];
