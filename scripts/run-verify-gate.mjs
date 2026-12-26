@@ -52,7 +52,8 @@ const scripts = [
   'scripts/verify-blueprint-compiler.mjs',
   'scripts/verify-template-reuse.mjs',
   'scripts/verify-archetype-intelligence.mjs',
-  'scripts/verify-p2-polish-gates.mjs'
+  'scripts/verify-p2-polish-gates.mjs',
+  'scripts/verify-batch1-contracts.mjs'
 ];
 
 if (config.surfaces.pc) {

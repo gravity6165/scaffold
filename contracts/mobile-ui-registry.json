@@ -921,7 +921,24 @@
         "shellLevel": "FULL",
         "catalogPageId": "login",
         "componentFile": "LoginView.tsx",
-        "templateCapability": "auth-login"
+        "templateCapability": "auth-login",
+        "description": "Account sign-in and identity verification entry screen.",
+        "whenToUse": [
+          "App requires authenticated session before accessing business tabs."
+        ],
+        "whenNotToUse": [
+          "Anonymous browse portals or already-authenticated deep links."
+        ],
+        "selectionCriteria": {
+          "requiresAuth": false,
+          "category": "identity",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-02",
@@ -931,7 +948,24 @@
         "shellLevel": "L2",
         "catalogPageId": "otp-verify",
         "componentFile": "v3/OtpVerifyView.tsx",
-        "templateCapability": "auth-otp"
+        "templateCapability": "auth-otp",
+        "description": "Multi-factor OTP or verification code challenge screen.",
+        "whenToUse": [
+          "High-risk sign-in or sensitive action requiring second-factor check."
+        ],
+        "whenNotToUse": [
+          "Routine list browsing or low-risk read-only views."
+        ],
+        "selectionCriteria": {
+          "requiresAuth": false,
+          "category": "identity",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-03",
@@ -941,7 +975,24 @@
         "shellLevel": "L2",
         "catalogPageId": "workspace-bind",
         "componentFile": "v3/WorkspaceBindView.tsx",
-        "templateCapability": "org-workspace-switch"
+        "templateCapability": "org-workspace-switch",
+        "description": "Organization, tenant, or workspace context switcher.",
+        "whenToUse": [
+          "Users belong to multiple tenants, branches, or business units."
+        ],
+        "whenNotToUse": [
+          "Single-tenant apps with one fixed workspace."
+        ],
+        "selectionCriteria": {
+          "multiTenant": true,
+          "category": "identity",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-04",
@@ -951,7 +1002,24 @@
         "shellLevel": "L1",
         "catalogPageId": "workspace",
         "componentFile": "WorkspaceView.tsx",
-        "templateCapability": "app-launcher"
+        "templateCapability": "app-launcher",
+        "description": "Adaptive mobile workbench launcher supporting grid-4col and left-rail-category.",
+        "whenToUse": [
+          "Primary operational entry screen launching L2 business workflows."
+        ],
+        "whenNotToUse": [
+          "Pure consumer marketing feed or single-tool utility."
+        ],
+        "selectionCriteria": {
+          "navigationPolicyRef": "workbenchNavigationPolicy",
+          "category": "launcher",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-05",
@@ -961,7 +1029,23 @@
         "shellLevel": "L1",
         "catalogPageId": "ops-portal",
         "componentFile": "v3/OpsPortalView.tsx",
-        "templateCapability": "ops-portal"
+        "templateCapability": "ops-portal",
+        "description": "Operations portal homepage combining banner KPIs and service shortcuts.",
+        "whenToUse": [
+          "Executive or customer-facing mobile home requiring curated entry points."
+        ],
+        "whenNotToUse": [
+          "High-density staff tile grids (> 8 tools, use TPL-04 left-rail-category)."
+        ],
+        "selectionCriteria": {
+          "category": "portal",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-06",
@@ -971,7 +1055,23 @@
         "shellLevel": "L1",
         "catalogPageId": "profile",
         "componentFile": "ProfileView.tsx",
-        "templateCapability": "profile-center"
+        "templateCapability": "profile-center",
+        "description": "Personal profile overview with account info and personal preferences.",
+        "whenToUse": [
+          "Authenticated user hub tab for profile and settings navigation."
+        ],
+        "whenNotToUse": [
+          "Placing demo role switcher or reset-data controls inside the phone frame."
+        ],
+        "selectionCriteria": {
+          "forbidDemoControlsInsideFrame": true,
+          "category": "profile"
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-07",
@@ -981,7 +1081,25 @@
         "shellLevel": "L1/L2",
         "catalogPageId": "im-list",
         "componentFile": "v3/ImListView.tsx",
-        "templateCapability": "im-conversation-list"
+        "templateCapability": "im-conversation-list",
+        "description": "Mobile IM会话列表页 (im-conversation-list) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring IM会话列表页 interaction (im-conversation-list) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without im-conversation-list."
+        ],
+        "selectionCriteria": {
+          "capability": "im-conversation-list",
+          "shellLevel": "L1/L2",
+          "domainId": "DOM-03",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-08",
@@ -991,7 +1109,25 @@
         "shellLevel": "L2",
         "catalogPageId": "im-chat",
         "componentFile": "ImChatView.tsx",
-        "templateCapability": "im-chat-room"
+        "templateCapability": "im-chat-room",
+        "description": "Mobile IM聊天对话页 (im-chat-room) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring IM聊天对话页 interaction (im-chat-room) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without im-chat-room."
+        ],
+        "selectionCriteria": {
+          "capability": "im-chat-room",
+          "shellLevel": "L2",
+          "domainId": "DOM-03",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-09",
@@ -1001,7 +1137,30 @@
         "shellLevel": "L2",
         "catalogPageId": "notifications",
         "componentFile": "NotificationsView.tsx",
-        "templateCapability": "notification-center"
+        "templateCapability": "notification-center",
+        "description": "Structured notification and alert inbox with filterable categories.",
+        "whenToUse": [
+          "System sends operational alerts, workflow notices, or audit digests."
+        ],
+        "whenNotToUse": [
+          "Raw concatenated string feeds lacking title/category/timestamp slots."
+        ],
+        "selectionCriteria": {
+          "structuredSlotsOnly": true,
+          "category": "inbox",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": true,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": [
+            "title",
+            "category",
+            "entityRef",
+            "statusTag",
+            "timestamp"
+          ]
+        }
       },
       {
         "id": "TPL-10",
@@ -1011,7 +1170,29 @@
         "shellLevel": "L1/L2",
         "catalogPageId": "inbox",
         "componentFile": "InboxView.tsx",
-        "templateCapability": "todo-task-list"
+        "templateCapability": "todo-task-list",
+        "description": "Standard todo and record card list with semantic title and status pill.",
+        "whenToUse": [
+          "Action queues or L2 entity lists displaying concrete record titles."
+        ],
+        "whenNotToUse": [
+          "Repeating entity name as the primary card title across every row."
+        ],
+        "selectionCriteria": {
+          "forbidEntityNameDuplicateTitle": true,
+          "category": "list",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": true,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": [
+            "recordTitle",
+            "entityRef",
+            "statusTag",
+            "timestamp"
+          ]
+        }
       },
       {
         "id": "TPL-11",
@@ -1021,7 +1202,25 @@
         "shellLevel": "L2",
         "catalogPageId": "search-guide",
         "componentFile": "v3/SearchGuideView.tsx",
-        "templateCapability": "search-hub"
+        "templateCapability": "search-hub",
+        "description": "Mobile 搜索引导与历史页 (search-hub) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 搜索引导与历史页 interaction (search-hub) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without search-hub."
+        ],
+        "selectionCriteria": {
+          "capability": "search-hub",
+          "shellLevel": "L2",
+          "domainId": "DOM-05",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-12",
@@ -1031,7 +1230,25 @@
         "shellLevel": "L2",
         "catalogPageId": "search",
         "componentFile": "SearchView.tsx",
-        "templateCapability": "search-results"
+        "templateCapability": "search-results",
+        "description": "Mobile 综合搜索结果页 (search-results) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 综合搜索结果页 interaction (search-results) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without search-results."
+        ],
+        "selectionCriteria": {
+          "capability": "search-results",
+          "shellLevel": "L2",
+          "domainId": "DOM-05",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-13",
@@ -1041,7 +1258,28 @@
         "shellLevel": "L2",
         "catalogPageId": "detail",
         "componentFile": "DetailView.tsx",
-        "templateCapability": "document-flow-detail"
+        "templateCapability": "document-flow-detail",
+        "description": "Business document and lifecycle timeline detail screen.",
+        "whenToUse": [
+          "Viewing a record with status flow history and structured field groups."
+        ],
+        "whenNotToUse": [
+          "Embedding final approval sign-off forms directly without TPL-14."
+        ],
+        "selectionCriteria": {
+          "category": "detail",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": true,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": [
+            "recordTitle",
+            "statusTimeline",
+            "primaryMetrics",
+            "auditTrail"
+          ]
+        }
       },
       {
         "id": "TPL-14",
@@ -1051,7 +1289,31 @@
         "shellLevel": "L2",
         "catalogPageId": "approval-action",
         "componentFile": "v3/ApprovalActionView.tsx",
-        "templateCapability": "approval-decision"
+        "templateCapability": "approval-decision",
+        "description": "Dedicated approval decision page with required structured decision slots.",
+        "whenToUse": [
+          "Decision-flow approve/reject/return actions owned by the Approval Center."
+        ],
+        "whenNotToUse": [
+          "Generic non-approval record viewing (use TPL-13 instead)."
+        ],
+        "selectionCriteria": {
+          "requiresDecisionSlots": true,
+          "actionOwner": "approvalCenter",
+          "category": "approval",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": true,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": [
+            "requester",
+            "submittedAt",
+            "keyBusinessMetrics",
+            "reason",
+            "attachments"
+          ]
+        }
       },
       {
         "id": "TPL-15",
@@ -1061,7 +1323,25 @@
         "shellLevel": "L2",
         "catalogPageId": "entity",
         "componentFile": "EntityCardView.tsx",
-        "templateCapability": "entity-360"
+        "templateCapability": "entity-360",
+        "description": "Mobile 多页签对象360档案页 (entity-360) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 多页签对象360档案页 interaction (entity-360) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without entity-360."
+        ],
+        "selectionCriteria": {
+          "capability": "entity-360",
+          "shellLevel": "L2",
+          "domainId": "DOM-06",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-16",
@@ -1071,7 +1351,25 @@
         "shellLevel": "L2",
         "catalogPageId": "rich-article",
         "componentFile": "v3/RichArticleView.tsx",
-        "templateCapability": "rich-article-reader"
+        "templateCapability": "rich-article-reader",
+        "description": "Mobile 图文内容与公告阅读页 (rich-article-reader) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 图文内容与公告阅读页 interaction (rich-article-reader) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without rich-article-reader."
+        ],
+        "selectionCriteria": {
+          "capability": "rich-article-reader",
+          "shellLevel": "L2",
+          "domainId": "DOM-06",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-17",
@@ -1081,7 +1379,24 @@
         "shellLevel": "L2",
         "catalogPageId": "workflow-form",
         "componentFile": "WorkflowFormView.tsx",
-        "templateCapability": "basic-entry-form"
+        "templateCapability": "basic-entry-form",
+        "description": "Simple single-column entry form for short operational records.",
+        "whenToUse": [
+          "Create or edit forms with <= 8 flat fields and no sub-tables."
+        ],
+        "whenNotToUse": [
+          "Multi-stage wizards or records requiring line-item sub-tables (use TPL-19/TPL-30)."
+        ],
+        "selectionCriteria": {
+          "maxFields": 8,
+          "category": "form",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-18",
@@ -1091,7 +1406,25 @@
         "shellLevel": "L2",
         "catalogPageId": "entity-picker",
         "componentFile": "EntityPickerView.tsx",
-        "templateCapability": "flat-entity-picker"
+        "templateCapability": "flat-entity-picker",
+        "description": "Mobile 扁平实体选择器页 (flat-entity-picker) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 扁平实体选择器页 interaction (flat-entity-picker) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without flat-entity-picker."
+        ],
+        "selectionCriteria": {
+          "capability": "flat-entity-picker",
+          "shellLevel": "L2",
+          "domainId": "DOM-07",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-19",
@@ -1101,7 +1434,24 @@
         "shellLevel": "L2",
         "catalogPageId": "outbound-form",
         "componentFile": "OutboundOrderFormView.tsx",
-        "templateCapability": "line-item-subtable-form"
+        "templateCapability": "line-item-subtable-form",
+        "description": "Flat inline line-item sub-table form for parent-child documents.",
+        "whenToUse": [
+          "Orders, inspections, or packs containing 1:N child rows edited together."
+        ],
+        "whenNotToUse": [
+          "Simple forms without repeatable child line items (use TPL-17)."
+        ],
+        "selectionCriteria": {
+          "requiresSubTable": true,
+          "category": "form",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-20",
@@ -1111,7 +1461,25 @@
         "shellLevel": "L2",
         "catalogPageId": "photo-picker",
         "componentFile": "PhotoPickerView.tsx",
-        "templateCapability": "photo-album-picker"
+        "templateCapability": "photo-album-picker",
+        "description": "Mobile 4列高密度选照片相册页 (photo-album-picker) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 4列高密度选照片相册页 interaction (photo-album-picker) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without photo-album-picker."
+        ],
+        "selectionCriteria": {
+          "capability": "photo-album-picker",
+          "shellLevel": "L2",
+          "domainId": "DOM-07",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-21",
@@ -1121,7 +1489,25 @@
         "shellLevel": "L2",
         "catalogPageId": "result-status",
         "componentFile": "ResultStatusView.tsx",
-        "templateCapability": "operation-result"
+        "templateCapability": "operation-result",
+        "description": "Mobile 业务操作结果页 (operation-result) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 业务操作结果页 interaction (operation-result) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without operation-result."
+        ],
+        "selectionCriteria": {
+          "capability": "operation-result",
+          "shellLevel": "L2",
+          "domainId": "DOM-08",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-22",
@@ -1131,7 +1517,25 @@
         "shellLevel": "L2",
         "catalogPageId": "exception-recovery",
         "componentFile": "v3/ExceptionRecoveryView.tsx",
-        "templateCapability": "system-exception-recovery"
+        "templateCapability": "system-exception-recovery",
+        "description": "Mobile 系统异常与权限恢复页 (system-exception-recovery) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 系统异常与权限恢复页 interaction (system-exception-recovery) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without system-exception-recovery."
+        ],
+        "selectionCriteria": {
+          "capability": "system-exception-recovery",
+          "shellLevel": "L2",
+          "domainId": "DOM-08",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-23",
@@ -1141,7 +1545,25 @@
         "shellLevel": "L2",
         "catalogPageId": "chat-settings",
         "componentFile": "v3/ChatSettingsView.tsx",
-        "templateCapability": "chat-group-settings"
+        "templateCapability": "chat-group-settings",
+        "description": "Mobile 聊天与群治理设置页 (chat-group-settings) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 聊天与群治理设置页 interaction (chat-group-settings) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without chat-group-settings."
+        ],
+        "selectionCriteria": {
+          "capability": "chat-group-settings",
+          "shellLevel": "L2",
+          "domainId": "DOM-03",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-24",
@@ -1151,7 +1573,25 @@
         "shellLevel": "L2",
         "catalogPageId": "category-browser",
         "componentFile": "v3/CategoryBrowserView.tsx",
-        "templateCapability": "dual-column-category"
+        "templateCapability": "dual-column-category",
+        "description": "Mobile 侧边栏双栏分类浏览页 (dual-column-category) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 侧边栏双栏分类浏览页 interaction (dual-column-category) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without dual-column-category."
+        ],
+        "selectionCriteria": {
+          "capability": "dual-column-category",
+          "shellLevel": "L2",
+          "domainId": "DOM-09",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-25",
@@ -1161,7 +1601,25 @@
         "shellLevel": "L2",
         "catalogPageId": "az-directory",
         "componentFile": "v3/AzDirectoryView.tsx",
-        "templateCapability": "az-directory"
+        "templateCapability": "az-directory",
+        "description": "Mobile 分组与A到Z索引目录页 (az-directory) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 分组与A到Z索引目录页 interaction (az-directory) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without az-directory."
+        ],
+        "selectionCriteria": {
+          "capability": "az-directory",
+          "shellLevel": "L2",
+          "domainId": "DOM-09",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-26",
@@ -1171,7 +1629,25 @@
         "shellLevel": "L2",
         "catalogPageId": "masonry-feed",
         "componentFile": "v3/MasonryFeedView.tsx",
-        "templateCapability": "masonry-media-feed"
+        "templateCapability": "masonry-media-feed",
+        "description": "Mobile 双列图文瀑布流页 (masonry-media-feed) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 双列图文瀑布流页 interaction (masonry-media-feed) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without masonry-media-feed."
+        ],
+        "selectionCriteria": {
+          "capability": "masonry-media-feed",
+          "shellLevel": "L2",
+          "domainId": "DOM-09",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-27",
@@ -1181,7 +1657,25 @@
         "shellLevel": "L2",
         "catalogPageId": "frozen-table",
         "componentFile": "v3/FrozenTableView.tsx",
-        "templateCapability": "frozen-column-table"
+        "templateCapability": "frozen-column-table",
+        "description": "Mobile 横向冻结列移动数据表 (frozen-column-table) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 横向冻结列移动数据表 interaction (frozen-column-table) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without frozen-column-table."
+        ],
+        "selectionCriteria": {
+          "capability": "frozen-column-table",
+          "shellLevel": "L2",
+          "domainId": "DOM-09",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-28",
@@ -1191,7 +1685,25 @@
         "shellLevel": "L2",
         "catalogPageId": "org-tree-picker",
         "componentFile": "v3/OrgTreePickerView.tsx",
-        "templateCapability": "org-tree-picker"
+        "templateCapability": "org-tree-picker",
+        "description": "Mobile 组织架构树选择器页 (org-tree-picker) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 组织架构树选择器页 interaction (org-tree-picker) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without org-tree-picker."
+        ],
+        "selectionCriteria": {
+          "capability": "org-tree-picker",
+          "shellLevel": "L2",
+          "domainId": "DOM-10",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-29",
@@ -1201,7 +1713,25 @@
         "shellLevel": "L2",
         "catalogPageId": "multi-tab-form",
         "componentFile": "v3/MultiTabSubtableFormView.tsx",
-        "templateCapability": "multi-tab-subtable-form"
+        "templateCapability": "multi-tab-subtable-form",
+        "description": "Mobile 多分录页签与卡片钻取表单 (multi-tab-subtable-form) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 多分录页签与卡片钻取表单 interaction (multi-tab-subtable-form) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without multi-tab-subtable-form."
+        ],
+        "selectionCriteria": {
+          "capability": "multi-tab-subtable-form",
+          "shellLevel": "L2",
+          "domainId": "DOM-10",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-30",
@@ -1211,7 +1741,24 @@
         "shellLevel": "L2",
         "catalogPageId": "wizard-form",
         "componentFile": "WizardFormView.tsx",
-        "templateCapability": "step-wizard"
+        "templateCapability": "step-wizard",
+        "description": "Sequential step-wizard form for multi-stage mobile submission.",
+        "whenToUse": [
+          "Create-mode mobile submissions with strict step ordering."
+        ],
+        "whenNotToUse": [
+          "Edit mode on existing records or non-sequential free-jump forms."
+        ],
+        "selectionCriteria": {
+          "forbidOnEditMode": true,
+          "category": "form",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-31",
@@ -1221,7 +1768,25 @@
         "shellLevel": "L2",
         "catalogPageId": "questionnaire-form",
         "componentFile": "v3/QuestionnaireFormView.tsx",
-        "templateCapability": "assessment-questionnaire"
+        "templateCapability": "assessment-questionnaire",
+        "description": "Mobile 问卷与量表评估表单页 (assessment-questionnaire) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 问卷与量表评估表单页 interaction (assessment-questionnaire) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without assessment-questionnaire."
+        ],
+        "selectionCriteria": {
+          "capability": "assessment-questionnaire",
+          "shellLevel": "L2",
+          "domainId": "DOM-10",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-32",
@@ -1231,7 +1796,25 @@
         "shellLevel": "L1/L2",
         "catalogPageId": "calendar-shift",
         "componentFile": "v3/CalendarShiftView.tsx",
-        "templateCapability": "schedule-calendar"
+        "templateCapability": "schedule-calendar",
+        "description": "Mobile 日历日程与排班时间轴页 (schedule-calendar) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 日历日程与排班时间轴页 interaction (schedule-calendar) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without schedule-calendar."
+        ],
+        "selectionCriteria": {
+          "capability": "schedule-calendar",
+          "shellLevel": "L1/L2",
+          "domainId": "DOM-11",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-33",
@@ -1241,7 +1824,25 @@
         "shellLevel": "L1/L2",
         "catalogPageId": "file-drive",
         "componentFile": "v3/FileDriveView.tsx",
-        "templateCapability": "file-drive"
+        "templateCapability": "file-drive",
+        "description": "Mobile 文件空间与目录网盘页 (file-drive) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 文件空间与目录网盘页 interaction (file-drive) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without file-drive."
+        ],
+        "selectionCriteria": {
+          "capability": "file-drive",
+          "shellLevel": "L1/L2",
+          "domainId": "DOM-11",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-34",
@@ -1251,7 +1852,25 @@
         "shellLevel": "L2",
         "catalogPageId": "file-preview",
         "componentFile": "v3/FilePreviewView.tsx",
-        "templateCapability": "file-preview"
+        "templateCapability": "file-preview",
+        "description": "Mobile 文件在线预览器页 (file-preview) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 文件在线预览器页 interaction (file-preview) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without file-preview."
+        ],
+        "selectionCriteria": {
+          "capability": "file-preview",
+          "shellLevel": "L2",
+          "domainId": "DOM-11",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-35",
@@ -1261,7 +1880,25 @@
         "shellLevel": "L2",
         "catalogPageId": "settings-help",
         "componentFile": "SettingsHelpView.tsx",
-        "templateCapability": "hierarchical-settings"
+        "templateCapability": "hierarchical-settings",
+        "description": "Mobile 分层系统设置页 (hierarchical-settings) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 分层系统设置页 interaction (hierarchical-settings) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without hierarchical-settings."
+        ],
+        "selectionCriteria": {
+          "capability": "hierarchical-settings",
+          "shellLevel": "L2",
+          "domainId": "DOM-11",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-36",
@@ -1271,7 +1908,25 @@
         "shellLevel": "FULL",
         "catalogPageId": "single-scan",
         "componentFile": "v3/SingleScanView.tsx",
-        "templateCapability": "device-scan"
+        "templateCapability": "device-scan",
+        "description": "Mobile 全屏单次扫一扫页 (device-scan) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 全屏单次扫一扫页 interaction (device-scan) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without device-scan."
+        ],
+        "selectionCriteria": {
+          "capability": "device-scan",
+          "shellLevel": "FULL",
+          "domainId": "DOM-12",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-37",
@@ -1281,7 +1936,25 @@
         "shellLevel": "FULL",
         "catalogPageId": "batch-scan-split",
         "componentFile": "v3/BatchScanSplitView.tsx",
-        "templateCapability": "batch-scan-split"
+        "templateCapability": "batch-scan-split",
+        "description": "Mobile 连续批量扫码分屏页 (batch-scan-split) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 连续批量扫码分屏页 interaction (batch-scan-split) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without batch-scan-split."
+        ],
+        "selectionCriteria": {
+          "capability": "batch-scan-split",
+          "shellLevel": "FULL",
+          "domainId": "DOM-12",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-38",
@@ -1291,7 +1964,25 @@
         "shellLevel": "L2",
         "catalogPageId": "checkin",
         "componentFile": "CheckinView.tsx",
-        "templateCapability": "field-checkin"
+        "templateCapability": "field-checkin",
+        "description": "Mobile 地图围栏定位签到页 (field-checkin) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 地图围栏定位签到页 interaction (field-checkin) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without field-checkin."
+        ],
+        "selectionCriteria": {
+          "capability": "field-checkin",
+          "shellLevel": "L2",
+          "domainId": "DOM-12",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-39",
@@ -1301,7 +1992,24 @@
         "shellLevel": "L2",
         "catalogPageId": "capture",
         "componentFile": "CaptureView.tsx",
-        "templateCapability": "photo-evidence"
+        "templateCapability": "photo-evidence",
+        "description": "Field photo-evidence capture form with watermark metadata.",
+        "whenToUse": [
+          "On-site inspections, deviations, or deliveries requiring photo proof."
+        ],
+        "whenNotToUse": [
+          "Pure text-only forms with no visual evidence requirement."
+        ],
+        "selectionCriteria": {
+          "requiresAttachment": true,
+          "category": "evidence",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-40",
@@ -1311,7 +2019,25 @@
         "shellLevel": "L1",
         "catalogPageId": "insights",
         "componentFile": "InsightsView.tsx",
-        "templateCapability": "analytics-dashboard"
+        "templateCapability": "analytics-dashboard",
+        "description": "Mobile 数据洞察与分析看板页 (analytics-dashboard) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 数据洞察与分析看板页 interaction (analytics-dashboard) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without analytics-dashboard."
+        ],
+        "selectionCriteria": {
+          "capability": "analytics-dashboard",
+          "shellLevel": "L1",
+          "domainId": "DOM-13",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-41",
@@ -1321,7 +2047,25 @@
         "shellLevel": "L2",
         "catalogPageId": "cashier-checkout",
         "componentFile": "v3/CashierCheckoutView.tsx",
-        "templateCapability": "cashier-checkout"
+        "templateCapability": "cashier-checkout",
+        "description": "Mobile 通用收银与支付确认页 (cashier-checkout) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 通用收银与支付确认页 interaction (cashier-checkout) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without cashier-checkout."
+        ],
+        "selectionCriteria": {
+          "capability": "cashier-checkout",
+          "shellLevel": "L2",
+          "domainId": "DOM-14",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-42",
@@ -1331,7 +2075,25 @@
         "shellLevel": "L2",
         "catalogPageId": "plan-entitlements",
         "componentFile": "v3/PlanEntitlementsView.tsx",
-        "templateCapability": "plan-entitlements"
+        "templateCapability": "plan-entitlements",
+        "description": "Mobile 套餐余额与权益总览页 (plan-entitlements) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 套餐余额与权益总览页 interaction (plan-entitlements) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without plan-entitlements."
+        ],
+        "selectionCriteria": {
+          "capability": "plan-entitlements",
+          "shellLevel": "L2",
+          "domainId": "DOM-14",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-43",
@@ -1341,7 +2103,25 @@
         "shellLevel": "L2",
         "catalogPageId": "digital-pass",
         "componentFile": "v3/DigitalPassView.tsx",
-        "templateCapability": "digital-voucher-pass"
+        "templateCapability": "digital-voucher-pass",
+        "description": "Mobile 数字二维码凭证展示页 (digital-voucher-pass) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 数字二维码凭证展示页 interaction (digital-voucher-pass) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without digital-voucher-pass."
+        ],
+        "selectionCriteria": {
+          "capability": "digital-voucher-pass",
+          "shellLevel": "L2",
+          "domainId": "DOM-14",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       },
       {
         "id": "TPL-44",
@@ -1351,7 +2131,25 @@
         "shellLevel": "FULL",
         "catalogPageId": "av-meeting",
         "componentFile": "v3/AvMeetingView.tsx",
-        "templateCapability": "av-meeting-call"
+        "templateCapability": "av-meeting-call",
+        "description": "Mobile 音视频会议与通话沉浸页 (av-meeting-call) template within the frozen v3 shell.",
+        "whenToUse": [
+          "Workflows requiring 音视频会议与通话沉浸页 interaction (av-meeting-call) on mobile."
+        ],
+        "whenNotToUse": [
+          "Simple flat read-only records where TPL-10/TPL-13 suffices without av-meeting-call."
+        ],
+        "selectionCriteria": {
+          "capability": "av-meeting-call",
+          "shellLevel": "FULL",
+          "domainId": "DOM-15",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       }
     ],
     "l2States": [
@@ -1806,5 +2604,15 @@
         "name": "音视频会议与通话沉浸页"
       }
     }
+  },
+  "phoneFrameHygienePolicy": {
+    "forbidDemoControlsInsideFrame": true,
+    "forbiddenInFrameControls": [
+      "role-switcher",
+      "reset-data-button",
+      "simulation-triggers",
+      "debug-hud"
+    ],
+    "rule": "Phone frame renders pure product UI only. Demo controls such as role switcher and reset data live strictly outside the phone bezel."
   }
 }

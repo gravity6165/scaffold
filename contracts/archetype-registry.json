@@ -48,7 +48,9 @@
         "defaultVisibleColumnsMax": 9,
         "maxDrawerFields": 6,
         "requiresCharts": false,
-        "rule": "topology === \"1:1\" && !hasVisualCover && !requiresCharts && !requiresInlineEdit && formFieldCount <= 6"
+        "rule": "topology === \"1:1\" && !hasVisualCover && !requiresCharts && !requiresInlineEdit && formFieldCount <= 6",
+        "kpiRowDefaultEnabled": false,
+        "codeIdTypography": "font-mono text-[12px] tabular-nums"
       }
     },
     {
@@ -174,13 +176,13 @@
       "bestFor": "需要逐步校验并按顺序完成的多阶段表单流程",
       "templateCapability": "step-wizard",
       "whenToUse": [
-        "Multi-stage processes requiring strict step-by-step validation before advancing (e.g., tenant onboarding, approval submission, account provisioning).",
-        "Complex forms with fieldCount >= 10 that naturally decompose into 3–5 ordered stages.",
-        "High-stakes workflows where users need horizontal or vertical progress feedback and draft safety."
+        "Create-mode multi-stage processes requiring strict step-by-step validation before advancing (e.g., onboarding, new dossier submission, account provisioning).",
+        "Complex create forms with fieldCount >= 10 that naturally decompose into 3-5 ordered stages."
       ],
       "whenNotToUse": [
+        "Edit mode for existing records (strictly forbidden on edit mode; use form-grouped-anchor or form-basic instead).",
+        "Non-sequential forms where operators jump freely between sections (use form-grouped-anchor instead).",
         "Excel/CSV upload, column mapping, and pre-import validation pipelines (use import-wizard instead).",
-        "Non-sequential long forms where operators jump freely between sections (use form-grouped-anchor instead).",
         "Independent system parameter groups with no ordering dependency (use form-settings-tabs instead)."
       ],
       "selectionCriteria": {
@@ -190,7 +192,10 @@
           5
         ],
         "requiresSequentialValidation": true,
-        "rule": "fieldCount >= 10 && isMultiStage && requiresSequentialValidation"
+        "rule": "fieldCount >= 10 && isMultiStage && requiresSequentialValidation",
+        "forbidOnEditMode": true,
+        "forbidNonSequential": true,
+        "fallbackForEditMode": "form-grouped-anchor"
       }
     },
     {
@@ -217,13 +222,14 @@
       "bestFor": "包含摘要头、流程步骤条与多标签面板的复杂详情页",
       "templateCapability": "advanced-detail",
       "whenToUse": [
-        "Documents with an active approval workflow, horizontal state-machine progress bar, and multi-tab detail panels.",
+        "Documents with an active lifecycle workflow, horizontal state-machine progress bar, and >= 2 independent multi-tab detail panels.",
         "Records with multiple subTables[], effective-dated history, or audit trails that require tab isolation (Gate P11).",
-        "Read-heavy decision pages combining a 4-column summary header with approve/reject/transition actions."
+        "Read-heavy business detail pages combining a 4-column summary header with non-approval operational inspection (approval decision actions belong strictly to the Approval Center)."
       ],
       "whenNotToUse": [
-        "Simple read-only records with no workflow steps and no tabs (use detail-basic instead).",
+        "Simple read-only records with no workflow steps and fewer than 2 tabs (use detail-basic instead).",
         "Quick row previews where users should remain inside the list context (use detail-drawer-preview instead).",
+        "Approval/rejection sign-off actions (route those strictly to Approval Center, never inside business detail pages).",
         "Single-customer 360 relationship views centered on CRM KPIs and follow-ups (use entity-profile instead)."
       ],
       "selectionCriteria": {
@@ -234,7 +240,10 @@
         ],
         "hasApprovalWorkflow": true,
         "hasMultipleTabs": true,
-        "rule": "hasApprovalWorkflow || subTables.length >= 2 || temporalMode === \"effective-dated\""
+        "rule": "hasApprovalWorkflow || subTables.length >= 2 || temporalMode === \"effective-dated\"",
+        "minTabs": 2,
+        "headerTabExclusionRule": "Never repeat Header primary fields inside Tab panels; each field renders in exactly one zone.",
+        "forbidApprovalActions": true
       }
     },
     {
@@ -729,11 +738,11 @@
       "bestFor": "字段超过两屏且按业务区块划分的长表单录入",
       "templateCapability": "form-grouped-anchor",
       "whenToUse": [
-        "Single-record long forms with fieldCount >= 10 spanning more than two viewport heights organized into semantic card sections.",
-        "Complex profile/intake forms where an anchor sidebar lets users jump directly to any section without strict step locking."
+        "Edit mode or create mode for single-record long forms with fieldCount >= 10 organized into semantic card sections.",
+        "Non-sequential complex forms where an anchor sidebar lets users jump directly to any section without step locking."
       ],
       "whenNotToUse": [
-        "Strict sequential workflows requiring validation before advancing to the next stage (use step-wizard instead).",
+        "Strict sequential create-mode workflows requiring validation before advancing to the next stage (use step-wizard instead).",
         "Short forms with <= 6 fields (use form-basic or a list-crud drawer instead).",
         "Independent system configuration tabs (use form-settings-tabs instead)."
       ],
@@ -1540,6 +1549,142 @@
     "developer-keys": {
       "archetypeId": "developer-keys",
       "name": "开发者密钥"
+    }
+  },
+  "globalDisplayPolicies": {
+    "codeIdTypography": {
+      "className": "font-mono text-[12px] tabular-nums",
+      "fontFamily": "font-mono",
+      "fontSizePx": 12,
+      "appliesTo": [
+        "id",
+        "code",
+        "*No",
+        "*Code",
+        "*Id"
+      ],
+      "note": "Locked user preference for all identifier and code columns."
+    },
+    "listKpiStripPolicy": {
+      "defaultEnabled": false,
+      "mode": "opt-in",
+      "forbidAutoRowCountCards": true,
+      "note": "PC list KPI rows are opt-in only. Never auto-inject 4 generic row-count KPI cards on list pages."
+    },
+    "pageUniquenessContract": {
+      "enabled": true,
+      "uniquenessKey": [
+        "entity",
+        "archetypeId",
+        "visibleColumnsSignature"
+      ],
+      "rule": "Forbid duplicate menu routes that render the same entity + archetype + columns signature.",
+      "exception": "Only permitted when routes declare distinct statusScope/filterScope or distinct persona workspace views."
+    },
+    "crossCenterActionOwnership": {
+      "approvalCenter": {
+        "owns": [
+          "approve",
+          "reject",
+          "return",
+          "delegate",
+          "batch-approve"
+        ],
+        "rule": "All decision-flow approval/rejection actions belong strictly to the Approval Center, never inside generic business detail pages."
+      },
+      "workOrderDispatchCenter": {
+        "optional": true,
+        "owns": [
+          "claim",
+          "dispatch",
+          "reassign",
+          "start-execution",
+          "close-execution"
+        ],
+        "rule": "Optional execution and fulfillment dispatch flows belong to the Work-Order Dispatch Center when the domain has field or ops execution queues."
+      },
+      "messageAlertCenter": {
+        "owns": [
+          "notify",
+          "acknowledge-alert",
+          "mark-read",
+          "mute-alert"
+        ],
+        "rule": "All structured notifications, alerts, and audit digests belong to the Message/Alert Center."
+      }
+    },
+    "sixDomainCapabilityDerivation": {
+      "strategy": "domain-agnostic-structural-derivation",
+      "forbidHardcodedDomainSpecialCases": [
+        "approval",
+        "iot"
+      ],
+      "generalizesToUnseenDomainsExample": "News CMS (Channels/Taxonomies, Media Asset Pool, Editorial Rules, Publishing Workflow, Revision Audit Log, Distribution Channels)",
+      "domains": [
+        {
+          "id": "master_data_taxonomies",
+          "name": "Master Data & Taxonomies",
+          "signal": "Hierarchical categories, registries, directories, or reference entities with stable identity.",
+          "derivedCapabilities": [
+            "tree-table",
+            "list-crud",
+            "entity-profile",
+            "list-card-grid"
+          ]
+        },
+        {
+          "id": "assets_resource_pools",
+          "name": "Assets & Resource Pools",
+          "signal": "Allocatable or reusable assets, media, inventory, seats, templates, or equipment pools.",
+          "derivedCapabilities": [
+            "list-card-grid",
+            "list-crud",
+            "detail-basic",
+            "entity-profile"
+          ]
+        },
+        {
+          "id": "rules_policy_engines",
+          "name": "Rules & Policy Engines",
+          "signal": "Threshold, routing, pricing, eligibility, scoring, or validation rules configured independently.",
+          "derivedCapabilities": [
+            "form-settings-tabs",
+            "list-crud",
+            "scenario-matrix"
+          ]
+        },
+        {
+          "id": "workflows_orchestration",
+          "name": "Workflows & Orchestration",
+          "signal": "State-bearing records progressing across multi-stage transitions or multi-role handoffs.",
+          "derivedCapabilities": [
+            "step-wizard",
+            "scenario-kanban",
+            "advanced-detail",
+            "list-crud"
+          ]
+        },
+        {
+          "id": "logs_versions_audit",
+          "name": "Logs, Versions & Audit",
+          "signal": "Immutable history, revision diffs, effective-dated snapshots, or compliance trails.",
+          "derivedCapabilities": [
+            "detail-basic",
+            "list-crud",
+            "advanced-detail"
+          ]
+        },
+        {
+          "id": "channels_integrations",
+          "name": "Channels & Integrations",
+          "signal": "Inbound/outbound endpoints, publishing targets, webhooks, connectors, or sync jobs.",
+          "derivedCapabilities": [
+            "form-settings-tabs",
+            "list-crud",
+            "import-wizard"
+          ]
+        }
+      ]
     }
   }
 }
