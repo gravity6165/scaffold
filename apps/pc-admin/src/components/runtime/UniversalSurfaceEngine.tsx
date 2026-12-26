@@ -2264,9 +2264,6 @@ function BlueprintEntityPageInner({
     () => (activeRecordId ? rawRecords.find((r) => r.id === activeRecordId) ?? null : null),
     [activeRecordId, rawRecords]
   );
-  const [detailAttachments, setDetailAttachments] = useState<
-    Record<string, Record<string, UniversalAttachmentRecord[]>>
-  >({});
   const isRouteUnauthorized = Boolean(
     matchingPcRoute &&
       Array.isArray(matchingPcRoute.roles) &&
@@ -3285,9 +3282,8 @@ function BlueprintEntityPageInner({
 
     if (attachmentSchemas.length > 0) {
       const normalizedSeedAtts = normalizeAttachmentsFromRecord(activeRecord, attachmentSchemas);
-      const localRecordAtts = detailAttachments[activeRecord.id] ?? {};
       const totalAttCount = attachmentSchemas.reduce((acc, slot) => {
-        const files = localRecordAtts[slot.key] ?? normalizedSeedAtts[slot.key] ?? [];
+        const files = normalizedSeedAtts[slot.key] ?? [];
         return acc + files.length;
       }, 0);
       tabs.push({
@@ -3297,7 +3293,7 @@ function BlueprintEntityPageInner({
         content: (
           <div className="space-y-3">
             {attachmentSchemas.map((slot) => {
-              const files = localRecordAtts[slot.key] ?? normalizedSeedAtts[slot.key] ?? [];
+              const files = normalizedSeedAtts[slot.key] ?? [];
               const inputId = `detail-att-${activeRecord.id}-${slot.key}`;
               return (
                 <div
@@ -3333,16 +3329,8 @@ function BlueprintEntityPageInner({
                               size: file.size,
                               type: file.type || 'application/octet-stream'
                             }));
-                            const currentRec = detailAttachments[activeRecord.id] ?? {};
-                            const existingFiles = currentRec[slot.key] ?? normalizedSeedAtts[slot.key] ?? [];
+                            const existingFiles = normalizedSeedAtts[slot.key] ?? [];
                             const updatedFiles = [...existingFiles, ...added];
-                            setDetailAttachments((prev) => ({
-                              ...prev,
-                              [activeRecord.id]: {
-                                ...(prev[activeRecord.id] ?? {}),
-                                [slot.key]: updatedFiles
-                              }
-                            }));
                             const persistRes = store.updateRecord(entityKey, activeRecord.id, {
                               [slot.key]: updatedFiles
                             });
@@ -3941,12 +3929,21 @@ function BlueprintOverviewPageInner({
   ];
 
   const quickLaunchRoutes = useMemo(() => {
-    const operational = bundle.pcRoutes.filter((route) => {
+    const accessible = bundle.pcRoutes.filter((route) => {
+      if (!Array.isArray(route.roles) || route.roles.length === 0) {
+        return true;
+      }
+      if (!snapshot.activeRole) {
+        return true;
+      }
+      return route.roles.includes(snapshot.activeRole);
+    });
+    const operational = accessible.filter((route) => {
       const normalized = route.route.trim();
       return normalized !== '/' && normalized !== '/dashboard' && normalized !== '/workbench';
     });
-    return (operational.length > 0 ? operational : bundle.pcRoutes).slice(0, 6);
-  }, [bundle.pcRoutes]);
+    return (operational.length > 0 ? operational : accessible).slice(0, 6);
+  }, [bundle.pcRoutes, snapshot.activeRole]);
 
   const entityVolumeData = useMemo(() => {
     return Object.entries(snapshot.records)

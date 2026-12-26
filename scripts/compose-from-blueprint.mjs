@@ -1335,7 +1335,7 @@ const DEFAULT_SEED_POOLS = {
   dietaryCategories: ['热菜荤菜', '热菜素菜', '滋补汤品', '月子主食', '药膳茶饮', '加餐甜品'],
   erpSkus: ['不锈钢深沟球轴承', '工业级润滑脂', '无尘洁净手套', '热敏打印标签纸', '食品级硅胶密封圈', '镀锌六角螺栓', '耐高温缓冲垫', '气动快速接头', '防静电周转箱', '全自动封箱胶带', '激光测距传感器', '精密滤波滤芯'],
   erpCategories: ['机械标准件', '润滑养护品', '劳保防护', '包材耗材', '密封配件', '气动元件'],
-  erpPlans: ['年度原辅料集采框架', 'Q4备品备件补货计划', '冷链包材季度采购合同', '产线耗材月度需求单', '洁净车间消耗品采购计划', '设备维保配件年度协议'],
+  erpPlans: ['年度重点业务推进方案', '季度运营效能提升计划', '专项协同治理实施方案', '核心目标阶段达成计划', '重点资源配置统筹方案', '年度经营保障框架协议'],
   erpSpecs: ['500g/瓶', '100双/盒', '25mm×50m', 'DN25标准型', 'M8×30mm', '600×400×280mm'],
   insuranceProducts: ['住院医疗保险', '重大疾病附加险', '机动车第三者责任险', '车辆损失险', '门诊特病医疗', '意外伤害身故险', '母婴安心住院医疗', '高端特需医疗险', '附加涉水险', '玻璃单独破碎险', '住院津贴附加险', '第三者医疗附加险'],
   insuranceItems: ['前保险杠总成', '右侧LED大灯组', '风挡玻璃组件', '右前门钣金喷漆', '医疗器械耗材费', '住院床位护理费', '化验检查检验费', '处方西药费用', '手术麻醉费用', '后视镜总成更换', '轮毂修复整形', 'CT影像检查费'],
@@ -1377,7 +1377,8 @@ const DEFAULT_SEED_POOLS = {
   changeSources: ['营养师调整', '产妇自助提交', '问卷自动回写', '收盘反馈回写'],
   neutralPackages: ['标准工业封装', '高可靠性规格', '企业级标准版', '通用标准规格'],
   neutralSites: ['华南研发中心', '华东中试基地', '苏州制造中心', '上海测试实验室'],
-  neutralTitles: ['专项研发评审议题', '关键变更协同事项', '量产导入核查任务', '可靠性验证跟踪单'],
+  neutralTitles: ['重点业务专项督办事项', '季度经营协同推进任务', '核心流程优化核查单', '跨部门联合复盘议题'],
+  neutralSystems: ['核心财务核算系统', '集团ERP业务中台', '全渠道收银运营平台', '主数据治理中心', '供应链WMS仓储系统', '会员CRM运营平台', '数据仓库ETL调度平台', '资金司库管理系统'],
   neutralZones: ['东区标准线', '西区专用线', '南区直达线'],
   neutralCartLines: ['A线通道', 'B线通道', 'C线通道'],
   neutralDepartments: ['生产制造部', '品质管理部', '采购供应部', '设备运维部', '仓储物流部', '财务结算部', '客户服务部', '综合管理部'],
@@ -1385,7 +1386,7 @@ const DEFAULT_SEED_POOLS = {
   neutralSuppliers: ['华兴供应链中心', '恒达精密工业供应', '中联综合服务商', '博瑞材料科技', '精工标准件直供', '新锐设备服务商'],
   neutralRolesZh: ['业务专员', '班组主管', '质检员', '采购专员', '仓管员', '运营经理', '审核主管', '系统管理员'],
   neutralReasons: ['业务计划调整', '现场核查优化', '客户需求变更', '质量复核调整', '设备例行维护', '物料供应变更'],
-  neutralNotes: ['备注说明已核实', '已按标准流程登记', '经主管复核确认', '现场资料已归档备查', '系统自动同步记录', '已完成信息核验'],
+  neutralNotes: ['已完成信息核验', '经主管复核确认', '相关资料已归档备查', '系统自动同步记录', '已按标准流程核销', '已纳入周期跟踪台账'],
   neutralStations: ['一号作业工位', '二号作业工位', '三号作业工位', '四号作业工位'],
   neutralChangeSources: ['人工调整', '系统自动回写', '业务申请变更', '复核确认更新'],
   categories: ['核心业务', '标准分类', '专项管理', '常规类别'],
@@ -1475,6 +1476,15 @@ function resolveOverridePool(seedContext, key) {
     }
   }
   return bestMatch;
+}
+
+function resolveAnyOverridePool(seedContext, keys) {
+  if (!Array.isArray(keys)) return null;
+  for (const key of keys) {
+    const pool = resolveOverridePool(seedContext, key);
+    if (pool && pool.length > 0) return pool;
+  }
+  return null;
 }
 
 function defaultValueForField(field, entityId, rowIndex, smStates, seedContext = null) {
@@ -1765,7 +1775,8 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
       : (domainKind === 'erp'
         ? DEFAULT_SEED_POOLS.erpPlans
         : (isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryPlans : DEFAULT_SEED_POOLS.neutralPlans));
-    return pickFromPool(resolveOverridePool(seedContext, 'plans') || plPool, rowIndex, isDietaryDomain ? '产后第1周排露调理方案' : '标准作业方案');
+    const seedPlanPool = resolveAnyOverridePool(seedContext, ['plans', 'rectificationPlans', 'actionPlans', 'projects', 'programs', 'themes']);
+    return pickFromPool(seedPlanPool || plPool, rowIndex, isDietaryDomain ? '产后第1周排露调理方案' : '标准作业方案');
   }
   if (lower.includes('stage')) {
     return pickFromPool(DEFAULT_SEED_POOLS.dietaryStages, rowIndex, '排露期(1-7天)');
@@ -1859,17 +1870,22 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.reasons : DEFAULT_SEED_POOLS.neutralReasons, rowIndex, isDietaryDomain ? '产妇反馈偏咸需减盐' : '业务计划调整');
   }
   if (/(?:title|subject|topic|summary)/i.test(lower)) {
-    const titlePool = resolveOverridePool(seedContext, 'titles') || resolveOverridePool(seedContext, 'projects') || DEFAULT_SEED_POOLS.neutralTitles;
-    return pickFromPool(titlePool, rowIndex, '专项研发评审议题');
+    const titlePool = resolveAnyOverridePool(seedContext, ['titles', 'subjects', 'alertEvents', 'alerts', 'tickets', 'incidents', 'issues', 'topics', 'projects', 'plans', 'themes', 'kpiMetrics', 'metrics']) || DEFAULT_SEED_POOLS.neutralTitles;
+    return pickFromPool(titlePool, rowIndex, '重点业务专项督办事项');
   }
   if (lower.includes('note') || lower.includes('remark') || lower.includes('comment')) {
-    return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.notes : DEFAULT_SEED_POOLS.neutralNotes, rowIndex, isDietaryDomain ? '已与产妇及家属确认无误' : '备注说明已核实');
+    return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.notes : DEFAULT_SEED_POOLS.neutralNotes, rowIndex, isDietaryDomain ? '已与产妇及家属确认无误' : '已完成信息核验');
   }
   if (lower.includes('changesource')) {
     return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.changeSources : DEFAULT_SEED_POOLS.neutralChangeSources, rowIndex, isDietaryDomain ? '营养师调整' : '人工调整');
   }
   if (lower.includes('sourcetype')) {
     return pickFromPool(DEFAULT_SEED_POOLS.sourceTypes, rowIndex, '业务单据');
+  }
+  const labelForSystem = resolveFieldLabel(norm, name);
+  if (/(?:system|source|platform|upstream|downstream|channel|database|interface|service)/i.test(lower) || /(?:系统|数据源|平台|渠道|接口)/.test(labelForSystem)) {
+    const sysPool = resolveAnyOverridePool(seedContext, ['dataSources', 'sources', 'systems', 'upstreamSystems', 'platforms', 'channels', 'services']) || DEFAULT_SEED_POOLS.neutralSystems;
+    return pickFromPool(sysPool, rowIndex, '核心财务核算系统');
   }
   if (lower.includes('effecttype')) {
     return pickFromPool(DEFAULT_SEED_POOLS.effectTypes, rowIndex, '入库增加');
@@ -1930,7 +1946,7 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     const labelZh = resolveFieldLabel(norm, name);
     return `${labelZh}${idx}`;
   }
-  return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.notes : DEFAULT_SEED_POOLS.neutralNotes, rowIndex, '备注说明已核实');
+  return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.notes : DEFAULT_SEED_POOLS.neutralNotes, rowIndex, '已完成信息核验');
 }
 
 function defaultAttachmentType(acceptedTypes, attIdx) {
@@ -2402,7 +2418,7 @@ function generateStoreTs() {
   return lines.join('\n');
 }
 
-const VERBOSE_ENTITY_SUFFIX_RE = /(审批箱|评估单|申请单|通知单|汇总快照|登记单|质检单|批次单|配送单|反馈单|计划单|合同单|入库单|出库单|退货单|发票单|付款单|领用单|退料单|调拨单|盘点单|报损单|定损单|核赔单|采购单|档案|台账|主档|目录|配置|快照|食谱|字典|模板|画像|单|表)$/;
+const VERBOSE_ENTITY_SUFFIX_RE = /(审批箱|评估单|申请单|通知单|汇总快照|登记单|质检单|批次单|配送单|反馈单|计划单|合同单|入库单|出库单|退货单|发票单|付款单|领用单|退料单|调拨单|盘点单|报损单|定损单|核赔单|采购单|工单|档案|台账|主档|目录|配置|快照|食谱|字典|模板|画像|单|表)$/;
 
 function buildCreateButtonLabel(rawLabel) {
   const original = String(rawLabel || '').trim().replace(/\s+/g, '');

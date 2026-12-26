@@ -19,17 +19,26 @@
 
 ---
 
-## 必须补（Stage 3 / Round 09+）
+## 必须补 Stage 4 与 Round 10
 
 <!-- 记录阻断编译、破坏闭环或严重失真的缺口 -->
-- 暂无阻断性必须补项（Round 08 已清零 P0 终态锁泄漏与跨领域种子串味）。
+- 暂无阻断性必须补项，Round 09 已清零跨领域种子池污染、上游系统兜底值泄漏与快捷入口越权暴露。
 
 ## 建议增强
 
 <!-- 记录体验打磨、表达力提升或效率优化建议 -->
-- `[R02/R03/R04/R05/R06/R07/R08][维度5/6 拟真数据]` Mock 种子跨字段算术一致性（如 `yieldRatePct = Math.round(goodQty / plannedQty * 100)`、`total = qty * price`、`cnyAmount = foreignAmount * exchangeRate`）。
-- `[R02/R04/R06/R08][维度1/7 首页图表差异化与看板拖拽]` 首页柱状图各实体条数差异化，以及看板卡片支持拖拽流转状态与多实体列表批量操作。
-- `[R08][维度6/9 数值单位与负数钳制]` PC 表头/单元格补齐数值单位格式化（`%`、`元`、`天`），以及 `StepWizard` 数字输入框负数即时钳制（clamping）。
+- `[R02/R03/R04/R05/R06/R07/R08/R09][维度5/6 拟真数据]` Mock 种子跨字段算术一致性，如 `yieldRatePct = Math.round(goodQty / plannedQty * 100)`、`total = qty * price` 与 `cnyAmount = foreignAmount * exchangeRate`。
+- `[R02/R04/R06/R08/R09][维度1/7 首页图表差异化与看板拖拽]` 首页柱状图各实体条数差异化，以及看板卡片支持拖拽流转状态与多实体列表批量操作。
+- `[R09][维度4/10 H5 卡片标题语义化]` H5 列表与 `待办` 卡片当前重复显示实体名称，需改为优先展示记录标题或主题。
+- `[R08/R09][维度4/6/9 数值单位与负数钳制]` PC 表头、单元格与字段标签补齐数值单位格式化，消除 `预计挽回金额元` 等无空格单位后缀，以及 `StepWizard` 数字输入框负数即时钳制。
+- `[R09][维度4 状态短标签截断治理]` 审批状态短标签避免硬切片丢失末字，如 `待内审实效核` 应完整保留 `验`。
+
+## 已修复归档 Round 09
+
+- `[R09-FIXED][台账维度5]` 清理 `scripts/compose-from-blueprint.mjs` 中 `DEFAULT_SEED_POOLS.erpPlans`、`neutralTitles` 与 `neutralNotes` 的跨领域 ERP、冷链与研发术语；新增 `resolveAnyOverridePool` 优先消费 `blueprint.seedDictionary` 数组；新增上游系统字段启发式与 `DEFAULT_SEED_POOLS.neutralSystems`，消除 `/data-quality-incidents` 路由 `故障上游系统` 列的 `备注说明已核实` 泄漏。
+- `[R09-FIXED][台账维度4]` 在 `buildCreateButtonLabel` 的 `VERBOSE_ENTITY_SUFFIX_RE` 中将 `工单` 置于 `单` 之前，修复 `新增异常预警工` 硬切片缺字问题，规范编译为 `新增异常预警`。
+- `[R09-FIXED][台账维度3/8/12]` 在 `apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx` 中将 `/dashboard` 的 `quickLaunchRoutes` 接入 `route.roles` 与 `snapshot.activeRole` 过滤，对齐侧边栏 RBAC；移除内联详情 `detailAttachments` 影子状态改为直读 `activeRecord`，确保 `重置数据` 后立即清空当前打开详情的附件展示。
+- `[R08-VERIFIED-R09][台账维度3/4/10/11]` 实机验证连续第 7 轮零手改首次构建 `PASS`，实例化耗时 `208ms`，修复后全量 `npm run verify` 与 `ALL 17 GATES PASSED` 通过；`0` P0、`0` console errors、`0` `pageerror`s、`0` React Hydration `#418`、`0` 水平溢出、`0` 原始英文状态键名、`0` H5 原始 `parentId` `level` `path` 泄漏；通用 RBAC 路由拦截与 H5 实体作用域 `待办` 标签验证通过，综合得分升至 `8.8 / 10`。
 
 ## 已修复归档（Round 08）
 
