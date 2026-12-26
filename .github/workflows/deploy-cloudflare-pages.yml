@@ -1,0 +1,272 @@
+name: Deploy Cloudflare Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_name:
+        description: Cloudflare Pages project name
+        required: false
+        type: string
+        default: ""
+      target_dir:
+        description: Optional subdirectory containing the app (defaults to repo root)
+        required: false
+        type: string
+        default: ""
+      round_slug:
+        description: Optional round slug appended to project_name (for preview rounds)
+        required: false
+        type: string
+        default: ""
+      deploy_mode:
+        description: Deployment layout (unified puts PC at / and H5 at /h5/)
+        required: false
+        type: choice
+        default: unified
+        options:
+          - unified
+          - pc-only
+          - h5-only
+      branch:
+        description: Cloudflare Pages branch name
+        required: false
+        type: string
+        default: main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build and Deploy to Cloudflare Pages
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Guard secrets and target layout
+        id: guard
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          HAS_SECRETS="true"
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            HAS_SECRETS="false"
+          fi
+
+          if [ "$HAS_SECRETS" = "false" ]; then
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+              echo "::error::Missing required GitHub Secrets: CLOUDFLARE_API_TOKEN and/or CLOUDFLARE_ACCOUNT_ID. Configure them under Settings -> Secrets and variables -> Actions."
+              exit 1
+            fi
+            echo "::notice::Cloudflare secrets are not configured yet; skipping deploy on push to main."
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          TARGET_DIR="${{ github.event.inputs.target_dir }}"
+          if [ -z "$TARGET_DIR" ]; then
+            TARGET_DIR="."
+          fi
+          TARGET_DIR="${TARGET_DIR%/}"
+
+          PC_DIR=""
+          H5_DIR=""
+          if [ -f "$TARGET_DIR/apps/pc-admin/package.json" ]; then
+            PC_DIR="$TARGET_DIR/apps/pc-admin"
+          elif [ -f "$TARGET_DIR/pc-admin/package.json" ]; then
+            PC_DIR="$TARGET_DIR/pc-admin"
+          fi
+
+          if [ -f "$TARGET_DIR/apps/h5-mobile/package.json" ]; then
+            H5_DIR="$TARGET_DIR/apps/h5-mobile"
+          elif [ -f "$TARGET_DIR/mobile/package.json" ]; then
+            H5_DIR="$TARGET_DIR/mobile"
+          fi
+
+          MODE="${{ github.event.inputs.deploy_mode }}"
+          if [ -z "$MODE" ]; then
+            MODE="unified"
+          fi
+
+          if [ "$MODE" = "pc-only" ] && [ -z "$PC_DIR" ]; then
+            echo "::notice::No PC app found under $TARGET_DIR; skipping deploy."
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$MODE" = "h5-only" ] && [ -z "$H5_DIR" ]; then
+            echo "::notice::No H5 app found under $TARGET_DIR; skipping deploy."
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ -z "$PC_DIR" ] && [ -z "$H5_DIR" ]; then
+            echo "::notice::No PC or H5 app found under $TARGET_DIR; skipping deploy."
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          PROJECT_NAME="${{ github.event.inputs.project_name }}"
+          if [ -z "$PROJECT_NAME" ]; then
+            PROJECT_NAME="${{ vars.CF_PAGES_PROJECT }}"
+          fi
+          if [ -z "$PROJECT_NAME" ]; then
+            PROJECT_NAME="${GITHUB_REPOSITORY##*/}-preview"
+          fi
+
+          ROUND_SLUG="${{ github.event.inputs.round_slug }}"
+          if [ -n "$ROUND_SLUG" ]; then
+            SANITIZED_SLUG="$(echo "$ROUND_SLUG" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/^-+//; s/-+$//')"
+            if [ -n "$SANITIZED_SLUG" ]; then
+              PROJECT_NAME="${PROJECT_NAME}-${SANITIZED_SLUG}"
+            fi
+          fi
+
+          CF_BRANCH="${{ github.event.inputs.branch }}"
+          if [ -z "$CF_BRANCH" ]; then
+            CF_BRANCH="main"
+          fi
+
+          echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+          echo "target_dir=$TARGET_DIR" >> "$GITHUB_OUTPUT"
+          echo "pc_dir=${PC_DIR#./}" >> "$GITHUB_OUTPUT"
+          echo "h5_dir=${H5_DIR#./}" >> "$GITHUB_OUTPUT"
+          echo "deploy_mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "project_name=$PROJECT_NAME" >> "$GITHUB_OUTPUT"
+          echo "cf_branch=$CF_BRANCH" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js
+        if: steps.guard.outputs.should_deploy == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies and build
+        if: steps.guard.outputs.should_deploy == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TARGET_DIR="${{ steps.guard.outputs.target_dir }}"
+          PC_DIR="${{ steps.guard.outputs.pc_dir }}"
+          H5_DIR="${{ steps.guard.outputs.h5_dir }}"
+          MODE="${{ steps.guard.outputs.deploy_mode }}"
+
+          install_deps() {
+            local dir="$1"
+            if [ -f "$dir/package-lock.json" ]; then
+              npm --prefix "$dir" ci
+            else
+              npm --prefix "$dir" install
+            fi
+          }
+
+          if [ "$TARGET_DIR" = "." ] && [ -f "package.json" ] && grep -q '"workspaces"' package.json; then
+            if [ -f "package-lock.json" ]; then
+              npm ci
+            else
+              npm install
+            fi
+            if [ "$MODE" != "h5-only" ] && [ -n "$PC_DIR" ]; then
+              npm --workspace="$PC_DIR" run build
+            fi
+            if [ "$MODE" != "pc-only" ] && [ -n "$H5_DIR" ]; then
+              npm --workspace="$H5_DIR" run build
+            fi
+          else
+            if [ "$MODE" != "h5-only" ] && [ -n "$PC_DIR" ]; then
+              install_deps "$PC_DIR"
+              npm --prefix "$PC_DIR" run build
+            fi
+            if [ "$MODE" != "pc-only" ] && [ -n "$H5_DIR" ]; then
+              install_deps "$H5_DIR"
+              npm --prefix "$H5_DIR" run build
+            fi
+          fi
+
+      - name: Assemble deploy bundle with crawl protection
+        if: steps.guard.outputs.should_deploy == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          PC_DIR="${{ steps.guard.outputs.pc_dir }}"
+          H5_DIR="${{ steps.guard.outputs.h5_dir }}"
+          MODE="${{ steps.guard.outputs.deploy_mode }}"
+          DEPLOY_DIR=".cf-deploy-dist"
+
+          rm -rf "$DEPLOY_DIR"
+          mkdir -p "$DEPLOY_DIR"
+
+          if [ "$MODE" = "unified" ]; then
+            if [ -n "$PC_DIR" ] && [ -d "$PC_DIR/out" ]; then
+              cp -a "$PC_DIR/out/." "$DEPLOY_DIR/"
+              if [ -n "$H5_DIR" ] && [ -d "$H5_DIR/dist" ]; then
+                mkdir -p "$DEPLOY_DIR/h5"
+                cp -a "$H5_DIR/dist/." "$DEPLOY_DIR/h5/"
+              fi
+            elif [ -n "$H5_DIR" ] && [ -d "$H5_DIR/dist" ]; then
+              cp -a "$H5_DIR/dist/." "$DEPLOY_DIR/"
+            else
+              echo "::error::Expected build outputs not found."
+              exit 1
+            fi
+          elif [ "$MODE" = "pc-only" ]; then
+            cp -a "$PC_DIR/out/." "$DEPLOY_DIR/"
+          elif [ "$MODE" = "h5-only" ]; then
+            cp -a "$H5_DIR/dist/." "$DEPLOY_DIR/"
+          fi
+
+          cat <<'EOF' > "$DEPLOY_DIR/robots.txt"
+          User-agent: *
+          Disallow: /
+          EOF
+
+          cat <<'EOF' > "$DEPLOY_DIR/_headers"
+          /*
+            X-Robots-Tag: noindex, nofollow
+          EOF
+
+          python3 - "$DEPLOY_DIR" <<'PYEOF'
+          import pathlib, re, sys
+
+          root = pathlib.Path(sys.argv[1])
+          meta_tag = '<meta name="robots" content="noindex, nofollow">'
+          for html_path in [root / "index.html", root / "h5" / "index.html"]:
+              if not html_path.exists():
+                  continue
+              text = html_path.read_text(encoding="utf-8")
+              if re.search(r'<meta[^>]+name=["\']robots["\'][^>]+noindex', text, re.I):
+                  continue
+              if re.search(r"<head[^>]*>", text, re.I):
+                  text = re.sub(
+                      r"(<head[^>]*>)",
+                      lambda m: m.group(1) + meta_tag,
+                      text,
+                      count=1,
+                      flags=re.I,
+                  )
+              else:
+                  text = meta_tag + "\n" + text
+              html_path.write_text(text, encoding="utf-8")
+          PYEOF
+
+      - name: Deploy to Cloudflare Pages
+        if: steps.guard.outputs.should_deploy == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy .cf-deploy-dist --project-name=${{ steps.guard.outputs.project_name }} --branch=${{ steps.guard.outputs.cf_branch }} --commit-dirty=true
