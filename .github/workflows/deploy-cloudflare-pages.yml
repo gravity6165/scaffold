@@ -262,7 +262,6 @@ jobs:
                   text = meta_tag + "\n" + text
               html_path.write_text(text, encoding="utf-8")
           PYEOF
-
             - name: Deploy to Cloudflare Pages
         if: steps.guard.outputs.should_deploy == 'true'
         shell: bash
