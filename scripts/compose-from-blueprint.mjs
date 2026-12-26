@@ -2153,32 +2153,69 @@ function reconcileSeedRecordInvariants(record, fields, rowIdx) {
   }
 }
 
-function reconcileParentSubTableTotals(parentRow, subTables, parentSubRowsMap) {
+function fieldLabelByName(fieldList, key) {
+  if (!Array.isArray(fieldList)) return '';
+  const hit = fieldList.find((f) => f && f.name === key);
+  return hit && hit.label ? String(hit.label) : '';
+}
+
+function unitScaleFactor(parentLabel, subLabel) {
+  const pWan = /万元/.test(parentLabel);
+  const sWan = /万元/.test(subLabel);
+  const sYuan = /元/.test(subLabel) && !sWan;
+  if (pWan && sYuan) return 0.0001;
+  const pYuan = /元/.test(parentLabel) && !pWan;
+  if (pYuan && sWan) return 10000;
+  return 1;
+}
+
+function reconcileParentSubTableTotals(parentRow, subTables, parentSubRowsMap, parentFields) {
   if (!parentRow || !Array.isArray(subTables) || subTables.length === 0) return;
   for (const subTable of subTables) {
-    const subKey = String((subTable && (subTable.name || subTable.id)) || '').trim();
-    const subRows = parentSubRowsMap.get(subKey);
+    const subKey = String((subTable && (subTable.id || subTable.name)) || '').trim();
+    const subRows = parentSubRowsMap.get(subKey) || parentSubRowsMap.get(String((subTable && subTable.name) || '').trim());
     const subFields = Array.isArray(subTable && subTable.fields) ? subTable.fields : [];
     if (!Array.isArray(subRows) || subRows.length === 0) continue;
     for (let j = 0; j < subRows.length; j += 1) {
       reconcileSeedRecordInvariants(subRows[j], subFields, j);
     }
     const sampleKeys = Object.keys(subRows[0]).filter((k) => typeof subRows[0][k] === 'number' && Number.isFinite(subRows[0][k]));
-    const sumAmountKey = sampleKeys.find((k) => /(?:lineTotal|subtotal|lineAmount|amount|totalPrice)$/i.test(k));
-    const sumActualKey = sampleKeys.find((k) => /^actualAmount/i.test(k));
-    const sumBudgetKey = sampleKeys.find((k) => /^budgetAmount/i.test(k));
-    const sumVarKey = sampleKeys.find((k) => /(?:variance|diff)(?:Amount|Value)/i.test(k));
+    const sumAmountKey = sampleKeys.find((k) => /(?:lineTotal|subtotal|lineAmount|amount|totalPrice)(?:Yuan|Cny|Usd|Rmb|Eur|Wan)?$/i.test(k));
+    const sumActualKey = sampleKeys.find((k) => /^actual(?:Amount|Value)?(?:Yuan|Cny|Usd|Rmb|Eur|Wan)?$/i.test(k));
+    const sumBudgetKey = sampleKeys.find((k) => /^budget(?:Amount|Value)?(?:Yuan|Cny|Usd|Rmb|Eur|Wan)?$/i.test(k));
+    const sumVarKey = sampleKeys.find((k) => /(?:variance|diff)(?:Amount|Value)?(?:Yuan|Cny|Usd|Rmb|Eur|Wan)?$/i.test(k));
+    const pctVarKey = sampleKeys.find((k) => /^(?:variance|diff)(?:Pct|Percent|Rate)$/i.test(k));
+
+    if (sumActualKey && sumBudgetKey && pctVarKey) {
+      for (const r of subRows) {
+        const b = Number(r[sumBudgetKey]) || 0;
+        const a = Number(r[sumActualKey]) || 0;
+        if (b !== 0) {
+          r[pctVarKey] = Number((((a - b) / Math.abs(b)) * 100).toFixed(2));
+        }
+      }
+    }
 
     for (const pk of Object.keys(parentRow)) {
       if (typeof parentRow[pk] !== 'number') continue;
+      const pLabel = fieldLabelByName(parentFields, pk);
       if (/^totalVariance/i.test(pk)) {
         if (sumVarKey) {
-          parentRow[pk] = Number(subRows.reduce((acc, r) => acc + (Number(r[sumVarKey]) || 0), 0).toFixed(2));
+          const scale = unitScaleFactor(pLabel, fieldLabelByName(subFields, sumVarKey));
+          parentRow[pk] = Number((subRows.reduce((acc, r) => acc + (Number(r[sumVarKey]) || 0), 0) * scale).toFixed(2));
         } else if (sumActualKey && sumBudgetKey) {
-          parentRow[pk] = Number(subRows.reduce((acc, r) => acc + ((Number(r[sumActualKey]) || 0) - (Number(r[sumBudgetKey]) || 0)), 0).toFixed(2));
+          const scale = unitScaleFactor(pLabel, fieldLabelByName(subFields, sumActualKey));
+          parentRow[pk] = Number((subRows.reduce((acc, r) => acc + ((Number(r[sumActualKey]) || 0) - (Number(r[sumBudgetKey]) || 0)), 0) * scale).toFixed(2));
         }
+      } else if (/^totalActual/i.test(pk) && sumActualKey) {
+        const scale = unitScaleFactor(pLabel, fieldLabelByName(subFields, sumActualKey));
+        parentRow[pk] = Number((subRows.reduce((acc, r) => acc + (Number(r[sumActualKey]) || 0), 0) * scale).toFixed(2));
+      } else if (/^totalBudget/i.test(pk) && sumBudgetKey) {
+        const scale = unitScaleFactor(pLabel, fieldLabelByName(subFields, sumBudgetKey));
+        parentRow[pk] = Number((subRows.reduce((acc, r) => acc + (Number(r[sumBudgetKey]) || 0), 0) * scale).toFixed(2));
       } else if (/^(?:totalAmount|grandTotal|sumAmount|totalOrderAmount|totalCost|totalFee)/i.test(pk) && sumAmountKey) {
-        parentRow[pk] = Number(subRows.reduce((acc, r) => acc + (Number(r[sumAmountKey]) || 0), 0).toFixed(2));
+        const scale = unitScaleFactor(pLabel, fieldLabelByName(subFields, sumAmountKey));
+        parentRow[pk] = Number((subRows.reduce((acc, r) => acc + (Number(r[sumAmountKey]) || 0), 0) * scale).toFixed(2));
       }
     }
   }
@@ -2322,12 +2359,12 @@ function generateSeedData(blueprint) {
       if (subTables.length > 0) {
         const subMap = new Map();
         for (const st of subTables) {
-          const sk = String((st && (st.name || st.id)) || '').trim();
+          const sk = String((st && (st.id || st.name)) || '').trim();
           if (sk && Array.isArray(row[sk])) {
             subMap.set(sk, row[sk]);
           }
         }
-        reconcileParentSubTableTotals(row, subTables, subMap);
+        reconcileParentSubTableTotals(row, subTables, subMap, fields);
       }
       reconcileSeedRecordInvariants(row, fields, i);
 

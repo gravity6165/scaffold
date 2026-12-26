@@ -55,7 +55,8 @@ const scripts = [
   'scripts/verify-p2-polish-gates.mjs',
   'scripts/verify-batch1-contracts.mjs',
   'scripts/verify-batch2-pc.mjs',
-  'scripts/verify-batch3-h5.mjs'
+  'scripts/verify-batch3-h5.mjs',
+  'scripts/verify-round-a-rsi.mjs'
 ];
 
 if (config.surfaces.pc) {

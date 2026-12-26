@@ -170,13 +170,24 @@ function buildBundleImports() {
 }
 
 function pickBrandColor(blueprintId) {
-  const palette = ['#1677ff', '#0d9488', '#4f46e5', '#2563eb', '#059669', '#d97706', '#7c3aed', '#0284c7'];
-  let hash = 0;
+  const palette = [
+    '#1d4ed8', '#0f766e', '#4338ca', '#047857',
+    '#b45309', '#6d28d9', '#0369a1', '#be123c',
+    '#15803d', '#a21caf', '#0e7490', '#c2410c',
+    '#334155', '#4d7c0f', '#9f1239', '#1e40af'
+  ];
   const s = String(blueprintId || 'demo');
+  let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i += 1) {
-    hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
   }
-  return palette[hash % palette.length];
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b) >>> 0;
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35) >>> 0;
+  h ^= h >>> 16;
+  return palette[(h >>> 0) % palette.length];
 }
 
 function writeBlueprintLayoutMetadata(targetDir, blueprint) {
