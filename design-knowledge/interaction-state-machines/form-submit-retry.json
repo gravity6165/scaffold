@@ -1,0 +1,81 @@
+{
+  "id": "form-submit-retry",
+  "version": "1.0.0",
+  "format": "xstate-inert-json.v1",
+  "initial": "initial",
+  "context": {
+    "values": {},
+    "fieldErrors": {},
+    "attemptCount": 0,
+    "preserveInput": true,
+    "ctaLocked": false,
+    "indicatorDelayMs": 200,
+    "toastDurationMs": 2000
+  },
+  "states": {
+    "initial": {
+      "on": {
+        "INIT_FORM": "loading",
+        "EDIT": "editing"
+      }
+    },
+    "loading": {
+      "meta": {
+        "indicatorDelayMs": 200,
+        "skeletonFirstLoadOnly": true,
+        "maxConcurrentPageLoaders": 1
+      },
+      "on": {
+        "READY": "editing",
+        "LOAD_ERROR": "retryable-error"
+      }
+    },
+    "editing": {
+      "meta": {
+        "ctaLocked": false,
+        "inlineFieldGapPx": 20
+      },
+      "on": {
+        "SUBMIT": "submitting"
+      }
+    },
+    "submitting": {
+      "meta": {
+        "ctaLocked": true,
+        "indicatorDelayMs": 200,
+        "lockPrimaryActionOnSubmit": true
+      },
+      "on": {
+        "SUBMIT_OK": "success",
+        "SUBMIT_ERROR": "retryable-error"
+      }
+    },
+    "success": {
+      "meta": {
+        "ctaLocked": false,
+        "toast": {
+          "durationMs": 2000,
+          "severity": "success"
+        }
+      },
+      "on": {
+        "RESET": "initial"
+      }
+    },
+    "retryable-error": {
+      "meta": {
+        "ctaLocked": false,
+        "preserveInput": true,
+        "banner": {
+          "persistent": true,
+          "hasRetryAction": true,
+          "forbidCriticalErrorInToast": true
+        }
+      },
+      "on": {
+        "RETRY": "submitting",
+        "RESUME_EDIT": "editing"
+      }
+    }
+  }
+}

@@ -1,0 +1,1545 @@
+{
+  "version": "3.0.0",
+  "copyBudget": {
+    "pcMenuMaxChars": 8,
+    "pcCreateButtonMaxChars": 8,
+    "h5GridTileMaxChars": 5,
+    "h5GridMaxTilesBeforeLeftRail": 8
+  },
+  "archetypes": [
+    {
+      "id": "list-crud",
+      "name": "标准筛选表格页",
+      "shellComponent": "CrudWorkspace",
+      "containerRule": "独立全页，顶部筛选卡片加下方数据表格，默认可见列不超过9列，右侧固定操作列",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/users",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [
+        "archetype-header"
+      ],
+      "matchKeywords": [
+        "列表",
+        "表格",
+        "台账",
+        "查询",
+        "筛选",
+        "管理",
+        "增删改查",
+        "记录"
+      ],
+      "bestFor": "通用单表筛选查询与轻量抽屉新增编辑场景",
+      "templateCapability": "list-crud",
+      "whenToUse": [
+        "Flat single-entity CRUD ledgers, registries, or transaction logs requiring keyword/status filtering and pagination.",
+        "Lightweight add/edit flows with <= 6 fields that fit cleanly inside a slide-over drawer without leaving the list.",
+        "Primary PC menu entry points enforcing List-First (Gate P10) with <= 9 default visible columns."
+      ],
+      "whenNotToUse": [
+        "Hierarchical entities where topology === \"tree\" (use tree-table instead).",
+        "Operational KPIs, trend analysis, or reporting screens requiring charts (use dashboard-analytics instead).",
+        "Image-first catalogs, SKUs, recipes, or store cards (use list-card-grid instead)."
+      ],
+      "selectionCriteria": {
+        "entityTopology": [
+          "1:1"
+        ],
+        "defaultVisibleColumnsMax": 9,
+        "maxDrawerFields": 6,
+        "requiresCharts": false,
+        "rule": "topology === \"1:1\" && !hasVisualCover && !requiresCharts && !requiresInlineEdit && formFieldCount <= 6"
+      }
+    },
+    {
+      "id": "tree-table",
+      "name": "左树右表层级页",
+      "shellComponent": "TreeTableShell",
+      "containerRule": "独立全页，左侧固定260px白底树形卡片配搜索与折叠缩进，右侧联动过滤数据表",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/org",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [
+        "tree-search",
+        "tree-node"
+      ],
+      "matchKeywords": [
+        "树",
+        "左树右表",
+        "组织",
+        "部门",
+        "分类",
+        "目录",
+        "层级",
+        "门店"
+      ],
+      "bestFor": "左侧层级分类树联动右侧明细数据表的管理场景",
+      "templateCapability": "tree-table",
+      "whenToUse": [
+        "Master data organized in parent-child hierarchies such as departments, org units, product categories, or store regions.",
+        "Directory views where selecting a left-side tree node dynamically filters the right-side DataTable rows.",
+        "Blueprints declaring topology === \"tree\" with an explicit treeConfig.parentField."
+      ],
+      "whenNotToUse": [
+        "Flat ungrouped records with no parent-child relationship (use list-crud instead).",
+        "Non-hierarchical multi-facet filtering across cards (use list-filter-sidebar instead).",
+        "Document folders and media asset browsing with grid/list toggle (use file-manager instead)."
+      ],
+      "selectionCriteria": {
+        "entityTopology": [
+          "tree"
+        ],
+        "requiresTreeConfig": true,
+        "leftTreeWidthPx": 260,
+        "rule": "topology === \"tree\" || hasParentChildHierarchy === true"
+      }
+    },
+    {
+      "id": "form-master-detail",
+      "name": "主从子表与分组长表单",
+      "shellComponent": "FormPageShell",
+      "containerRule": "独立全页，基本信息使用3列等宽FormGrid与必填FormField，明细汇总仅放子表底部，吸底栏纯按钮",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/form-master-detail",
+      "h5ParityMode": "M03 移动多行单据表单",
+      "requiredDataSlots": [
+        "archetype-header",
+        "archetype-footer",
+        "subtable-add-row",
+        "subtable-row",
+        "subtable-remove-row"
+      ],
+      "matchKeywords": [
+        "主从",
+        "明细",
+        "单据",
+        "采购单",
+        "订单",
+        "合同",
+        "入库单",
+        "出库单",
+        "请购",
+        "报销",
+        "盘点",
+        "开票",
+        "子表"
+      ],
+      "bestFor": "表头加一对多动态明细行的业务单据新建与编辑",
+      "templateCapability": "form-master-detail",
+      "whenToUse": [
+        "Header + 1:N dynamic line-item business documents such as purchase orders, inbound/outbound slips, contracts, or invoices.",
+        "Create/edit screens with editable subTables[] where totals must compute at the bottom of the sub-table.",
+        "Forms exceeding 6 fields that require a dedicated full page instead of a cramped drawer."
+      ],
+      "whenNotToUse": [
+        "Simple flat forms with <= 6 fields and zero line items (use list-crud drawer or form-basic instead).",
+        "Strict sequential multi-stage onboarding or submission flows requiring step-by-step validation (use step-wizard instead).",
+        "Grouped system configuration panels organized by domain tabs (use form-settings-tabs instead)."
+      ],
+      "selectionCriteria": {
+        "entityTopology": [
+          "1:N",
+          "1:N:M"
+        ],
+        "hasSubTables": true,
+        "minSubTableCount": 1,
+        "minFieldCount": 7,
+        "rule": "subTables.length >= 1 || (fieldCount >= 7 && hasLineItems)"
+      }
+    },
+    {
+      "id": "step-wizard",
+      "name": "横纵分步向导表单",
+      "shellComponent": "StepWizardShell",
+      "containerRule": "独立全页，支持横向与纵向步骤条切换及逐步校验",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/wizard",
+      "h5ParityMode": "M05 移动分步引导流",
+      "requiredDataSlots": [
+        "wizard-step"
+      ],
+      "matchKeywords": [
+        "分步",
+        "向导",
+        "步骤",
+        "多步",
+        "引导",
+        "开通",
+        "注册流程",
+        "提交步骤"
+      ],
+      "bestFor": "需要逐步校验并按顺序完成的多阶段表单流程",
+      "templateCapability": "step-wizard",
+      "whenToUse": [
+        "Multi-stage processes requiring strict step-by-step validation before advancing (e.g., tenant onboarding, approval submission, account provisioning).",
+        "Complex forms with fieldCount >= 10 that naturally decompose into 3–5 ordered stages.",
+        "High-stakes workflows where users need horizontal or vertical progress feedback and draft safety."
+      ],
+      "whenNotToUse": [
+        "Excel/CSV upload, column mapping, and pre-import validation pipelines (use import-wizard instead).",
+        "Non-sequential long forms where operators jump freely between sections (use form-grouped-anchor instead).",
+        "Independent system parameter groups with no ordering dependency (use form-settings-tabs instead)."
+      ],
+      "selectionCriteria": {
+        "minFieldCount": 10,
+        "stageCountRange": [
+          3,
+          5
+        ],
+        "requiresSequentialValidation": true,
+        "rule": "fieldCount >= 10 && isMultiStage && requiresSequentialValidation"
+      }
+    },
+    {
+      "id": "advanced-detail",
+      "name": "高级流程详情页",
+      "shellComponent": "AdvancedDetailShell",
+      "containerRule": "独立全页，静态路由加查询参数，含4列摘要头、横向流程进度条与多标签页",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/detail-workflow",
+      "h5ParityMode": "M04 移动单据审批详情",
+      "requiredDataSlots": [
+        "detail-tab"
+      ],
+      "matchKeywords": [
+        "高级详情",
+        "审批",
+        "流程详情",
+        "状态进度",
+        "单据详情",
+        "流转",
+        "审核"
+      ],
+      "bestFor": "包含摘要头、流程步骤条与多标签面板的复杂详情页",
+      "templateCapability": "advanced-detail",
+      "whenToUse": [
+        "Documents with an active approval workflow, horizontal state-machine progress bar, and multi-tab detail panels.",
+        "Records with multiple subTables[], effective-dated history, or audit trails that require tab isolation (Gate P11).",
+        "Read-heavy decision pages combining a 4-column summary header with approve/reject/transition actions."
+      ],
+      "whenNotToUse": [
+        "Simple read-only records with no workflow steps and no tabs (use detail-basic instead).",
+        "Quick row previews where users should remain inside the list context (use detail-drawer-preview instead).",
+        "Single-customer 360 relationship views centered on CRM KPIs and follow-ups (use entity-profile instead)."
+      ],
+      "selectionCriteria": {
+        "entityTopology": [
+          "1:N",
+          "1:N:M",
+          "effective-dated"
+        ],
+        "hasApprovalWorkflow": true,
+        "hasMultipleTabs": true,
+        "rule": "hasApprovalWorkflow || subTables.length >= 2 || temporalMode === \"effective-dated\""
+      }
+    },
+    {
+      "id": "split-master-detail",
+      "name": "分栏主从速览页",
+      "shellComponent": "SplitMasterDetailShell",
+      "containerRule": "独立全页，左窄搜索列表加右宽详情面板",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/split-pane",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [
+        "split-list-item",
+        "split-detail-pane"
+      ],
+      "matchKeywords": [
+        "分栏",
+        "速览",
+        "左列表右详情",
+        "主从速览",
+        "双栏"
+      ],
+      "bestFor": "需要在列表中快速切换并对照查看右侧完整详情",
+      "templateCapability": "split-master-detail",
+      "whenToUse": [
+        "High-frequency triage workflows where operators click down a narrow left list and inspect full details immediately on the right.",
+        "Record review queues requiring side-by-side comparison without triggering full-page navigation or losing scroll position."
+      ],
+      "whenNotToUse": [
+        "Wide tabular datasets with >= 6 columns requiring sorting/filtering across columns (use list-crud instead).",
+        "Multi-channel customer messaging with internal notes and reply composer (use helpdesk-inbox instead).",
+        "Notification/announcement reading centers with read/unread state filters (use inbox-messages instead)."
+      ],
+      "selectionCriteria": {
+        "requiresZeroNavigationPreview": true,
+        "listSummaryFieldsMax": 3,
+        "rule": "rapidTriage === true && !isMessagingThread && detailFitsRightPane"
+      }
+    },
+    {
+      "id": "calendar-month-day",
+      "name": "月日双视图排班日历",
+      "shellComponent": "CalendarMonthDayView",
+      "containerRule": "独立全页，默认展示完整月历网格，支持切换月份与日时间槽视图",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/calendar",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [
+        "calendar-mode-month",
+        "calendar-mode-day"
+      ],
+      "matchKeywords": [
+        "日历",
+        "排班",
+        "日程",
+        "值班",
+        "预约日历",
+        "月视图",
+        "周视图"
+      ],
+      "bestFor": "支持月周日三视图切换的排班与日程安排场景",
+      "templateCapability": "calendar-month-day",
+      "whenToUse": [
+        "Shift scheduling, staff duty rosters, room/resource booking calendars, and daily appointment slots.",
+        "Time-centric operational views requiring seamless switching between Month grid and Day time-slot modes."
+      ],
+      "whenNotToUse": [
+        "Task timelines with multi-day duration bars and project dependencies (use scenario-gantt instead).",
+        "Reverse-chronological version releases or audit logs (use scenario-timeline instead).",
+        "Flat booking tables where operators primarily filter by status or export CSV (use list-crud instead)."
+      ],
+      "selectionCriteria": {
+        "primaryAxis": "calendar-date",
+        "supportedViews": [
+          "month",
+          "day"
+        ],
+        "rule": "hasDateTimeSlots && (isScheduling || isBooking || isDutyRoster)"
+      }
+    },
+    {
+      "id": "result-status",
+      "name": "结果与异常兜底页",
+      "shellComponent": "ResultStatusShell",
+      "containerRule": "结果页居中白底卡片，403与404与500异常页直接落灰底画布并带恢复按钮",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/result",
+      "h5ParityMode": "M07 结果空态与异常页",
+      "requiredDataSlots": [
+        "result-actions"
+      ],
+      "matchKeywords": [
+        "结果页",
+        "状态兜底",
+        "反馈页",
+        "兜底"
+      ],
+      "bestFor": "通用操作结果反馈与状态恢复入口总览",
+      "templateCapability": "result-status",
+      "whenToUse": [
+        "Terminal feedback pages after completing a wizard, submission, or batch action with clear next-step recovery buttons.",
+        "HTTP/permission exception fallbacks (403, 404, 500) rendered directly on the canvas with home/retry actions."
+      ],
+      "whenNotToUse": [
+        "Routine inline CRUD save confirmations (use a transient toast notification inside list-crud or form-basic instead).",
+        "Operational empty-list states inside an active DataTable (use in-table Empty component instead)."
+      ],
+      "selectionCriteria": {
+        "isTerminalState": true,
+        "errorCodes": [
+          403,
+          404,
+          500
+        ],
+        "rule": "isOutcomeConfirmationPage || isExceptionFallback"
+      }
+    },
+    {
+      "id": "scenario-kanban",
+      "name": "看板流转视图",
+      "shellComponent": "KanbanTemplatePage",
+      "containerRule": "独立全页，多列泳道卡片流转",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/kanban",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "看板",
+        "泳道",
+        "拖拽",
+        "任务看板",
+        "工单流转",
+        "敏捷",
+        "阶段列"
+      ],
+      "bestFor": "按状态分列并支持卡片拖拽流转的任务与工单管理",
+      "templateCapability": "scenario-kanban",
+      "whenToUse": [
+        "Stage-based work orders, leads, production batches, or agile tasks moving across 3–6 discrete status columns.",
+        "Batch/pipeline boards where visual column counts and card drag-to-transition are core operator actions."
+      ],
+      "whenNotToUse": [
+        "Tabular reconciliation lists requiring numeric totals, sorting, and bulk column visibility (use list-crud instead).",
+        "Schedule-driven project plans requiring start/end duration bars on a date axis (use scenario-gantt instead)."
+      ],
+      "selectionCriteria": {
+        "entityTopology": [
+          "batch-aggregation",
+          "1:1"
+        ],
+        "stageColumnCountRange": [
+          3,
+          6
+        ],
+        "supportsDragTransition": true,
+        "rule": "hasDiscreteStages && (isStageBoard || isBatchPipeline || supportsKanbanDrag)"
+      }
+    },
+    {
+      "id": "scenario-gantt",
+      "name": "甘特排期视图",
+      "shellComponent": "GanttTemplatePage",
+      "containerRule": "独立全页，任务时间条排期展示",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/gantt",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "甘特",
+        "排期",
+        "进度条",
+        "项目计划",
+        "里程碑",
+        "工期"
+      ],
+      "bestFor": "按时间轴展示任务起止与依赖进度的项目排期",
+      "templateCapability": "scenario-gantt",
+      "whenToUse": [
+        "Project plans, implementation rollouts, or manufacturing schedules displaying start/end duration bars and milestones.",
+        "Timeline dependencies where overlapping schedules must be inspected horizontally."
+      ],
+      "whenNotToUse": [
+        "Daily slot bookings or employee shift grids (use calendar-month-day instead).",
+        "Discrete stage boards without start/end bar lengths (use scenario-kanban instead)."
+      ],
+      "selectionCriteria": {
+        "requiresStartEndDates": true,
+        "hasMilestonesOrDependencies": true,
+        "rule": "hasStartEndDates && (hasMilestones || isProjectSchedule)"
+      }
+    },
+    {
+      "id": "scenario-timeline",
+      "name": "版本时间轴视图",
+      "shellComponent": "TimelineTemplatePage",
+      "containerRule": "独立全页，纵向版本演进与指标对比",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/timeline",
+      "h5ParityMode": "M04 移动单据审批详情",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "时间轴",
+        "版本",
+        "变更记录",
+        "发布历史",
+        "演进",
+        "轨迹"
+      ],
+      "bestFor": "按时间倒序呈现版本演进与关键节点对比",
+      "templateCapability": "scenario-timeline",
+      "whenToUse": [
+        "Chronological version histories, release notes, policy change logs, and milestone evolution feeds.",
+        "Read-only vertical narratives comparing key metrics across sequential versions or events."
+      ],
+      "whenNotToUse": [
+        "Interactive multi-column task boards (use scenario-kanban instead).",
+        "Complex approval workflows requiring tabs and 4-column summary headers (use advanced-detail instead)."
+      ],
+      "selectionCriteria": {
+        "orderDirection": "reverse-chronological",
+        "isReadOnlyFeed": true,
+        "rule": "isVersionHistory || isEventEvolutionFeed"
+      }
+    },
+    {
+      "id": "dashboard-analytics",
+      "name": "分析看板视图",
+      "shellComponent": "DashboardAnalyticsPage",
+      "containerRule": "独立全页，顶部核心指标卡配图表与明细摘要",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/dashboard-analytics",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "数据概览",
+        "分析看板",
+        "统计",
+        "指标",
+        "趋势",
+        "报表",
+        "驾驶舱",
+        "总览"
+      ],
+      "bestFor": "默认首页与综合指标趋势监控分析看板",
+      "templateCapability": "dashboard-analytics",
+      "whenToUse": [
+        "Default executive/admin homepages displaying operational KPIs, trend charts, and analytical summaries.",
+        "Dedicated report-analytics views that MUST render real dynamic charts via ResponsiveChartBox (never a plain list)."
+      ],
+      "whenNotToUse": [
+        "Plain CRUD record tables without KPIs or visualizations (use list-crud instead).",
+        "Personal action-item queues focused on pending tasks and quick shortcuts (use dashboard-workbench instead).",
+        "Static design-system chart palette references (use components-charts instead)."
+      ],
+      "selectionCriteria": {
+        "requiresCharts": true,
+        "kpiCardCountRange": [
+          3,
+          6
+        ],
+        "usesResponsiveChartBox": true,
+        "rule": "hasOperationalKPIs || hasTrendCharts || isReportAnalytics"
+      }
+    },
+    {
+      "id": "dashboard-workbench",
+      "name": "运营工作台视图",
+      "shellComponent": "DashboardWorkbenchPage",
+      "containerRule": "独立全页，待办队列、快捷入口与动态动态栏组合",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/dashboard-workbench",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "工作台",
+        "效率协作",
+        "待办",
+        "快捷入口",
+        "动态",
+        "个人工作台"
+      ],
+      "bestFor": "聚合个人待办队列、快捷操作与协作动态的日常入口",
+      "templateCapability": "dashboard-workbench",
+      "whenToUse": [
+        "Role-specific daily workspaces aggregating personal pending queues, quick-launch shortcuts, and recent activity feeds.",
+        "Efficiency hubs where operators jump straight into high-frequency tasks without digging through menus."
+      ],
+      "whenNotToUse": [
+        "Pure KPI/chart executive reporting dashboards (use dashboard-analytics instead).",
+        "Filtered transaction tables with > 9 fields (use list-crud instead)."
+      ],
+      "selectionCriteria": {
+        "hasTodoQueue": true,
+        "hasQuickActions": true,
+        "rule": "isRoleHome && (hasTodoQueue || hasQuickShortcuts)"
+      }
+    },
+    {
+      "id": "list-card-grid",
+      "name": "卡片网格列表视图",
+      "shellComponent": "ListCardGridPage",
+      "containerRule": "独立全页，顶部筛选加多列响应式业务卡片网格",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/list-card-grid",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "卡片",
+        "卡片列表",
+        "网格",
+        "宫格",
+        "图库",
+        "门店卡片",
+        "商品卡片"
+      ],
+      "bestFor": "强调封面图、关键状态与标签摘要的多列网格展示",
+      "templateCapability": "list-card-grid",
+      "whenToUse": [
+        "Visual catalogs such as products, recipes, meal plans, service packages, media assets, or store location cards.",
+        "Collections where cover imagery, badges, and concise 2–3 line summaries outperform narrow text table cells."
+      ],
+      "whenNotToUse": [
+        "Dense financial ledgers, reconciliation rows, or numeric comparison tables (use list-crud instead).",
+        "Card catalogs requiring a permanently visible left multi-facet filter sidebar (use list-filter-sidebar instead)."
+      ],
+      "selectionCriteria": {
+        "hasVisualCover": true,
+        "cardMetaFieldsMax": 4,
+        "rule": "isCatalog || isRecipeGallery || (hasCoverImage && !requiresColumnComparison)"
+      }
+    },
+    {
+      "id": "list-horizontal",
+      "name": "横向条形列表视图",
+      "shellComponent": "ListHorizontalPage",
+      "containerRule": "独立全页，单列高密度横向条目加行内操作",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/list-horizontal",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "图文列表",
+        "横向列表",
+        "条形列表",
+        "资讯",
+        "文章",
+        "动态列表"
+      ],
+      "bestFor": "左图右文高信息密度的内容与记录列表",
+      "templateCapability": "list-horizontal",
+      "whenToUse": [
+        "Content feeds, knowledge-base articles, news updates, or announcements using left-thumbnail + right-summary rows.",
+        "Single-column lists where longer titles/excerpts need horizontal breathing room alongside inline actions."
+      ],
+      "whenNotToUse": [
+        "Structured operational tables with numeric columns (use list-crud instead).",
+        "Visual square/portrait card grids (use list-card-grid instead)."
+      ],
+      "selectionCriteria": {
+        "layoutDirection": "horizontal-row",
+        "hasRichExcerpt": true,
+        "rule": "isArticleOrContentFeed && requiresInlineExcerpt"
+      }
+    },
+    {
+      "id": "list-filter-sidebar",
+      "name": "左筛右卡列表视图",
+      "shellComponent": "ListFilterSidebarPage",
+      "containerRule": "独立全页，左侧多维分面筛选栏联动右侧卡片网格",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/list-filter-sidebar",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "左筛右卡",
+        "侧栏筛选",
+        "分面筛选",
+        "多维筛选",
+        "卡片筛选"
+      ],
+      "bestFor": "筛选条件较多需要左侧常驻多维条件栏的卡片查询页",
+      "templateCapability": "list-filter-sidebar",
+      "whenToUse": [
+        "Marketplace/catalog search pages with >= 5 multi-facet filter groups (price, category, tags, region, status) beside a card grid.",
+        "Discovery experiences where filter controls must remain visible while scanning results."
+      ],
+      "whenNotToUse": [
+        "Simple tables with <= 4 top-bar filter inputs (use list-crud instead).",
+        "Parent-child hierarchy browsing (use tree-table instead)."
+      ],
+      "selectionCriteria": {
+        "minFilterFacets": 5,
+        "hasVisualCover": true,
+        "rule": "filterFacetCount >= 5 && isCardDiscovery"
+      }
+    },
+    {
+      "id": "list-grouped",
+      "name": "分组折叠列表视图",
+      "shellComponent": "ListGroupedPage",
+      "containerRule": "独立全页，按业务状态或类别分组并支持展开收起",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/list-grouped",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "分组",
+        "分组列表",
+        "折叠",
+        "按状态分组",
+        "分类折叠"
+      ],
+      "bestFor": "需要按状态或类别分组并支持展开收起的记录视图",
+      "templateCapability": "list-grouped",
+      "whenToUse": [
+        "Record collections naturally partitioned into collapsible sections by business status, date bucket, or category.",
+        "Checklists or operational runs where operators expand/collapse one group at a time to focus."
+      ],
+      "whenNotToUse": [
+        "Drag-and-drop stage boards across horizontal columns (use scenario-kanban instead).",
+        "Large paginated datasets (> 50 rows) requiring column sorting (use list-crud instead)."
+      ],
+      "selectionCriteria": {
+        "requiresGrouping": true,
+        "supportsCollapse": true,
+        "maxRecommendedRows": 50,
+        "rule": "requiresCollapsibleGroups && rowCount <= 50"
+      }
+    },
+    {
+      "id": "form-settings-tabs",
+      "name": "标签页设置表单",
+      "shellComponent": "FormSettingsTabsPage",
+      "containerRule": "独立全页，左侧或顶部标签切换多组配置项并吸底保存",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/form-settings-tabs",
+      "h5ParityMode": "M03 移动多行单据表单",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "系统设置",
+        "配置",
+        "标签页设置",
+        "参数设置",
+        "偏好设置"
+      ],
+      "bestFor": "多组独立系统参数通过标签页切换配置的设置页",
+      "templateCapability": "form-settings-tabs",
+      "whenToUse": [
+        "System configuration, tenant preferences, pricing/split rules, notification settings, and global parameter screens.",
+        "Pages grouping independent rule sets under top or left tabs with a unified sticky bottom save bar."
+      ],
+      "whenNotToUse": [
+        "Transactional entity creation with dynamic line items (use form-master-detail instead).",
+        "Sequential multi-step onboarding wizards (use step-wizard instead).",
+        "Single-screen continuous forms where operators scroll sequentially across anchored sections (use form-grouped-anchor instead)."
+      ],
+      "selectionCriteria": {
+        "isConfigOrRules": true,
+        "minTabGroups": 2,
+        "rule": "isSystemConfig || isBusinessRules || hasIndependentSettingTabs"
+      }
+    },
+    {
+      "id": "form-grouped-anchor",
+      "name": "锚点分组长表单",
+      "shellComponent": "FormGroupedAnchorPage",
+      "containerRule": "独立全页，右侧或左侧锚点导航联动多卡片分组表单",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/form-grouped-anchor",
+      "h5ParityMode": "M03 移动多行单据表单",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "分组表单",
+        "锚点",
+        "长表单",
+        "多分组",
+        "锚点导航"
+      ],
+      "bestFor": "字段超过两屏且按业务区块划分的长表单录入",
+      "templateCapability": "form-grouped-anchor",
+      "whenToUse": [
+        "Single-record long forms with fieldCount >= 10 spanning more than two viewport heights organized into semantic card sections.",
+        "Complex profile/intake forms where an anchor sidebar lets users jump directly to any section without strict step locking."
+      ],
+      "whenNotToUse": [
+        "Strict sequential workflows requiring validation before advancing to the next stage (use step-wizard instead).",
+        "Short forms with <= 6 fields (use form-basic or a list-crud drawer instead).",
+        "Independent system configuration tabs (use form-settings-tabs instead)."
+      ],
+      "selectionCriteria": {
+        "minFieldCount": 10,
+        "minSectionCount": 3,
+        "requiresSequentialValidation": false,
+        "rule": "fieldCount >= 10 && !requiresSequentialValidation && sectionCount >= 3"
+      }
+    },
+    {
+      "id": "auth-login",
+      "name": "登录页面视图",
+      "shellComponent": "AuthLoginPage",
+      "containerRule": "独立全页，内置分屏布局与居中布局切换",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/auth-login",
+      "h5ParityMode": "M07 结果空态与异常页",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "登录页面",
+        "登录",
+        "分屏登录",
+        "居中登录"
+      ],
+      "bestFor": "支持分屏与居中双布局切换的标准登录入口",
+      "templateCapability": "auth-login",
+      "whenToUse": [
+        "Authentication entry routes supporting split-screen branded login or centered card login layouts.",
+        "Dedicated unauthenticated shell routes outside AdminShell."
+      ],
+      "whenNotToUse": [
+        "In-app user profile or password preferences (use form-settings-tabs instead).",
+        "Permission denial or 403 error screens (use result-status instead)."
+      ],
+      "selectionCriteria": {
+        "requiresAuthShell": true,
+        "outsideAdminShell": true,
+        "rule": "isLoginRoute === true"
+      }
+    },
+    {
+      "id": "detail-drawer-preview",
+      "name": "抽屉详情速览视图",
+      "shellComponent": "DetailDrawerPreviewPage",
+      "containerRule": "独立全页，列表行触发右侧只读详情抽屉速览",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/detail-drawer-preview",
+      "h5ParityMode": "M04 移动单据审批详情",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "抽屉详情",
+        "抽屉速览",
+        "侧滑详情",
+        "速览抽屉"
+      ],
+      "bestFor": "不离开列表上下文即可侧滑查看只读详情",
+      "templateCapability": "detail-drawer-preview",
+      "whenToUse": [
+        "List-centric pages where clicking a row opens a read-only right-hand slide-over drawer to inspect record metadata.",
+        "Lightweight inspections where operators must preserve table filters, pagination, and scroll context."
+      ],
+      "whenNotToUse": [
+        "Complex workflow records with progress bars, approval actions, and multiple tabs (use advanced-detail instead).",
+        "Records with wide sub-tables or extensive multi-section history (use detail-basic or advanced-detail instead)."
+      ],
+      "selectionCriteria": {
+        "isReadOnly": true,
+        "maxPreviewFields": 10,
+        "rule": "needsQuickRowPeek && !hasApprovalWorkflow && subTables.length === 0"
+      }
+    },
+    {
+      "id": "inbox-messages",
+      "name": "消息收件箱视图",
+      "shellComponent": "InboxMessagesPage",
+      "containerRule": "独立全页，左消息列表加右正文与已读未读筛选",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/inbox-messages",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "消息",
+        "收件箱",
+        "通知",
+        "站内信",
+        "未读",
+        "已读"
+      ],
+      "bestFor": "左侧消息列表联动右侧正文阅读的通知中心",
+      "templateCapability": "inbox-messages",
+      "whenToUse": [
+        "System notifications, internal announcements, and alert centers with read/unread filtering and split message reading.",
+        "One-to-many broadcast or system-generated event messages without multi-turn live chat."
+      ],
+      "whenNotToUse": [
+        "Multi-channel customer support ticket queues with internal notes and agent reply composer (use helpdesk-inbox instead).",
+        "Multi-turn AI assistant conversations with tool calls (use agent-chat instead)."
+      ],
+      "selectionCriteria": {
+        "isNotificationInbox": true,
+        "hasReadUnreadFilter": true,
+        "rule": "isSystemNotification || isInternalAnnouncementInbox"
+      }
+    },
+    {
+      "id": "voucher-verify",
+      "name": "扫码凭证核验视图",
+      "shellComponent": "VoucherVerifyPage",
+      "containerRule": "独立全页，仅使用二维码或条形码SVG扫码核验，严禁纯文本核销码或核销链接",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/voucher-verify",
+      "h5ParityMode": "M04 移动单据审批详情",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "核销",
+        "二维码",
+        "条形码",
+        "扫码",
+        "凭证",
+        "核验",
+        "验券"
+      ],
+      "bestFor": "仅通过二维码或条形码扫码完成凭证核验的业务场景",
+      "templateCapability": "voucher-verify",
+      "whenToUse": [
+        "Redemption, check-in, pickup, or coupon verification flows using pure SVG QR code or barcode scanning.",
+        "Mandatory archetype whenever voucher validation is required, strictly forbidding plain-text redemption codes or raw links."
+      ],
+      "whenNotToUse": [
+        "Standard record details without QR/barcode verification (use detail-basic instead).",
+        "Bulk CSV/Excel file uploads (use import-wizard instead)."
+      ],
+      "selectionCriteria": {
+        "requiresQrOrBarcodeSvg": true,
+        "forbidsPlainTextCodes": true,
+        "rule": "isVoucherRedemption || requiresScanVerification"
+      }
+    },
+    {
+      "id": "list-inline-edit",
+      "name": "行内编辑列表",
+      "shellComponent": "ListInlineEditPage",
+      "containerRule": "独立全页，表格行支持直接切换编辑态并校验保存或取消",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/list-inline-edit",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "行内编辑",
+        "直接编辑",
+        "单元格编辑",
+        "表格内改",
+        "快速修改",
+        "批量调价"
+      ],
+      "bestFor": "需要高频在表格行内直接修改数值或状态的配置清单",
+      "templateCapability": "list-inline-edit",
+      "whenToUse": [
+        "High-frequency pricing sheets, stock adjustments, quota allocations, or config checklists edited directly inside table rows.",
+        "Workflows where switching rows into edit mode with save/cancel beats opening a drawer per cell."
+      ],
+      "whenNotToUse": [
+        "Complex records with > 6 editable fields or nested subTables[] (use form-master-detail instead).",
+        "Read-only audit tables (use list-crud instead)."
+      ],
+      "selectionCriteria": {
+        "requiresInlineEdit": true,
+        "maxEditableColsPerRow": 5,
+        "rule": "isBulkPriceOrQuotaSheet && editableCols <= 5"
+      }
+    },
+    {
+      "id": "file-manager",
+      "name": "文件管理中心",
+      "shellComponent": "FileManagerPage",
+      "containerRule": "独立全页，目录树或面包屑导航加文件列表与网格双视图切换",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/file-manager",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "文件管理",
+        "网盘",
+        "附件",
+        "资料库",
+        "文件夹",
+        "上传下载",
+        "文档中心"
+      ],
+      "bestFor": "企业资料、合同附件与媒体素材的分类存储管理",
+      "templateCapability": "file-manager",
+      "whenToUse": [
+        "Document libraries, contract attachment repositories, and media asset hubs with folder breadcrumbs and list/grid switching.",
+        "Upload/download/rename/organize experiences modeled after cloud drives."
+      ],
+      "whenNotToUse": [
+        "Structured business entities grouped by org tree (use tree-table instead).",
+        "One-off Excel/CSV data migration pipelines (use import-wizard instead)."
+      ],
+      "selectionCriteria": {
+        "isFileOrMediaLibrary": true,
+        "supportsGridAndListToggle": true,
+        "rule": "isDocumentDrive || isAttachmentRepository || isMediaLibrary"
+      }
+    },
+    {
+      "id": "import-wizard",
+      "name": "批量导入向导",
+      "shellComponent": "ImportWizardPage",
+      "containerRule": "独立全页，上传文件、字段映射、校验预览与导入结果四步流",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/import-wizard",
+      "h5ParityMode": "M05 移动分步引导流",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "导入",
+        "批量导入",
+        "Excel导入",
+        "CSV导入",
+        "映射",
+        "模板下载",
+        "数据迁移"
+      ],
+      "bestFor": "需要上传表格文件并完成校验预检的批量数据录入",
+      "templateCapability": "import-wizard",
+      "whenToUse": [
+        "Batch Excel/CSV data ingestion pipelines following Upload -> Field Mapping -> Validation Preview -> Import Result.",
+        "Migration tools that require template download and pre-commit error reporting."
+      ],
+      "whenNotToUse": [
+        "General multi-stage business form creation (use step-wizard instead).",
+        "Persistent document/media storage (use file-manager instead)."
+      ],
+      "selectionCriteria": {
+        "requiresFileUploadAndMapping": true,
+        "stageCount": 4,
+        "rule": "isBatchImport && (acceptsCsv || acceptsExcel)"
+      }
+    },
+    {
+      "id": "form-basic",
+      "name": "基础单栏表单",
+      "shellComponent": "FormBasicPage",
+      "containerRule": "独立全页，居中或左对齐单卡片标准表单配底部提交重置",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/form-basic",
+      "h5ParityMode": "M03 移动多行单据表单",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "基础表单",
+        "简单表单",
+        "单栏表单",
+        "录入",
+        "新增页",
+        "申请表"
+      ],
+      "bestFor": "字段较少且结构扁平的标准信息填写与提交页",
+      "templateCapability": "form-basic",
+      "whenToUse": [
+        "Standalone full-page create/edit forms with 5–9 flat fields and no dynamic sub-tables.",
+        "Simple submission pages requiring a centered or left-aligned single card with submit/reset buttons."
+      ],
+      "whenNotToUse": [
+        "Short forms with <= 6 fields invoked directly from a table toolbar (prefer list-crud drawer).",
+        "Forms with 1:N line items (use form-master-detail instead).",
+        "Forms with fieldCount >= 10 spanning multiple screens (use step-wizard or form-grouped-anchor instead)."
+      ],
+      "selectionCriteria": {
+        "fieldCountRange": [
+          5,
+          9
+        ],
+        "hasSubTables": false,
+        "rule": "fieldCount >= 5 && fieldCount <= 9 && subTables.length === 0 && !isConfigOrRules"
+      }
+    },
+    {
+      "id": "detail-basic",
+      "name": "基础详情页",
+      "shellComponent": "DetailBasicPage",
+      "containerRule": "独立全页，只读描述列表网格加关联明细记录表",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/detail-basic",
+      "h5ParityMode": "M04 移动单据审批详情",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "基础详情",
+        "只读详情",
+        "详情页",
+        "信息展示",
+        "档案详情"
+      ],
+      "bestFor": "无复杂审批流的标准对象基本信息与明细只读查看",
+      "templateCapability": "detail-basic",
+      "whenToUse": [
+        "Simple read-only record views with a flat key-value description grid and at most one associated record table.",
+        "Archive or master-data detail pages without approval progress bars or multi-tab isolation."
+      ],
+      "whenNotToUse": [
+        "Records with approval workflows, step progress bars, or >= 2 subTables[] (use advanced-detail instead).",
+        "Customer 360 relationship summaries with KPI cards and tabs (use entity-profile instead)."
+      ],
+      "selectionCriteria": {
+        "hasApprovalWorkflow": false,
+        "maxSubTableCount": 1,
+        "rule": "isReadOnly && !hasApprovalWorkflow && subTables.length <= 1"
+      }
+    },
+    {
+      "id": "components-metrics",
+      "name": "指标卡片集",
+      "shellComponent": "ComponentsMetricsPage",
+      "containerRule": "独立全页，展示各类KPI统计卡、趋势徽标与迷你图组合规范",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/components-metrics",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "指标卡",
+        "KPI卡片",
+        "统计卡片",
+        "数字卡片",
+        "趋势卡片"
+      ],
+      "bestFor": "复用或选型统一风格的KPI统计卡片视觉规范",
+      "templateCapability": "components-metrics",
+      "whenToUse": [
+        "Internal UI reference pages showcasing standardized KPI cards, trend badges, and sparkline combinations.",
+        "Design-system audit routes verifying consistent metric card styling."
+      ],
+      "whenNotToUse": [
+        "Production business analytics dashboards with real data (use dashboard-analytics instead)."
+      ],
+      "selectionCriteria": {
+        "isComponentShowcase": true,
+        "rule": "isDesignSystemReference && topic === \"metrics\""
+      }
+    },
+    {
+      "id": "components-charts",
+      "name": "图表规范画廊",
+      "shellComponent": "ComponentsChartsPage",
+      "containerRule": "独立全页，展示Ant Design色板与折线柱状饼图配色示例",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/components-charts",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "图表",
+        "配色",
+        "色板",
+        "折线图",
+        "柱状图",
+        "饼图",
+        "可视化"
+      ],
+      "bestFor": "数据看板搭建时查阅标准图表配色与明暗模式对比",
+      "templateCapability": "components-charts",
+      "whenToUse": [
+        "Internal UI reference pages documenting Ant Design chart palettes, line/bar/pie styling, and dark/light contrast.",
+        "Design-system verification routes before building analytical views."
+      ],
+      "whenNotToUse": [
+        "Production business reporting dashboards (use dashboard-analytics instead)."
+      ],
+      "selectionCriteria": {
+        "isComponentShowcase": true,
+        "rule": "isDesignSystemReference && topic === \"charts\""
+      }
+    },
+    {
+      "id": "components-forms",
+      "name": "表单输入集",
+      "shellComponent": "ComponentsFormsPage",
+      "containerRule": "独立全页，展示输入、选择、开关、日期与校验态标准样式",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/components-forms",
+      "h5ParityMode": "M03 移动多行单据表单",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "表单组件",
+        "输入框",
+        "选择器",
+        "开关",
+        "控件规范",
+        "样式图鉴"
+      ],
+      "bestFor": "统一核对32px高度与6px圆角的表单基础控件规范",
+      "templateCapability": "components-forms",
+      "whenToUse": [
+        "Internal UI reference pages verifying 32px control heights, 6px radii, and validation states across form primitives."
+      ],
+      "whenNotToUse": [
+        "Production business forms (use form-basic, form-master-detail, step-wizard, or form-settings-tabs instead)."
+      ],
+      "selectionCriteria": {
+        "isComponentShowcase": true,
+        "rule": "isDesignSystemReference && topic === \"forms\""
+      }
+    },
+    {
+      "id": "components-richtext",
+      "name": "富文本编辑器",
+      "shellComponent": "ComponentsRichTextPage",
+      "containerRule": "独立全页，轻量可编辑工具栏加实时排版预览与保存提示",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/components-richtext",
+      "h5ParityMode": "M03 移动多行单据表单",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "富文本",
+        "编辑器",
+        "公告编辑",
+        "排版",
+        "图文编辑"
+      ],
+      "bestFor": "公告通知与业务说明等需要轻量排版编辑的场景",
+      "templateCapability": "components-richtext",
+      "whenToUse": [
+        "Lightweight rich-text editing pages for announcements, policies, release notes, or formatted descriptions with live preview."
+      ],
+      "whenNotToUse": [
+        "Structured tabular or numeric parameter entry (use form-basic or form-settings-tabs instead).",
+        "Pure read-only article feeds (use list-horizontal instead)."
+      ],
+      "selectionCriteria": {
+        "requiresRichTextEditor": true,
+        "rule": "editsFormattedDocument === true"
+      }
+    },
+    {
+      "id": "agent-chat",
+      "name": "智能对话台",
+      "shellComponent": "AgentChatPage",
+      "containerRule": "独立全页，左侧会话列表加中间推理工具调用消息流加底部支持中文输入法防护的输入框",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/agent-chat",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "对话",
+        "智能对话",
+        "AI助手",
+        "聊天工作台",
+        "问答",
+        "推理"
+      ],
+      "bestFor": "企业智能问答、数据分析与方案起草的多轮协作工作台",
+      "templateCapability": "agent-chat",
+      "whenToUse": [
+        "Multi-turn AI copilot workspaces with left conversation history, tool-call reasoning traces, and IME-safe composer.",
+        "Interactive enterprise Q&A, drafting, or guided data analysis rooms."
+      ],
+      "whenNotToUse": [
+        "Human-to-customer multi-channel support ticket desks (use helpdesk-inbox instead).",
+        "Structured risk-based approval queues for automated actions (use agent-approvals instead)."
+      ],
+      "selectionCriteria": {
+        "isAiConversation": true,
+        "hasToolCallTrace": true,
+        "rule": "isAgentChatWorkspace === true"
+      }
+    },
+    {
+      "id": "agent-approvals",
+      "name": "智能审批箱",
+      "shellComponent": "AgentApprovalsPage",
+      "containerRule": "独立全页，顶部指标卡配左侧风险过滤待审队列与右侧变更前后对比审批面板",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/agent-approvals",
+      "h5ParityMode": "M04 移动单据审批详情",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "智能审批",
+        "审批箱",
+        "人机协同",
+        "高风险拦截",
+        "批准执行",
+        "驳回"
+      ],
+      "bestFor": "高风险自动动作的人工复核与批准驳回决策队列",
+      "templateCapability": "agent-approvals",
+      "whenToUse": [
+        "Human-in-the-loop review queues for high-risk automated/agent actions featuring risk filters and before/after diffs.",
+        "Approval consoles where reviewers inspect proposed mutations and click Approve or Reject."
+      ],
+      "whenNotToUse": [
+        "Standard business document approval details without automated mutation diffs (use advanced-detail instead).",
+        "Conversational AI prompting (use agent-chat instead)."
+      ],
+      "selectionCriteria": {
+        "hasBeforeAfterDiff": true,
+        "hasRiskFilter": true,
+        "rule": "isHumanInTheLoopApprovalQueue === true"
+      }
+    },
+    {
+      "id": "helpdesk-inbox",
+      "name": "客服工单台",
+      "shellComponent": "HelpdeskInboxPage",
+      "containerRule": "独立全页，三栏多会话工单工作台含状态过滤、内部备注切换与右侧客户资料卡",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/helpdesk-inbox",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "客服",
+        "工单台",
+        "多会话",
+        "在线客服",
+        "坐席",
+        "内部备注"
+      ],
+      "bestFor": "C端多渠道进线客服实时回复与协作备注处理",
+      "templateCapability": "helpdesk-inbox",
+      "whenToUse": [
+        "Three-column customer service desks combining ticket queue filtering, live reply thread with internal notes, and right-hand customer context card.",
+        "Multi-agent omnichannel support operations."
+      ],
+      "whenNotToUse": [
+        "One-way system notification feeds (use inbox-messages instead).",
+        "AI assistant chat rooms (use agent-chat instead)."
+      ],
+      "selectionCriteria": {
+        "layoutColumns": 3,
+        "hasInternalNotesToggle": true,
+        "rule": "isCustomerSupportDesk === true"
+      }
+    },
+    {
+      "id": "entity-profile",
+      "name": "客户档案页",
+      "shellComponent": "EntityProfilePage",
+      "containerRule": "独立全页，顶部档案摘要卡配四项指标卡与多标签页只读明细切换",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/entity-profile",
+      "h5ParityMode": "M04 移动单据审批详情",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "客户档案",
+        "档案页",
+        "360档案",
+        "客户详情",
+        "跟进记录",
+        "客户视图"
+      ],
+      "bestFor": "聚焦单客户全貌、跟进记录、关联订单与工单的360度档案",
+      "templateCapability": "entity-profile",
+      "whenToUse": [
+        "Customer, member, vendor, or account 360° profile pages combining a header summary card, 4 KPI cards, and isolated read-only tabs.",
+        "Relationship hubs aggregating orders, follow-up logs, tickets, and effective-dated history under one entity."
+      ],
+      "whenNotToUse": [
+        "Linear approval-workflow documents with step progress bars (use advanced-detail instead).",
+        "Minimal single-table records without cross-entity relationships (use detail-basic instead)."
+      ],
+      "selectionCriteria": {
+        "entityTopology": [
+          "1:N",
+          "1:N:M",
+          "effective-dated"
+        ],
+        "hasKpiHeader": true,
+        "minTabCount": 2,
+        "rule": "isEntity360Profile || (hasCustomerSummary && relatedTabCount >= 2)"
+      }
+    },
+    {
+      "id": "billing-center",
+      "name": "订阅账单",
+      "shellComponent": "BillingCenterPage",
+      "containerRule": "独立全页，当前套餐用量条配月付年付方案对比卡片与单张账单表格",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/billing-center",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "订阅",
+        "账单",
+        "套餐",
+        "续费",
+        "配额",
+        "发票"
+      ],
+      "bestFor": "SaaS租户套餐升级、资源配额进度与账单发票下载",
+      "templateCapability": "billing-center",
+      "whenToUse": [
+        "SaaS subscription, quota progress, plan comparison (monthly/annual), renewal, and single invoice ledger pages.",
+        "Tenant self-service commercial centers."
+      ],
+      "whenNotToUse": [
+        "General procurement/sales invoice CRUD tables (use list-crud or form-master-detail instead).",
+        "External API key/webhook management (use developer-keys instead)."
+      ],
+      "selectionCriteria": {
+        "isSubscriptionBilling": true,
+        "hasPlanComparison": true,
+        "rule": "isSaasBillingOrQuotaCenter === true"
+      }
+    },
+    {
+      "id": "developer-keys",
+      "name": "开发者密钥",
+      "shellComponent": "DeveloperKeysPage",
+      "containerRule": "独立全页，顶部指标卡配密钥列表与回调端点双标签隔离表格及投递日志抽屉",
+      "maxDrawerFields": 6,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/developer-keys",
+      "h5ParityMode": "M02 筛选搜索卡片列表",
+      "requiredDataSlots": [],
+      "matchKeywords": [
+        "密钥",
+        "开发者",
+        "回调端点",
+        "轮换",
+        "吊销",
+        "投递日志"
+      ],
+      "bestFor": "外部系统集成所需的访问密钥轮换吊销与回调日志管理",
+      "templateCapability": "developer-keys",
+      "whenToUse": [
+        "External integration consoles managing API key rotation/revocation, webhook endpoints, and delivery log drawers.",
+        "Pages isolating keys and webhook endpoints in separate tabs."
+      ],
+      "whenNotToUse": [
+        "General system configuration flags without key lifecycle or delivery logs (use form-settings-tabs instead).",
+        "Tenant billing or quota pages (use billing-center instead)."
+      ],
+      "selectionCriteria": {
+        "isDeveloperConsole": true,
+        "hasTabbedKeyAndWebhookTables": true,
+        "rule": "managesApiKeysOrWebhooks === true"
+      }
+    }
+  ],
+  "capabilityIndex": {
+    "list-crud": {
+      "archetypeId": "list-crud",
+      "name": "标准筛选表格页"
+    },
+    "tree-table": {
+      "archetypeId": "tree-table",
+      "name": "左树右表层级页"
+    },
+    "form-master-detail": {
+      "archetypeId": "form-master-detail",
+      "name": "主从子表与分组长表单"
+    },
+    "step-wizard": {
+      "archetypeId": "step-wizard",
+      "name": "横纵分步向导表单"
+    },
+    "advanced-detail": {
+      "archetypeId": "advanced-detail",
+      "name": "高级流程详情页"
+    },
+    "split-master-detail": {
+      "archetypeId": "split-master-detail",
+      "name": "分栏主从速览页"
+    },
+    "calendar-month-day": {
+      "archetypeId": "calendar-month-day",
+      "name": "月日双视图排班日历"
+    },
+    "result-status": {
+      "archetypeId": "result-status",
+      "name": "结果与异常兜底页"
+    },
+    "scenario-kanban": {
+      "archetypeId": "scenario-kanban",
+      "name": "看板流转视图"
+    },
+    "scenario-gantt": {
+      "archetypeId": "scenario-gantt",
+      "name": "甘特排期视图"
+    },
+    "scenario-timeline": {
+      "archetypeId": "scenario-timeline",
+      "name": "版本时间轴视图"
+    },
+    "dashboard-analytics": {
+      "archetypeId": "dashboard-analytics",
+      "name": "分析看板视图"
+    },
+    "dashboard-workbench": {
+      "archetypeId": "dashboard-workbench",
+      "name": "运营工作台视图"
+    },
+    "list-card-grid": {
+      "archetypeId": "list-card-grid",
+      "name": "卡片网格列表视图"
+    },
+    "list-horizontal": {
+      "archetypeId": "list-horizontal",
+      "name": "横向条形列表视图"
+    },
+    "list-filter-sidebar": {
+      "archetypeId": "list-filter-sidebar",
+      "name": "左筛右卡列表视图"
+    },
+    "list-grouped": {
+      "archetypeId": "list-grouped",
+      "name": "分组折叠列表视图"
+    },
+    "form-settings-tabs": {
+      "archetypeId": "form-settings-tabs",
+      "name": "标签页设置表单"
+    },
+    "form-grouped-anchor": {
+      "archetypeId": "form-grouped-anchor",
+      "name": "锚点分组长表单"
+    },
+    "auth-login": {
+      "archetypeId": "auth-login",
+      "name": "登录页面视图"
+    },
+    "detail-drawer-preview": {
+      "archetypeId": "detail-drawer-preview",
+      "name": "抽屉详情速览视图"
+    },
+    "inbox-messages": {
+      "archetypeId": "inbox-messages",
+      "name": "消息收件箱视图"
+    },
+    "voucher-verify": {
+      "archetypeId": "voucher-verify",
+      "name": "扫码凭证核验视图"
+    },
+    "list-inline-edit": {
+      "archetypeId": "list-inline-edit",
+      "name": "行内编辑列表"
+    },
+    "file-manager": {
+      "archetypeId": "file-manager",
+      "name": "文件管理中心"
+    },
+    "import-wizard": {
+      "archetypeId": "import-wizard",
+      "name": "批量导入向导"
+    },
+    "form-basic": {
+      "archetypeId": "form-basic",
+      "name": "基础单栏表单"
+    },
+    "detail-basic": {
+      "archetypeId": "detail-basic",
+      "name": "基础详情页"
+    },
+    "components-metrics": {
+      "archetypeId": "components-metrics",
+      "name": "指标卡片集"
+    },
+    "components-charts": {
+      "archetypeId": "components-charts",
+      "name": "图表规范画廊"
+    },
+    "components-forms": {
+      "archetypeId": "components-forms",
+      "name": "表单输入集"
+    },
+    "components-richtext": {
+      "archetypeId": "components-richtext",
+      "name": "富文本编辑器"
+    },
+    "agent-chat": {
+      "archetypeId": "agent-chat",
+      "name": "智能对话台"
+    },
+    "agent-approvals": {
+      "archetypeId": "agent-approvals",
+      "name": "智能审批箱"
+    },
+    "helpdesk-inbox": {
+      "archetypeId": "helpdesk-inbox",
+      "name": "客服工单台"
+    },
+    "entity-profile": {
+      "archetypeId": "entity-profile",
+      "name": "客户档案页"
+    },
+    "billing-center": {
+      "archetypeId": "billing-center",
+      "name": "订阅账单"
+    },
+    "developer-keys": {
+      "archetypeId": "developer-keys",
+      "name": "开发者密钥"
+    }
+  }
+}

@@ -1,0 +1,1810 @@
+{
+  "frozenVersion": "1.0.0",
+  "wave1Frozen": true,
+  "wave2Complete": true,
+  "wave3Complete": true,
+  "workbenchNavigationPolicy": {
+    "grid-4col": {
+      "whenToUse": [
+        "visibleTiles <= 8 AND maxLabelChars <= 5",
+        "Compact single-group app launchers with short 2–5 character labels that stay on one line in a 4-column grid."
+      ],
+      "whenNotToUse": [
+        "visibleTiles > 8 OR any label > 5 chars that would wrap/truncate (use left-rail-category instead)."
+      ]
+    },
+    "left-rail-category": {
+      "whenToUse": [
+        "visibleTiles > 8 OR any label > 5 chars",
+        "Multi-category operational workbenches with > 8 functions or descriptive labels requiring comfortable horizontal room."
+      ],
+      "whenNotToUse": [
+        "visibleTiles <= 4 simple single-group launcher (use grid-4col instead)."
+      ]
+    }
+  },
+  "components": [
+    {
+      "name": "MobileButton",
+      "source": "apps/h5-mobile/src/components/mobile/ui/MobileButton.tsx",
+      "category": "primitive",
+      "variants": {
+        "tone": [
+          "primary",
+          "default",
+          "danger",
+          "ghost"
+        ],
+        "size": [
+          "large",
+          "medium",
+          "small"
+        ]
+      },
+      "tokens": [
+        "--brand-primary",
+        "--m-surface-card",
+        "--m-border-default",
+        "--m-text-primary",
+        "--m-radius-control"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "antd-mobile",
+        "vaul"
+      ]
+    },
+    {
+      "name": "MobileCellGroup",
+      "source": "apps/h5-mobile/src/components/mobile/ui/MobileCell.tsx",
+      "category": "primitive",
+      "variants": {
+        "title": [
+          "optional"
+        ]
+      },
+      "tokens": [
+        "--m-surface-card",
+        "--m-border-default",
+        "--m-radius-card",
+        "--m-text-tertiary"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "antd-mobile"
+      ]
+    },
+    {
+      "name": "MobileCell",
+      "source": "apps/h5-mobile/src/components/mobile/ui/MobileCell.tsx",
+      "category": "primitive",
+      "variants": {
+        "interactive": [
+          "button",
+          "static"
+        ],
+        "chevron": [
+          "boolean"
+        ]
+      },
+      "tokens": [
+        "--m-text-primary",
+        "--m-text-secondary",
+        "--m-text-tertiary",
+        "--m-border-default"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "antd-mobile"
+      ]
+    },
+    {
+      "name": "MobileInput",
+      "source": "apps/h5-mobile/src/components/mobile/ui/MobileInput.tsx",
+      "category": "primitive",
+      "variants": {
+        "state": [
+          "default",
+          "error",
+          "disabled",
+          "readOnly"
+        ]
+      },
+      "tokens": [
+        "--m-surface-inset",
+        "--m-border-default",
+        "--m-border-strong",
+        "--m-text-primary",
+        "--m-radius-control"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "antd-mobile"
+      ]
+    },
+    {
+      "name": "MobileCard",
+      "source": "apps/h5-mobile/src/components/mobile/ui/MobileCard.tsx",
+      "category": "primitive",
+      "variants": {
+        "compact": [
+          "boolean"
+        ],
+        "interactive": [
+          "boolean"
+        ],
+        "selected": [
+          "boolean"
+        ]
+      },
+      "tokens": [
+        "--m-surface-card",
+        "--m-border-default",
+        "--m-radius-card",
+        "--m-shadow-card"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "antd-mobile"
+      ]
+    },
+    {
+      "name": "MobileTag",
+      "source": "apps/h5-mobile/src/components/mobile/ui/MobileTag.tsx",
+      "category": "primitive",
+      "variants": {
+        "tone": [
+          "neutral",
+          "brand",
+          "success",
+          "warning",
+          "danger"
+        ],
+        "dot": [
+          "boolean"
+        ]
+      },
+      "tokens": [
+        "--brand-primary-soft",
+        "--brand-primary",
+        "--m-surface-inset",
+        "--m-radius-tag"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "antd-mobile"
+      ]
+    },
+    {
+      "name": "MobileSegmented",
+      "source": "apps/h5-mobile/src/components/mobile/ui/MobileSegmented.tsx",
+      "category": "primitive",
+      "backedBy": "components/ui/*",
+      "variants": {
+        "block": [
+          "boolean"
+        ]
+      },
+      "tokens": [
+        "--m-surface-inset",
+        "--m-surface-card",
+        "--m-border-default",
+        "--m-radius-control"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "antd-mobile"
+      ]
+    },
+    {
+      "name": "MobileSearchBar",
+      "source": "apps/h5-mobile/src/components/mobile/ui/MobileSearchBar.tsx",
+      "category": "primitive",
+      "backedBy": "components/ui/*",
+      "variants": {
+        "clearable": [
+          "boolean"
+        ]
+      },
+      "tokens": [
+        "--m-surface-inset",
+        "--m-border-default",
+        "--m-text-primary",
+        "--m-radius-control"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "antd-mobile"
+      ]
+    },
+    {
+      "name": "MobileTextArea",
+      "source": "apps/h5-mobile/src/components/mobile/ui/MobileTextArea.tsx",
+      "category": "primitive",
+      "backedBy": "components/ui/*",
+      "variants": {
+        "state": [
+          "default",
+          "error",
+          "disabled",
+          "readOnly"
+        ]
+      },
+      "tokens": [
+        "--m-surface-inset",
+        "--m-border-strong",
+        "--m-text-primary",
+        "--m-radius-control"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "antd-mobile"
+      ]
+    },
+    {
+      "name": "MobileSwitch",
+      "source": "apps/h5-mobile/src/components/mobile/ui/MobileSwitch.tsx",
+      "category": "primitive",
+      "backedBy": "components/ui/*",
+      "variants": {
+        "checked": [
+          "boolean"
+        ],
+        "disabled": [
+          "boolean"
+        ]
+      },
+      "tokens": [
+        "--brand-primary",
+        "--m-border-strong"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "antd-mobile"
+      ]
+    },
+    {
+      "name": "MobileSteps",
+      "source": "apps/h5-mobile/src/components/mobile/ui/MobileSteps.tsx",
+      "category": "primitive",
+      "variants": {
+        "direction": [
+          "vertical",
+          "horizontal"
+        ]
+      },
+      "tokens": [
+        "--brand-primary",
+        "--m-border-default",
+        "--m-border-strong",
+        "--h5-success",
+        "--h5-danger"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "antd-mobile"
+      ]
+    },
+    {
+      "name": "MobileEmpty",
+      "source": "apps/h5-mobile/src/components/mobile/ui/MobileEmpty.tsx",
+      "category": "primitive",
+      "variants": {
+        "action": [
+          "optional"
+        ]
+      },
+      "tokens": [
+        "--m-surface-card",
+        "--m-border-default",
+        "--m-radius-card",
+        "--m-text-secondary"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "antd-mobile"
+      ]
+    },
+    {
+      "name": "MobileNavBar",
+      "source": "apps/h5-mobile/src/components/mobile/ui/MobileNavBar.tsx",
+      "category": "primitive",
+      "variants": {
+        "onBack": [
+          "optional"
+        ],
+        "right": [
+          "optional"
+        ]
+      },
+      "tokens": [
+        "--m-chrome-bg",
+        "--m-divider",
+        "--m-text-primary",
+        "--m-text-secondary"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "antd-mobile"
+      ]
+    },
+    {
+      "name": "MobileTabBar",
+      "source": "apps/h5-mobile/src/components/mobile/ui/MobileTabBar.tsx",
+      "category": "primitive",
+      "backedBy": "components/ui/*",
+      "variants": {
+        "badge": [
+          "optional"
+        ]
+      },
+      "tokens": [
+        "--m-chrome-bg",
+        "--m-divider",
+        "--brand-primary",
+        "--m-text-secondary"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "antd-mobile"
+      ]
+    },
+    {
+      "name": "MobileHeroHeader",
+      "source": "apps/h5-mobile/src/components/mobile/MobileHeroHeader.tsx",
+      "category": "primitive",
+      "variants": {
+        "search": [
+          "optional"
+        ],
+        "themeToggle": [
+          "optional"
+        ]
+      },
+      "tokens": [
+        "--brand-primary",
+        "--h5-bg",
+        "--m-surface-card",
+        "--m-text-primary",
+        "--m-text-secondary"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "antd-mobile",
+        "vaul"
+      ]
+    },
+    {
+      "name": "MobileTileGrid",
+      "source": "apps/h5-mobile/src/components/mobile/MobileTileGrid.tsx",
+      "category": "primitive",
+      "variants": {
+        "palette": [
+          "blue",
+          "teal",
+          "amber",
+          "coral",
+          "indigo",
+          "violet"
+        ],
+        "badgeTone": [
+          "danger",
+          "indigo"
+        ]
+      },
+      "tokens": [
+        "--m-surface-card",
+        "--m-text-primary",
+        "--brand-primary"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "antd-mobile",
+        "vaul"
+      ]
+    },
+    {
+      "name": "MobileDialog",
+      "source": "apps/h5-mobile/src/components/mobile/overlays/MobileDialog.tsx",
+      "category": "overlay",
+      "backedBy": "components/ui/*",
+      "variants": {
+        "stack": [
+          "single",
+          "nested"
+        ]
+      },
+      "tokens": [
+        "--m-surface-elevated",
+        "--m-border-default",
+        "--m-radius-container",
+        "--m-z-dialog"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "GestureController"
+      ]
+    },
+    {
+      "name": "MobileBottomSheet",
+      "source": "apps/h5-mobile/src/components/mobile/overlays/MobileBottomSheet.tsx",
+      "category": "overlay",
+      "variants": {
+        "heightMode": [
+          "content",
+          "half",
+          "full"
+        ]
+      },
+      "tokens": [
+        "--m-surface-elevated",
+        "--m-border-default",
+        "--m-radius-sheet",
+        "--m-z-overlay"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "vaul"
+      ]
+    },
+    {
+      "name": "MobileActionSheet",
+      "source": "apps/h5-mobile/src/components/mobile/overlays/MobileActionSheet.tsx",
+      "category": "overlay",
+      "variants": {
+        "tone": [
+          "default",
+          "destructive"
+        ]
+      },
+      "tokens": [
+        "--m-surface-elevated",
+        "--m-border-default",
+        "--m-radius-sheet",
+        "--m-z-action-sheet"
+      ],
+      "forbidden": [
+        "fixed inset-0",
+        "document.body",
+        "GestureController",
+        "vaul"
+      ]
+    },
+    {
+      "name": "ApprovalFlowCard",
+      "source": "apps/h5-mobile/src/components/mobile/ApprovalFlowCard.tsx",
+      "category": "archetype",
+      "variants": {
+        "ccList": [
+          "optional"
+        ]
+      },
+      "tokens": [
+        "--h5-success",
+        "--brand-primary",
+        "--m-border-strong",
+        "--m-border-default"
+      ],
+      "forbidden": [
+        "document.body",
+        "fixed inset-0",
+        "antd-mobile",
+        "vaul"
+      ]
+    },
+    {
+      "name": "WorkflowFormView",
+      "source": "apps/h5-mobile/src/views/WorkflowFormView.tsx",
+      "category": "archetype",
+      "variants": {
+        "mode": [
+          "stitch"
+        ]
+      },
+      "tokens": [
+        "--brand-primary"
+      ],
+      "forbidden": [
+        "document.body",
+        "fixed inset-0",
+        "antd-mobile",
+        "vaul"
+      ]
+    },
+    {
+      "name": "OutboundOrderFormView",
+      "source": "apps/h5-mobile/src/views/OutboundOrderFormView.tsx",
+      "category": "archetype",
+      "variants": {
+        "mode": [
+          "stitch"
+        ]
+      },
+      "tokens": [
+        "--brand-primary"
+      ],
+      "forbidden": [
+        "document.body",
+        "fixed inset-0",
+        "antd-mobile",
+        "vaul"
+      ]
+    },
+    {
+      "name": "WizardFormView",
+      "source": "apps/h5-mobile/src/views/WizardFormView.tsx",
+      "category": "archetype",
+      "variants": {
+        "mode": [
+          "stitch"
+        ]
+      },
+      "tokens": [
+        "--brand-primary"
+      ],
+      "forbidden": [
+        "document.body",
+        "fixed inset-0",
+        "antd-mobile",
+        "vaul"
+      ]
+    },
+    {
+      "name": "FrozenTableView",
+      "source": "apps/h5-mobile/src/views/v3/FrozenTableView.tsx",
+      "category": "archetype",
+      "variants": {
+        "mode": [
+          "stitch"
+        ]
+      },
+      "tokens": [
+        "--brand-primary"
+      ],
+      "forbidden": [
+        "document.body",
+        "fixed inset-0",
+        "antd-mobile",
+        "vaul"
+      ]
+    },
+    {
+      "name": "SingleScanView",
+      "source": "apps/h5-mobile/src/views/v3/SingleScanView.tsx",
+      "category": "archetype",
+      "variants": {
+        "mode": [
+          "stitch"
+        ]
+      },
+      "tokens": [
+        "--brand-primary"
+      ],
+      "forbidden": [
+        "document.body",
+        "fixed inset-0",
+        "antd-mobile",
+        "vaul"
+      ]
+    },
+    {
+      "name": "DigitalPassView",
+      "source": "apps/h5-mobile/src/views/v3/DigitalPassView.tsx",
+      "category": "archetype",
+      "variants": {
+        "mode": [
+          "stitch"
+        ]
+      },
+      "tokens": [
+        "--brand-primary"
+      ],
+      "forbidden": [
+        "document.body",
+        "fixed inset-0",
+        "antd-mobile",
+        "vaul"
+      ]
+    },
+    {
+      "name": "CheckinView",
+      "source": "apps/h5-mobile/src/views/CheckinView.tsx",
+      "category": "archetype",
+      "variants": {
+        "mode": [
+          "stitch"
+        ]
+      },
+      "tokens": [
+        "--brand-primary"
+      ],
+      "forbidden": [
+        "document.body",
+        "fixed inset-0",
+        "antd-mobile",
+        "vaul"
+      ]
+    },
+    {
+      "name": "CaptureView",
+      "source": "apps/h5-mobile/src/views/CaptureView.tsx",
+      "category": "archetype",
+      "variants": {
+        "mode": [
+          "stitch"
+        ]
+      },
+      "tokens": [
+        "--brand-primary"
+      ],
+      "forbidden": [
+        "document.body",
+        "fixed inset-0",
+        "antd-mobile",
+        "vaul"
+      ]
+    },
+    {
+      "name": "MultiTabSubtableFormView",
+      "source": "apps/h5-mobile/src/views/v3/MultiTabSubtableFormView.tsx",
+      "category": "archetype",
+      "variants": {
+        "mode": [
+          "stitch"
+        ]
+      },
+      "tokens": [
+        "--brand-primary"
+      ],
+      "forbidden": [
+        "document.body",
+        "fixed inset-0",
+        "antd-mobile",
+        "vaul"
+      ]
+    }
+  ],
+  "archetypeCoverage": [
+    {
+      "id": "messaging_im",
+      "category": "messaging",
+      "status": "implemented",
+      "views": [
+        "apps/h5-mobile/src/views/ImChatView.tsx"
+      ]
+    },
+    {
+      "id": "notification_center",
+      "category": "messaging",
+      "status": "implemented",
+      "views": [
+        "apps/h5-mobile/src/views/NotificationsView.tsx"
+      ]
+    },
+    {
+      "id": "home_workbench",
+      "category": "home",
+      "status": "implemented",
+      "views": [
+        "apps/h5-mobile/src/views/WorkspaceView.tsx",
+        "apps/h5-mobile/src/views/InsightsView.tsx"
+      ]
+    },
+    {
+      "id": "list_workflow",
+      "category": "list",
+      "status": "implemented",
+      "views": [
+        "apps/h5-mobile/src/views/InboxView.tsx"
+      ]
+    },
+    {
+      "id": "form_entity_picker",
+      "category": "form",
+      "status": "implemented",
+      "views": [
+        "apps/h5-mobile/src/views/OutboundOrderFormView.tsx",
+        "apps/h5-mobile/src/views/EntityPickerView.tsx",
+        "apps/h5-mobile/src/views/WorkflowFormView.tsx",
+        "apps/h5-mobile/src/views/WizardFormView.tsx",
+        "apps/h5-mobile/src/views/CaptureView.tsx",
+        "apps/h5-mobile/src/views/CheckinView.tsx"
+      ]
+    },
+    {
+      "id": "media_photo_picker",
+      "category": "form",
+      "status": "implemented",
+      "views": [
+        "apps/h5-mobile/src/views/PhotoPickerView.tsx"
+      ]
+    },
+    {
+      "id": "detail_record",
+      "category": "detail",
+      "status": "implemented",
+      "views": [
+        "apps/h5-mobile/src/views/DetailView.tsx",
+        "apps/h5-mobile/src/views/EntityCardView.tsx"
+      ]
+    },
+    {
+      "id": "search_discovery",
+      "category": "search",
+      "status": "implemented",
+      "views": [
+        "apps/h5-mobile/src/views/SearchView.tsx"
+      ]
+    },
+    {
+      "id": "result_exception",
+      "category": "result",
+      "status": "implemented",
+      "views": [
+        "apps/h5-mobile/src/views/ResultStatusView.tsx"
+      ]
+    },
+    {
+      "id": "profile_portal",
+      "category": "profile",
+      "status": "implemented",
+      "views": [
+        "apps/h5-mobile/src/views/ProfileView.tsx",
+        "apps/h5-mobile/src/views/SettingsHelpView.tsx"
+      ]
+    }
+  ],
+  "v3Architecture": {
+    "schemaVersion": "3.0.0",
+    "designSystemVersion": "2.1",
+    "brandPrimary": "#0D65E8",
+    "domains": [
+      {
+        "id": "DOM-01",
+        "name": "认证与租户",
+        "masterIds": [
+          "TPL-01",
+          "TPL-02",
+          "TPL-03"
+        ]
+      },
+      {
+        "id": "DOM-02",
+        "name": "工作台与门户",
+        "masterIds": [
+          "TPL-04",
+          "TPL-05",
+          "TPL-06"
+        ]
+      },
+      {
+        "id": "DOM-03",
+        "name": "消息与协同",
+        "masterIds": [
+          "TPL-07",
+          "TPL-08",
+          "TPL-09",
+          "TPL-23"
+        ]
+      },
+      {
+        "id": "DOM-04",
+        "name": "任务与审批",
+        "masterIds": [
+          "TPL-10",
+          "TPL-14"
+        ]
+      },
+      {
+        "id": "DOM-05",
+        "name": "搜索与发现",
+        "masterIds": [
+          "TPL-11",
+          "TPL-12"
+        ]
+      },
+      {
+        "id": "DOM-06",
+        "name": "详情与阅读",
+        "masterIds": [
+          "TPL-13",
+          "TPL-15",
+          "TPL-16"
+        ]
+      },
+      {
+        "id": "DOM-07",
+        "name": "基础表单与选择",
+        "masterIds": [
+          "TPL-17",
+          "TPL-18",
+          "TPL-19",
+          "TPL-20"
+        ]
+      },
+      {
+        "id": "DOM-08",
+        "name": "反馈与异常",
+        "masterIds": [
+          "TPL-21",
+          "TPL-22"
+        ]
+      },
+      {
+        "id": "DOM-09",
+        "name": "复杂列表与数据视图",
+        "masterIds": [
+          "TPL-24",
+          "TPL-25",
+          "TPL-26",
+          "TPL-27"
+        ]
+      },
+      {
+        "id": "DOM-10",
+        "name": "复杂表单与层级选择",
+        "masterIds": [
+          "TPL-28",
+          "TPL-29",
+          "TPL-30",
+          "TPL-31"
+        ]
+      },
+      {
+        "id": "DOM-11",
+        "name": "日程文件与系统设置",
+        "masterIds": [
+          "TPL-32",
+          "TPL-33",
+          "TPL-34",
+          "TPL-35"
+        ]
+      },
+      {
+        "id": "DOM-12",
+        "name": "扫码与现场采集",
+        "masterIds": [
+          "TPL-36",
+          "TPL-37",
+          "TPL-38",
+          "TPL-39"
+        ]
+      },
+      {
+        "id": "DOM-13",
+        "name": "经营分析",
+        "masterIds": [
+          "TPL-40"
+        ]
+      },
+      {
+        "id": "DOM-14",
+        "name": "商业支付与凭证",
+        "masterIds": [
+          "TPL-41",
+          "TPL-42",
+          "TPL-43"
+        ]
+      },
+      {
+        "id": "DOM-15",
+        "name": "实时音视频",
+        "masterIds": [
+          "TPL-44"
+        ]
+      }
+    ],
+    "masters": [
+      {
+        "id": "TPL-01",
+        "name": "登录与身份认证页",
+        "domainId": "DOM-01",
+        "wave": "P0",
+        "shellLevel": "FULL",
+        "catalogPageId": "login",
+        "componentFile": "LoginView.tsx",
+        "templateCapability": "auth-login"
+      },
+      {
+        "id": "TPL-02",
+        "name": "OTP与多因素校验页",
+        "domainId": "DOM-01",
+        "wave": "P0",
+        "shellLevel": "L2",
+        "catalogPageId": "otp-verify",
+        "componentFile": "v3/OtpVerifyView.tsx",
+        "templateCapability": "auth-otp"
+      },
+      {
+        "id": "TPL-03",
+        "name": "组织空间绑定与切换页",
+        "domainId": "DOM-01",
+        "wave": "P0",
+        "shellLevel": "L2",
+        "catalogPageId": "workspace-bind",
+        "componentFile": "v3/WorkspaceBindView.tsx",
+        "templateCapability": "org-workspace-switch"
+      },
+      {
+        "id": "TPL-04",
+        "name": "应用发射器工作台页",
+        "domainId": "DOM-02",
+        "wave": "P0",
+        "shellLevel": "L1",
+        "catalogPageId": "workspace",
+        "componentFile": "WorkspaceView.tsx",
+        "templateCapability": "app-launcher"
+      },
+      {
+        "id": "TPL-05",
+        "name": "运营服务门户首页",
+        "domainId": "DOM-02",
+        "wave": "P0",
+        "shellLevel": "L1",
+        "catalogPageId": "ops-portal",
+        "componentFile": "v3/OpsPortalView.tsx",
+        "templateCapability": "ops-portal"
+      },
+      {
+        "id": "TPL-06",
+        "name": "个人中心总览页",
+        "domainId": "DOM-02",
+        "wave": "P0",
+        "shellLevel": "L1",
+        "catalogPageId": "profile",
+        "componentFile": "ProfileView.tsx",
+        "templateCapability": "profile-center"
+      },
+      {
+        "id": "TPL-07",
+        "name": "IM会话列表页",
+        "domainId": "DOM-03",
+        "wave": "P0",
+        "shellLevel": "L1/L2",
+        "catalogPageId": "im-list",
+        "componentFile": "v3/ImListView.tsx",
+        "templateCapability": "im-conversation-list"
+      },
+      {
+        "id": "TPL-08",
+        "name": "IM聊天对话页",
+        "domainId": "DOM-03",
+        "wave": "P0",
+        "shellLevel": "L2",
+        "catalogPageId": "im-chat",
+        "componentFile": "ImChatView.tsx",
+        "templateCapability": "im-chat-room"
+      },
+      {
+        "id": "TPL-09",
+        "name": "通知中心列表页",
+        "domainId": "DOM-03",
+        "wave": "P0",
+        "shellLevel": "L2",
+        "catalogPageId": "notifications",
+        "componentFile": "NotificationsView.tsx",
+        "templateCapability": "notification-center"
+      },
+      {
+        "id": "TPL-10",
+        "name": "待办与标准卡片列表页",
+        "domainId": "DOM-04",
+        "wave": "P0",
+        "shellLevel": "L1/L2",
+        "catalogPageId": "inbox",
+        "componentFile": "InboxView.tsx",
+        "templateCapability": "todo-task-list"
+      },
+      {
+        "id": "TPL-11",
+        "name": "搜索引导与历史页",
+        "domainId": "DOM-05",
+        "wave": "P0",
+        "shellLevel": "L2",
+        "catalogPageId": "search-guide",
+        "componentFile": "v3/SearchGuideView.tsx",
+        "templateCapability": "search-hub"
+      },
+      {
+        "id": "TPL-12",
+        "name": "综合搜索结果页",
+        "domainId": "DOM-05",
+        "wave": "P0",
+        "shellLevel": "L2",
+        "catalogPageId": "search",
+        "componentFile": "SearchView.tsx",
+        "templateCapability": "search-results"
+      },
+      {
+        "id": "TPL-13",
+        "name": "单据与流转详情页",
+        "domainId": "DOM-06",
+        "wave": "P0",
+        "shellLevel": "L2",
+        "catalogPageId": "detail",
+        "componentFile": "DetailView.tsx",
+        "templateCapability": "document-flow-detail"
+      },
+      {
+        "id": "TPL-14",
+        "name": "审批意见与签批动作页",
+        "domainId": "DOM-04",
+        "wave": "P0",
+        "shellLevel": "L2",
+        "catalogPageId": "approval-action",
+        "componentFile": "v3/ApprovalActionView.tsx",
+        "templateCapability": "approval-decision"
+      },
+      {
+        "id": "TPL-15",
+        "name": "多页签对象360档案页",
+        "domainId": "DOM-06",
+        "wave": "P0",
+        "shellLevel": "L2",
+        "catalogPageId": "entity",
+        "componentFile": "EntityCardView.tsx",
+        "templateCapability": "entity-360"
+      },
+      {
+        "id": "TPL-16",
+        "name": "图文内容与公告阅读页",
+        "domainId": "DOM-06",
+        "wave": "P0",
+        "shellLevel": "L2",
+        "catalogPageId": "rich-article",
+        "componentFile": "v3/RichArticleView.tsx",
+        "templateCapability": "rich-article-reader"
+      },
+      {
+        "id": "TPL-17",
+        "name": "纯基础录入表单页",
+        "domainId": "DOM-07",
+        "wave": "P0",
+        "shellLevel": "L2",
+        "catalogPageId": "workflow-form",
+        "componentFile": "WorkflowFormView.tsx",
+        "templateCapability": "basic-entry-form"
+      },
+      {
+        "id": "TPL-18",
+        "name": "扁平实体选择器页",
+        "domainId": "DOM-07",
+        "wave": "P0",
+        "shellLevel": "L2",
+        "catalogPageId": "entity-picker",
+        "componentFile": "EntityPickerView.tsx",
+        "templateCapability": "flat-entity-picker"
+      },
+      {
+        "id": "TPL-19",
+        "name": "平铺明细子表表单页",
+        "domainId": "DOM-07",
+        "wave": "P0",
+        "shellLevel": "L2",
+        "catalogPageId": "outbound-form",
+        "componentFile": "OutboundOrderFormView.tsx",
+        "templateCapability": "line-item-subtable-form"
+      },
+      {
+        "id": "TPL-20",
+        "name": "4列高密度选照片相册页",
+        "domainId": "DOM-07",
+        "wave": "P0",
+        "shellLevel": "L2",
+        "catalogPageId": "photo-picker",
+        "componentFile": "PhotoPickerView.tsx",
+        "templateCapability": "photo-album-picker"
+      },
+      {
+        "id": "TPL-21",
+        "name": "业务操作结果页",
+        "domainId": "DOM-08",
+        "wave": "P0",
+        "shellLevel": "L2",
+        "catalogPageId": "result-status",
+        "componentFile": "ResultStatusView.tsx",
+        "templateCapability": "operation-result"
+      },
+      {
+        "id": "TPL-22",
+        "name": "系统异常与权限恢复页",
+        "domainId": "DOM-08",
+        "wave": "P0",
+        "shellLevel": "L2",
+        "catalogPageId": "exception-recovery",
+        "componentFile": "v3/ExceptionRecoveryView.tsx",
+        "templateCapability": "system-exception-recovery"
+      },
+      {
+        "id": "TPL-23",
+        "name": "聊天与群治理设置页",
+        "domainId": "DOM-03",
+        "wave": "P1",
+        "shellLevel": "L2",
+        "catalogPageId": "chat-settings",
+        "componentFile": "v3/ChatSettingsView.tsx",
+        "templateCapability": "chat-group-settings"
+      },
+      {
+        "id": "TPL-24",
+        "name": "侧边栏双栏分类浏览页",
+        "domainId": "DOM-09",
+        "wave": "P1",
+        "shellLevel": "L2",
+        "catalogPageId": "category-browser",
+        "componentFile": "v3/CategoryBrowserView.tsx",
+        "templateCapability": "dual-column-category"
+      },
+      {
+        "id": "TPL-25",
+        "name": "分组与A到Z索引目录页",
+        "domainId": "DOM-09",
+        "wave": "P1",
+        "shellLevel": "L2",
+        "catalogPageId": "az-directory",
+        "componentFile": "v3/AzDirectoryView.tsx",
+        "templateCapability": "az-directory"
+      },
+      {
+        "id": "TPL-26",
+        "name": "双列图文瀑布流页",
+        "domainId": "DOM-09",
+        "wave": "P1",
+        "shellLevel": "L2",
+        "catalogPageId": "masonry-feed",
+        "componentFile": "v3/MasonryFeedView.tsx",
+        "templateCapability": "masonry-media-feed"
+      },
+      {
+        "id": "TPL-27",
+        "name": "横向冻结列移动数据表",
+        "domainId": "DOM-09",
+        "wave": "P1",
+        "shellLevel": "L2",
+        "catalogPageId": "frozen-table",
+        "componentFile": "v3/FrozenTableView.tsx",
+        "templateCapability": "frozen-column-table"
+      },
+      {
+        "id": "TPL-28",
+        "name": "组织架构树选择器页",
+        "domainId": "DOM-10",
+        "wave": "P1",
+        "shellLevel": "L2",
+        "catalogPageId": "org-tree-picker",
+        "componentFile": "v3/OrgTreePickerView.tsx",
+        "templateCapability": "org-tree-picker"
+      },
+      {
+        "id": "TPL-29",
+        "name": "多分录页签与卡片钻取表单",
+        "domainId": "DOM-10",
+        "wave": "P1",
+        "shellLevel": "L2",
+        "catalogPageId": "multi-tab-form",
+        "componentFile": "v3/MultiTabSubtableFormView.tsx",
+        "templateCapability": "multi-tab-subtable-form"
+      },
+      {
+        "id": "TPL-30",
+        "name": "分步向导表单页",
+        "domainId": "DOM-10",
+        "wave": "P1",
+        "shellLevel": "L2",
+        "catalogPageId": "wizard-form",
+        "componentFile": "WizardFormView.tsx",
+        "templateCapability": "step-wizard"
+      },
+      {
+        "id": "TPL-31",
+        "name": "问卷与量表评估表单页",
+        "domainId": "DOM-10",
+        "wave": "P1",
+        "shellLevel": "L2",
+        "catalogPageId": "questionnaire-form",
+        "componentFile": "v3/QuestionnaireFormView.tsx",
+        "templateCapability": "assessment-questionnaire"
+      },
+      {
+        "id": "TPL-32",
+        "name": "日历日程与排班时间轴页",
+        "domainId": "DOM-11",
+        "wave": "P1",
+        "shellLevel": "L1/L2",
+        "catalogPageId": "calendar-shift",
+        "componentFile": "v3/CalendarShiftView.tsx",
+        "templateCapability": "schedule-calendar"
+      },
+      {
+        "id": "TPL-33",
+        "name": "文件空间与目录网盘页",
+        "domainId": "DOM-11",
+        "wave": "P1",
+        "shellLevel": "L1/L2",
+        "catalogPageId": "file-drive",
+        "componentFile": "v3/FileDriveView.tsx",
+        "templateCapability": "file-drive"
+      },
+      {
+        "id": "TPL-34",
+        "name": "文件在线预览器页",
+        "domainId": "DOM-11",
+        "wave": "P1",
+        "shellLevel": "L2",
+        "catalogPageId": "file-preview",
+        "componentFile": "v3/FilePreviewView.tsx",
+        "templateCapability": "file-preview"
+      },
+      {
+        "id": "TPL-35",
+        "name": "分层系统设置页",
+        "domainId": "DOM-11",
+        "wave": "P1",
+        "shellLevel": "L2",
+        "catalogPageId": "settings-help",
+        "componentFile": "SettingsHelpView.tsx",
+        "templateCapability": "hierarchical-settings"
+      },
+      {
+        "id": "TPL-36",
+        "name": "全屏单次扫一扫页",
+        "domainId": "DOM-12",
+        "wave": "P2",
+        "shellLevel": "FULL",
+        "catalogPageId": "single-scan",
+        "componentFile": "v3/SingleScanView.tsx",
+        "templateCapability": "device-scan"
+      },
+      {
+        "id": "TPL-37",
+        "name": "连续批量扫码分屏页",
+        "domainId": "DOM-12",
+        "wave": "P2",
+        "shellLevel": "FULL",
+        "catalogPageId": "batch-scan-split",
+        "componentFile": "v3/BatchScanSplitView.tsx",
+        "templateCapability": "batch-scan-split"
+      },
+      {
+        "id": "TPL-38",
+        "name": "地图围栏定位签到页",
+        "domainId": "DOM-12",
+        "wave": "P2",
+        "shellLevel": "L2",
+        "catalogPageId": "checkin",
+        "componentFile": "CheckinView.tsx",
+        "templateCapability": "field-checkin"
+      },
+      {
+        "id": "TPL-39",
+        "name": "现场水印拍照取证表单页",
+        "domainId": "DOM-12",
+        "wave": "P2",
+        "shellLevel": "L2",
+        "catalogPageId": "capture",
+        "componentFile": "CaptureView.tsx",
+        "templateCapability": "photo-evidence"
+      },
+      {
+        "id": "TPL-40",
+        "name": "数据洞察与分析看板页",
+        "domainId": "DOM-13",
+        "wave": "P2",
+        "shellLevel": "L1",
+        "catalogPageId": "insights",
+        "componentFile": "InsightsView.tsx",
+        "templateCapability": "analytics-dashboard"
+      },
+      {
+        "id": "TPL-41",
+        "name": "通用收银与支付确认页",
+        "domainId": "DOM-14",
+        "wave": "P2",
+        "shellLevel": "L2",
+        "catalogPageId": "cashier-checkout",
+        "componentFile": "v3/CashierCheckoutView.tsx",
+        "templateCapability": "cashier-checkout"
+      },
+      {
+        "id": "TPL-42",
+        "name": "套餐余额与权益总览页",
+        "domainId": "DOM-14",
+        "wave": "P2",
+        "shellLevel": "L2",
+        "catalogPageId": "plan-entitlements",
+        "componentFile": "v3/PlanEntitlementsView.tsx",
+        "templateCapability": "plan-entitlements"
+      },
+      {
+        "id": "TPL-43",
+        "name": "数字二维码凭证展示页",
+        "domainId": "DOM-14",
+        "wave": "P2",
+        "shellLevel": "L2",
+        "catalogPageId": "digital-pass",
+        "componentFile": "v3/DigitalPassView.tsx",
+        "templateCapability": "digital-voucher-pass"
+      },
+      {
+        "id": "TPL-44",
+        "name": "音视频会议与通话沉浸页",
+        "domainId": "DOM-15",
+        "wave": "P2",
+        "shellLevel": "FULL",
+        "catalogPageId": "av-meeting",
+        "componentFile": "v3/AvMeetingView.tsx",
+        "templateCapability": "av-meeting-call"
+      }
+    ],
+    "l2States": [
+      {
+        "code": "NET-01",
+        "family": "NET",
+        "name": "初始骨架屏"
+      },
+      {
+        "code": "NET-02",
+        "family": "NET",
+        "name": "局部卡片加载失败"
+      },
+      {
+        "code": "NET-03",
+        "family": "NET",
+        "name": "弱网降级横幅"
+      },
+      {
+        "code": "NET-04",
+        "family": "NET",
+        "name": "离线待同步队列提示"
+      },
+      {
+        "code": "NET-05",
+        "family": "NET",
+        "name": "下拉刷新与上拉加载"
+      },
+      {
+        "code": "NET-06",
+        "family": "NET",
+        "name": "内联空状态"
+      },
+      {
+        "code": "CON-01",
+        "family": "CON",
+        "name": "提交中防重锁"
+      },
+      {
+        "code": "CON-02",
+        "family": "CON",
+        "name": "已被他人处理冲突"
+      },
+      {
+        "code": "CON-03",
+        "family": "CON",
+        "name": "版本过期并发冲突"
+      },
+      {
+        "code": "CON-04",
+        "family": "CON",
+        "name": "批量部分成功与失败明细"
+      },
+      {
+        "code": "PRM-01",
+        "family": "PRM",
+        "name": "首次权限说明引导"
+      },
+      {
+        "code": "PRM-02",
+        "family": "PRM",
+        "name": "永久拒绝恢复引导"
+      },
+      {
+        "code": "PRM-03",
+        "family": "PRM",
+        "name": "会话过期401"
+      },
+      {
+        "code": "PRM-04",
+        "family": "PRM",
+        "name": "无权访问403"
+      },
+      {
+        "code": "LFC-01",
+        "family": "LFC",
+        "name": "表单脏数据离开拦截"
+      },
+      {
+        "code": "LFC-02",
+        "family": "LFC",
+        "name": "已归档或已删除只读态"
+      },
+      {
+        "code": "LFC-03",
+        "family": "LFC",
+        "name": "未保存草稿自动恢复"
+      },
+      {
+        "code": "LFC-04",
+        "family": "LFC",
+        "name": "强制版本升级拦截"
+      },
+      {
+        "code": "OVL-01",
+        "family": "OVL",
+        "name": "底部ActionSheet"
+      },
+      {
+        "code": "OVL-02",
+        "family": "OVL",
+        "name": "筛选抽屉"
+      },
+      {
+        "code": "OVL-03",
+        "family": "OVL",
+        "name": "排序半屏弹窗"
+      },
+      {
+        "code": "OVL-04",
+        "family": "OVL",
+        "name": "破坏性二次确认弹窗"
+      },
+      {
+        "code": "OVL-05",
+        "family": "OVL",
+        "name": "列表行左滑快捷动作"
+      },
+      {
+        "code": "OVL-06",
+        "family": "OVL",
+        "name": "长按上下文菜单"
+      },
+      {
+        "code": "OVL-07",
+        "family": "OVL",
+        "name": "日期时间滚轮选择器"
+      },
+      {
+        "code": "OVL-08",
+        "family": "OVL",
+        "name": "横屏手写签名板"
+      },
+      {
+        "code": "SYS-01",
+        "family": "SYS",
+        "name": "全局顶部推送横幅"
+      },
+      {
+        "code": "SYS-02",
+        "family": "SYS",
+        "name": "轻提示与行内字段错误"
+      }
+    ],
+    "capabilityIndex": {
+      "auth-login": {
+        "templateId": "TPL-01",
+        "catalogPageId": "login",
+        "componentFile": "LoginView.tsx",
+        "domainId": "DOM-01",
+        "name": "登录与身份认证页"
+      },
+      "auth-otp": {
+        "templateId": "TPL-02",
+        "catalogPageId": "otp-verify",
+        "componentFile": "v3/OtpVerifyView.tsx",
+        "domainId": "DOM-01",
+        "name": "OTP与多因素校验页"
+      },
+      "org-workspace-switch": {
+        "templateId": "TPL-03",
+        "catalogPageId": "workspace-bind",
+        "componentFile": "v3/WorkspaceBindView.tsx",
+        "domainId": "DOM-01",
+        "name": "组织空间绑定与切换页"
+      },
+      "app-launcher": {
+        "templateId": "TPL-04",
+        "catalogPageId": "workspace",
+        "componentFile": "WorkspaceView.tsx",
+        "domainId": "DOM-02",
+        "name": "应用发射器工作台页"
+      },
+      "ops-portal": {
+        "templateId": "TPL-05",
+        "catalogPageId": "ops-portal",
+        "componentFile": "v3/OpsPortalView.tsx",
+        "domainId": "DOM-02",
+        "name": "运营服务门户首页"
+      },
+      "profile-center": {
+        "templateId": "TPL-06",
+        "catalogPageId": "profile",
+        "componentFile": "ProfileView.tsx",
+        "domainId": "DOM-02",
+        "name": "个人中心总览页"
+      },
+      "im-conversation-list": {
+        "templateId": "TPL-07",
+        "catalogPageId": "im-list",
+        "componentFile": "v3/ImListView.tsx",
+        "domainId": "DOM-03",
+        "name": "IM会话列表页"
+      },
+      "im-chat-room": {
+        "templateId": "TPL-08",
+        "catalogPageId": "im-chat",
+        "componentFile": "ImChatView.tsx",
+        "domainId": "DOM-03",
+        "name": "IM聊天对话页"
+      },
+      "notification-center": {
+        "templateId": "TPL-09",
+        "catalogPageId": "notifications",
+        "componentFile": "NotificationsView.tsx",
+        "domainId": "DOM-03",
+        "name": "通知中心列表页"
+      },
+      "todo-task-list": {
+        "templateId": "TPL-10",
+        "catalogPageId": "inbox",
+        "componentFile": "InboxView.tsx",
+        "domainId": "DOM-04",
+        "name": "待办与标准卡片列表页"
+      },
+      "search-hub": {
+        "templateId": "TPL-11",
+        "catalogPageId": "search-guide",
+        "componentFile": "v3/SearchGuideView.tsx",
+        "domainId": "DOM-05",
+        "name": "搜索引导与历史页"
+      },
+      "search-results": {
+        "templateId": "TPL-12",
+        "catalogPageId": "search",
+        "componentFile": "SearchView.tsx",
+        "domainId": "DOM-05",
+        "name": "综合搜索结果页"
+      },
+      "document-flow-detail": {
+        "templateId": "TPL-13",
+        "catalogPageId": "detail",
+        "componentFile": "DetailView.tsx",
+        "domainId": "DOM-06",
+        "name": "单据与流转详情页"
+      },
+      "approval-decision": {
+        "templateId": "TPL-14",
+        "catalogPageId": "approval-action",
+        "componentFile": "v3/ApprovalActionView.tsx",
+        "domainId": "DOM-04",
+        "name": "审批意见与签批动作页"
+      },
+      "entity-360": {
+        "templateId": "TPL-15",
+        "catalogPageId": "entity",
+        "componentFile": "EntityCardView.tsx",
+        "domainId": "DOM-06",
+        "name": "多页签对象360档案页"
+      },
+      "rich-article-reader": {
+        "templateId": "TPL-16",
+        "catalogPageId": "rich-article",
+        "componentFile": "v3/RichArticleView.tsx",
+        "domainId": "DOM-06",
+        "name": "图文内容与公告阅读页"
+      },
+      "basic-entry-form": {
+        "templateId": "TPL-17",
+        "catalogPageId": "workflow-form",
+        "componentFile": "WorkflowFormView.tsx",
+        "domainId": "DOM-07",
+        "name": "纯基础录入表单页"
+      },
+      "flat-entity-picker": {
+        "templateId": "TPL-18",
+        "catalogPageId": "entity-picker",
+        "componentFile": "EntityPickerView.tsx",
+        "domainId": "DOM-07",
+        "name": "扁平实体选择器页"
+      },
+      "line-item-subtable-form": {
+        "templateId": "TPL-19",
+        "catalogPageId": "outbound-form",
+        "componentFile": "OutboundOrderFormView.tsx",
+        "domainId": "DOM-07",
+        "name": "平铺明细子表表单页"
+      },
+      "photo-album-picker": {
+        "templateId": "TPL-20",
+        "catalogPageId": "photo-picker",
+        "componentFile": "PhotoPickerView.tsx",
+        "domainId": "DOM-07",
+        "name": "4列高密度选照片相册页"
+      },
+      "operation-result": {
+        "templateId": "TPL-21",
+        "catalogPageId": "result-status",
+        "componentFile": "ResultStatusView.tsx",
+        "domainId": "DOM-08",
+        "name": "业务操作结果页"
+      },
+      "system-exception-recovery": {
+        "templateId": "TPL-22",
+        "catalogPageId": "exception-recovery",
+        "componentFile": "v3/ExceptionRecoveryView.tsx",
+        "domainId": "DOM-08",
+        "name": "系统异常与权限恢复页"
+      },
+      "chat-group-settings": {
+        "templateId": "TPL-23",
+        "catalogPageId": "chat-settings",
+        "componentFile": "v3/ChatSettingsView.tsx",
+        "domainId": "DOM-03",
+        "name": "聊天与群治理设置页"
+      },
+      "dual-column-category": {
+        "templateId": "TPL-24",
+        "catalogPageId": "category-browser",
+        "componentFile": "v3/CategoryBrowserView.tsx",
+        "domainId": "DOM-09",
+        "name": "侧边栏双栏分类浏览页"
+      },
+      "az-directory": {
+        "templateId": "TPL-25",
+        "catalogPageId": "az-directory",
+        "componentFile": "v3/AzDirectoryView.tsx",
+        "domainId": "DOM-09",
+        "name": "分组与A到Z索引目录页"
+      },
+      "masonry-media-feed": {
+        "templateId": "TPL-26",
+        "catalogPageId": "masonry-feed",
+        "componentFile": "v3/MasonryFeedView.tsx",
+        "domainId": "DOM-09",
+        "name": "双列图文瀑布流页"
+      },
+      "frozen-column-table": {
+        "templateId": "TPL-27",
+        "catalogPageId": "frozen-table",
+        "componentFile": "v3/FrozenTableView.tsx",
+        "domainId": "DOM-09",
+        "name": "横向冻结列移动数据表"
+      },
+      "org-tree-picker": {
+        "templateId": "TPL-28",
+        "catalogPageId": "org-tree-picker",
+        "componentFile": "v3/OrgTreePickerView.tsx",
+        "domainId": "DOM-10",
+        "name": "组织架构树选择器页"
+      },
+      "multi-tab-subtable-form": {
+        "templateId": "TPL-29",
+        "catalogPageId": "multi-tab-form",
+        "componentFile": "v3/MultiTabSubtableFormView.tsx",
+        "domainId": "DOM-10",
+        "name": "多分录页签与卡片钻取表单"
+      },
+      "step-wizard": {
+        "templateId": "TPL-30",
+        "catalogPageId": "wizard-form",
+        "componentFile": "WizardFormView.tsx",
+        "domainId": "DOM-10",
+        "name": "分步向导表单页"
+      },
+      "assessment-questionnaire": {
+        "templateId": "TPL-31",
+        "catalogPageId": "questionnaire-form",
+        "componentFile": "v3/QuestionnaireFormView.tsx",
+        "domainId": "DOM-10",
+        "name": "问卷与量表评估表单页"
+      },
+      "schedule-calendar": {
+        "templateId": "TPL-32",
+        "catalogPageId": "calendar-shift",
+        "componentFile": "v3/CalendarShiftView.tsx",
+        "domainId": "DOM-11",
+        "name": "日历日程与排班时间轴页"
+      },
+      "file-drive": {
+        "templateId": "TPL-33",
+        "catalogPageId": "file-drive",
+        "componentFile": "v3/FileDriveView.tsx",
+        "domainId": "DOM-11",
+        "name": "文件空间与目录网盘页"
+      },
+      "file-preview": {
+        "templateId": "TPL-34",
+        "catalogPageId": "file-preview",
+        "componentFile": "v3/FilePreviewView.tsx",
+        "domainId": "DOM-11",
+        "name": "文件在线预览器页"
+      },
+      "hierarchical-settings": {
+        "templateId": "TPL-35",
+        "catalogPageId": "settings-help",
+        "componentFile": "SettingsHelpView.tsx",
+        "domainId": "DOM-11",
+        "name": "分层系统设置页"
+      },
+      "device-scan": {
+        "templateId": "TPL-36",
+        "catalogPageId": "single-scan",
+        "componentFile": "v3/SingleScanView.tsx",
+        "domainId": "DOM-12",
+        "name": "全屏单次扫一扫页"
+      },
+      "batch-scan-split": {
+        "templateId": "TPL-37",
+        "catalogPageId": "batch-scan-split",
+        "componentFile": "v3/BatchScanSplitView.tsx",
+        "domainId": "DOM-12",
+        "name": "连续批量扫码分屏页"
+      },
+      "field-checkin": {
+        "templateId": "TPL-38",
+        "catalogPageId": "checkin",
+        "componentFile": "CheckinView.tsx",
+        "domainId": "DOM-12",
+        "name": "地图围栏定位签到页"
+      },
+      "photo-evidence": {
+        "templateId": "TPL-39",
+        "catalogPageId": "capture",
+        "componentFile": "CaptureView.tsx",
+        "domainId": "DOM-12",
+        "name": "现场水印拍照取证表单页"
+      },
+      "analytics-dashboard": {
+        "templateId": "TPL-40",
+        "catalogPageId": "insights",
+        "componentFile": "InsightsView.tsx",
+        "domainId": "DOM-13",
+        "name": "数据洞察与分析看板页"
+      },
+      "cashier-checkout": {
+        "templateId": "TPL-41",
+        "catalogPageId": "cashier-checkout",
+        "componentFile": "v3/CashierCheckoutView.tsx",
+        "domainId": "DOM-14",
+        "name": "通用收银与支付确认页"
+      },
+      "plan-entitlements": {
+        "templateId": "TPL-42",
+        "catalogPageId": "plan-entitlements",
+        "componentFile": "v3/PlanEntitlementsView.tsx",
+        "domainId": "DOM-14",
+        "name": "套餐余额与权益总览页"
+      },
+      "digital-voucher-pass": {
+        "templateId": "TPL-43",
+        "catalogPageId": "digital-pass",
+        "componentFile": "v3/DigitalPassView.tsx",
+        "domainId": "DOM-14",
+        "name": "数字二维码凭证展示页"
+      },
+      "av-meeting-call": {
+        "templateId": "TPL-44",
+        "catalogPageId": "av-meeting",
+        "componentFile": "v3/AvMeetingView.tsx",
+        "domainId": "DOM-15",
+        "name": "音视频会议与通话沉浸页"
+      }
+    }
+  }
+}

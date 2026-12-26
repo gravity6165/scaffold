@@ -1,0 +1,17 @@
+{
+  "asOf": "2026-12-21 09:15",
+  "totals": {
+    "kpi-org-active": 6,
+    "kpi-user-active": 5,
+    "kpi-role-count": 4,
+    "kpi-audit-today": 6
+  },
+  "ratios": [
+    {
+      "id": "org-active-rate",
+      "numerator": 6,
+      "denominator": 7,
+      "expectedRatio": 0.8571428571428571
+    }
+  ]
+}

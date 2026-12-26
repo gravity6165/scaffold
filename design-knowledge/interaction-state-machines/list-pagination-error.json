@@ -1,0 +1,75 @@
+{
+  "id": "list-pagination-error",
+  "version": "1.0.0",
+  "format": "xstate-inert-json.v1",
+  "initial": "initial",
+  "context": {
+    "page": 1,
+    "pageSize": 20,
+    "filterQuery": "",
+    "preserveInput": true,
+    "ctaLocked": false,
+    "indicatorDelayMs": 200,
+    "toastDurationMs": 2000
+  },
+  "states": {
+    "initial": {
+      "on": {
+        "FETCH_FIRST_PAGE": "loading"
+      }
+    },
+    "loading": {
+      "meta": {
+        "indicatorDelayMs": 200,
+        "skeletonFirstLoadOnly": true,
+        "forbidLoadingWithEmpty": true,
+        "maxConcurrentPageLoaders": 1
+      },
+      "on": {
+        "PAGE_LOADED": "submitting",
+        "FETCH_OK": "success",
+        "FETCH_ERROR": "retryable-error"
+      }
+    },
+    "submitting": {
+      "meta": {
+        "ctaLocked": true,
+        "indicatorDelayMs": 200,
+        "lockPrimaryActionOnSubmit": true
+      },
+      "on": {
+        "LOAD_MORE_OK": "success",
+        "LOAD_MORE_ERROR": "retryable-error"
+      }
+    },
+    "success": {
+      "meta": {
+        "ctaLocked": false,
+        "toast": {
+          "durationMs": 2000,
+          "severity": "info"
+        }
+      },
+      "on": {
+        "LOAD_MORE": "submitting",
+        "REFRESH": "loading",
+        "RESET": "initial"
+      }
+    },
+    "retryable-error": {
+      "meta": {
+        "ctaLocked": false,
+        "preserveInput": true,
+        "banner": {
+          "persistent": true,
+          "hasRetryAction": true,
+          "forbidCriticalErrorInToast": true
+        }
+      },
+      "on": {
+        "RETRY": "loading",
+        "RETRY_NEXT_PAGE": "submitting"
+      }
+    }
+  }
+}

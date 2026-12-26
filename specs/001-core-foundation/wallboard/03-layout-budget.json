@@ -1,0 +1,15 @@
+{
+  "grid": { "cols": 12, "rows": 6 },
+  "maxWidgets": 8,
+  "maxListRows": 6,
+  "slots": [
+    { "id": "kpi-org-active", "tier": "L1", "role": "primary", "colSpan": 3, "rowSpan": 2 },
+    { "id": "kpi-user-active", "tier": "L1", "role": "primary", "colSpan": 3, "rowSpan": 2 },
+    { "id": "kpi-role-count", "tier": "L1", "role": "primary", "colSpan": 3, "rowSpan": 2 },
+    { "id": "kpi-audit-today", "tier": "L1", "role": "primary", "colSpan": 3, "rowSpan": 2 },
+    { "id": "audit-trend", "tier": "L2", "role": "secondary", "colSpan": 5, "rowSpan": 2 },
+    { "id": "module-bar", "tier": "L2", "role": "secondary", "colSpan": 4, "rowSpan": 2 },
+    { "id": "org-heatmap", "tier": "L3", "role": "secondary", "colSpan": 9, "rowSpan": 2, "overflowStrategy": "heatmap" },
+    { "id": "audit-feed", "tier": "L3", "role": "anomaly", "colSpan": 3, "rowSpan": 4, "overflowStrategy": "paged-table", "maxPages": 2, "dwellSeconds": 15 }
+  ]
+}

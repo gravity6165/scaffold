@@ -1,0 +1,29 @@
+{
+  "id": "DEF-005",
+  "title": "报修客户缺失租户隔离行级规则导致越权访问",
+  "category": "row_scope_security",
+  "origin": "建模反模式归档",
+  "targetBlueprintId": "industrial-field-service",
+  "mutationType": "remove_row_scope",
+  "brokenModelPatch": {
+    "targetPath": "rowScopeRules",
+    "operation": "remove_row_scope_rule",
+    "roleId": "customer",
+    "rule": "own_tenant",
+    "affectedEntities": [
+      "customer",
+      "equipment",
+      "fault_report",
+      "work_order",
+      "service_record"
+    ]
+  },
+  "fixedModelNote": "在 rowScopeRules 中必须强制为 customer 角色保留 own_tenant 行级隔离规则，限制报修客户仅可读取自身企业的客户档案、设备台账、报修单、工单与服务记录，严防跨租户数据泄露。",
+  "triggerTrace": [
+    "客户甲登录 H5 报修门户请求查询自身设备与在途工单。",
+    "权限层校验 rowScopeRules 时未命中 customer 的 own_tenant 约束。",
+    "查询结果未按 customerId 过滤，直接返回其他企业客户乙的设备台账与故障记录。",
+    "违反角色 restrictedActions 中不得查看其他客户档案与设备台账的安全底线。"
+  ],
+  "expectedGate": "B5-A-SCOPE"
+}

@@ -1,0 +1,15 @@
+{
+  "scenario": "Headquarters multi-branch operations and governance live wallboard",
+  "viewingDistanceMeters": 3.0,
+  "managementQuestions": [
+    "How many organization nodes and staff accounts are currently active?",
+    "Which governance modules generated the most recent audit activity?",
+    "Are any branches disabled or requiring attention?"
+  ],
+  "metricDag": [
+    { "id": "kpi-org-active", "dependsOn": ["organizations"] },
+    { "id": "kpi-user-active", "dependsOn": ["users"] },
+    { "id": "kpi-role-count", "dependsOn": ["roles"] },
+    { "id": "kpi-audit-today", "dependsOn": ["auditLogs"] }
+  ]
+}

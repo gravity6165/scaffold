@@ -1,0 +1,315 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-23T14:27:00Z",
+  "sources": {
+    "ant-design-mobile": {
+      "repo": "https://github.com/ant-design/ant-design-mobile",
+      "commit": "6b73acf",
+      "demoUrl": "https://mobile.ant.design/components/toast",
+      "method": "shallow-clone-source-inspection"
+    },
+    "vant": {
+      "repo": "https://github.com/youzan/vant",
+      "commit": "6deb2e9",
+      "demoUrl": "https://vant-ui.github.io/vant/#/en-US/toast",
+      "method": "shallow-clone-source-inspection"
+    },
+    "tdesign-mobile-vue": {
+      "repo": "https://github.com/Tencent/tdesign-mobile-vue",
+      "commit": "bac6d8f",
+      "demoUrl": "https://tdesign.tencent.com/mobile-vue/components/toast",
+      "method": "shallow-clone-source-inspection"
+    }
+  },
+  "liveDomProbeStatus": "script-created-policy-blocked",
+  "primitives": {
+    "toastAndMessage": {
+      "canonicalStates": ["idle", "showing", "manualHold", "closing"],
+      "comparison": {
+        "ant-design-mobile": {
+          "sourceFiles": [
+            "src/components/toast/methods.tsx",
+            "src/components/toast/toast.tsx"
+          ],
+          "defaultDurationMs": 2000,
+          "manualHoldDuration": 0,
+          "defaultPosition": "center",
+          "positionOffsets": { "top": "20%", "center": "50%", "bottom": "80%" },
+          "maskClickableDefault": true,
+          "clickLockMechanism": "Mask disableBodyScroll=!maskClickable, pointerEvents=none when maskClickable",
+          "stackingRule": "singleton-replace",
+          "loadingIcon": "SpinLoading",
+          "statusIcons": ["success", "fail", "loading"]
+        },
+        "vant": {
+          "sourceFiles": [
+            "packages/vant/src/toast/function-call.tsx",
+            "packages/vant/src/toast/Toast.tsx",
+            "packages/vant/src/toast/lock-click.ts"
+          ],
+          "defaultDurationMs": 2000,
+          "manualHoldDuration": 0,
+          "defaultPosition": "middle",
+          "forbidClickDefault": false,
+          "clickLockMechanism": "ref-counted lockClick() toggles body.van-toast--unclickable",
+          "stackingRule": "singleton-by-default (opt-in allowMultipleToast(true))",
+          "statusIcons": ["text", "loading", "success", "fail"]
+        },
+        "tdesign-mobile-vue": {
+          "sourceFiles": [
+            "src/toast/props.ts",
+            "src/toast/plugin.ts",
+            "src/toast/toast.tsx",
+            "src/message/props.ts"
+          ],
+          "toastDefaultDurationMs": 2000,
+          "messageDefaultDurationMs": 3000,
+          "manualHoldDuration": 0,
+          "defaultPosition": "middle",
+          "preventScrollThroughDefault": false,
+          "showOverlayDefault": false,
+          "clickLockMechanism": "useLockScroll + TOverlay(preventScrollThrough)",
+          "stackingRule": "singleton-replace (ToastPlugin calls instance?.clear()); Message single=true default with gap=12px",
+          "statusIcons": ["loading", "success", "warning", "error"]
+        }
+      },
+      "localGap": {
+        "component": "apps/h5-mobile/src/components/mobile/overlays/MobileToastHost.tsx",
+        "gaps": [
+          "Stacks up to 3 toasts (prev.slice(-2)) instead of singleton replacement",
+          "Hardcoded 2000ms timeout with no duration=0 manual hold or close() handle",
+          "No maskClickable / forbidClick click-lock mode",
+          "Missing loading and warning tones (only default | success | danger)",
+          "Pinned to top: 0 with no top/center/bottom position support"
+        ]
+      }
+    },
+    "pullToRefreshAndInfiniteScroll": {
+      "canonicalPullStates": ["idle", "pulling", "canRelease", "refreshing", "complete"],
+      "canonicalListStates": ["idle", "loading", "error", "finished"],
+      "comparison": {
+        "ant-design-mobile": {
+          "sourceFiles": [
+            "src/components/pull-to-refresh/pull-to-refresh.tsx",
+            "src/components/infinite-scroll/infinite-scroll.tsx"
+          ],
+          "headHeightPx": 40,
+          "pullThresholdPx": 60,
+          "completeDelayMs": 500,
+          "springConfig": { "tension": 300, "friction": 30, "round": true, "clamp": true },
+          "rubberband": "rubberbandIfOutOfBounds(parsedY, 0, 0, headHeight * 5, 0.5)",
+          "infiniteScrollThresholdPx": 250,
+          "scrollThrottleMs": 100,
+          "errorRetryPattern": "failed boolean + retry() resets failed and calls loadMore(true)"
+        },
+        "vant": {
+          "sourceFiles": [
+            "packages/vant/src/pull-refresh/PullRefresh.tsx",
+            "packages/vant/src/list/List.tsx"
+          ],
+          "headHeightPx": 50,
+          "pullThresholdPx": 50,
+          "completeDelayMs": 500,
+          "animationDurationMs": 300,
+          "easing": "1:1 <= pullDistance, 0.5x up to 2x pullDistance, 0.25x beyond",
+          "infiniteScrollThresholdPx": 300,
+          "immediateCheckDefault": true,
+          "errorRetryPattern": "error prop + role=button errorText resets error=false and calls check()",
+          "tabVisibilityGuard": "skips check when inside inactive tab (tabStatus === false)"
+        },
+        "tdesign-mobile-vue": {
+          "sourceFiles": [
+            "src/pull-down-refresh/props.ts",
+            "src/pull-down-refresh/pull-down-refresh.tsx",
+            "src/list/props.ts",
+            "src/list/list.tsx"
+          ],
+          "headHeightPx": 50,
+          "maxBarHeightPx": 80,
+          "completeDelayMs": 500,
+          "refreshTimeoutMs": 3000,
+          "touchDirectionLockThresholdPx": 5,
+          "scrollToLowerThresholdPx": 20,
+          "scrollThrottleMs": 300,
+          "listAsyncLoadingStates": ["loading", "load-more"]
+        }
+      },
+      "localGap": {
+        "component": null,
+        "gaps": [
+          "No PullToRefresh primitive exists in apps/h5-mobile/src/components/mobile/",
+          "No InfiniteScroll / List pagination primitive with error-retry exists"
+        ]
+      }
+    },
+    "skeletonAndLoading": {
+      "canonicalStates": ["delaying", "loading", "content"],
+      "comparison": {
+        "ant-design-mobile": {
+          "sourceFiles": [
+            "src/components/skeleton/skeleton.tsx",
+            "src/components/skeleton/skeleton.less"
+          ],
+          "animationMode": "shimmer linear-gradient (background-size: 400% 100%)",
+          "animationDuration": "1.4s ease infinite",
+          "delayMs": 0,
+          "titleDefaults": { "width": "45%", "height": "32px", "borderRadius": "2px" },
+          "paragraphDefaults": { "lineCount": 3, "lineHeight": "18px", "lastLineWidth": "65%" }
+        },
+        "vant": {
+          "sourceFiles": [
+            "packages/vant/src/skeleton/Skeleton.tsx",
+            "packages/vant/src/skeleton/index.less"
+          ],
+          "animateDefault": true,
+          "animationMode": "opacity blink to 0.6",
+          "animationDuration": "1.2s ease-in-out infinite",
+          "delayMs": 0,
+          "loadingDefault": true,
+          "rowDefault": 0,
+          "lastRowWidth": "60%",
+          "avatarShapeDefault": "round"
+        },
+        "tdesign-mobile-vue": {
+          "sourceFiles": [
+            "src/skeleton/props.ts",
+            "src/skeleton/skeleton.tsx",
+            "src/loading/props.ts"
+          ],
+          "animationDefault": "none",
+          "animationModes": ["gradient", "flashed", "none"],
+          "delayMs": 0,
+          "loadingDefault": true,
+          "themeDefault": "text",
+          "themes": ["avatar", "image", "text", "paragraph"],
+          "loadingIndicatorDefaults": { "delay": 0, "durationMs": 800, "size": "20px", "theme": "circular" }
+        }
+      },
+      "localGap": {
+        "component": null,
+        "gaps": [
+          "No MobileSkeleton or delayed Loading primitive exists in apps/h5-mobile/src/components/mobile/"
+        ]
+      }
+    },
+    "errorBlockAndEmpty": {
+      "canonicalStatuses": ["default", "empty", "disconnected", "busy"],
+      "comparison": {
+        "ant-design-mobile": {
+          "sourceFiles": [
+            "src/components/error-block/create-error-block.tsx",
+            "src/components/error-block/error-block.tsx"
+          ],
+          "statusEnums": ["default", "disconnected", "empty", "busy"],
+          "fullPageProp": true,
+          "actionSlot": "children"
+        },
+        "vant": {
+          "sourceFiles": ["packages/vant/src/empty/Empty.tsx"],
+          "statusEnums": ["default", "error", "network", "search"],
+          "fullPageProp": false,
+          "actionSlot": "default (van-empty__bottom)"
+        },
+        "tdesign-mobile-vue": {
+          "sourceFiles": ["src/empty/props.ts", "src/empty/empty.tsx"],
+          "statusEnums": [],
+          "fullPageProp": false,
+          "actionSlot": "action (t-empty__actions)"
+        }
+      },
+      "localGap": {
+        "component": "apps/h5-mobile/src/components/mobile/ui/MobileEmpty.tsx",
+        "gaps": [
+          "No built-in status enum (default | empty | disconnected | busy / error / search)",
+          "No fullPage layout variant for screen-level error states"
+        ]
+      }
+    },
+    "formValidationAndButtonLoading": {
+      "canonicalButtonStates": ["idle", "loading", "disabled"],
+      "comparison": {
+        "ant-design-mobile": {
+          "sourceFiles": [
+            "src/components/button/button.tsx",
+            "src/components/form/form.tsx",
+            "src/components/form/form-item.tsx"
+          ],
+          "buttonLoadingProp": "boolean | 'auto'",
+          "autoPromiseLock": true,
+          "loadingTextProp": true,
+          "defaultLoadingIcon": "DotLoading",
+          "validateTriggerDefault": "trigger ('onChange')",
+          "inlineErrorPlacement": "Form.Item feedback",
+          "scrollToFirstError": "not built into Form wrapper directly (rc-field-form)"
+        },
+        "vant": {
+          "sourceFiles": [
+            "packages/vant/src/button/Button.tsx",
+            "packages/vant/src/form/Form.tsx"
+          ],
+          "buttonLoadingProp": "boolean",
+          "autoPromiseLock": false,
+          "loadingTextProp": true,
+          "validateTriggerDefault": "onBlur",
+          "scrollToError": true,
+          "scrollToErrorPosition": "ScrollLogicalPosition (block)",
+          "validateFirst": true,
+          "submitOnEnterDefault": true
+        },
+        "tdesign-mobile-vue": {
+          "sourceFiles": [
+            "src/button/props.ts",
+            "src/form/props.ts",
+            "src/form/form.tsx"
+          ],
+          "buttonLoadingProp": "boolean",
+          "autoPromiseLock": false,
+          "loadingPropsPassthrough": true,
+          "disabledPrecedence": "Button.disabled > Form.disabled",
+          "scrollToFirstError": "'' | 'smooth' | 'auto'",
+          "labelWidthDefault": "81px",
+          "labelAlignDefault": "right",
+          "preventSubmitDefault": true
+        }
+      },
+      "localGap": {
+        "components": [
+          "apps/h5-mobile/src/components/mobile/ui/MobileButton.tsx",
+          "apps/h5-mobile/src/components/mobile/ui/MobileInput.tsx"
+        ],
+        "gaps": [
+          "MobileButton only accepts loading: boolean; missing loading='auto' async promise lock",
+          "MobileButton missing loadingText prop",
+          "No form-level validateTrigger or scrollToFirstError orchestration"
+        ]
+      }
+    }
+  },
+  "recommendedBackports": [
+    {
+      "priority": 1,
+      "target": "MobileButton.tsx",
+      "change": "Support loading: boolean | 'auto' with isPromise(onClick(e)) lock and optional loadingText"
+    },
+    {
+      "priority": 2,
+      "target": "MobileToastHost.tsx",
+      "change": "Add singleton replacement option, duration=0 manual close() handle, loading/warning tones, and maskClickable click-lock"
+    },
+    {
+      "priority": 3,
+      "target": "MobileEmpty.tsx",
+      "change": "Add status?: 'default' | 'empty' | 'disconnected' | 'busy' enum and fullPage?: boolean"
+    },
+    {
+      "priority": 4,
+      "target": "New MobilePullToRefresh + MobileInfiniteScroll",
+      "change": "Implement 4-state PTR (headHeight=40-50, threshold=50-60, completeDelay=500, refreshTimeout=3000) and InfiniteScroll (threshold=250, error-retry)"
+    },
+    {
+      "priority": 5,
+      "target": "New MobileSkeleton",
+      "change": "Shimmer 1.4s ease infinite + optional delay ms (prevents fast-request flicker) + title/paragraph defaults"
+    }
+  ]
+}

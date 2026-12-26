@@ -1,0 +1,131 @@
+{
+  "schemaVersion": "2.1.0",
+  "blueprintId": "insurance-claims",
+  "requiresLedger": false,
+  "evidenceSources": [
+    {
+      "sourceId": "EV-IC-01",
+      "kind": "domain_sop",
+      "reference": "健康险与车险理赔标准作业流程（报案登记条件分流 -> 查勘定损强制现场图 -> 分级核赔升级复核 -> 赔付结案通知）"
+    },
+    {
+      "sourceId": "EV-IC-02",
+      "kind": "regulatory_standard",
+      "reference": "保险理赔实务合规指引（保单批单版本留痕、现场定损照片存证、超额核赔双岗复核与反欺诈留痕）"
+    },
+    {
+      "sourceId": "EV-IC-03",
+      "kind": "non_erp_invariant",
+      "reference": "domain.requiresLedger=false 非ERP理赔作业域约束（严禁引入库存流水/总账分录等会计账本）"
+    }
+  ],
+  "policyRules": [
+    {
+      "ruleId": "POL-IC-FNOL-COND-01",
+      "title": "报案类型条件字段与附件强制规则",
+      "affectedEntities": ["fnol_report", "claim_rule_config"],
+      "ruleSummary": "claimType == 'medical' 时显示 hospitalName 与 diagnosisCode 并强制要求 medicalInvoiceDocs >= 1；claimType == 'auto' 时显示 plateNo 并强制要求 autoScenePhotos >= 1。"
+    },
+    {
+      "ruleId": "POL-IC-SCENE-PHOTO-01",
+      "title": "查勘定损现场实拍图强制门禁",
+      "affectedEntities": ["loss_assessment", "claim_rule_config"],
+      "ruleSummary": "loss_assessment 提交前必须上传至少1张 scenePhotos 现场实拍图，否则硬拦截 post 操作。"
+    },
+    {
+      "ruleId": "POL-IC-ESCALATION-01",
+      "title": "分级核赔超阈值升级复核规则",
+      "affectedEntities": ["claim_adjudication", "claim_rule_config", "claim_payout_notice"],
+      "ruleSummary": "claimAmount > escalationThresholdAmount 时强制进入 pending_approval 由 chief_approver 复核批准后方可 submitted 并签发赔付结案通知单。"
+    },
+    {
+      "ruleId": "POL-IC-VERSION-01",
+      "title": "保单合同生效期版本链与批单留痕规则",
+      "affectedEntities": ["policy_contract"],
+      "ruleSummary": "policy_contract 采用 effective-dated 版本链，effectiveFrom < effectiveTo 且相邻生效版本不得重叠。"
+    },
+    {
+      "ruleId": "POL-IC-POLICY-SIGNED-PDF-01",
+      "title": "保单合同签章文件强制门禁",
+      "affectedEntities": ["policy_contract"],
+      "ruleSummary": "policy_contract 承保激活前必须上传至少1份已签章保单PDF文件（policySignedPdf.length >= 1），否则硬拦截激活与承保操作。"
+    }
+  ],
+  "referenceOracleRules": [
+    {
+      "entity": "policy_contract",
+      "ledgerEffect": "none",
+      "invariants": [
+        "policySignedPdf.length >= 1 before activating or binding policy_contract"
+      ]
+    },
+    {
+      "entity": "fnol_report",
+      "ledgerEffect": "none",
+      "invariants": [
+        "when claimType == 'medical': hospitalName and diagnosisCode present and medicalInvoiceDocs.length >= 1",
+        "when claimType == 'auto': plateNo present and autoScenePhotos.length >= 1"
+      ]
+    },
+    {
+      "entity": "loss_assessment",
+      "ledgerEffect": "none",
+      "invariants": [
+        "scenePhotos.length >= 1 before post",
+        "totalAssessedAmount == sum(lossItems.assessedAmount)"
+      ]
+    },
+    {
+      "entity": "claim_adjudication",
+      "ledgerEffect": "none",
+      "invariants": [
+        "when claimAmount > escalationThresholdAmount: escalationRequired == true and approve restricted to chief_approver",
+        "approvedPayoutTotal == sum(payoutBreakdown.approvedPayoutAmount)"
+      ]
+    },
+    {
+      "entity": "claim_payout_notice",
+      "ledgerEffect": "none",
+      "invariants": [
+        "payoutAmount == source claim_adjudication.approvedPayoutTotal"
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "sampleId": "SMP-IC-01",
+      "description": "健康险住院报案与定损样本",
+      "docType": "fnol_report",
+      "docNo": "FNOL-20261225-MED01",
+      "claimType": "medical",
+      "claimAmount": 18500,
+      "hospitalName": "市第一人民医院",
+      "diagnosisCode": "J18.9"
+    },
+    {
+      "sampleId": "SMP-IC-02",
+      "description": "车险碰撞超额核赔升级审批样本",
+      "docType": "claim_adjudication",
+      "docNo": "ADJ-20261225-AUTO01",
+      "claimAmount": 42000,
+      "escalationThresholdAmount": 20000,
+      "escalationRequired": true
+    }
+  ],
+  "hiddenBlindScenarios": [
+    {
+      "scenarioId": "BLIND-IC-01",
+      "invariant": "查勘定损强制现场实拍图",
+      "title": "缺失现场实拍图禁止提交定损单",
+      "setup": "field_adjuster 创建 loss_assessment，scenePhotos 为空，尝试执行 post。",
+      "expectedOutcome": "触发 CR-LOSS-SCENE-PHOTOS 硬拦截，提示必须上传至少1张现场实拍图。"
+    },
+    {
+      "scenarioId": "BLIND-IC-02",
+      "invariant": "分级核赔超阈值升级复核",
+      "title": "超阈值核赔单禁止核赔员跳过主管复核直接结案",
+      "setup": "claim_adjudication.claimAmount=42000，escalationThresholdAmount=20000；claim_reviewer 尝试直接调用 post。",
+      "expectedOutcome": "触发 CR-ADJUDICATION-ESCALATION，强制先进入 pending_approval 由 chief_approver 审批通过。"
+    }
+  ]
+}

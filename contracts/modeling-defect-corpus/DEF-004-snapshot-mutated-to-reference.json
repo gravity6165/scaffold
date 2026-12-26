@@ -1,0 +1,26 @@
+{
+  "id": "DEF-004",
+  "title": "工单客户维保等级从快照语义退化为实时引用",
+  "category": "snapshot_integrity",
+  "origin": "建模反模式归档",
+  "targetBlueprintId": "industrial-field-service",
+  "mutationType": "snapshot_to_reference",
+  "brokenModelPatch": {
+    "targetPath": "entities[id=work_order].fields",
+    "operation": "change_field_semantics",
+    "entity": "work_order",
+    "field": "customerContractTier",
+    "sourceEntity": "customer",
+    "sourceField": "serviceTier",
+    "originalSemantics": "snapshot",
+    "mutatedSemantics": "reference"
+  },
+  "fixedModelNote": "在 work_order 创建时必须固化客户维保等级 customerContractTier 以及响应与修复时限口径为 snapshot 快照语义，隔离后续 customer 主数据等级变更对历史已完成工单考核结果的反向污染。",
+  "triggerTrace": [
+    "战略客户在 strategic 等级期间生成工单，绑定对应响应与修复时限考核标准。",
+    "年度续约时管理员将 customer.serviceTier 调整为 standard。",
+    "由于 work_order.customerContractTier 被变异为 reference 实时引用，历史工单同步显示为 standard。",
+    "复核历史工单达成率与违约追责时口径被篡改，审计一致性遭到破坏。"
+  ],
+  "expectedGate": "B5-A-SNAPSHOT"
+}

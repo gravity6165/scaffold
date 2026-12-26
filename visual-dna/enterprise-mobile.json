@@ -1,0 +1,88 @@
+{
+  "id": "enterprise-mobile",
+  "version": "1.0.0",
+  "references": [
+    "浙里办",
+    "i深圳",
+    "钉钉工作台"
+  ],
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "deviceScaleFactor": 2
+  },
+  "surfaces": {
+    "light": {
+      "page": "#f5f6f8",
+      "card": "#ffffff",
+      "heroTint": "#eef4ff",
+      "inset": "#f7f8fa"
+    },
+    "dark": {
+      "page": "#111318",
+      "card": "#191d24",
+      "heroTint": "#172033",
+      "inset": "#141820"
+    }
+  },
+  "iconSquirclePalettes": [
+    {
+      "id": "blue",
+      "bgLight": "#e8f2ff",
+      "fgLight": "#1677ff",
+      "bgDark": "#16263d",
+      "fgDark": "#60a5fa"
+    },
+    {
+      "id": "teal",
+      "bgLight": "#e6f7f4",
+      "fgLight": "#0ea58a",
+      "bgDark": "#132c29",
+      "fgDark": "#2dd4bf"
+    },
+    {
+      "id": "amber",
+      "bgLight": "#fff5e6",
+      "fgLight": "#d97706",
+      "bgDark": "#332413",
+      "fgDark": "#fbbf24"
+    },
+    {
+      "id": "coral",
+      "bgLight": "#fff0ee",
+      "fgLight": "#e5484d",
+      "bgDark": "#361c1d",
+      "fgDark": "#f87171"
+    },
+    {
+      "id": "indigo",
+      "bgLight": "#eef0ff",
+      "fgLight": "#4f46e5",
+      "bgDark": "#1e203d",
+      "fgDark": "#818cf8"
+    },
+    {
+      "id": "violet",
+      "bgLight": "#f4eeff",
+      "fgLight": "#7c3aed",
+      "bgDark": "#291d3d",
+      "fgDark": "#a78bfa"
+    }
+  ],
+  "gridSpec": {
+    "columns": 4,
+    "iconSizePx": 44,
+    "iconRadiusPx": 14,
+    "cellBackground": "transparent",
+    "labelSizePx": 12,
+    "rowGapPx": 16,
+    "colGapPx": 8
+  },
+  "budgets": {
+    "whitespaceRatio": [0.35, 0.68],
+    "brandColorAreaPct": [3.0, 18.0],
+    "minIconPaletteDiversity": 3,
+    "maxOrphanVoidScore": 0.28,
+    "minCardCanvasLuminanceDelta": 2.5
+  }
+}

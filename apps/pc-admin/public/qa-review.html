@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PC 后台人工 QA 验收清单</title>
+<style>
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; background: #f8fafc; color: #0f172a; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .stat { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; }
+  .stat .num { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .item { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #eff6ff; color: #1d4ed8; }
+  .btn { height: 32px; padding: 0 14px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-size: 13px; text-decoration: none; color: #0f172a; display: inline-flex; align-items: center; }
+  .btn-primary { background: #1677ff; border-color: #1677ff; color: #fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1 style="margin:0;font-size:20px;">PC 后台人工 QA 验收清单</h1>
+    <button id="copyBtn" class="btn btn-primary" type="button">复制修复报告</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><div>总计项</div><div id="sTotal" class="num">0</div></div>
+    <div class="stat"><div>已通过</div><div id="sPass" class="num">0</div></div>
+    <div class="stat"><div>不通过</div><div id="sFail" class="num">0</div></div>
+    <div class="stat"><div>随手记</div><div id="sInbox" class="num">0</div></div>
+  </div>
+  <div id="list" class="list"></div>
+</div>
+<script>
+const ITEMS = [{"id":"PC-01","module":"组织机构","title":"多级组织树新增与状态切换","route":"/org/","criteria":"新增节点后计数同步上升并自动写入审计日志","details":"打开组织机构页，新增门店节点并切换停用状态，确认表格和统计数字即时刷新。"},{"id":"PC-02","module":"菜单管理","title":"菜单注册表与侧边栏动态显隐","route":"/menus/","criteria":"切换任意菜单显隐后左侧导航实时响应","details":"在菜单管理页切换甘特排期显隐开关，确认左侧场景样板间菜单同步增减。"},{"id":"PC-03","module":"角色管理","title":"角色菜单绑定与权限隔离","route":"/roles/","criteria":"修改角色权限并切换顶部演示身份后导航严格按权限过滤","details":"编辑门店店长权限并切换顶部账号为苏晴，验证不可见菜单已被隐藏。"},{"id":"PC-04","module":"用户管理","title":"账号新建与用户详情侧边抽屉","route":"/users/","criteria":"新建账号绑定组织与角色，点击详情在右侧抽屉查看完整档案","details":"在用户管理页新增账号并打开右侧详情抽屉，核对所属组织、角色与状态。"},{"id":"PC-05","module":"审计日志","title":"全程自动留痕与筛选","route":"/audit/","criteria":"前述所有增删改操作均自动出现在审计日志顶部并支持按模块过滤","details":"进入审计日志页按模块筛选组织机构与角色管理，确认摘要与时间准确。"},{"id":"PC-06","module":"个人信息","title":"个人资料编辑与模拟改密","route":"/profile/","criteria":"保存资料或执行密码校验后顶部姓名同步更新并写入审计日志","details":"在个人信息页修改职位和手机号并保存，确认右上角身份与审计流同步。"},{"id":"PC-07","module":"场景样板间","title":"看板日历甘特时间轴四视图可用","route":"/templates/kanban/","criteria":"四类场景样板间可正常交互且不污染系统底座主菜单","details":"依次检查看板流转、排班日历、甘特排期与版本时间轴切换。"},{"id":"PC-08","module":"样式总览与原型画廊","title":"业务类型样式总览与六大原型样板","route":"/","criteria":"首页按五大业务类型展示全部入口且主从表单、向导、详情、分栏与结果异常样板均可交互","details":"从首页业务类型样式总览依次进入主从表单、分步向导、高级详情、分栏速览、结果异常与样式图鉴核验。"}];
+const STATE_KEY = "demo_factory_pc_qa_manifest_state";
+const INBOX_KEY = "demo_factory_pc_qa_inbox";
+const BUS_NAME = "demo_factory_pc_qa_bus_v1";
+const IS_H5 = false;
+
+function formatStatus(status) {
+  if (status === 'pass') return '已通过';
+  if (status === 'fail') return '不通过';
+  return '待验收';
+}
+
+function render() {
+  let states = {};
+  let inbox = [];
+  try { states = JSON.parse(localStorage.getItem(STATE_KEY) || '{}'); } catch {}
+  try { inbox = JSON.parse(localStorage.getItem(INBOX_KEY) || '[]'); } catch {}
+  let pass = 0;
+  let fail = 0;
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+  ITEMS.forEach((item) => {
+    const st = states[item.id] || { status: 'pending' };
+    if (st.status === 'pass') pass++;
+    if (st.status === 'fail') fail++;
+    const href = IS_H5 ? ('./?qa=1&check=' + item.id) : (item.route + (item.route.includes('?') ? '&' : '?') + 'qa=1&check=' + item.id);
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = '<div><div style="font-weight:600">' + item.id + ' ' + item.title + '</div><div style="font-size:13px;color:#64748b;margin-top:4px">' + item.criteria + '</div></div><div style="display:flex;gap:8px;align-items:center"><span class="badge">' + formatStatus(st.status) + '</span><a class="btn" href="' + href + '" target="_blank">去验收</a></div>';
+    list.appendChild(el);
+  });
+  document.getElementById('sTotal').textContent = String(ITEMS.length);
+  document.getElementById('sPass').textContent = String(pass);
+  document.getElementById('sFail').textContent = String(fail);
+  document.getElementById('sInbox').textContent = String(inbox.length);
+}
+
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  let states = {};
+  let inbox = [];
+  try { states = JSON.parse(localStorage.getItem(STATE_KEY) || '{}'); } catch {}
+  try { inbox = JSON.parse(localStorage.getItem(INBOX_KEY) || '[]'); } catch {}
+  const lines = ['# ' + "PC 后台人工 QA 验收清单"];
+  ITEMS.forEach((item) => {
+    const st = states[item.id];
+    if (st && st.status === 'fail') lines.push('- ' + item.id + ' ' + item.title + ' ' + (st.comment || ''));
+  });
+  inbox.forEach((i) => lines.push('- 随手记 ' + i.severity + ' ' + i.route + ' ' + i.note));
+  try { await navigator.clipboard.writeText(lines.join('\n')); } catch {}
+});
+
+render();
+window.addEventListener('storage', render);
+if (typeof BroadcastChannel !== 'undefined') {
+  const bus = new BroadcastChannel(BUS_NAME);
+  bus.onmessage = render;
+}
+</script>
+</body>
+</html>

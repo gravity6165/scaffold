@@ -1,0 +1,379 @@
+{
+  "version": "1.0.0",
+  "schema": "demo-factory.mined-ia-fsm.v1",
+  "cleanRoom": true,
+  "provenance": {
+    "repository": "https://github.com/yudaocode/yudao-ui-admin-uniapp",
+    "commit": "b8ff432a312177a295301b7d8ff8303d92657e31",
+    "commitDate": "2026-12-23T21:31:08+08:00",
+    "acquisitionMethod": "git clone --depth 1 to /tmp/yudao-ui-admin-uniapp (read-only)",
+    "license": "MIT (per repository LICENSE)",
+    "notes": "Abstracted IA rules, state machines, timing constants, and gap list only; zero source code, brand names, logos, or assets copied."
+  },
+  "staticIaAudit": {
+    "scanner": "scripts/design-miner/mine-ia-structure.mjs",
+    "targetDir": "/tmp/yudao-ui-admin-uniapp/src",
+    "totalScreens": 3065,
+    "violatingScreens": 1,
+    "archetypeCounts": {
+      "unknown": 2496,
+      "form": 538,
+      "analytics": 5,
+      "detail": 15,
+      "launcher": 7,
+      "inbox": 4
+    },
+    "violations": [
+      {
+        "file": "src/pages-oa/attendance/report/components/month-report.vue",
+        "inferredArchetype": "analytics",
+        "widgetFamilies": ["tile-grid"],
+        "reason": "forbidden families for analytics: tile-grid"
+      }
+    ],
+    "subpackageCount": 21,
+    "subpackages": [
+      "pages-ai",
+      "pages-bpm",
+      "pages-core",
+      "pages-crm",
+      "pages-erp",
+      "pages-fms",
+      "pages-hrm",
+      "pages-im",
+      "pages-infra",
+      "pages-iot",
+      "pages-mall",
+      "pages-member",
+      "pages-mes",
+      "pages-mp",
+      "pages-oa",
+      "pages-pay",
+      "pages-pms",
+      "pages-report",
+      "pages-statistics",
+      "pages-system",
+      "pages-wms"
+    ],
+    "zPagingComponentFileCount": 515
+  },
+  "stateMachines": {
+    "tabBarAndWorkbenchIa": {
+      "id": "fsm-1-tabbar-workbench-ia",
+      "title": "TabBar & Workbench Information Architecture",
+      "sourceRefs": [
+        "pages.config.ts:1-24",
+        "src/tabbar/config.ts:9-150",
+        "src/tabbar/index.vue:26-165",
+        "src/pages/index/index.vue:1-70",
+        "src/pages/index/index.ts:15-194",
+        "src/pages/index/components/menu-section.vue:1-88",
+        "src/pages/index/components/menu-grid.vue:10-63",
+        "src/pages/contact/index.vue:1-100",
+        "src/pages/message/index.vue:1-180",
+        "src/pages/user/index.vue:1-235"
+      ],
+      "tabBarStrategy": {
+        "selected": "CUSTOM_TABBAR_WITH_CACHE",
+        "enumValues": {
+          "NO_TABBAR": 0,
+          "NATIVE_TABBAR": 1,
+          "CUSTOM_TABBAR_WITH_CACHE": 2,
+          "CUSTOM_TABBAR_WITHOUT_CACHE": 3
+        },
+        "barHeightPx": 50,
+        "fontSizePx": 10,
+        "customTabTextSizePx": 12,
+        "iconWidthPx": 24,
+        "customTabIconSizePx": 20,
+        "badgeOverflowCap": "99+",
+        "badgeVariants": ["dot", "numeric"],
+        "doubleClickGuard": "ignore switch when target index === curIdx && route matches",
+        "rollbackOnNavFail": "restore prevIdx if switchTab/navigateTo fails"
+      },
+      "tabs": [
+        {
+          "order": 1,
+          "role": "workbench",
+          "pagePath": "pages/index/index",
+          "responsibility": "Launcher only: search + non-H5 QR scan navbar, user header, banner carousel, 3-level permission-filtered menu tree with 4 switchable layout modes"
+        },
+        {
+          "order": 2,
+          "role": "approval-inbox",
+          "pagePath": "pages/bpm/index",
+          "responsibility": "Dedicated 5-tab BPM inbox (todo, revision, done, my, copy) with lazy-mounted keep-alive tabs (loadedTabs Set + v-show)"
+        },
+        {
+          "order": 3,
+          "role": "directory",
+          "pagePath": "pages/contact/index",
+          "responsibility": "Org department tree drill-down with breadcrumb navigation; tap user fetches contact detail and opens ActionSheet (call phone / copy email)"
+        },
+        {
+          "order": 4,
+          "role": "messages",
+          "pagePath": "pages/message/index",
+          "responsibility": "Paginated notification stream with unread dot indicator, search form, single-item mark-read, confirm-gated mark-all-read, and detail popup"
+        },
+        {
+          "order": 5,
+          "role": "profile",
+          "pagePath": "pages/user/index",
+          "responsibility": "Identity card (avatar, nickname, dept), optional tenant-visit switcher (permission-gated), settings/security/FAQ/feedback/contact cell groups, confirm-gated logout"
+        }
+      ],
+      "workbenchGridAndMenuConfig": {
+        "hierarchyLevels": ["group", "subGroup", "menu"],
+        "defaultGridColumns": 4,
+        "maxLabelLines": 2,
+        "layoutModes": ["section", "accordion", "sidebar", "tabs"],
+        "defaultLayoutMode": "sidebar",
+        "layoutPersistenceKey": "workbenchMenuLayout",
+        "favoriteTabKey": "__fav",
+        "pcOnlyFallback": "items flagged onlyPc route to a dedicated PC-only notice page and are excluded from recentMenus",
+        "permissionFiltering": "items with undefined permission and permissions render by default; explicit empty array or string evaluated as denied; empty subGroups and groups are pruned",
+        "recentMenuRecordingTiming": "recorded only in navigation success callback, never on failed jump or onlyPc items",
+        "tabQueryPassing": "switchTab drops URL query strings, so cross-tab filters pass via globalData helper (setTabParams / getAndClearTabParams)"
+      },
+      "states": ["idle_on_tab", "switching_tab", "navigating_submenu", "pc_only_notice", "nav_failed_rollback"],
+      "transitions": [
+        { "from": "idle_on_tab", "event": "TAP_SAME_TAB", "to": "idle_on_tab", "guard": "index === curIdx && routeMatches" },
+        { "from": "idle_on_tab", "event": "TAP_OTHER_TAB", "to": "switching_tab", "action": "save prevIdx, setCurIdx(target), call switchTab" },
+        { "from": "switching_tab", "event": "NAV_SUCCESS", "to": "idle_on_tab", "action": "syncCurIdxByCurrentPageAsync" },
+        { "from": "switching_tab", "event": "NAV_FAIL", "to": "nav_failed_rollback", "action": "restore prevIdx" },
+        { "from": "idle_on_tab", "event": "TAP_MENU_ITEM", "to": "navigating_submenu", "guard": "url present (else toast 'in development')" },
+        { "from": "navigating_submenu", "event": "MENU_IS_ONLY_PC", "to": "pc_only_notice", "action": "navigate without recording recent" },
+        { "from": "navigating_submenu", "event": "NAV_SUCCESS", "to": "idle_on_tab", "action": "recordRecentMenu(key)" }
+      ]
+    },
+    "bpmApprovalFlow": {
+      "id": "fsm-2-bpm-approval-flow",
+      "title": "BPM Approval & Task Action Flow",
+      "sourceRefs": [
+        "src/pages/bpm/index.vue:21-75",
+        "src/pages/bpm/modules/todo-list.vue:18-129",
+        "src/pages-bpm/process-instance/detail/index.vue:24-289",
+        "src/pages-bpm/process-instance/detail/modules/operation-button.vue:44-441",
+        "src/pages-bpm/process-instance/detail/audit/index.vue:42-566",
+        "src/utils/constants/biz-bpm-enum.ts:42-67",
+        "src/utils/index.ts:253-255"
+      ],
+      "operationEnum": {
+        "COMMENT": 0,
+        "APPROVE": 1,
+        "REJECT": 2,
+        "TRANSFER": 3,
+        "DELEGATE": 4,
+        "ADD_SIGN": 5,
+        "RETURN": 6,
+        "COPY": 7,
+        "DELETE_SIGN": 8,
+        "PROCESS_START_CANCEL": 9
+      },
+      "taskStatusEnum": {
+        "NOT_START": -1,
+        "SKIP": -2,
+        "WAIT": 0,
+        "RUNNING": 1,
+        "APPROVE": 2,
+        "REJECT": 3,
+        "CANCEL": 4,
+        "RETURN": 5,
+        "APPROVING": 7
+      },
+      "footerLayoutPolicy": {
+        "rightPrimarySlotMax": 2,
+        "rightPriorityOrder": ["REJECT (danger plain)", "APPROVE (primary base)", "PROCESS_START_CANCEL (primary plain)"],
+        "leftIconSlotMax": 2,
+        "overflowContainer": "ActionSheet (moreOperations) when leftOperations >= 2",
+        "optionalActionOrder": ["COMMENT", "TRANSFER", "COPY", "DELEGATE", "ADD_SIGN", "RETURN"],
+        "conditionalActions": ["DELETE_SIGN when task.children.length > 0", "PROCESS_START_CANCEL when currentUser === startUser && process not ended"]
+      },
+      "detailSubTabs": ["detail", "progress", "comment", "diagram (PC-only notice)"],
+      "states": [
+        "idle",
+        "loading_detail",
+        "detail_loaded",
+        "action_sheet_open",
+        "comment_modal_open",
+        "editing_audit_form",
+        "validating_and_flushing_next_nodes",
+        "submitting_locked",
+        "submit_success_toast_delay",
+        "navigating_back_and_refreshing"
+      ],
+      "timingConstants": {
+        "nextAssigneeDebounceMs": 300,
+        "postSubmitBackDelayMs": 500,
+        "maxAttachmentBytes": 5242880,
+        "maxAttachmentCount": 10,
+        "maxReasonLengthChars": 500
+      },
+      "guardsAndSafety": {
+        "revisionIdSnapshot": "detail page snapshots revisionId onto audit query (fromDetail=true) so stale tabs cannot approve a superseded revision",
+        "staleNextNodeDiscard": "tracks active nextAssigneePromise reference; discards out-of-order responses",
+        "attachmentInFlightGuard": "maintains attachmentUploadingCount counter; blocks submit while any file is pending/loading or failed",
+        "submitLockPolicy": "locks formLoading=true before async validation/flush; on success keeps formLoading=true until delayed back navigation completes (prevents double-tap submit)",
+        "normalFormVariableHandoff": "validates writable form fields on detail page, caches under processInstanceId:taskId key, clears cache on successful submit",
+        "eventBusRefresh": "emits bpm:processInstance:reload and bpm:task:reload after submit; list views subscribe onMounted and unsubscribe onUnmounted"
+      },
+      "transitions": [
+        { "from": "idle", "event": "OPEN_DETAIL", "to": "loading_detail" },
+        { "from": "loading_detail", "event": "DETAIL_OK", "to": "detail_loaded", "action": "nextTick -> init operation bar + load comments" },
+        { "from": "detail_loaded", "event": "OPEN_MORE", "to": "action_sheet_open" },
+        { "from": "detail_loaded", "event": "TAP_COMMENT", "to": "comment_modal_open" },
+        { "from": "detail_loaded", "event": "TAP_APPROVE_OR_REJECT", "to": "editing_audit_form", "guard": "validateNormalForm passes" },
+        { "from": "detail_loaded", "event": "TAP_SECONDARY_OP", "to": "editing_audit_form", "note": "transfer/delegate/add-sign/delete-sign/return/copy/cancel route to dedicated subpages" },
+        { "from": "editing_audit_form", "event": "FORM_CHANGED", "to": "editing_audit_form", "action": "debounce 300ms then refresh next approval nodes" },
+        { "from": "editing_audit_form", "event": "TAP_SUBMIT", "to": "validating_and_flushing_next_nodes", "action": "set formLoading=true immediately" },
+        { "from": "validating_and_flushing_next_nodes", "event": "VALIDATION_OR_UPLOAD_FAIL", "to": "editing_audit_form", "action": "toast error, formLoading=false" },
+        { "from": "validating_and_flushing_next_nodes", "event": "ALL_CHECKS_PASS", "to": "submitting_locked" },
+        { "from": "submitting_locked", "event": "API_OK", "to": "submit_success_toast_delay", "action": "submitted=true (keep lock), clear var cache, toast success, emit reload events" },
+        { "from": "submitting_locked", "event": "API_FAIL", "to": "editing_audit_form", "action": "toast error (via HTTP layer), formLoading=false" },
+        { "from": "submit_success_toast_delay", "event": "AFTER_500MS", "to": "navigating_back_and_refreshing", "action": "navigateBackPlus(detailUrl)" }
+      ]
+    },
+    "httpInterceptorAndAuthRecovery": {
+      "id": "fsm-3-http-interceptor-auth-recovery",
+      "title": "HTTP Request Interceptor & Auth/Error Recovery",
+      "sourceRefs": [
+        "src/http/interceptor.ts:15-136",
+        "src/http/http.ts:12-225",
+        "src/http/tools/enum.ts:6-73"
+      ],
+      "requestPipeline": [
+        "1. Serialize query object onto URL",
+        "2. Classify external vs backend URL before adding proxy prefix",
+        "3. Apply default timeout of 60000ms unless caller overrides",
+        "4. Skip Authorization and tenant headers for external URLs",
+        "5. Inject Bearer token unless header.isToken===false or URL matches whiteList (/login, /refresh-token, /system/tenant/get-id-by-name)",
+        "6. Inject tenant-id and visit-tenant-id when tenant mode is enabled (validating positive IDs)",
+        "7. Encrypt request body and attach encrypt header when options.isEncrypt is true"
+      ],
+      "timingConstants": {
+        "defaultTimeoutMs": 60000,
+        "expiredRedirectDelayMs": 2000
+      },
+      "authTokenRecovery": {
+        "triggers": ["HTTP statusCode === 401", "business response code === 401"],
+        "singleFlightLock": "refreshing boolean prevents concurrent refresh-token calls",
+        "requestQueue": "pending 401 requests push {resolve, reject, options} into taskQueue",
+        "infiniteLoopGuards": [
+          "if loginExpiredHandling is true, immediately reject subsequent 401s",
+          "if options.__isRefreshTokenRetry is true, treat as expired and force logout/redirect",
+          "if URL includes /refresh-token, reject directly to outer refresh flow",
+          "if !isDoubleTokenMode or !refreshToken, skip queue and force logout/redirect"
+        ],
+        "replayPolicy": "while taskQueue.length > 0, drain snapshot and replay via Promise.allSettled with __isRefreshTokenRetry=true so late 401s join the same round",
+        "expiredRedirectBehavior": "hideToast -> toast 'session expired' -> logout -> wait 2000ms -> redirect to login with ?redirect=<encodedCurrentFullPath>"
+      },
+      "errorHandlingPolicy": {
+        "successBusinessCodes": [0, 200],
+        "nonObjectResponse2xx": "toast generic error (unless hideErrorToast) and reject",
+        "businessError": "toast response.msg || response.message || generic (unless hideErrorToast) and reject(responseData)",
+        "httpError": "toast response.msg || ShowMessage(statusCode) for 400/401/403/404/408/500/501/502/503/504/505 (unless hideErrorToast) and reject",
+        "networkFailure": "toast network error message (unless hideErrorToast) and reject(err)",
+        "criticalGapObserved": "No automatic retry/backoff on network timeout/offline, and all HTTP/business errors use uni.showToast rather than escalating critical/blocking errors to a modal."
+      },
+      "states": ["idle", "sending", "decrypting", "refreshing_token", "replaying_queue", "login_expired_redirecting", "resolved", "rejected_with_toast"],
+      "transitions": [
+        { "from": "idle", "event": "DISPATCH", "to": "sending", "action": "run interceptor invoke()" },
+        { "from": "sending", "event": "NETWORK_FAIL", "to": "rejected_with_toast" },
+        { "from": "sending", "event": "HTTP_2XX", "to": "decrypting" },
+        { "from": "decrypting", "event": "CODE_401", "to": "refreshing_token", "guard": "doubleTokenMode && refreshToken && !__isRefreshTokenRetry" },
+        { "from": "decrypting", "event": "CODE_401_FATAL", "to": "login_expired_redirecting" },
+        { "from": "refreshing_token", "event": "REFRESH_OK", "to": "replaying_queue" },
+        { "from": "refreshing_token", "event": "REFRESH_FAIL", "to": "login_expired_redirecting", "action": "rejectTaskQueue(err)" },
+        { "from": "replaying_queue", "event": "DRAINED", "to": "resolved" },
+        { "from": "decrypting", "event": "CODE_0_OR_200", "to": "resolved" },
+        { "from": "decrypting", "event": "BIZ_ERROR_OR_HTTP_ERR", "to": "rejected_with_toast" }
+      ]
+    },
+    "paginationListLifecycle": {
+      "id": "fsm-4-z-paging-lifecycle",
+      "title": "Pagination List (z-paging) Lifecycle",
+      "sourceRefs": [
+        "pages.config.ts:18-19",
+        "src/pages/message/index.vue:37-174",
+        "src/pages/bpm/modules/todo-list.vue:18-127"
+      ],
+      "adoptionCount": 515,
+      "standardConfig": {
+        "fixed": false,
+        "containerClass": "min-h-0 flex-1 (nested inside flex-col h-full shell)",
+        "defaultPageSize": 10,
+        "refresherEnabled": true,
+        "insideMore": true,
+        "loadingMoreDefaultAsLoading": true,
+        "completionSuccessMethod": "pagingRef.completeByTotal(data.list, data.total)",
+        "completionErrorMethod": "pagingRef.complete(false)",
+        "reloadMethod": "pagingRef.reload()"
+      },
+      "states": ["initial_loading", "loaded_has_more", "refreshing", "loading_more", "no_more", "empty", "error_retry"],
+      "transitions": [
+        { "from": "initial_loading", "event": "QUERY_OK_NON_EMPTY_WITH_MORE", "to": "loaded_has_more", "action": "completeByTotal(list, total)" },
+        { "from": "initial_loading", "event": "QUERY_OK_EXHAUSTED", "to": "no_more", "action": "completeByTotal(list, total) where loaded >= total" },
+        { "from": "initial_loading", "event": "QUERY_OK_EMPTY", "to": "empty", "action": "render empty-view-text" },
+        { "from": "initial_loading", "event": "QUERY_FAIL", "to": "error_retry", "action": "complete(false) shows built-in retry view" },
+        { "from": "loaded_has_more", "event": "PULL_DOWN", "to": "refreshing", "action": "@query(pageNo=1, pageSize=10)" },
+        { "from": "loaded_has_more", "event": "SCROLL_BOTTOM", "to": "loading_more", "action": "@query(pageNo+1, pageSize=10)" },
+        { "from": "refreshing", "event": "QUERY_OK", "to": "loaded_has_more" },
+        { "from": "loading_more", "event": "QUERY_OK_MORE", "to": "loaded_has_more" },
+        { "from": "loading_more", "event": "QUERY_OK_END", "to": "no_more" },
+        { "from": "error_retry", "event": "TAP_RETRY", "to": "initial_loading", "action": "re-emit @query" },
+        { "from": "loaded_has_more", "event": "SEARCH_OR_RESET_OR_BUS_RELOAD", "to": "refreshing", "action": "pagingRef.reload()" }
+      ]
+    }
+  },
+  "gapsVsScaffoldH5Mobile": [
+    {
+      "id": "GAP-1",
+      "priority": "P0",
+      "area": "BPM Approval Actions & Overflow Bar",
+      "yudaoPattern": "Detail footer supports up to 2 right primary buttons (Reject/Approve), up to 2 left icon actions, and an ActionSheet overflow menu for transfer/delegate/add-sign/delete-sign/return/copy/cancel, plus revisionId stale-page protection and 300ms debounced next-node lookup.",
+      "scaffoldCurrent": "apps/h5-mobile/src/views/DetailView.tsx only exposes Reject (bottom sheet) and Approve (inline button), with no ActionSheet overflow, no transfer/return/comment actions, and no revision guard.",
+      "backportAction": "Extend DetailView footer with optional left-slot icons + MobileActionSheet overflow pattern for secondary workflow actions; keep Reject/Approve as the 2 right buttons."
+    },
+    {
+      "id": "GAP-2",
+      "priority": "P0",
+      "area": "Submit Lock & Post-Submit Navigation Timing",
+      "yudaoPattern": "audit/index.vue locks formLoading=true before async validation/flush, keeps it locked after API success until delayed back navigation (500ms) completes, and emits reload events.",
+      "scaffoldCurrent": "apps/h5-mobile/src/views/DetailView.tsx disables/loads during approveItem, but has no formal pre-submit validation lock, no post-submit toast-to-back 500ms transition, and no explicit list-reload signal contract.",
+      "backportAction": "Add explicit submit FSM helper (idle -> validating -> submitting -> success_locked -> back_and_refresh) matching feedback-rhythm.json lockPrimaryActionOnSubmit=true."
+    },
+    {
+      "id": "GAP-3",
+      "priority": "P1",
+      "area": "TabBar Architecture & Message/Directory Separation",
+      "yudaoPattern": "5-tab structure (Workbench / Approval / Directory / Messages / Profile) with switchTab rollback on nav failure, double-tap guard, and 99+ numeric/dot badge cap.",
+      "scaffoldCurrent": "apps/h5-mobile/src/App.tsx uses 4 B2B tabs (工作台 / 待办 / 经营 / 我的) combining approvals and alerts into InboxView via segment toggle; no standalone Message or Directory tab (intentional demo compactness), and no 99+ badge cap spec or nav-rollback.",
+      "backportAction": "Keep 4-tab lean demo footprint for SRP clarity, but adopt the 99+ badge cap, double-tap no-op guard, and cross-tab initialSegment parameter passing contract."
+    },
+    {
+      "id": "GAP-4",
+      "priority": "P1",
+      "area": "Standardized Paginated List State Machine",
+      "yudaoPattern": "515 screens share one z-paging contract (defaultPageSize=10, completeByTotal, complete(false) error-retry state, pull-to-refresh, empty-view-text, reload()).",
+      "scaffoldCurrent": "apps/h5-mobile/src/views/InboxView.tsx and LedgerListView.tsx render in-memory arrays without unified pull-to-refresh, load-more, no-more, or error-retry states.",
+      "backportAction": "Create a reusable H5 pagination state hook/component contract (initial_loading / loaded / refreshing / loading_more / no_more / empty / error_retry) for demo realism when toggling network/empty QA states."
+    },
+    {
+      "id": "GAP-5",
+      "priority": "P1",
+      "area": "HTTP 401 Single-Flight Token Refresh & Critical Error Escalation",
+      "yudaoPattern": "Single-flight refresh lock + request queue replay with __isRefreshTokenRetry loop guard, 60s timeout, and 2s delayed redirect preserving ?redirect=<fullPath>.",
+      "scaffoldCurrent": "Demo scaffold is local-state/mock-first with no HTTP interceptor layer; when wiring real APIs, projects lack a standard 401 queue & retry FSM.",
+      "backportAction": "Ship a reference clean-room HTTP FSM contract doc/template for real-backend handoffs; improve on yudao by escalating critical/blocking errors to a modal instead of toast-only (per design-knowledge/feedback-rhythm.json)."
+    },
+    {
+      "id": "GAP-6",
+      "priority": "P2",
+      "area": "Workbench Configurable Layouts & PC-Only Fallback",
+      "yudaoPattern": "3-level menu config (group -> subGroup -> menu) powers 4 layouts (section/accordion/sidebar/tabs), 4-column grid, 2-line label clamp, and onlyPc fallback route excluded from recent menus.",
+      "scaffoldCurrent": "apps/h5-mobile/src/views/WorkspaceView.tsx uses a single static tile layout without onlyPc graceful degradation or recent-use tracking.",
+      "backportAction": "Add optional onlyPc flag and recent-menu tracking guard (record only after navigation succeeds) to scaffold menu schema."
+    }
+  ]
+}

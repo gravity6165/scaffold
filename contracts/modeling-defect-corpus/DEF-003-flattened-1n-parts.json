@@ -1,0 +1,25 @@
+{
+  "id": "DEF-003",
+  "title": "工单与服务记录一对多关系被压扁为一对一",
+  "category": "relation_cardinality",
+  "origin": "建模反模式归档",
+  "targetBlueprintId": "industrial-field-service",
+  "mutationType": "flatten_1n_to_11",
+  "brokenModelPatch": {
+    "targetPath": "mockRelations",
+    "operation": "update_relation_cardinality",
+    "from": "work_order",
+    "to": "service_record",
+    "foreignKey": "workOrderId",
+    "originalCardinality": "1:N",
+    "mutatedCardinality": "1:1"
+  },
+  "fixedModelNote": "保持 work_order 到 service_record 的关系基数为 1:N，支持单张售后工单在改派、跨组协作支援、维修失败复修及客户验收驳回返工场景下挂载多条现场服务记录与备件耗用明细。",
+  "triggerTrace": [
+    "工程师首次现场作业提交第一条 service_record，含备件耗用明细 sparePartsUsed。",
+    "客户验收发现故障复现并执行 customer_reject_rework，工单回退至 diagnosing。",
+    "新工程师二次到场复修并尝试提交第二条 service_record。",
+    "由于关系被压扁为 1:1，二次服务记录覆盖或拒绝写入，历史作业与备件耗用链丢失。"
+  ],
+  "expectedGate": "B5-A-CARDINALITY"
+}

@@ -1,0 +1,27 @@
+{
+  "id": "single-biz-form",
+  "version": "1.0.0",
+  "archetype": "form",
+  "title": "业务办理表单",
+  "allowedRegions": [
+    "form-back-header",
+    "cohesive-form-sections",
+    "inline-validation-feedback",
+    "sticky-submit-footer",
+    "retryable-error-banner"
+  ],
+  "forbiddenElements": [
+    "tile-launcher-grid",
+    "kpi-metric-cards",
+    "inline-alert-feed",
+    "unrelated-secondary-list"
+  ],
+  "ownsResponsibilities": [
+    "single-cohesive-transaction-form",
+    "submit-lock",
+    "retryable-error-preservation"
+  ],
+  "inlineFieldGapPx": 20,
+  "maxDistinctWidgetFamilies": 1,
+  "feedbackRef": "design-knowledge/feedback-rhythm.json"
+}

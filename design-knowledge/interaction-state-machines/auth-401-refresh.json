@@ -1,0 +1,77 @@
+{
+  "id": "auth-401-refresh",
+  "version": "1.0.0",
+  "format": "xstate-inert-json.v1",
+  "initial": "authenticated",
+  "context": {
+    "refreshing": false,
+    "taskQueue": [],
+    "fatalRedirectDelayMs": 2000,
+    "escalateCriticalErrorToModal": true,
+    "forbidCriticalErrorInToast": true,
+    "preserveSingleFlightLock": true
+  },
+  "states": {
+    "authenticated": {
+      "meta": {
+        "refreshing": false,
+        "taskQueueLength": 0
+      },
+      "on": {
+        "HTTP_401": "refreshing-token"
+      }
+    },
+    "refreshing-token": {
+      "meta": {
+        "refreshing": true,
+        "singleFlightLock": true,
+        "enqueueConcurrent401": true,
+        "toast": {
+          "tone": "loading",
+          "durationMs": 0,
+          "maskClickable": false
+        }
+      },
+      "on": {
+        "HTTP_401": "refreshing-token",
+        "REFRESH_OK": "replaying-queue",
+        "REFRESH_FATAL": "fatal-redirect"
+      }
+    },
+    "replaying-queue": {
+      "meta": {
+        "refreshing": false,
+        "drainTaskQueueInOrder": true,
+        "retryOncePerQueuedRequest": true
+      },
+      "on": {
+        "QUEUE_DRAINED": "authenticated",
+        "REPLAY_CRITICAL_ERROR": "critical-error-modal"
+      }
+    },
+    "fatal-redirect": {
+      "meta": {
+        "refreshing": false,
+        "clearTaskQueue": true,
+        "redirectDelayMs": 2000,
+        "targetRoute": "/login",
+        "escalateToModal": true,
+        "forbidCriticalErrorInToast": true
+      },
+      "on": {
+        "REDIRECT_COMPLETE": "authenticated"
+      }
+    },
+    "critical-error-modal": {
+      "meta": {
+        "persistent": true,
+        "forbidCriticalErrorInToast": true,
+        "requiresExplicitUserAction": true,
+        "primaryAction": "重新登录"
+      },
+      "on": {
+        "DISMISS_AND_LOGIN": "fatal-redirect"
+      }
+    }
+  }
+}

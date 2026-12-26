@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "1.0.0",
+  "corpusId": "modeling-defect-corpus",
+  "title": "业务建模缺陷语料库",
+  "description": "归档工业售后派单与现场巡检双端系统在领域建模、状态机、关系基数、快照语义、行级数据权限与异常补偿链路中的真实与典型变异缺陷，供自动化变异测试与门禁回归使用。",
+  "targetBlueprintId": "industrial-field-service",
+  "updatedAt": "2026-12-25",
+  "defectCount": 6,
+  "defects": [
+    {
+      "id": "DEF-001",
+      "file": "DEF-001-rejected-deadend.json",
+      "title": "报修驳回态缺少出口形成非终态死胡同",
+      "category": "state_machine",
+      "origin": "S1真实缺陷",
+      "mutationType": "remove_state_exit",
+      "expectedGate": "B1-SM",
+      "target": "fault_report.rejected"
+    },
+    {
+      "id": "DEF-002",
+      "file": "DEF-002-waiting-parts-escalation-break.json",
+      "title": "缺件挂起缺少超时升级迁移导致升级链断裂",
+      "category": "state_machine_reference",
+      "origin": "S1真实缺陷",
+      "mutationType": "remove_transition",
+      "expectedGate": "B1-REF",
+      "target": "work_order.waiting_parts->escalated"
+    },
+    {
+      "id": "DEF-003",
+      "file": "DEF-003-flattened-1n-parts.json",
+      "title": "工单与服务记录一对多关系被压扁为一对一",
+      "category": "relation_cardinality",
+      "origin": "建模反模式归档",
+      "mutationType": "flatten_1n_to_11",
+      "expectedGate": "B5-A-CARDINALITY",
+      "target": "work_order->service_record"
+    },
+    {
+      "id": "DEF-004",
+      "file": "DEF-004-snapshot-mutated-to-reference.json",
+      "title": "工单客户维保等级从快照语义退化为实时引用",
+      "category": "snapshot_integrity",
+      "origin": "建模反模式归档",
+      "mutationType": "snapshot_to_reference",
+      "expectedGate": "B5-A-SNAPSHOT",
+      "target": "work_order.customerContractTier"
+    },
+    {
+      "id": "DEF-005",
+      "file": "DEF-005-missing-customer-row-scope.json",
+      "title": "报修客户缺失租户隔离行级规则导致越权访问",
+      "category": "row_scope_security",
+      "origin": "建模反模式归档",
+      "mutationType": "remove_row_scope",
+      "expectedGate": "B5-A-SCOPE",
+      "target": "customer.own_tenant"
+    },
+    {
+      "id": "DEF-006",
+      "file": "DEF-006-missing-stock-compensation.json",
+      "title": "备件领用编排缺失业务补偿动作导致退单库存失衡",
+      "category": "orchestration_compensation",
+      "origin": "建模反模式归档",
+      "mutationType": "remove_compensation",
+      "expectedGate": "B5-A-ORCHESTRATION",
+      "target": "orch-parts-requisition"
+    }
+  ]
+}

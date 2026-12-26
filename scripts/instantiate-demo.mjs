@@ -1,0 +1,493 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { compileBlueprintV2 } from './compose-from-blueprint.mjs';
+
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const SCAFFOLD_ROOT = path.resolve(SCRIPT_DIR, '..');
+const LEGACY_SCAFFOLD_ADMIN_DIRS = new Set(['templates', 'users', 'roles', 'org', 'menus', 'audit', 'profile']);
+const PC_EXCLUDE_TOP = new Set(['node_modules', '.next', 'out', 'tsconfig.tsbuildinfo']);
+const H5_EXCLUDE_TOP = new Set(['node_modules', 'dist']);
+
+function sha256Buffer(buf) {
+  return crypto.createHash('sha256').update(buf).digest('hex');
+}
+
+function toPosix(relPath) {
+  return relPath.split(path.sep).join('/');
+}
+
+function parseArgs(argv) {
+  let blueprintArg = null;
+  let outArg = null;
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--blueprint' && argv[i + 1]) {
+      blueprintArg = argv[i + 1];
+      i += 1;
+    } else if (arg.startsWith('--blueprint=')) {
+      blueprintArg = arg.slice('--blueprint='.length);
+    } else if (arg === '--out' && argv[i + 1]) {
+      outArg = argv[i + 1];
+      i += 1;
+    } else if (arg.startsWith('--out=')) {
+      outArg = arg.slice('--out='.length);
+    } else if (!arg.startsWith('--') && !blueprintArg) {
+      blueprintArg = arg;
+    }
+  }
+  return { blueprintArg, outArg };
+}
+
+function copyDirFiltered(srcDir, dstDir, shouldSkip) {
+  fs.mkdirSync(dstDir, { recursive: true });
+  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    const srcPath = path.join(srcDir, entry.name);
+    const dstPath = path.join(dstDir, entry.name);
+    if (shouldSkip && shouldSkip(srcPath, entry)) {
+      continue;
+    }
+    if (entry.isDirectory()) {
+      copyDirFiltered(srcPath, dstPath, shouldSkip);
+    } else if (entry.isSymbolicLink()) {
+      const target = fs.readlinkSync(srcPath);
+      fs.symlinkSync(target, dstPath);
+    } else if (entry.isFile()) {
+      fs.copyFileSync(srcPath, dstPath);
+    }
+  }
+}
+
+function ensureSymlink(linkPath, targetPath) {
+  if (!fs.existsSync(targetPath)) {
+    return;
+  }
+  if (fs.existsSync(linkPath) || fs.lstatSync(linkPath, { throwIfNoEntry: false })) {
+    fs.rmSync(linkPath, { recursive: true, force: true });
+  }
+  fs.symlinkSync(targetPath, linkPath, 'dir');
+}
+
+function copyCompanionBlueprints(blueprintPath, targetBlueprintsDir) {
+  fs.mkdirSync(targetBlueprintsDir, { recursive: true });
+  const baseName = path.basename(blueprintPath);
+  fs.copyFileSync(blueprintPath, path.join(targetBlueprintsDir, baseName));
+
+  if (baseName.endsWith('.blueprint.json')) {
+    const prefix = baseName.slice(0, -'.blueprint.json'.length);
+    const srcDir = path.dirname(blueprintPath);
+    for (const suffix of ['.rules.json', '.event-storm.json', '.industry-benchmark.json']) {
+      const companion = path.join(srcDir, `${prefix}${suffix}`);
+      if (fs.existsSync(companion)) {
+        fs.copyFileSync(companion, path.join(targetBlueprintsDir, `${prefix}${suffix}`));
+      }
+    }
+  }
+}
+
+function collectBlueprintRouteEntries(blueprint) {
+  const seen = new Set();
+  const entries = [];
+  const bindings = Array.isArray(blueprint.pcBindings) ? blueprint.pcBindings : [];
+
+  for (const b of bindings) {
+    const rawRoute = typeof b.route === 'string' ? b.route.trim() : '';
+    if (!rawRoute || rawRoute === '/') {
+      continue;
+    }
+    const segments = rawRoute
+      .split('/')
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && !s.includes('[') && !s.includes(']'));
+    if (segments.length === 0) {
+      continue;
+    }
+    const routeKey = segments.join('/');
+    if (seen.has(routeKey)) {
+      continue;
+    }
+    seen.add(routeKey);
+
+    const primary = typeof b.primaryEntity === 'string' && b.primaryEntity.trim() && b.primaryEntity.trim() !== '*'
+      ? b.primaryEntity.trim()
+      : (Array.isArray(b.entities) && b.entities[0] ? String(b.entities[0]).trim() : String(b.moduleId || segments[segments.length - 1]).trim());
+
+    entries.push({
+      segments,
+      route: `/${routeKey}`,
+      entityKey: primary,
+      moduleId: String(b.moduleId || routeKey).trim()
+    });
+  }
+
+  const coveredEntities = new Set(entries.map((e) => e.entityKey));
+  for (const entity of Array.isArray(blueprint.entities) ? blueprint.entities : []) {
+    const entityId = typeof entity === 'string' ? entity.trim() : String(entity?.id || '').trim();
+    if (!entityId || coveredEntities.has(entityId)) {
+      continue;
+    }
+    const routeKey = entityId.replace(/_/g, '-');
+    if (seen.has(routeKey)) {
+      continue;
+    }
+    seen.add(routeKey);
+    entries.push({
+      segments: [routeKey],
+      route: `/${routeKey}`,
+      entityKey: entityId,
+      moduleId: entityId
+    });
+  }
+
+  return entries;
+}
+
+function buildBundleImports() {
+  return [
+    `import { ROLE_ENUM, STATUS_ENUMS, ENTITY_LABELS, ENTITY_FIELD_LABELS } from '../../generated/enums.gen';`,
+    `import { INITIAL_SEED, createInitialSeed } from '../../generated/mockSeed.gen';`,
+    `import {`,
+    `  STATE_MACHINES,`,
+    `  findStateMachine,`,
+    `  canTransition,`,
+    `  getAllowedActionsForRole,`,
+    `  applyTransition`,
+    `} from '../../generated/stateMachine.gen';`,
+    `import { createBlueprintStore } from '../../generated/store.gen';`,
+    `import { PC_ROUTES } from '../../generated/pcRoutes.gen';`,
+    `import { H5_ROUTES } from '../../generated/h5Routes.gen';`,
+    `import {`,
+    `  MOBILE_BOTTOM_TABS,`,
+    `  MOBILE_WORKBENCH_TILES,`,
+    `  getWorkbenchTilesForRole`,
+    `} from '../../generated/mobileWorkbenchTiles.gen';`,
+    `import { SURFACE_MANIFEST } from '../../generated/surfaceManifest.gen';`,
+    `import manifest from '../../generated/manifest.gen.json';`,
+    `import permissions from '../../generated/permissions.config.gen.json';`,
+    `import demoScripts from '../../generated/demo-scripts.config.gen.json';`
+  ];
+}
+
+function buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle) {
+  return [
+    'export const ACTIVE_BLUEPRINT_BUNDLE: ActiveBlueprintBundle | null = {',
+    `  blueprintId: ${JSON.stringify(blueprintId)},`,
+    '  manifest: {',
+    '    ...manifest,',
+    `    name: ${JSON.stringify(blueprintName)},`,
+    `    title: ${JSON.stringify(blueprintTitle)}`,
+    '  },',
+    '  roles: ROLE_ENUM,',
+    '  statusEnums: STATUS_ENUMS,',
+    '  entityLabels: ENTITY_LABELS,',
+    '  entityFieldLabels: ENTITY_FIELD_LABELS,',
+    '  initialSeed: INITIAL_SEED,',
+    '  createInitialSeed,',
+    '  stateMachines: STATE_MACHINES,',
+    '  findStateMachine,',
+    '  canTransition,',
+    '  getAllowedActionsForRole,',
+    '  applyTransition,',
+    '  createBlueprintStore,',
+    '  pcRoutes: PC_ROUTES,',
+    '  h5Routes: H5_ROUTES,',
+    '  mobileBottomTabs: MOBILE_BOTTOM_TABS,',
+    '  mobileWorkbenchTiles: MOBILE_WORKBENCH_TILES,',
+    '  getWorkbenchTilesForRole,',
+    '  surfaceManifest: SURFACE_MANIFEST,',
+    '  permissions,',
+    '  demoScripts',
+    '} as unknown as ActiveBlueprintBundle;'
+  ];
+}
+
+function buildPcBundleBridgeSource(blueprintId, blueprintName, blueprintTitle) {
+  return [
+    `import type {`,
+    `  BlueprintEntitySchema,`,
+    `  BlueprintRecord,`,
+    `  BlueprintRoleEntry,`,
+    `  BlueprintStateMachine`,
+    `} from './blueprintRuntimeStore';`,
+    ...buildBundleImports(),
+    '',
+    'export interface BlueprintPcRouteEntry {',
+    '  readonly id: string;',
+    '  readonly route: string;',
+    '  readonly title: string;',
+    '  readonly templateCapability?: string;',
+    '  readonly archetypeId?: string;',
+    '  readonly createButtonLabel?: string;',
+    '  readonly roles?: readonly string[];',
+    '  readonly entities?: readonly string[];',
+    '  readonly extensionSlot?: string;',
+    '  readonly group?: string;',
+    '  readonly module?: string;',
+    '  readonly icon?: string;',
+    '}',
+    '',
+    'export interface BlueprintSurfaceManifestEntry {',
+    '  readonly surface: string;',
+    '  readonly route: string;',
+    '  readonly entityId: string;',
+    '  readonly topology?: string;',
+    '  readonly temporalMode?: string;',
+    '  readonly createButtonLabel?: string;',
+    '  readonly subTables?: readonly Record<string, unknown>[];',
+    '  readonly attachments?: readonly Record<string, unknown>[];',
+    '  readonly when?: unknown;',
+    '  readonly lockedShellPath?: string;',
+    '}',
+    '',
+    'export interface BlueprintStatusEnumOption {',
+    '  readonly id: string;',
+    '  readonly label?: string;',
+    '  readonly category?: string;',
+    '}',
+    '',
+    'export interface BlueprintManifest {',
+    '  readonly name?: string;',
+    '  readonly title?: string;',
+    '  readonly slug?: string;',
+    '  readonly id?: string;',
+    '  readonly domain?: string;',
+    '  readonly description?: string;',
+    '  readonly [key: string]: unknown;',
+    '}',
+    '',
+    'export interface ActiveBlueprintBundle {',
+    '  readonly blueprintId: string;',
+    '  readonly manifest: BlueprintManifest;',
+    '  readonly roles: readonly BlueprintRoleEntry[];',
+    '  readonly statusEnums: Readonly<Record<string, readonly BlueprintStatusEnumOption[]>>;',
+    '  readonly entityLabels: Readonly<Record<string, string>>;',
+    '  readonly entityFieldLabels?: Readonly<Record<string, Readonly<Record<string, string>>>>;',
+    '  readonly initialSeed: Readonly<Record<string, readonly BlueprintRecord[]>>;',
+    '  readonly createInitialSeed: (...args: never[]) => Record<string, BlueprintRecord[]>;',
+    '  readonly stateMachines: readonly BlueprintStateMachine[];',
+    '  readonly findStateMachine: (entity: string) => BlueprintStateMachine | undefined;',
+    '  readonly canTransition: (...args: never[]) => unknown;',
+    '  readonly getAllowedActionsForRole: (...args: never[]) => unknown;',
+    '  readonly applyTransition: (...args: never[]) => unknown;',
+    '  readonly createBlueprintStore: (...args: never[]) => unknown;',
+    '  readonly pcRoutes: readonly BlueprintPcRouteEntry[];',
+    '  readonly h5Routes: readonly Record<string, unknown>[];',
+    '  readonly mobileBottomTabs: readonly Record<string, unknown>[];',
+    '  readonly mobileWorkbenchTiles: readonly Record<string, unknown>[];',
+    '  readonly getWorkbenchTilesForRole: (...args: never[]) => unknown;',
+    '  readonly surfaceManifest: readonly BlueprintSurfaceManifestEntry[];',
+    '  readonly permissions: unknown;',
+    '  readonly demoScripts: unknown;',
+    '  readonly entities?: readonly BlueprintEntitySchema[];',
+    '}',
+    '',
+    ...buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle),
+    ''
+  ].join('\n');
+}
+
+function buildH5BundleBridgeSource(blueprintId, blueprintName, blueprintTitle) {
+  return [
+    ...buildBundleImports(),
+    '',
+    'export interface ActiveBlueprintBundle {',
+    '  readonly blueprintId: string;',
+    '  readonly manifest?: Record<string, unknown>;',
+    '  readonly roles?: readonly (string | { readonly id: string; readonly name?: string; readonly label?: string })[];',
+    '  readonly statusEnums?: Readonly<Record<string, readonly unknown[]>>;',
+    '  readonly entityLabels?: Readonly<Record<string, string>>;',
+    '  readonly entityFieldLabels?: Readonly<Record<string, Readonly<Record<string, string>>>>;',
+    '  readonly initialSeed?: Readonly<Record<string, readonly Record<string, unknown>[]>>;',
+    '  readonly createInitialSeed?: () => Record<string, Record<string, unknown>[]>;',
+    '  readonly stateMachines?: readonly Record<string, unknown>[];',
+    '  readonly pcRoutes?: readonly Record<string, unknown>[];',
+    '  readonly h5Routes?: readonly Record<string, unknown>[];',
+    '  readonly mobileBottomTabs?: readonly Record<string, unknown>[];',
+    '  readonly mobileWorkbenchTiles?: readonly Record<string, unknown>[];',
+    '  readonly getWorkbenchTilesForRole?: (role: string) => readonly Record<string, unknown>[];',
+    '  readonly surfaceManifest?: Record<string, unknown>;',
+    '  readonly permissions?: Record<string, unknown>;',
+    '  readonly demoScripts?: Record<string, unknown>;',
+    '}',
+    '',
+    ...buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle),
+    ''
+  ].join('\n');
+}
+
+function collectZone0Files(targetDir) {
+  const candidates = [];
+  const fixedRelPaths = [
+    'apps/pc-admin/src/components/AdminShell.tsx',
+    'apps/pc-admin/src/components/ui/DataTable.tsx'
+  ];
+  for (const rel of fixedRelPaths) {
+    const abs = path.join(targetDir, rel);
+    if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {
+      candidates.push(rel);
+    }
+  }
+
+  for (const relDir of [
+    'apps/pc-admin/src/components/archetypes',
+    'apps/h5-mobile/src/components/mobile'
+  ]) {
+    const absDir = path.join(targetDir, relDir);
+    if (!fs.existsSync(absDir)) {
+      continue;
+    }
+    for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+      if (entry.isFile() && entry.name.endsWith('.tsx')) {
+        candidates.push(toPosix(path.join(relDir, entry.name)));
+      }
+    }
+  }
+
+  const unique = Array.from(new Set(candidates)).sort();
+  return unique.map((relPath) => {
+    const buf = fs.readFileSync(path.join(targetDir, relPath));
+    return {
+      path: relPath,
+      sha256: sha256Buffer(buf),
+      bytes: buf.byteLength
+    };
+  });
+}
+
+function emitPcPages(pcAdminDir, routeEntries) {
+  const adminAppDir = path.join(pcAdminDir, 'src', 'app', '(admin)');
+  fs.mkdirSync(adminAppDir, { recursive: true });
+
+  const rootPageSrc = [
+    "'use client';",
+    '',
+    "import { BlueprintOverviewPage } from '@/components/runtime';",
+    '',
+    'export default function HomePage() {',
+    '  return <BlueprintOverviewPage />;',
+    '}',
+    ''
+  ].join('\n');
+  fs.writeFileSync(path.join(adminAppDir, 'page.tsx'), rootPageSrc, 'utf8');
+
+  let count = 1;
+  for (const entry of routeEntries) {
+    const pageDir = path.join(adminAppDir, ...entry.segments);
+    fs.mkdirSync(pageDir, { recursive: true });
+    const pageSrc = [
+      "'use client';",
+      '',
+      "import { BlueprintEntityPage } from '@/components/runtime';",
+      '',
+      'export default function GeneratedBlueprintPage() {',
+      `  return <BlueprintEntityPage entityKey=${JSON.stringify(entry.entityKey)} />;`,
+      '}',
+      ''
+    ].join('\n');
+    fs.writeFileSync(path.join(pageDir, 'page.tsx'), pageSrc, 'utf8');
+    count += 1;
+  }
+  return count;
+}
+
+function main() {
+  const startedAt = Date.now();
+  const { blueprintArg, outArg } = parseArgs(process.argv.slice(2));
+  if (!blueprintArg || !outArg) {
+    console.error('Usage: node scripts/instantiate-demo.mjs --blueprint <path> --out <targetDir>');
+    process.exit(1);
+  }
+
+  const blueprintPath = path.isAbsolute(blueprintArg) ? blueprintArg : path.resolve(process.cwd(), blueprintArg);
+  const targetDir = path.isAbsolute(outArg) ? outArg : path.resolve(process.cwd(), outArg);
+  if (!fs.existsSync(blueprintPath)) {
+    console.error(`Blueprint file not found: ${blueprintPath}`);
+    process.exit(1);
+  }
+
+  const blueprint = JSON.parse(fs.readFileSync(blueprintPath, 'utf8'));
+  const blueprintId = String(blueprint.id || path.basename(blueprintPath, '.blueprint.json'));
+  const routeEntries = collectBlueprintRouteEntries(blueprint);
+  const keepTopAdminSegments = new Set(routeEntries.map((e) => e.segments[0]));
+
+  fs.rmSync(targetDir, { recursive: true, force: true });
+  fs.mkdirSync(targetDir, { recursive: true });
+
+  const pcSrcDir = path.join(SCAFFOLD_ROOT, 'apps', 'pc-admin');
+  const pcDstDir = path.join(targetDir, 'apps', 'pc-admin');
+  const pcAdminGroupSrc = path.join(pcSrcDir, 'src', 'app', '(admin)');
+  copyDirFiltered(pcSrcDir, pcDstDir, (srcPath, entry) => {
+    const relFromPc = toPosix(path.relative(pcSrcDir, srcPath));
+    const topName = relFromPc.split('/')[0];
+    if (PC_EXCLUDE_TOP.has(topName)) {
+      return true;
+    }
+    if (srcPath.startsWith(pcAdminGroupSrc + path.sep) && entry.isDirectory()) {
+      const relAdmin = toPosix(path.relative(pcAdminGroupSrc, srcPath));
+      const firstSeg = relAdmin.split('/')[0];
+      if (!relAdmin.includes('/') && LEGACY_SCAFFOLD_ADMIN_DIRS.has(firstSeg) && !keepTopAdminSegments.has(firstSeg)) {
+        return true;
+      }
+    }
+    return false;
+  });
+
+  const h5SrcDir = path.join(SCAFFOLD_ROOT, 'apps', 'h5-mobile');
+  const h5DstDir = path.join(targetDir, 'apps', 'h5-mobile');
+  copyDirFiltered(h5SrcDir, h5DstDir, (srcPath) => {
+    const relFromH5 = toPosix(path.relative(h5SrcDir, srcPath));
+    const topName = relFromH5.split('/')[0];
+    return H5_EXCLUDE_TOP.has(topName);
+  });
+
+  copyDirFiltered(path.join(SCAFFOLD_ROOT, 'contracts'), path.join(targetDir, 'contracts'));
+  copyCompanionBlueprints(blueprintPath, path.join(targetDir, 'blueprints'));
+
+  ensureSymlink(path.join(targetDir, 'node_modules'), path.join(SCAFFOLD_ROOT, 'node_modules'));
+  ensureSymlink(path.join(pcDstDir, 'node_modules'), path.join(pcSrcDir, 'node_modules'));
+  ensureSymlink(path.join(h5DstDir, 'node_modules'), path.join(h5SrcDir, 'node_modules'));
+
+  compileBlueprintV2({ root: SCAFFOLD_ROOT, blueprintPath, outDir: pcDstDir });
+  compileBlueprintV2({ root: SCAFFOLD_ROOT, blueprintPath, outDir: h5DstDir });
+
+  const blueprintName = String(blueprint.name || blueprintId);
+  const blueprintTitle = String(blueprint.title || blueprintName);
+  const pcRuntimeDir = path.join(pcDstDir, 'src', 'components', 'runtime');
+  const h5RuntimeDir = path.join(h5DstDir, 'src', 'views', 'runtime');
+  fs.mkdirSync(pcRuntimeDir, { recursive: true });
+  fs.mkdirSync(h5RuntimeDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(pcRuntimeDir, 'blueprintBundle.ts'),
+    buildPcBundleBridgeSource(blueprintId, blueprintName, blueprintTitle),
+    'utf8'
+  );
+  fs.writeFileSync(
+    path.join(h5RuntimeDir, 'blueprintBundle.ts'),
+    buildH5BundleBridgeSource(blueprintId, blueprintName, blueprintTitle),
+    'utf8'
+  );
+
+  const pcPagesGenerated = emitPcPages(pcDstDir, routeEntries);
+
+  const zone0Files = collectZone0Files(targetDir);
+  const zone0Lock = {
+    version: '1.0.0',
+    blueprintId,
+    generatedAt: new Date().toISOString(),
+    files: zone0Files
+  };
+  fs.writeFileSync(path.join(targetDir, 'zone0-lock.json'), `${JSON.stringify(zone0Lock, null, 2)}\n`, 'utf8');
+
+  const elapsedMs = Date.now() - startedAt;
+  console.log(JSON.stringify({
+    ok: true,
+    targetDir,
+    blueprint: blueprintId,
+    pcPagesGenerated,
+    zone0LockedFiles: zone0Files.length,
+    elapsedMs
+  }, null, 2));
+}
+
+main();

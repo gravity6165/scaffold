@@ -1,0 +1,25 @@
+{
+  "id": "analytics-overview",
+  "version": "1.0.0",
+  "archetype": "analytics",
+  "title": "经营分析概览",
+  "allowedRegions": [
+    "analytics-header",
+    "time-range-filter",
+    "kpi-metric-grid",
+    "trend-charts",
+    "exception-summary"
+  ],
+  "forbiddenElements": [
+    "tile-launcher-grid",
+    "multi-field-form",
+    "inline-approval-execution"
+  ],
+  "ownsResponsibilities": [
+    "kpi-metric-cards",
+    "period-trends",
+    "exception-summary"
+  ],
+  "maxDistinctWidgetFamilies": 2,
+  "feedbackRef": "design-knowledge/feedback-rhythm.json"
+}

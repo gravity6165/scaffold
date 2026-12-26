@@ -1,0 +1,113 @@
+{
+  "version": "1.0.0",
+  "schema": "demo-factory.ia-srp-rules.v1",
+  "sources": [
+    "Feishu Open Platform Mobile App Guidelines",
+    "WeCom Workbench Native Card & Webview Specifications",
+    "WeChat Mini-Program Design Guidelines (TabBar & Navigation)",
+    "DingTalk Mobile Workbench IA Guidelines",
+    "Material Design 3 Navigation Bar & Screen Archetypes"
+  ],
+  "tabBar": {
+    "minItems": 2,
+    "maxItems": 5,
+    "recommendedMaxItems": 4,
+    "labelCharRange": [2, 6],
+    "homeOnlyNativeBottomBar": true
+  },
+  "workbenchLauncher": {
+    "archetype": "launcher",
+    "maxDistinctWidgetFamilies": 1,
+    "gridColumns": 4,
+    "forbidKpiCards": true,
+    "forbidAlertFeed": true,
+    "forbidInlineForms": true,
+    "wecomRefCaps": {
+      "keydataMax": 4,
+      "listPreviewMax": 3,
+      "webviewSingleRowPx": 106,
+      "webviewDoubleRowPx": 171
+    }
+  },
+  "archetypes": [
+    {
+      "id": "launcher",
+      "label": "工作台启动器",
+      "allowedWidgetFamilies": ["tile-grid"],
+      "forbiddenWidgetFamilies": ["kpi-cards", "alert-feed", "list-table", "form-inputs"],
+      "maxDistinctWidgetFamilies": 1
+    },
+    {
+      "id": "inbox",
+      "label": "待办与预警收件箱",
+      "allowedWidgetFamilies": ["alert-feed", "list-table"],
+      "forbiddenWidgetFamilies": ["tile-grid", "kpi-cards", "form-inputs"],
+      "maxDistinctWidgetFamilies": 2
+    },
+    {
+      "id": "analytics",
+      "label": "经营分析概览",
+      "allowedWidgetFamilies": ["kpi-cards"],
+      "forbiddenWidgetFamilies": ["tile-grid", "form-inputs"],
+      "maxDistinctWidgetFamilies": 2
+    },
+    {
+      "id": "detail",
+      "label": "单据详情",
+      "allowedWidgetFamilies": ["detail-summary", "status-rail"],
+      "forbiddenWidgetFamilies": ["tile-grid", "kpi-cards", "form-inputs"],
+      "maxDistinctWidgetFamilies": 2
+    },
+    {
+      "id": "form",
+      "label": "业务办理表单",
+      "allowedWidgetFamilies": ["form-inputs"],
+      "forbiddenWidgetFamilies": ["tile-grid", "kpi-cards", "alert-feed"],
+      "maxDistinctWidgetFamilies": 1
+    }
+  ],
+  "widgetFamilyMarkers": {
+    "tile-grid": [
+      "MobileTileGrid",
+      "workbench-tile-group",
+      "WORKSPACE_TILE_GROUPS",
+      "grid-cols-4",
+      "tile-grid"
+    ],
+    "kpi-cards": [
+      "m-kpi-float",
+      "kpi-summary",
+      "m-kpi-blue",
+      "m-kpi-coral",
+      "m-kpi-indigo",
+      "h5-kpi-",
+      "KpiGrid",
+      "StatCard"
+    ],
+    "alert-feed": [
+      "经营动态预警",
+      "alert.title",
+      "m-agent-strip",
+      "alerts.map",
+      "h5-alert-card-",
+      "alert-feed"
+    ],
+    "list-table": [
+      "<table",
+      "DataTable",
+      "approvals.map",
+      "records.map",
+      "<LedgerList",
+      "list-row"
+    ],
+    "form-inputs": [
+      "<form",
+      "<input",
+      "<textarea",
+      "<select",
+      "H5DocumentFormShell",
+      "MobileField",
+      "onSubmit"
+    ]
+  }
+}

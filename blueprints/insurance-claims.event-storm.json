@@ -1,0 +1,155 @@
+{
+  "schemaVersion": "2.0.0",
+  "blueprintId": "insurance-claims",
+  "domainName": "健康与车险理赔作业系统",
+  "scope": "面向健康险与车险的非ERP理赔作业全链路模型（4基础主档 + 4理赔业务单据，requiresLedger: false）：覆盖报案登记条件分流、查勘定损强制现场图、分级核赔升级复核与赔付结案通知。",
+  "pivotalNodes": [
+    {
+      "nodeId": "IC-NODE-01",
+      "stageOrder": 1,
+      "stageName": "报案登记受理",
+      "domainEvent": "FnolReportPosted",
+      "aggregateEntity": "fnol_report",
+      "targetDocumentEntity": "fnol_report",
+      "actorRoles": ["claim_intake", "policyholder"],
+      "command": "PostFnolReport",
+      "stockImpact": "none",
+      "glImpact": "none",
+      "ledgerEffectSummary": "非ERP理赔域(requiresLedger=false)，无库存与总账影响",
+      "writebacks": [],
+      "summary": "依据claimType动态切换健康险医院诊断凭证或车险车牌现场照片并完成立案。"
+    },
+    {
+      "nodeId": "IC-NODE-02",
+      "stageOrder": 2,
+      "stageName": "查勘定损核价",
+      "domainEvent": "LossAssessmentPosted",
+      "aggregateEntity": "loss_assessment",
+      "targetDocumentEntity": "loss_assessment",
+      "actorRoles": ["field_adjuster"],
+      "command": "PostLossAssessment",
+      "stockImpact": "none",
+      "glImpact": "none",
+      "ledgerEffectSummary": "非ERP理赔域(requiresLedger=false)，仅留存定损明细与现场实拍图",
+      "writebacks": [],
+      "summary": "强制上传现场实拍图并录入损失项目明细，完成责任比例与定损金额核算。"
+    },
+    {
+      "nodeId": "IC-NODE-03",
+      "stageOrder": 3,
+      "stageName": "分级核赔复核",
+      "domainEvent": "ClaimAdjudicationSubmitted",
+      "aggregateEntity": "claim_adjudication",
+      "targetDocumentEntity": "claim_adjudication",
+      "actorRoles": ["claim_reviewer", "chief_approver"],
+      "command": "ApproveClaimAdjudication",
+      "stockImpact": "none",
+      "glImpact": "none",
+      "ledgerEffectSummary": "非ERP理赔域(requiresLedger=false)，仅记录核赔给付拆分与审批意见",
+      "writebacks": [],
+      "summary": "金额超过分级阈值时强制升级核赔审批主管复核，核定免赔额与最终赔付总额。"
+    },
+    {
+      "nodeId": "IC-NODE-04",
+      "stageOrder": 4,
+      "stageName": "赔付结案通知",
+      "domainEvent": "ClaimPayoutNoticeIssued",
+      "aggregateEntity": "claim_payout_notice",
+      "targetDocumentEntity": "claim_payout_notice",
+      "actorRoles": ["claim_reviewer", "chief_approver"],
+      "command": "IssuePayoutNotice",
+      "stockImpact": "none",
+      "glImpact": "none",
+      "ledgerEffectSummary": "非ERP理赔域(requiresLedger=false)，仅记录结案通知与回执状态",
+      "writebacks": [],
+      "summary": "依据核定给付金额签发赔付结案通知单并归档结案。"
+    }
+  ],
+  "policies": [
+    {
+      "policyId": "IC-POL-01",
+      "name": "报案立案自动派工查勘",
+      "wheneverEvent": "FnolReportPosted",
+      "triggerEvent": "FnolReportPosted",
+      "triggerCommand": "PostLossAssessment",
+      "sourceEntity": "fnol_report",
+      "targetEntity": "loss_assessment",
+      "downstreamEntity": "loss_assessment",
+      "mappingRule": "报案立案后按定点网络与险种类型自动派工生成查勘定损单。",
+      "excessPolicy": "mandatory_scene_photos"
+    },
+    {
+      "policyId": "IC-POL-02",
+      "name": "定损归档下推核赔核算",
+      "wheneverEvent": "LossAssessmentPosted",
+      "triggerEvent": "LossAssessmentPosted",
+      "triggerCommand": "ApproveClaimAdjudication",
+      "sourceEntity": "loss_assessment",
+      "targetEntity": "claim_adjudication",
+      "downstreamEntity": "claim_adjudication",
+      "mappingRule": "依据保单免赔额与共付比例生成核赔给付拆分，超阈值强制升级主管复核。",
+      "excessPolicy": "tiered_escalation_approval"
+    },
+    {
+      "policyId": "IC-POL-03",
+      "name": "核赔核定签发结案通知",
+      "wheneverEvent": "ClaimAdjudicationSubmitted",
+      "triggerEvent": "ClaimAdjudicationSubmitted",
+      "triggerCommand": "IssuePayoutNotice",
+      "sourceEntity": "claim_adjudication",
+      "targetEntity": "claim_payout_notice",
+      "downstreamEntity": "claim_payout_notice",
+      "mappingRule": "核赔单终审通过后自动带出收款人掩码账号与核定赔付金额生成结案通知单。",
+      "excessPolicy": "exact_payout_match"
+    }
+  ],
+  "readModels": [
+    {
+      "id": "claim_adjudication",
+      "name": "超额核赔审批看板",
+      "sourceLedgers": ["claim_adjudication"],
+      "grain": "claimType + status",
+      "keyMetrics": ["claimAmount", "approvedPayoutTotal", "escalationRequired"]
+    }
+  ],
+  "hotSpots": [
+    {
+      "id": "IC-HS-01",
+      "title": "查勘缺少现场实拍图导致理赔欺诈风险",
+      "risk": "无现场实拍存证容易产生虚报损失或重复索赔纠纷。",
+      "mitigation": "CR-LOSS-SCENE-PHOTOS 强制提交前上传至少1张 scenePhotos。"
+    },
+    {
+      "id": "IC-HS-02",
+      "title": "大额赔案越权直审",
+      "risk": "超出授权阈值的理赔单未经过审批主管复核直接结案。",
+      "mitigation": "CR-ADJUDICATION-ESCALATION 强制流转 pending_approval 由 chief_approver 复核。"
+    }
+  ],
+  "gateChecklist": [
+    {
+      "id": "IC-ES-01",
+      "rule": "明确非ERP理赔域边界（requiresLedger=false），零会计流水与库存台账实体",
+      "evidencePath": "blueprints/insurance-claims.blueprint.json",
+      "verified": true
+    },
+    {
+      "id": "IC-ES-02",
+      "rule": "4个主档与4个单据全部具备独立PC list_report菜单且无复合标题",
+      "evidencePath": "blueprints/insurance-claims.blueprint.json",
+      "verified": true
+    },
+    {
+      "id": "IC-ES-03",
+      "rule": "覆盖险种树、保单1:N:M+effective-dated版本链、报案when条件规则、定损强制照片与分级核赔审批",
+      "evidencePath": "blueprints/insurance-claims.rules.json",
+      "verified": true
+    },
+    {
+      "id": "IC-ES-04",
+      "rule": "4个业务单据状态机全部终态可达且零死路",
+      "evidencePath": "blueprints/insurance-claims.blueprint.json",
+      "verified": true
+    }
+  ]
+}

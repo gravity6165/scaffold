@@ -1,0 +1,82 @@
+{
+  "id": "field-checkin",
+  "version": "1.0.0",
+  "format": "xstate-inert-json.v1",
+  "initial": "initial",
+  "context": {
+    "latitude": null,
+    "longitude": null,
+    "note": "",
+    "photoIds": [],
+    "preserveInput": true,
+    "ctaLocked": false,
+    "indicatorDelayMs": 200,
+    "toastDurationMs": 2000
+  },
+  "states": {
+    "initial": {
+      "on": {
+        "START_CHECKIN": "acquiring"
+      }
+    },
+    "acquiring": {
+      "meta": {
+        "indicatorDelayMs": 200,
+        "determinateAboveMs": 5000,
+        "maxConcurrentPageLoaders": 1
+      },
+      "on": {
+        "LOCATION_READY": "ready",
+        "LOCATION_ERROR": "retryable-error"
+      }
+    },
+    "ready": {
+      "meta": {
+        "ctaLocked": false
+      },
+      "on": {
+        "SUBMIT_CHECKIN": "submitting",
+        "REFRESH_LOCATION": "acquiring"
+      }
+    },
+    "submitting": {
+      "meta": {
+        "ctaLocked": true,
+        "indicatorDelayMs": 200,
+        "lockPrimaryActionOnSubmit": true
+      },
+      "on": {
+        "CHECKIN_OK": "success",
+        "CHECKIN_ERROR": "retryable-error"
+      }
+    },
+    "success": {
+      "meta": {
+        "ctaLocked": false,
+        "toast": {
+          "durationMs": 2000,
+          "severity": "success"
+        }
+      },
+      "on": {
+        "RESET": "initial"
+      }
+    },
+    "retryable-error": {
+      "meta": {
+        "ctaLocked": false,
+        "preserveInput": true,
+        "banner": {
+          "persistent": true,
+          "hasRetryAction": true,
+          "forbidCriticalErrorInToast": true
+        }
+      },
+      "on": {
+        "RETRY": "submitting",
+        "RETRY_ACQUIRE": "acquiring",
+        "CANCEL": "ready"
+      }
+    }
+  }
+}
