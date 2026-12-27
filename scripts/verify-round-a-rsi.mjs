@@ -89,7 +89,7 @@ function runSelfTest() {
   }
 
   const instSource = fs.readFileSync(path.join(ROOT, 'scripts/instantiate-demo.mjs'), 'utf8');
-  const compSource = fs.readFileSync(path.join(ROOT, 'scripts/compose-from-blueprint.mjs'), 'utf8');
+  const compSource = fs.readFileSync(path.join(ROOT, 'scripts/compose-from-blueprint.mjs'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'scripts/lib/compose-seed-compiler.mjs'), 'utf8');
   const greenErrors = checkSources(instSource, compSource);
   if (greenErrors.length > 0) {
     console.error(`SELF-TEST FAILED: expected green pass, got: ${greenErrors.join('; ')}`);
@@ -104,7 +104,7 @@ if (process.argv.includes('--self-test')) {
 }
 
 const instSource = fs.readFileSync(path.join(ROOT, 'scripts/instantiate-demo.mjs'), 'utf8');
-const compSource = fs.readFileSync(path.join(ROOT, 'scripts/compose-from-blueprint.mjs'), 'utf8');
+const compSource = fs.readFileSync(path.join(ROOT, 'scripts/compose-from-blueprint.mjs'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'scripts/lib/compose-seed-compiler.mjs'), 'utf8');
 const errors = checkSources(instSource, compSource);
 
 if (errors.length > 0) {
