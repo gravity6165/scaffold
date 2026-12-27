@@ -233,12 +233,12 @@
         {
           "id": "completed",
           "label": "已验收完工",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "rejected",
           "label": "已关闭无效",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -246,7 +246,10 @@
           "from": "reported",
           "to": "repairing",
           "action": "dispatch_repair",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "maintenance_staff",
+            "property_mgr"
+          ],
           "guard": "",
           "isException": false
         },
@@ -254,7 +257,10 @@
           "from": "repairing",
           "to": "completed",
           "action": "complete_repair",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "maintenance_staff",
+            "property_mgr"
+          ],
           "guard": "",
           "isException": false
         },
@@ -262,7 +268,10 @@
           "from": "reported",
           "to": "rejected",
           "action": "close_invalid",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "maintenance_staff",
+            "property_mgr"
+          ],
           "guard": "",
           "isException": true
         }
@@ -285,12 +294,12 @@
         {
           "id": "paid",
           "label": "已结清",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "voided",
           "label": "已冲红作废",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -298,7 +307,10 @@
           "from": "generated",
           "to": "partially_paid",
           "action": "record_partial",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "billing_clerk",
+            "property_mgr"
+          ],
           "guard": "",
           "isException": false
         },
@@ -306,7 +318,10 @@
           "from": "partially_paid",
           "to": "paid",
           "action": "settle_bill",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "billing_clerk",
+            "property_mgr"
+          ],
           "guard": "",
           "isException": false
         },
@@ -314,7 +329,10 @@
           "from": "generated",
           "to": "paid",
           "action": "settle_bill",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "billing_clerk",
+            "property_mgr"
+          ],
           "guard": "",
           "isException": false
         },
@@ -322,7 +340,10 @@
           "from": "generated",
           "to": "voided",
           "action": "void_bill",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "billing_clerk",
+            "property_mgr"
+          ],
           "guard": "",
           "isException": true
         }
@@ -713,14 +734,14 @@
           "role": "maintenance_staff",
           "surface": "PC",
           "action": "创建报修工单并提交审批",
-          "statePreset": "repair_workorder.status = pending_approval"
+          "statePreset": "repair_workorder.status = repairing"
         },
         {
           "stepId": "S2",
           "role": "property_mgr",
           "surface": "H5",
           "action": "在审批中心完成同意或驳回",
-          "statePreset": "repair_workorder.status = approved"
+          "statePreset": "repair_workorder.status = completed"
         }
       ]
     }

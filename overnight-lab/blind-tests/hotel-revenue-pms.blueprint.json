@@ -194,12 +194,12 @@
         {
           "id": "checked_out",
           "label": "已退房",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "cancelled",
           "label": "已取消",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -207,7 +207,11 @@
           "from": "reserved",
           "to": "checked_in",
           "action": "check_in",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "front_desk",
+            "revenue_mgr",
+            "gm"
+          ],
           "guard": "",
           "isException": false
         },
@@ -215,7 +219,11 @@
           "from": "checked_in",
           "to": "checked_out",
           "action": "check_out",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "front_desk",
+            "revenue_mgr",
+            "gm"
+          ],
           "guard": "",
           "isException": false
         },
@@ -223,7 +231,11 @@
           "from": "reserved",
           "to": "cancelled",
           "action": "cancel_booking",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "front_desk",
+            "revenue_mgr",
+            "gm"
+          ],
           "guard": "",
           "isException": true
         }
@@ -246,12 +258,12 @@
         {
           "id": "published",
           "label": "已生效调价",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "declined",
           "label": "已否决",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -259,7 +271,10 @@
           "from": "proposed",
           "to": "evaluating",
           "action": "submit_eval",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "revenue_mgr",
+            "gm"
+          ],
           "guard": "",
           "isException": false
         },
@@ -267,7 +282,10 @@
           "from": "evaluating",
           "to": "published",
           "action": "publish_rate",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "revenue_mgr",
+            "gm"
+          ],
           "guard": "",
           "isException": false
         },
@@ -275,7 +293,10 @@
           "from": "evaluating",
           "to": "declined",
           "action": "decline_rate",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "revenue_mgr",
+            "gm"
+          ],
           "guard": "",
           "isException": true
         }
@@ -601,14 +622,14 @@
           "role": "revenue_mgr",
           "surface": "PC",
           "action": "创建客房预订订单并提交审批",
-          "statePreset": "guest_booking.status = pending_approval"
+          "statePreset": "guest_booking.status = checked_in"
         },
         {
           "stepId": "S2",
           "role": "gm",
           "surface": "H5",
           "action": "在审批中心完成同意或驳回",
-          "statePreset": "guest_booking.status = approved"
+          "statePreset": "guest_booking.status = checked_out"
         }
       ]
     }

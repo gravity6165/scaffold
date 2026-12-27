@@ -194,12 +194,12 @@
         {
           "id": "closed",
           "label": "已结案归档",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "withdrawn",
           "label": "已撤案",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -207,7 +207,10 @@
           "from": "intake",
           "to": "litigating",
           "action": "accept_case",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "associate",
+            "partner"
+          ],
           "guard": "",
           "isException": false
         },
@@ -215,7 +218,10 @@
           "from": "litigating",
           "to": "closed",
           "action": "close_case",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "associate",
+            "partner"
+          ],
           "guard": "",
           "isException": false
         },
@@ -223,7 +229,10 @@
           "from": "litigating",
           "to": "withdrawn",
           "action": "withdraw_case",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "associate",
+            "partner"
+          ],
           "guard": "",
           "isException": true
         }
@@ -246,12 +255,12 @@
         {
           "id": "adjourned",
           "label": "已结束记录",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "postponed",
           "label": "已延期",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -259,7 +268,11 @@
           "from": "scheduled",
           "to": "in_session",
           "action": "start_hearing",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "paralegal",
+            "associate",
+            "partner"
+          ],
           "guard": "",
           "isException": false
         },
@@ -267,7 +280,11 @@
           "from": "in_session",
           "to": "adjourned",
           "action": "finish_hearing",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "paralegal",
+            "associate",
+            "partner"
+          ],
           "guard": "",
           "isException": false
         },
@@ -275,7 +292,11 @@
           "from": "scheduled",
           "to": "postponed",
           "action": "postpone_hearing",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "paralegal",
+            "associate",
+            "partner"
+          ],
           "guard": "",
           "isException": true
         }
@@ -601,14 +622,14 @@
           "role": "associate",
           "surface": "PC",
           "action": "创建案件卷宗并提交审批",
-          "statePreset": "law_case.status = pending_approval"
+          "statePreset": "law_case.status = litigating"
         },
         {
           "stepId": "S2",
           "role": "partner",
           "surface": "H5",
           "action": "在审批中心完成同意或驳回",
-          "statePreset": "law_case.status = approved"
+          "statePreset": "law_case.status = closed"
         }
       ]
     }

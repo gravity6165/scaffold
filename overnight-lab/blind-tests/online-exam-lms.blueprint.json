@@ -194,12 +194,12 @@
         {
           "id": "graded",
           "label": "已完成阅卷",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "cancelled",
           "label": "已取消场次",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -207,7 +207,10 @@
           "from": "draft_exam",
           "to": "in_exam",
           "action": "open_exam",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "item_author",
+            "academic_lead"
+          ],
           "guard": "",
           "isException": false
         },
@@ -215,7 +218,10 @@
           "from": "in_exam",
           "to": "graded",
           "action": "finalize_grades",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "item_author",
+            "academic_lead"
+          ],
           "guard": "",
           "isException": false
         },
@@ -223,7 +229,10 @@
           "from": "draft_exam",
           "to": "cancelled",
           "action": "cancel_exam",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "item_author",
+            "academic_lead"
+          ],
           "guard": "",
           "isException": true
         }
@@ -246,12 +255,12 @@
         {
           "id": "resolved",
           "label": "已裁定结案",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "dismissed",
           "label": "已撤回记录",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -259,7 +268,10 @@
           "from": "reported",
           "to": "investigating",
           "action": "assign_review",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "proctor",
+            "academic_lead"
+          ],
           "guard": "",
           "isException": false
         },
@@ -267,7 +279,10 @@
           "from": "investigating",
           "to": "resolved",
           "action": "resolve_incident",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "proctor",
+            "academic_lead"
+          ],
           "guard": "",
           "isException": false
         },
@@ -275,7 +290,10 @@
           "from": "investigating",
           "to": "dismissed",
           "action": "dismiss_incident",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "proctor",
+            "academic_lead"
+          ],
           "guard": "",
           "isException": true
         }
@@ -601,14 +619,14 @@
           "role": "item_author",
           "surface": "PC",
           "action": "创建考试场次并提交审批",
-          "statePreset": "exam_session.status = pending_approval"
+          "statePreset": "exam_session.status = in_exam"
         },
         {
           "stepId": "S2",
           "role": "academic_lead",
           "surface": "H5",
           "action": "在审批中心完成同意或驳回",
-          "statePreset": "exam_session.status = approved"
+          "statePreset": "exam_session.status = graded"
         }
       ]
     }

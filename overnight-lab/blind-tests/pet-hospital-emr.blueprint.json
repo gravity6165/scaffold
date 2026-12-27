@@ -194,12 +194,12 @@
         {
           "id": "discharged",
           "label": "已完成就诊",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "cancelled",
           "label": "已退号",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -207,7 +207,10 @@
           "from": "triaged",
           "to": "diagnosing",
           "action": "start_visit",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "vet_doctor",
+            "chief_vet"
+          ],
           "guard": "",
           "isException": false
         },
@@ -215,7 +218,10 @@
           "from": "diagnosing",
           "to": "discharged",
           "action": "finish_visit",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "vet_doctor",
+            "chief_vet"
+          ],
           "guard": "",
           "isException": false
         },
@@ -223,7 +229,10 @@
           "from": "triaged",
           "to": "cancelled",
           "action": "cancel_visit",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "vet_doctor",
+            "chief_vet"
+          ],
           "guard": "",
           "isException": true
         }
@@ -246,12 +255,12 @@
         {
           "id": "discharged",
           "label": "已出院结算",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "transferred",
           "label": "已转院",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -259,7 +268,11 @@
           "from": "admitted",
           "to": "monitoring",
           "action": "start_care",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "nurse",
+            "vet_doctor",
+            "chief_vet"
+          ],
           "guard": "",
           "isException": false
         },
@@ -267,7 +280,11 @@
           "from": "monitoring",
           "to": "discharged",
           "action": "discharge_pet",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "nurse",
+            "vet_doctor",
+            "chief_vet"
+          ],
           "guard": "",
           "isException": false
         },
@@ -275,7 +292,11 @@
           "from": "monitoring",
           "to": "transferred",
           "action": "transfer_pet",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "nurse",
+            "vet_doctor",
+            "chief_vet"
+          ],
           "guard": "",
           "isException": true
         }
@@ -601,14 +622,14 @@
           "role": "vet_doctor",
           "surface": "PC",
           "action": "创建诊疗记录单并提交审批",
-          "statePreset": "vet_visit.status = pending_approval"
+          "statePreset": "vet_visit.status = diagnosing"
         },
         {
           "stepId": "S2",
           "role": "chief_vet",
           "surface": "H5",
           "action": "在审批中心完成同意或驳回",
-          "statePreset": "vet_visit.status = approved"
+          "statePreset": "vet_visit.status = discharged"
         }
       ]
     }

@@ -232,12 +232,12 @@
         {
           "id": "published",
           "label": "已刊发",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "retracted",
           "label": "已退稿",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -245,7 +245,10 @@
           "from": "drafting",
           "to": "editing",
           "action": "submit_edit",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "reporter",
+            "chief_editor"
+          ],
           "guard": "",
           "isException": false
         },
@@ -253,7 +256,10 @@
           "from": "editing",
           "to": "published",
           "action": "publish_article",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "reporter",
+            "chief_editor"
+          ],
           "guard": "",
           "isException": false
         },
@@ -261,7 +267,10 @@
           "from": "editing",
           "to": "retracted",
           "action": "retract_article",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "reporter",
+            "chief_editor"
+          ],
           "guard": "",
           "isException": true
         }
@@ -284,12 +293,12 @@
         {
           "id": "released",
           "label": "已上线发布",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "paused",
           "label": "已暂停撤下",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -297,7 +306,10 @@
           "from": "queued",
           "to": "scheduled",
           "action": "lock_slot",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "channel_ops",
+            "chief_editor"
+          ],
           "guard": "",
           "isException": false
         },
@@ -305,7 +317,10 @@
           "from": "scheduled",
           "to": "released",
           "action": "release_slot",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "channel_ops",
+            "chief_editor"
+          ],
           "guard": "",
           "isException": false
         },
@@ -313,7 +328,10 @@
           "from": "scheduled",
           "to": "paused",
           "action": "pause_slot",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "channel_ops",
+            "chief_editor"
+          ],
           "guard": "",
           "isException": true
         }
@@ -704,14 +722,14 @@
           "role": "reporter",
           "surface": "PC",
           "action": "创建稿件管理并提交审批",
-          "statePreset": "news_article.status = pending_approval"
+          "statePreset": "news_article.status = editing"
         },
         {
           "stepId": "S2",
           "role": "chief_editor",
           "surface": "H5",
           "action": "在审批中心完成同意或驳回",
-          "statePreset": "news_article.status = approved"
+          "statePreset": "news_article.status = published"
         }
       ]
     }

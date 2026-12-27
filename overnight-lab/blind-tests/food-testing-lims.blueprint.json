@@ -194,12 +194,12 @@
         {
           "id": "completed",
           "label": "检测完成",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "invalid_sample",
           "label": "样品作废",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -207,7 +207,11 @@
           "from": "registered",
           "to": "testing",
           "action": "start_test",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "sample_receiver",
+            "chemist",
+            "lab_director"
+          ],
           "guard": "",
           "isException": false
         },
@@ -215,7 +219,11 @@
           "from": "testing",
           "to": "completed",
           "action": "complete_test",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "sample_receiver",
+            "chemist",
+            "lab_director"
+          ],
           "guard": "",
           "isException": false
         },
@@ -223,7 +231,11 @@
           "from": "registered",
           "to": "invalid_sample",
           "action": "void_sample",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "sample_receiver",
+            "chemist",
+            "lab_director"
+          ],
           "guard": "",
           "isException": true
         }
@@ -246,7 +258,7 @@
         {
           "id": "issued",
           "label": "已签发",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "rework",
@@ -259,7 +271,10 @@
           "from": "compiling",
           "to": "reviewing",
           "action": "submit_review",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "chemist",
+            "lab_director"
+          ],
           "guard": "",
           "isException": false
         },
@@ -267,7 +282,10 @@
           "from": "reviewing",
           "to": "issued",
           "action": "issue_report",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "chemist",
+            "lab_director"
+          ],
           "guard": "",
           "isException": false
         },
@@ -275,7 +293,10 @@
           "from": "reviewing",
           "to": "rework",
           "action": "request_rework",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "chemist",
+            "lab_director"
+          ],
           "guard": "",
           "isException": true
         },
@@ -283,7 +304,10 @@
           "from": "rework",
           "to": "compiling",
           "action": "restart_compile",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "chemist",
+            "lab_director"
+          ],
           "guard": "",
           "isException": false
         }
@@ -609,14 +633,14 @@
           "role": "sample_receiver",
           "surface": "PC",
           "action": "创建样品受理单并提交审批",
-          "statePreset": "sample_intake.status = pending_approval"
+          "statePreset": "sample_intake.status = testing"
         },
         {
           "stepId": "S2",
           "role": "lab_director",
           "surface": "H5",
           "action": "在审批中心完成同意或驳回",
-          "statePreset": "sample_intake.status = approved"
+          "statePreset": "sample_intake.status = completed"
         }
       ]
     }

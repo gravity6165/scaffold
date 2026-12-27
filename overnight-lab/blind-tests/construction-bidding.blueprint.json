@@ -194,12 +194,12 @@
         {
           "id": "awarded",
           "label": "已定标",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "aborted",
           "label": "已流标",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -207,7 +207,10 @@
           "from": "preparing",
           "to": "tendering",
           "action": "publish_bid",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "cost_director",
+            "bid_specialist"
+          ],
           "guard": "",
           "isException": false
         },
@@ -215,7 +218,10 @@
           "from": "tendering",
           "to": "awarded",
           "action": "award_bid",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "cost_director",
+            "bid_specialist"
+          ],
           "guard": "",
           "isException": false
         },
@@ -223,7 +229,10 @@
           "from": "tendering",
           "to": "aborted",
           "action": "abort_bid",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "cost_director",
+            "bid_specialist"
+          ],
           "guard": "",
           "isException": true
         }
@@ -246,12 +255,12 @@
         {
           "id": "settled",
           "label": "已确认签证",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "rejected",
           "label": "已驳回",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -259,7 +268,10 @@
           "from": "submitted",
           "to": "verifying",
           "action": "verify_visa",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "cost_director",
+            "site_engineer"
+          ],
           "guard": "",
           "isException": false
         },
@@ -267,7 +279,10 @@
           "from": "verifying",
           "to": "settled",
           "action": "settle_visa",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "cost_director",
+            "site_engineer"
+          ],
           "guard": "",
           "isException": false
         },
@@ -275,7 +290,10 @@
           "from": "verifying",
           "to": "rejected",
           "action": "reject_visa",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "cost_director",
+            "site_engineer"
+          ],
           "guard": "",
           "isException": true
         }
@@ -601,14 +619,14 @@
           "role": "bid_specialist",
           "surface": "PC",
           "action": "创建招标标段并提交审批",
-          "statePreset": "bid_package.status = pending_approval"
+          "statePreset": "bid_package.status = tendering"
         },
         {
           "stepId": "S2",
           "role": "cost_director",
           "surface": "H5",
           "action": "在审批中心完成同意或驳回",
-          "statePreset": "bid_package.status = approved"
+          "statePreset": "bid_package.status = awarded"
         }
       ]
     }

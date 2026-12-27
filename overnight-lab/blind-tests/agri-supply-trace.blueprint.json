@@ -199,7 +199,7 @@
         {
           "id": "recalled",
           "label": "已召回",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -207,7 +207,10 @@
           "from": "harvested",
           "to": "inspecting",
           "action": "submit_inspection",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "buyer",
+            "trace_qc"
+          ],
           "guard": "",
           "isException": false
         },
@@ -215,7 +218,10 @@
           "from": "inspecting",
           "to": "certified",
           "action": "certify_batch",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "supply_director",
+            "trace_qc"
+          ],
           "guard": "",
           "isException": false
         },
@@ -223,7 +229,10 @@
           "from": "inspecting",
           "to": "recalled",
           "action": "recall_batch",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "supply_director",
+            "trace_qc"
+          ],
           "guard": "",
           "isException": true
         },
@@ -231,7 +240,9 @@
           "from": "certified",
           "to": "recalled",
           "action": "recall_batch",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "supply_director"
+          ],
           "guard": "",
           "isException": true
         }
@@ -259,12 +270,12 @@
         {
           "id": "received",
           "label": "已验收",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "cancelled",
           "label": "已作废",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -272,7 +283,9 @@
           "from": "draft",
           "to": "quoting",
           "action": "submit_quote",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "buyer"
+          ],
           "guard": "",
           "isException": false
         },
@@ -280,7 +293,9 @@
           "from": "quoting",
           "to": "confirmed",
           "action": "confirm_order",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "supply_director"
+          ],
           "guard": "",
           "isException": false
         },
@@ -288,7 +303,10 @@
           "from": "confirmed",
           "to": "received",
           "action": "confirm_receipt",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "buyer",
+            "trace_qc"
+          ],
           "guard": "",
           "isException": false
         },
@@ -296,7 +314,10 @@
           "from": "quoting",
           "to": "cancelled",
           "action": "cancel_order",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "supply_director",
+            "buyer"
+          ],
           "guard": "",
           "isException": true
         }
@@ -622,14 +643,14 @@
           "role": "buyer",
           "surface": "PC",
           "action": "创建溯源批次单并提交审批",
-          "statePreset": "trace_batch.status = pending_approval"
+          "statePreset": "trace_batch.status = inspecting"
         },
         {
           "stepId": "S2",
           "role": "supply_director",
           "surface": "H5",
           "action": "在审批中心完成同意或驳回",
-          "statePreset": "trace_batch.status = approved"
+          "statePreset": "trace_batch.status = certified"
         }
       ]
     }

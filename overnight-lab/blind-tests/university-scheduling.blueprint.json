@@ -233,12 +233,12 @@
         {
           "id": "published",
           "label": "已发布课表",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "returned",
           "label": "已退回修改",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -246,7 +246,10 @@
           "from": "drafting",
           "to": "checking",
           "action": "submit_check",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "scheduler",
+            "dean"
+          ],
           "guard": "",
           "isException": false
         },
@@ -254,7 +257,10 @@
           "from": "checking",
           "to": "published",
           "action": "publish_schedule",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "scheduler",
+            "dean"
+          ],
           "guard": "",
           "isException": false
         },
@@ -262,7 +268,10 @@
           "from": "checking",
           "to": "returned",
           "action": "return_schedule",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "scheduler",
+            "dean"
+          ],
           "guard": "",
           "isException": true
         }
@@ -285,12 +294,12 @@
         {
           "id": "approved",
           "label": "已生效调课",
-          "category": "completed"
+          "category": "terminal"
         },
         {
           "id": "rejected",
           "label": "已驳回申请",
-          "category": "rejected"
+          "category": "terminal"
         }
       ],
       "transitions": [
@@ -298,7 +307,11 @@
           "from": "submitted",
           "to": "reviewing",
           "action": "start_review",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "teacher",
+            "scheduler",
+            "dean"
+          ],
           "guard": "",
           "isException": false
         },
@@ -306,7 +319,11 @@
           "from": "reviewing",
           "to": "approved",
           "action": "approve_change",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "teacher",
+            "scheduler",
+            "dean"
+          ],
           "guard": "",
           "isException": false
         },
@@ -314,7 +331,11 @@
           "from": "reviewing",
           "to": "rejected",
           "action": "reject_change",
-          "allowedRoles": [],
+          "allowedRoles": [
+            "teacher",
+            "scheduler",
+            "dean"
+          ],
           "guard": "",
           "isException": true
         }
@@ -705,14 +726,14 @@
           "role": "scheduler",
           "surface": "PC",
           "action": "创建学期排课表并提交审批",
-          "statePreset": "schedule_plan.status = pending_approval"
+          "statePreset": "schedule_plan.status = checking"
         },
         {
           "stepId": "S2",
           "role": "dean",
           "surface": "H5",
           "action": "在审批中心完成同意或驳回",
-          "statePreset": "schedule_plan.status = approved"
+          "statePreset": "schedule_plan.status = published"
         }
       ]
     }
