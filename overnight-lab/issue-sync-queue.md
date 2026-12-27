@@ -212,3 +212,111 @@
   1. The 10 older Wave 1 `overnight-lab/blind-tests/*.blueprint.json` still fail `instantiate-demo.mjs` due to empty `allowedRoles: []` in their `stateMachines[].transitions` (e.g., `pet-hospital-emr.blueprint.json` still fails `B1-SM` after W2-RC1 removes the `completed`/`rejected` false positive).
   2. `verify-formal-invariants.mjs` and `run-autonomous-critic.mjs` currently auto-scan `blueprints/` and `overnight-lab/blind-tests/`, not `overnight-lab/wave2-probes/` or `overnight-lab/wave2-vault/` (kept isolated during Wave 2 for anti-leakage).
   3. Only `solar-wind-scada` received full generated-instance PC+H5 `tsc --noEmit` verification in Batch 3; the other 9 temp instances were validated through `instantiate-demo.mjs` + `verify-formal-invariants.mjs`.
+
+### Entry 18 — Overnight RSI Phase 1 (P1: Harness Hardening)
+- Branch / Worktree: `overnight/rsi-20261226` (`/working_dir/c_ac4d5fffcd40172c/demo-factory-scaffold-rsi`) branched from `master` HEAD `a9bb4e4e33e20d36d47f117c364c505f32e50476`
+- Action: `harness` (local queue only; zero GitHub MCP write calls; zero touches to `master`/`main`/`.github/workflows/`)
+- Deliverables:
+  1. Decoupled 2-tier rules: slimmed `AGENTS.md` from 124 lines to **48 lines** (`<= 120`), extracted review-only standards/matrices/anti-patterns to `REVIEW.md` (**101 lines**).
+  2. Added `scripts/verify-from-base-ref.mjs`: extracts immutable rules & gates from `baseRef` (`a9bb4e4`) into a temp `0444` read-only dir before running against working tree.
+  3. Added `overnight-lab/progress.json`, `scripts/verify-silent.mjs` (1-line PASS / verbose FAIL), and `scripts/build-handoff.mjs` (0-token CLI snapshot `< 300` lines).
+- Verification Proof:
+  - Clean dry-run: `PASS verify-silent (26/26 gates, 8.63s)` and `PASS verify-from-base-ref base=a9bb4e4 (4/4 gates, rules=AGENTS.md:7111fd8a3344 rulesMissing=REVIEW.md)`.
+  - Real bug injection (`insurance-claims.blueprint.json` `fnol_report.closed.category: "terminal" -> "active"`):
+    - `verify-from-base-ref.mjs`: **EXIT 1** (`1/4 failed`, `verify-domain-blueprints.mjs` B1-SM 3 violations).
+    - `verify-silent.mjs`: **EXIT 1** (`3/26 failed`: `verify-domain-blueprints.mjs`, `verify-blueprint-compiler.mjs`, `verify-template-reuse.mjs`).
+  - Reverted cleanly (`git checkout -- blueprints/insurance-claims.blueprint.json`):
+    - `PASS verify-silent (26/26 gates, 8.22s)`
+    - `PASS verify-from-base-ref base=a9bb4e4 (4/4 gates, rules=AGENTS.md:7111fd8a3344 rulesMissing=REVIEW.md)`
+- Status: `P1.passes = true`, `round = 1/12`, ready for fresh-context **P2**.
+
+### Entry 19 — Overnight RSI Phase 2 (P2: Probe Batch A)
+- Branch / Worktree: `overnight/rsi-20261226` (`/working_dir/c_ac4d5fffcd40172c/demo-factory-scaffold-rsi`), base HEAD `6d39f1f` (`baseRef: a9bb4e4e33e20d36d47f117c364c505f32e50476`)
+- Action: `new_defect` + `verify` (local queue only; zero GitHub MCP write calls; zero scaffold edits; zero hand-patched instances)
+- Probes (uncommitted -> committed in P2):
+  - `overnight-lab/sdd-deltas/clinic-triage-scheduling.delta.md` + `overnight-lab/p2-probes/clinic-triage-scheduling.blueprint.json`
+  - `overnight-lab/sdd-deltas/freight-settlement-ledger.delta.md` + `overnight-lab/p2-probes/freight-settlement-ledger.blueprint.json`
+  - `overnight-lab/sdd-deltas/elevator-field-inspection.delta.md` + `overnight-lab/p2-probes/elevator-field-inspection.blueprint.json`
+- Instantiate & Production Build Evidence (sequential, `NODE_OPTIONS="--max-old-space-size=2048"`):
+  - `clinic-triage-scheduling`: `instantiate-demo` PASS (`121ms`, `pcPagesGenerated: 6`, `zone0LockedFiles: 26`), PC `next build` PASS (`23.7s`, 10/10 static pages), H5 `vite build` PASS (`4.75s`)
+  - `freight-settlement-ledger`: `instantiate-demo` PASS (`83ms`, `pcPagesGenerated: 6`, `zone0LockedFiles: 26`), PC `next build` PASS (`21.1s`, 10/10 static pages), H5 `vite build` PASS (`4.89s`)
+  - `elevator-field-inspection`: `instantiate-demo` PASS (`97ms`, `pcPagesGenerated: 5`, `zone0LockedFiles: 26`), PC `next build` PASS (`20.4s`, 9/9 static pages), H5 `vite build` PASS (`4.94s`)
+- Scaffold Gate & Critic Evidence:
+  - `node scripts/verify-silent.mjs` -> `PASS verify-silent (26/26 gates, 8.21s)`
+  - `node scripts/verify-interaction-keyframes.mjs` -> `PASS verify-interaction-keyframes (1/1 live flows clean: h5-approval-tab-transition)`
+  - `node scripts/run-autonomous-critic.mjs` -> `CRITIC BASELINE PASS: static=14/14, liveDom=1/1 (dom:h5:/)`
+- Known Gap / New Findings:
+  1. **`[B5-RULES]` missing external `.rules.json` (3/3 probes)**:
+     - `clinic-triage-scheduling`: `MODEL VIOLATION [B5-RULES] clinic-triage-scheduling - external .rules.json file is missing or unreadable`
+     - `freight-settlement-ledger`: `MODEL VIOLATION [B5-RULES] freight-settlement-ledger - external .rules.json file is missing or unreadable`
+     - `elevator-field-inspection`: `MODEL VIOLATION [B5-RULES] elevator-field-inspection - external .rules.json file is missing or unreadable`
+     - Repro: `node scripts/verify-blueprint-model.mjs --blueprint overnight-lab/p2-probes/<slug>.blueprint.json`
+  2. **P1-2 (corrected root cause) — Dangling source symlink `apps/h5-mobile/node_modules` + silent no-op in `ensureSymlink`**:
+     - Original note mischaracterized this as a minor DX gap ("not auto-symlinked"). True root cause: `apps/h5-mobile/node_modules` in the worktree pointed to missing `/working_dir/c_ac4d5fffcd40172c/demo-factory-scaffold/apps/h5-mobile/node_modules` (dangling symlink), and `instantiate-demo.mjs:ensureSymlink` silently returned when `!fs.existsSync(targetPath)` with no fallback or warning, leaving `/tmp/p2-inst-<slug>/apps/h5-mobile/node_modules` absent.
+     - Repro: `node scripts/instantiate-demo.mjs --blueprint overnight-lab/p2-probes/clinic-triage-scheduling.blueprint.json --out /tmp/p2-inst-clinic-triage-scheduling && ls -la /tmp/p2-inst-clinic-triage-scheduling/apps/h5-mobile/node_modules`
+  3. **P1-1 (added by P2 independent audit) — Silent PC skip in Critic & keyframes gates**:
+     - With `apps/pc-admin/out` missing, `scripts/run-autonomous-critic.mjs` silently skipped PC (`liveDom=1/1 (dom:h5:/)`, EXIT=0) and `scripts/verify-interaction-keyframes.mjs` silently skipped PC (`1/1 live flows clean`, EXIT=0).
+- Status: `P2.passes = true`, `round = 2/12` (P1-1 & P1-2 remediated in P3 below).
+
+### Entry 20 — Overnight RSI Phase 3 (P3: Adversarial Fixes for P2 P1s + Blind Batch B)
+- Branch / Worktree: `overnight/rsi-20261226` (`/working_dir/c_ac4d5fffcd40172c/demo-factory-scaffold-rsi`), base HEAD `bd43c9f` (`baseRef: a9bb4e4e33e20d36d47f117c364c505f32e50476`)
+- Action: `fix` + `verify` + `blind_batch_b` (local queue only; zero GitHub MCP write calls; zero touches to `master`/`main`/`.github/workflows/` or evals repo)
+- Part A — Remediation of P2 Independent Audit P1 Defects (RED -> GREEN proofs):
+  1. **P1-1 — Stop silent PC skip in `scripts/run-autonomous-critic.mjs` & `scripts/verify-interaction-keyframes.mjs`**:
+     - Fix: Both scripts now fail loudly (`EXIT=1`) when `apps/pc-admin/out` or `apps/h5-mobile/dist` is missing, with explicit `--skip-missing-dist` opt-out that emits a `WARN`.
+     - RED (before fix, `apps/pc-admin/out` missing): Critic exited `0` (`liveDom=1/1 (dom:h5:/)`); Keyframes exited `0` (`1/1 live flows clean`).
+     - RED (after fix, `apps/pc-admin/out` missing): Critic `EXIT=1` (`Missing required build output(s) for live DOM audit: apps/pc-admin/out`); Keyframes `EXIT=1` (`missing required build output(s): apps/pc-admin/out`).
+     - Opt-out check (`--skip-missing-dist`): Critic emitted `WARN` (`EXIT=0`); Keyframes emitted `WARN` (`EXIT=0`).
+     - GREEN (after rebuilding `apps/pc-admin/out` 70/70 static pages):
+       - `node scripts/run-autonomous-critic.mjs` -> `CRITIC BASELINE PASS: static=14/14, liveDom=5/5 (dom:pc:/, dom:pc:/users/, dom:pc:/templates/list-table/, dom:pc:/templates/wizard/, dom:h5:/)` (`EXIT=0`)
+       - `node scripts/verify-interaction-keyframes.mjs` -> `PASS verify-interaction-keyframes (3/3 live flows clean: pc-step-wizard, pc-list-view-toggle, h5-approval-tab-transition)` (`EXIT=0`)
+  2. **P1-2 — Fix `ensureSymlink` dangling source symlink handling in `scripts/instantiate-demo.mjs` + remove dangling `apps/h5-mobile/node_modules` symlink**:
+     - Fix: `ensureSymlink` now accepts `{ fallbackTargetPath, label }`, emits explicit `WARN` when falling back to root `node_modules`, and removes any dangling link if neither target nor fallback exists. Removed dangling untracked `apps/h5-mobile/node_modules` in worktree.
+     - RED (before fix): instantiating `clinic-triage-scheduling` left `/tmp/p3-red-check/apps/h5-mobile/node_modules` absent (`H5_NODE_MODULES_ABSENT`).
+     - GREEN (after fix): instantiating `clinic-triage-scheduling` emitted explicit fallback `WARN`, linked `apps/h5-mobile/node_modules -> .../demo-factory-scaffold-rsi/node_modules`, and `vite build` succeeded in `4.56s` with zero manual `ln -sfn`.
+- Part B — Blind Batch B (3 New Disjoint Industries, sibling `.rules.json` resolving `[B5-RULES]` without relaxing contract):
+  - `solar-grid-om` (`overnight-lab/sdd-deltas/solar-grid-om.delta.md` 26L + `overnight-lab/p3-probes/solar-grid-om.{blueprint,rules}.json`): model PASS, invariants PASS, instantiate PASS (`89ms`, `pcPagesGenerated: 6`, `zone0: 26`), PC hygiene PASS (6 pages), H5 hygiene PASS (H1-H26), PC `tsc` + `next build` PASS (`20.5s`, 10/10 pages), H5 `tsc` + `vite build` PASS (`4.19s`)
+  - `customs-bonded-clearance` (`overnight-lab/sdd-deltas/customs-bonded-clearance.delta.md` 25L + `overnight-lab/p3-probes/customs-bonded-clearance.{blueprint,rules}.json`): model PASS, invariants PASS, instantiate PASS (`81ms`, `pcPagesGenerated: 6`, `zone0: 26`), PC hygiene PASS (6 pages), H5 hygiene PASS (H1-H26), PC `tsc` + `next build` PASS (`18.8s`, 10/10 pages), H5 `tsc` + `vite build` PASS (`4.02s`)
+  - `broadcast-ad-trafficking` (`overnight-lab/sdd-deltas/broadcast-ad-trafficking.delta.md` 25L + `overnight-lab/p3-probes/broadcast-ad-trafficking.{blueprint,rules}.json`): model PASS, invariants PASS, instantiate PASS (`87ms`, `pcPagesGenerated: 6`, `zone0: 26`), PC hygiene PASS (6 pages), H5 hygiene PASS (H1-H26), PC `tsc` + `next build` PASS (`19.4s`, 10/10 pages), H5 `tsc` + `vite build` PASS (`4.23s`)
+- Worktree Gate Evidence:
+  - `node scripts/verify-silent.mjs` -> `PASS verify-silent (26/26 gates, 14.28s)`
+  - `node scripts/verify-from-base-ref.mjs` -> `PASS verify-from-base-ref base=a9bb4e4 (4/4 gates, rules=AGENTS.md:7111fd8a3344 rulesMissing=REVIEW.md)`
+- Status: `P3.passes = true`, `round = 3/12`, 0 remaining P1 defects.
+
+### Entry 21 — Overnight RSI Phase 4 (P4: Frozen Vault Evaluation, W2-RC1 Drift Check, Subtraction Audit & Final Ledger)
+- Branch / Worktree: `overnight/rsi-20261226` (`/working_dir/c_ac4d5fffcd40172c/demo-factory-scaffold-rsi`), base HEAD `c347cc1` (`baseRef: a9bb4e4e33e20d36d47f117c364c505f32e50476`)
+- Action: `verify` + `finalize` (local queue only; zero GitHub MCP write calls; zero touches to `master`/`main`/`.github/workflows/` or evals repo; zero speculative code churn)
+- P3 Adversarial Peer-Review Summary:
+  - Verdict: **PASS** — P1-1 (loud-fail missing PC/H5 dist in Critic & keyframes with explicit `--skip-missing-dist` WARN opt-out) and P1-2 (`ensureSymlink` fallback to root `node_modules` with explicit WARN + dangling link removal) verified via RED -> GREEN proofs; Blind Batch B (`solar-grid-om`, `customs-bonded-clearance`, `broadcast-ad-trafficking`) passed 3/3 one-shot with sibling `.rules.json` resolving `[B5-RULES]`.
+- P4 Read-Only Frozen Holdout Vault & W2-RC1 Drift Check (cleaned `/tmp/p4-vault-*` after check):
+  - `solar-wind-scada`: `business-invariants` PASS (`149ms`), `validateBlueprint` `0` violations (terminal cats `completed`/`rejected`, `nonTermZero=0`), `instantiate-demo` PASS (`245ms`, `5` PC pages), `verify-pc-ui-hygiene --target` PASS (`5 pages clean, zone0=26 locked`), `verify-h5-ui-hygiene --target` PASS (`H1-H26 clean, zone0=26 locked`).
+  - `film-studio-postprod`: `business-invariants` PASS (`135ms`), `validateBlueprint` `0` violations (terminal cats `completed`/`rejected`, `nonTermZero=0`), `instantiate-demo` PASS (`208ms`, `5` PC pages), `verify-pc-ui-hygiene --target` PASS (`5 pages clean, zone0=26 locked`), `verify-h5-ui-hygiene --target` PASS (`H1-H26 clean, zone0=26 locked`).
+  - `waste-hazmat-disposal`: `business-invariants` PASS (`131ms`), `validateBlueprint` `0` violations (terminal cats `completed`/`rejected`, `nonTermZero=0`), `instantiate-demo` PASS (`223ms`, `5` PC pages), `verify-pc-ui-hygiene --target` PASS (`5 pages clean, zone0=26 locked`), `verify-h5-ui-hygiene --target` PASS (`H1-H26 clean, zone0=26 locked`).
+  - `verify-domain-blueprints.mjs --self-test` -> `SELF-TEST PASSED` (`W2-RC1` `terminalCategories` at lines 507 & 637 verified zero regression).
+  - Note: all 3 instantiations emitted the expected `WARN instantiate-demo: h5-mobile node_modules target missing/dangling` fallback notice from P1-2.
+- Subtraction Audit (`a9bb4e4..HEAD`):
+  - **PASS (0 items pruned, 0 dead/redundant artifacts added)**. All 3 new scripts (`scripts/build-handoff.mjs`, `scripts/verify-from-base-ref.mjs`, `scripts/verify-silent.mjs`) are referenced in `AGENTS.md` (and `REVIEW.md` for `verify-from-base-ref.mjs`).
+  - False-positive check: `0%` FP across 3/3 Frozen Holdout Vaults and Critic baseline (`static=14/14, liveDom=5/5`).
+- Final Verification Suite (on HEAD `c347cc1`):
+  - `node scripts/verify-silent.mjs` -> `PASS verify-silent (26/26 gates, 14.93s)`
+  - `node scripts/verify-from-base-ref.mjs` -> `PASS verify-from-base-ref base=a9bb4e4 (4/4 gates, rules=AGENTS.md:7111fd8a3344 rulesMissing=REVIEW.md)`
+  - `node scripts/run-autonomous-critic.mjs` -> `CRITIC BASELINE PASS: static=14/14, liveDom=5/5 (dom:pc:/, dom:pc:/users/, dom:pc:/templates/list-table/, dom:pc:/templates/wizard/, dom:h5:/)`
+  - `node scripts/verify-interaction-keyframes.mjs` -> `PASS verify-interaction-keyframes (3/3 live flows clean: pc-step-wizard, pc-list-view-toggle, h5-approval-tab-transition)`
+- Pre-Existing P2 Follow-Up Notes (intentionally NOT modified to keep `overnight/rsi-20261226` diff minimal):
+  1. `#30` pre-existing `font-mono` size sites in `apps/h5-mobile/src/views/v3/`:
+     - `apps/h5-mobile/src/views/v3/BatchScanSplitView.tsx:282` (`font-mono text-[11px]`)
+     - `apps/h5-mobile/src/views/v3/SingleScanView.tsx:203` (`font-mono text-[13px]`)
+  2. P2 DX optimization: skip launching Playwright/Chromium inside `run-autonomous-critic.mjs` / `verify-interaction-keyframes.mjs` when `--skip-missing-dist` leaves zero target builds to audit.
+- Status: `P4.passes = true`, `round = 4/12`, `overallStatus = COMPLETE_AWAITING_HUMAN_REVIEW`. Stopped cleanly for human review/merge.
+
+## feat/evals-faq-wall-upgrade (Isolated Evals & Review Calibration Upgrade)
+
+- Date: 2026-12-26
+- Base commit: `a9bb4e4` (branch `feat/evals-faq-wall-upgrade`, worktree `demo-factory-scaffold-evals`)
+- Related: Issue #48 (Tiered Autonomous Critic calibration)
+- Summary: Operationalized Hamel Husain & Shreya Shankar Evals FAQ at the Review, Critic & Dataset layers without bloating the 26-gate static wall (`scripts/run-verify-gate.mjs` untouched).
+  - Upgraded `scripts/run-autonomous-critic.mjs` benchmark to report explicit `TPR`, `TNR`, `dev` vs frozen `test` split, and `LOW_POWER` flag when `n < 20` (replaces flat `0/3` `0% FP` claim).
+  - Added `contracts/critic-judge-specs.json` (7 single-failure-mode binary `PASS/FAIL` specs: 5 `L1_CODE`, 2 `L2_JUDGE` with minimal `contextSlice`).
+  - Added `scripts/evals-report-tools.mjs` (`transition-matrix`, `axial-summary`, `tuple-probe-check`, `judge-spec-check`, `--self-test` with real RED→GREEN proofs).
+  - Added `docs/evals-faq-upgrade-plan.md` and `docs/evals-review-playbook.md`.
+- Note: No GitHub MCP writes performed; queue entry ready for manual sync when merging into `overnight/rsi-20261226` / `master`.

@@ -1,0 +1,749 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "solar-grid-om",
+  "shortName": "光伏运维派单",
+  "name": "光伏电站运维与逆变器派单平台",
+  "systemType": "新能源运维EAM",
+  "industry": "集中式光伏运维与电力调度",
+  "complexity": "标准",
+  "domain": {
+    "id": "solar-grid-om",
+    "key": "solar-grid-om",
+    "name": "光伏电站运维与逆变器派单平台",
+    "requiresLedger": false,
+    "description": "面向集中式光伏电站的逆变器台账、组串故障派单、红外实拍复核与电网限电调度令协同平台。",
+    "roles": [
+      {
+        "id": "om_director",
+        "label": "运维总监",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "dispatcher",
+        "label": "值班调度员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "field_tech",
+        "label": "巡检技师",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "interactionContract": {
+    "steps": [
+      {
+        "id": "s1-ai-diagnose",
+        "category": "ai_capability",
+        "actions": [
+          "classify",
+          "recommend"
+        ],
+        "entity": "fault_dispatch",
+        "summary": "基于逆变器告警码与发电曲线预测故障等级与备件建议"
+      },
+      {
+        "id": "s2-human-dispatch",
+        "category": "human_action",
+        "actions": [
+          "review_approve",
+          "edit_override"
+        ],
+        "entity": "fault_dispatch",
+        "role": "dispatcher",
+        "summary": "调度员复核告警等级并指派就近巡检技师"
+      },
+      {
+        "id": "s3-system-gate",
+        "category": "system_gate",
+        "actions": [
+          "enforce_rbac",
+          "state_transition",
+          "audit_trail"
+        ],
+        "entity": "curtailment_order",
+        "summary": "强制校验限电调度令总监签批权限并留存执行审计"
+      }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": [
+      "格尔木一号电站",
+      "张掖北滩阵列",
+      "哈密戈壁升压站",
+      "敦煌光储示范区"
+    ],
+    "people": [
+      "周明轩",
+      "陈泊远",
+      "李安然",
+      "赵宇航"
+    ],
+    "titles": [
+      "INV-A12 直流过压跳闸派单",
+      "B区组串逆变器绝缘阻抗告警",
+      "哈密升压站午间电网限电令",
+      "张掖三号方阵红外热斑复查"
+    ]
+  },
+  "entities": [
+    {
+      "id": "solar_inverter",
+      "name": "逆变器台账",
+      "shortName": "逆变器",
+      "createButtonLabel": "新增逆变器",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "inverterCode",
+          "label": "逆变器编码",
+          "type": "string"
+        },
+        {
+          "name": "stationName",
+          "label": "所属电站",
+          "type": "string"
+        },
+        {
+          "name": "arrayZone",
+          "label": "阵列区",
+          "type": "string"
+        },
+        {
+          "name": "capacityKw",
+          "label": "额定功率kW",
+          "type": "number"
+        },
+        {
+          "name": "installStatus",
+          "label": "运行状态",
+          "type": "string"
+        },
+        {
+          "name": "lastMaintainAt",
+          "label": "上次巡检",
+          "type": "datetime",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "fault_dispatch",
+      "name": "故障派单",
+      "shortName": "故障派单",
+      "createButtonLabel": "新建派单",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "dispatchNo",
+          "label": "派单号",
+          "type": "string"
+        },
+        {
+          "name": "inverterCode",
+          "label": "逆变器编码",
+          "type": "string"
+        },
+        {
+          "name": "alarmCode",
+          "label": "告警代码",
+          "type": "string"
+        },
+        {
+          "name": "lossEstimateKwh",
+          "label": "预估损失电量",
+          "type": "number"
+        },
+        {
+          "name": "assignedTech",
+          "label": "责任技师",
+          "type": "string"
+        },
+        {
+          "name": "faultPhotoUrl",
+          "label": "红外实拍图",
+          "type": "attachment",
+          "required": true
+        },
+        {
+          "name": "resolutionNote",
+          "label": "消缺说明",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "curtailment_order",
+      "name": "限电调度令",
+      "shortName": "限电令",
+      "createButtonLabel": "下达限电令",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "orderNo",
+          "label": "调度令号",
+          "type": "string"
+        },
+        {
+          "name": "stationName",
+          "label": "所属电站",
+          "type": "string"
+        },
+        {
+          "name": "gridReason",
+          "label": "限电原因",
+          "type": "string"
+        },
+        {
+          "name": "targetPowerKw",
+          "label": "目标出力kW",
+          "type": "number"
+        },
+        {
+          "name": "windowStart",
+          "label": "开始时间",
+          "type": "datetime"
+        },
+        {
+          "name": "windowEnd",
+          "label": "结束时间",
+          "type": "datetime"
+        },
+        {
+          "name": "approvalComment",
+          "label": "签批意见",
+          "type": "string",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "fault_dispatch",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "label": "草稿",
+          "category": "draft"
+        },
+        {
+          "id": "pending_review",
+          "label": "待复核",
+          "category": "pending_approval"
+        },
+        {
+          "id": "submitted",
+          "label": "已派发",
+          "category": "in_progress"
+        },
+        {
+          "id": "completed",
+          "label": "已消缺",
+          "category": "completed"
+        },
+        {
+          "id": "rejected",
+          "label": "已驳回",
+          "category": "rejected"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_review",
+          "action": "submit_review",
+          "allowedRoles": [
+            "dispatcher",
+            "om_director"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "pending_review",
+          "to": "submitted",
+          "action": "approve_dispatch",
+          "allowedRoles": [
+            "dispatcher",
+            "om_director"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "submitted",
+          "to": "completed",
+          "action": "complete_repair",
+          "allowedRoles": [
+            "field_tech",
+            "om_director"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "pending_review",
+          "to": "rejected",
+          "action": "reject_dispatch",
+          "allowedRoles": [
+            "om_director"
+          ],
+          "guard": "",
+          "isException": true
+        }
+      ]
+    },
+    {
+      "entity": "curtailment_order",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "label": "草稿",
+          "category": "draft"
+        },
+        {
+          "id": "pending_approval",
+          "label": "待签批",
+          "category": "pending_approval"
+        },
+        {
+          "id": "active",
+          "label": "执行中",
+          "category": "in_progress"
+        },
+        {
+          "id": "closed",
+          "label": "已结束",
+          "category": "completed"
+        },
+        {
+          "id": "cancelled",
+          "label": "已作废",
+          "category": "rejected"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "request_signoff",
+          "allowedRoles": [
+            "dispatcher",
+            "om_director"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "pending_approval",
+          "to": "active",
+          "action": "approve_order",
+          "allowedRoles": [
+            "om_director"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "active",
+          "to": "closed",
+          "action": "close_order",
+          "allowedRoles": [
+            "dispatcher",
+            "om_director"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "pending_approval",
+          "to": "cancelled",
+          "action": "cancel_order",
+          "allowedRoles": [
+            "om_director"
+          ],
+          "guard": "",
+          "isException": true
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": {
+    "om_director": {
+      "label": "运维总监",
+      "modules": [
+        "overview-dashboard",
+        "mod-solar_inverter",
+        "mod-fault_dispatch",
+        "mod-curtailment_order",
+        "mod-om_assistant"
+      ],
+      "entities": {
+        "solar_inverter": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "fault_dispatch": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "curtailment_order": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ]
+      }
+    },
+    "dispatcher": {
+      "label": "值班调度员",
+      "modules": [
+        "overview-dashboard",
+        "mod-solar_inverter",
+        "mod-fault_dispatch",
+        "mod-curtailment_order",
+        "mod-om_assistant"
+      ],
+      "entities": {
+        "solar_inverter": [
+          "read",
+          "update"
+        ],
+        "fault_dispatch": [
+          "read",
+          "create",
+          "update"
+        ],
+        "curtailment_order": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    },
+    "field_tech": {
+      "label": "巡检技师",
+      "modules": [
+        "mod-fault_dispatch"
+      ],
+      "entities": {
+        "solar_inverter": [
+          "read"
+        ],
+        "fault_dispatch": [
+          "read",
+          "update"
+        ],
+        "curtailment_order": [
+          "read"
+        ]
+      }
+    }
+  },
+  "workflows": [
+    {
+      "id": "wf-fault_dispatch-review",
+      "name": "逆变器故障派单复核流",
+      "entity": "fault_dispatch",
+      "trigger": "submit",
+      "steps": [
+        {
+          "id": "step-dispatcher",
+          "label": "调度员复核",
+          "role": "dispatcher"
+        },
+        {
+          "id": "step-director",
+          "label": "总监高损审批",
+          "role": "om_director"
+        }
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "电站总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "om_director",
+        "dispatcher"
+      ],
+      "entities": [
+        "solar_inverter",
+        "fault_dispatch",
+        "curtailment_order"
+      ]
+    },
+    {
+      "moduleId": "mod-solar_inverter",
+      "moduleName": "逆变器台账",
+      "route": "/solar-inverter",
+      "floorplan": "list",
+      "primaryEntity": "solar_inverter",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "om_director",
+        "dispatcher"
+      ],
+      "entities": [
+        "solar_inverter"
+      ]
+    },
+    {
+      "moduleId": "mod-fault_dispatch",
+      "moduleName": "故障派单",
+      "route": "/fault-dispatch",
+      "floorplan": "approval",
+      "primaryEntity": "fault_dispatch",
+      "mutationScope": "entity",
+      "templateCapability": "agent-approvals",
+      "roles": [
+        "om_director",
+        "dispatcher",
+        "field_tech"
+      ],
+      "entities": [
+        "fault_dispatch"
+      ]
+    },
+    {
+      "moduleId": "mod-curtailment_order",
+      "moduleName": "限电调度令",
+      "route": "/curtailment-order",
+      "floorplan": "calendar",
+      "primaryEntity": "curtailment_order",
+      "mutationScope": "entity",
+      "templateCapability": "calendar-month-day",
+      "roles": [
+        "om_director",
+        "dispatcher"
+      ],
+      "entities": [
+        "curtailment_order"
+      ]
+    },
+    {
+      "moduleId": "mod-om_assistant",
+      "moduleName": "运维助手",
+      "route": "/om-assistant",
+      "floorplan": "chat",
+      "primaryEntity": "fault_dispatch",
+      "mutationScope": "none",
+      "templateCapability": "agent-chat",
+      "roles": [
+        "om_director",
+        "dispatcher"
+      ],
+      "entities": [
+        "fault_dispatch"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "运维工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "om_director",
+        "dispatcher",
+        "field_tech"
+      ],
+      "entities": [
+        "fault_dispatch",
+        "curtailment_order"
+      ]
+    },
+    {
+      "moduleId": "m-fault_dispatch",
+      "moduleName": "现场消缺",
+      "scenario": "list",
+      "route": "/fault-dispatch",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "om_director",
+        "dispatcher",
+        "field_tech"
+      ],
+      "entities": [
+        "fault_dispatch"
+      ]
+    },
+    {
+      "moduleId": "m-curtailment_order",
+      "moduleName": "限电签批",
+      "scenario": "list",
+      "route": "/curtailment-order",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "om_director",
+        "dispatcher"
+      ],
+      "entities": [
+        "curtailment_order"
+      ]
+    },
+    {
+      "moduleId": "m-solar_inverter",
+      "moduleName": "逆变器台账",
+      "scenario": "list",
+      "route": "/solar-inverter",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "om_director",
+        "dispatcher"
+      ],
+      "entities": [
+        "solar_inverter"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-solar_inverter",
+      "label": "逆变器台账",
+      "group": "电站资产",
+      "roles": [
+        "om_director",
+        "dispatcher"
+      ],
+      "dutyType": "query",
+      "targetRoute": "/solar-inverter",
+      "targetEntity": "solar_inverter"
+    },
+    {
+      "tileId": "tile-fault_dispatch",
+      "label": "故障派单",
+      "group": "运维协同",
+      "roles": [
+        "om_director",
+        "dispatcher",
+        "field_tech"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/fault-dispatch",
+      "targetEntity": "fault_dispatch"
+    },
+    {
+      "tileId": "tile-curtailment_order",
+      "label": "限电签批",
+      "group": "运维协同",
+      "roles": [
+        "om_director",
+        "dispatcher"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/curtailment-order",
+      "targetEntity": "curtailment_order"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "fault_dispatch",
+      "to": "solar_inverter",
+      "type": "reference"
+    },
+    {
+      "from": "curtailment_order",
+      "to": "solar_inverter",
+      "type": "reference"
+    }
+  ],
+  "orchestrations": [],
+  "demoScripts": [
+    {
+      "id": "ds-solar-grid-om-01",
+      "title": "逆变器故障告警派单与消缺闭环演示",
+      "role": "om_director",
+      "steps": [
+        {
+          "action": "复核告警等级并确认派发",
+          "actorRole": "dispatcher",
+          "route": "/fault-dispatch"
+        },
+        {
+          "action": "签批午间电网限电调度令",
+          "actorRole": "om_director",
+          "route": "/curtailment-order"
+        }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "as-solar-grid-om-01",
+      "title": "消缺拍照与限电签批权限验收",
+      "actorRole": "om_director",
+      "given": "存在待复核逆变器故障派单与限电令",
+      "when": "dispatcher提交后由om_director签批限电令",
+      "then": "单据流转至终态并留存审计轨迹"
+    }
+  ],
+  "businessRules": [
+    "故障派单消缺结单前须上传红外实拍图",
+    "逆变器编码与派单号采用等宽字体展示"
+  ],
+  "terminology": {
+    "core": "新能源运维EAM"
+  },
+  "forbiddenTerms": [
+    "TBD",
+    "Lorem ipsum"
+  ]
+}

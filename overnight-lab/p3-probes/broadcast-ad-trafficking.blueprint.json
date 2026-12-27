@@ -1,0 +1,759 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "broadcast-ad-trafficking",
+  "shortName": "融媒广告排期",
+  "name": "融媒/CTV广告排期监播与补播结算平台",
+  "systemType": "媒资播控AdOps",
+  "industry": "广播电视与CTV广告排期监播",
+  "complexity": "标准",
+  "domain": {
+    "id": "broadcast-ad-trafficking",
+    "key": "broadcast-ad-trafficking",
+    "name": "融媒/CTV广告排期监播与补播结算平台",
+    "requiresLedger": false,
+    "description": "面向广电融媒与CTV平台的频道广告位库存、排期播控质检与漏播补播审批平台。",
+    "roles": [
+      {
+        "id": "traffic_director",
+        "label": "排期总监",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "ad_trafficker",
+        "label": "广告排期员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "qc_reviewer",
+        "label": "播控质检员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "interactionContract": {
+    "steps": [
+      {
+        "id": "s1-ai-qc",
+        "category": "ai_capability",
+        "actions": [
+          "classify",
+          "recommend"
+        ],
+        "entity": "insertion_order",
+        "summary": "自动检测素材时长、响度与违禁词并输出质检风险建议"
+      },
+      {
+        "id": "s2-human-qc",
+        "category": "human_action",
+        "actions": [
+          "review_approve",
+          "edit_override"
+        ],
+        "entity": "insertion_order",
+        "role": "qc_reviewer",
+        "summary": "播控质检员复核素材合规性并出具质检通过意见"
+      },
+      {
+        "id": "s3-system-gate",
+        "category": "system_gate",
+        "actions": [
+          "enforce_rbac",
+          "state_transition",
+          "audit_trail"
+        ],
+        "entity": "makegood_claim",
+        "summary": "强制校验补播抵扣额度总监审批权限并写入审计记录"
+      }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": [
+      "卫视黄金档频道",
+      "都市财经CTV端",
+      "体育赛事直播流",
+      "少儿互动OTT频道"
+    ],
+    "people": [
+      "徐曼妮",
+      "顾言希",
+      "孙启航",
+      "方晓雨"
+    ],
+    "titles": [
+      "黄金档19:30品牌贴片排期",
+      "晚间新闻前15秒TVC质检",
+      "赛事加时导致漏播补播单",
+      "春节CTV开机联播核定单"
+    ]
+  },
+  "entities": [
+    {
+      "id": "ad_inventory_slot",
+      "name": "频道广告位",
+      "shortName": "广告位",
+      "createButtonLabel": "新增广告位",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "slotCode",
+          "label": "广告位编码",
+          "type": "string"
+        },
+        {
+          "name": "channelName",
+          "label": "所属频道",
+          "type": "string"
+        },
+        {
+          "name": "daypart",
+          "label": "时段类型",
+          "type": "string"
+        },
+        {
+          "name": "durationSec",
+          "label": "时长秒",
+          "type": "number"
+        },
+        {
+          "name": "rateCardCny",
+          "label": "刊例价CNY",
+          "type": "number"
+        },
+        {
+          "name": "slotStatus",
+          "label": "售卖状态",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "insertion_order",
+      "name": "广告排期单",
+      "shortName": "排期单",
+      "createButtonLabel": "新建排期",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "orderNo",
+          "label": "排期单号",
+          "type": "string"
+        },
+        {
+          "name": "advertiserName",
+          "label": "广告主",
+          "type": "string"
+        },
+        {
+          "name": "slotCode",
+          "label": "广告位编码",
+          "type": "string"
+        },
+        {
+          "name": "flightStart",
+          "label": "起播日期",
+          "type": "datetime"
+        },
+        {
+          "name": "flightEnd",
+          "label": "停播日期",
+          "type": "datetime"
+        },
+        {
+          "name": "contractAmount",
+          "label": "合同金额CNY",
+          "type": "number"
+        },
+        {
+          "name": "creativeVideoUrl",
+          "label": "母带视频附件",
+          "type": "attachment",
+          "required": true
+        },
+        {
+          "name": "approvalNote",
+          "label": "质检意见",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "makegood_claim",
+      "name": "漏播补播单",
+      "shortName": "补播单",
+      "createButtonLabel": "申请补播",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "claimNo",
+          "label": "补播单号",
+          "type": "string"
+        },
+        {
+          "name": "orderNo",
+          "label": "原排期单号",
+          "type": "string"
+        },
+        {
+          "name": "missedDate",
+          "label": "漏播日期",
+          "type": "datetime"
+        },
+        {
+          "name": "makegoodType",
+          "label": "补偿方式",
+          "type": "string"
+        },
+        {
+          "name": "creditAmount",
+          "label": "折抵金额CNY",
+          "type": "number"
+        },
+        {
+          "name": "proofScreenshotUrl",
+          "label": "监播截图",
+          "type": "attachment",
+          "required": true
+        },
+        {
+          "name": "qcComment",
+          "label": "复核说明",
+          "type": "string",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "insertion_order",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "label": "草稿",
+          "category": "draft"
+        },
+        {
+          "id": "pending_qc",
+          "label": "待质检",
+          "category": "pending_approval"
+        },
+        {
+          "id": "approved",
+          "label": "准播",
+          "category": "in_progress"
+        },
+        {
+          "id": "aired",
+          "label": "已播出",
+          "category": "completed"
+        },
+        {
+          "id": "rejected",
+          "label": "已驳回",
+          "category": "rejected"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_qc",
+          "action": "submit_qc",
+          "allowedRoles": [
+            "ad_trafficker",
+            "traffic_director"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "pending_qc",
+          "to": "approved",
+          "action": "approve_qc",
+          "allowedRoles": [
+            "qc_reviewer",
+            "traffic_director"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "approved",
+          "to": "aired",
+          "action": "confirm_aired",
+          "allowedRoles": [
+            "qc_reviewer",
+            "traffic_director"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "pending_qc",
+          "to": "rejected",
+          "action": "reject_qc",
+          "allowedRoles": [
+            "qc_reviewer",
+            "traffic_director"
+          ],
+          "guard": "",
+          "isException": true
+        }
+      ]
+    },
+    {
+      "entity": "makegood_claim",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "label": "草稿",
+          "category": "draft"
+        },
+        {
+          "id": "pending_approval",
+          "label": "待审批",
+          "category": "pending_approval"
+        },
+        {
+          "id": "scheduled",
+          "label": "已排补播",
+          "category": "in_progress"
+        },
+        {
+          "id": "settled",
+          "label": "已结案",
+          "category": "completed"
+        },
+        {
+          "id": "rejected",
+          "label": "已拒绝",
+          "category": "rejected"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_claim",
+          "allowedRoles": [
+            "ad_trafficker",
+            "traffic_director"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "pending_approval",
+          "to": "scheduled",
+          "action": "approve_claim",
+          "allowedRoles": [
+            "traffic_director"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "scheduled",
+          "to": "settled",
+          "action": "settle_claim",
+          "allowedRoles": [
+            "traffic_director"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "pending_approval",
+          "to": "rejected",
+          "action": "reject_claim",
+          "allowedRoles": [
+            "traffic_director"
+          ],
+          "guard": "",
+          "isException": true
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": {
+    "traffic_director": {
+      "label": "排期总监",
+      "modules": [
+        "overview-dashboard",
+        "mod-ad_inventory_slot",
+        "mod-insertion_order",
+        "mod-makegood_claim",
+        "mod-adops_assistant"
+      ],
+      "entities": {
+        "ad_inventory_slot": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "insertion_order": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "makegood_claim": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ]
+      }
+    },
+    "ad_trafficker": {
+      "label": "广告排期员",
+      "modules": [
+        "overview-dashboard",
+        "mod-ad_inventory_slot",
+        "mod-insertion_order",
+        "mod-makegood_claim",
+        "mod-adops_assistant"
+      ],
+      "entities": {
+        "ad_inventory_slot": [
+          "read",
+          "update"
+        ],
+        "insertion_order": [
+          "read",
+          "create",
+          "update"
+        ],
+        "makegood_claim": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    },
+    "qc_reviewer": {
+      "label": "播控质检员",
+      "modules": [
+        "mod-insertion_order",
+        "mod-makegood_claim"
+      ],
+      "entities": {
+        "ad_inventory_slot": [
+          "read"
+        ],
+        "insertion_order": [
+          "read",
+          "update"
+        ],
+        "makegood_claim": [
+          "read",
+          "update"
+        ]
+      }
+    }
+  },
+  "workflows": [
+    {
+      "id": "wf-makegood_claim-review",
+      "name": "漏播补播抵扣审批流",
+      "entity": "makegood_claim",
+      "trigger": "submit",
+      "steps": [
+        {
+          "id": "step-qc",
+          "label": "播控质检复核",
+          "role": "qc_reviewer"
+        },
+        {
+          "id": "step-director",
+          "label": "排期总监审批",
+          "role": "traffic_director"
+        }
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "播控总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "traffic_director",
+        "ad_trafficker"
+      ],
+      "entities": [
+        "ad_inventory_slot",
+        "insertion_order",
+        "makegood_claim"
+      ]
+    },
+    {
+      "moduleId": "mod-ad_inventory_slot",
+      "moduleName": "频道广告位",
+      "route": "/ad-inventory",
+      "floorplan": "list",
+      "primaryEntity": "ad_inventory_slot",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "traffic_director",
+        "ad_trafficker"
+      ],
+      "entities": [
+        "ad_inventory_slot"
+      ]
+    },
+    {
+      "moduleId": "mod-insertion_order",
+      "moduleName": "广告排期单",
+      "route": "/insertion-order",
+      "floorplan": "calendar",
+      "primaryEntity": "insertion_order",
+      "mutationScope": "entity",
+      "templateCapability": "calendar-month-day",
+      "roles": [
+        "traffic_director",
+        "ad_trafficker",
+        "qc_reviewer"
+      ],
+      "entities": [
+        "insertion_order"
+      ]
+    },
+    {
+      "moduleId": "mod-makegood_claim",
+      "moduleName": "漏播补播单",
+      "route": "/makegood-claim",
+      "floorplan": "approval",
+      "primaryEntity": "makegood_claim",
+      "mutationScope": "entity",
+      "templateCapability": "agent-approvals",
+      "roles": [
+        "traffic_director",
+        "ad_trafficker",
+        "qc_reviewer"
+      ],
+      "entities": [
+        "makegood_claim"
+      ]
+    },
+    {
+      "moduleId": "mod-adops_assistant",
+      "moduleName": "播控助手",
+      "route": "/adops-assistant",
+      "floorplan": "chat",
+      "primaryEntity": "insertion_order",
+      "mutationScope": "none",
+      "templateCapability": "agent-chat",
+      "roles": [
+        "traffic_director",
+        "ad_trafficker"
+      ],
+      "entities": [
+        "insertion_order"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "播控工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "traffic_director",
+        "ad_trafficker",
+        "qc_reviewer"
+      ],
+      "entities": [
+        "insertion_order",
+        "makegood_claim"
+      ]
+    },
+    {
+      "moduleId": "m-insertion_order",
+      "moduleName": "排期质检",
+      "scenario": "list",
+      "route": "/insertion-order",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "traffic_director",
+        "ad_trafficker",
+        "qc_reviewer"
+      ],
+      "entities": [
+        "insertion_order"
+      ]
+    },
+    {
+      "moduleId": "m-makegood_claim",
+      "moduleName": "补播审批",
+      "scenario": "list",
+      "route": "/makegood-claim",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "traffic_director",
+        "ad_trafficker",
+        "qc_reviewer"
+      ],
+      "entities": [
+        "makegood_claim"
+      ]
+    },
+    {
+      "moduleId": "m-ad_inventory_slot",
+      "moduleName": "频道广告位",
+      "scenario": "list",
+      "route": "/ad-inventory",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "traffic_director",
+        "ad_trafficker"
+      ],
+      "entities": [
+        "ad_inventory_slot"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-ad_inventory_slot",
+      "label": "频道广告位",
+      "group": "媒资库存",
+      "roles": [
+        "traffic_director",
+        "ad_trafficker"
+      ],
+      "dutyType": "query",
+      "targetRoute": "/ad-inventory",
+      "targetEntity": "ad_inventory_slot"
+    },
+    {
+      "tileId": "tile-insertion_order",
+      "label": "广告排期单",
+      "group": "播控协同",
+      "roles": [
+        "traffic_director",
+        "ad_trafficker",
+        "qc_reviewer"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/insertion-order",
+      "targetEntity": "insertion_order"
+    },
+    {
+      "tileId": "tile-makegood_claim",
+      "label": "漏播补播",
+      "group": "播控协同",
+      "roles": [
+        "traffic_director",
+        "ad_trafficker",
+        "qc_reviewer"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/makegood-claim",
+      "targetEntity": "makegood_claim"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "insertion_order",
+      "to": "ad_inventory_slot",
+      "type": "reference"
+    },
+    {
+      "from": "makegood_claim",
+      "to": "insertion_order",
+      "type": "reference"
+    }
+  ],
+  "orchestrations": [],
+  "demoScripts": [
+    {
+      "id": "ds-adops-01",
+      "title": "广告排期质检准播与漏播补播审批演示",
+      "role": "traffic_director",
+      "steps": [
+        {
+          "action": "上传母带并提交播控质检",
+          "actorRole": "ad_trafficker",
+          "route": "/insertion-order"
+        },
+        {
+          "action": "审批漏播补播折抵额度",
+          "actorRole": "traffic_director",
+          "route": "/makegood-claim"
+        }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "as-adops-01",
+      "title": "母带附件门禁与补播审批权限验收",
+      "actorRole": "traffic_director",
+      "given": "存在待质检排期单与待审批补播单",
+      "when": "qc_reviewer复核后由traffic_director批准补播",
+      "then": "单据流转至终态并留存审计轨迹"
+    }
+  ],
+  "businessRules": [
+    "广告排期单提交质检前须上传母带视频附件",
+    "排期单号与广告位编码采用等宽字体展示"
+  ],
+  "terminology": {
+    "core": "媒资播控AdOps"
+  },
+  "forbiddenTerms": [
+    "TBD",
+    "Lorem ipsum"
+  ]
+}

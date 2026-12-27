@@ -59,14 +59,31 @@ function copyDirFiltered(srcDir, dstDir, shouldSkip) {
   }
 }
 
-function ensureSymlink(linkPath, targetPath) {
-  if (!fs.existsSync(targetPath)) {
-    return;
+function ensureSymlink(linkPath, targetPath, { fallbackTargetPath = null, label = null } = {}) {
+  let resolvedTarget = null;
+  if (fs.existsSync(targetPath)) {
+    resolvedTarget = targetPath;
+  } else if (fallbackTargetPath && fs.existsSync(fallbackTargetPath)) {
+    resolvedTarget = fallbackTargetPath;
+    console.warn(
+      `WARN instantiate-demo: ${label || linkPath} target missing/dangling (${targetPath}); falling back to ${fallbackTargetPath}`
+    );
+  } else {
+    if (fs.lstatSync(linkPath, { throwIfNoEntry: false })) {
+      fs.rmSync(linkPath, { recursive: true, force: true });
+    }
+    console.warn(
+      `WARN instantiate-demo: ${label || linkPath} target missing/dangling (${targetPath})` +
+      (fallbackTargetPath ? ` and fallback unavailable (${fallbackTargetPath})` : '') +
+      '; symlink not created'
+    );
+    return { ok: false, usedFallback: false, resolvedTarget: null };
   }
   if (fs.existsSync(linkPath) || fs.lstatSync(linkPath, { throwIfNoEntry: false })) {
     fs.rmSync(linkPath, { recursive: true, force: true });
   }
-  fs.symlinkSync(targetPath, linkPath, 'dir');
+  fs.symlinkSync(resolvedTarget, linkPath, 'dir');
+  return { ok: true, usedFallback: resolvedTarget !== targetPath, resolvedTarget };
 }
 
 function copyCompanionBlueprints(blueprintPath, targetBlueprintsDir) {
@@ -536,9 +553,18 @@ function main() {
   copyDirFiltered(path.join(SCAFFOLD_ROOT, 'contracts'), path.join(targetDir, 'contracts'));
   copyCompanionBlueprints(blueprintPath, path.join(targetDir, 'blueprints'));
 
-  ensureSymlink(path.join(targetDir, 'node_modules'), path.join(SCAFFOLD_ROOT, 'node_modules'));
-  ensureSymlink(path.join(pcDstDir, 'node_modules'), path.join(pcSrcDir, 'node_modules'));
-  ensureSymlink(path.join(h5DstDir, 'node_modules'), path.join(h5SrcDir, 'node_modules'));
+  const rootNodeModules = path.join(SCAFFOLD_ROOT, 'node_modules');
+  ensureSymlink(path.join(targetDir, 'node_modules'), rootNodeModules, {
+    label: 'root node_modules'
+  });
+  ensureSymlink(path.join(pcDstDir, 'node_modules'), path.join(pcSrcDir, 'node_modules'), {
+    fallbackTargetPath: rootNodeModules,
+    label: 'pc-admin node_modules'
+  });
+  ensureSymlink(path.join(h5DstDir, 'node_modules'), path.join(h5SrcDir, 'node_modules'), {
+    fallbackTargetPath: rootNodeModules,
+    label: 'h5-mobile node_modules'
+  });
 
   compileBlueprintV2({ root: SCAFFOLD_ROOT, blueprintPath, outDir: pcDstDir });
   compileBlueprintV2({ root: SCAFFOLD_ROOT, blueprintPath, outDir: h5DstDir });

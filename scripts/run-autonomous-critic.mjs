@@ -14,6 +14,7 @@ import {
 const root = process.cwd();
 const args = process.argv.slice(2);
 const runSelfTest = args.includes('--self-test') || args.includes('--benchmark');
+const skipMissingDist = args.includes('--skip-missing-dist');
 const outIdx = args.indexOf('--out');
 const outFile = outIdx >= 0 ? args[outIdx + 1] : null;
 
@@ -164,11 +165,24 @@ function attachStaticRoute(context, staticDir, originHost) {
 }
 
 async function runLivePlaywrightDomAudit() {
+  const pcOut = path.join(root, 'apps/pc-admin/out');
+  const h5Dist = path.join(root, 'apps/h5-mobile/dist');
+  const missing = [];
+  if (!fs.existsSync(pcOut)) missing.push(`apps/pc-admin/out (${pcOut})`);
+  if (!fs.existsSync(h5Dist)) missing.push(`apps/h5-mobile/dist (${h5Dist})`);
+  if (missing.length > 0) {
+    if (!skipMissingDist) {
+      throw new Error(
+        `Missing required build output(s) for live DOM audit: ${missing.join(', ')}. ` +
+        `Build PC/H5 first or pass --skip-missing-dist to explicitly opt out.`
+      );
+    }
+    console.warn(`WARN run-autonomous-critic: --skip-missing-dist active; skipping missing ${missing.join(', ')}`);
+  }
+
   const executablePath = findChromiumExecutable();
   const browser = await chromium.launch({ headless: true, executablePath });
   const scorecards = [];
-  const pcOut = path.join(root, 'apps/pc-admin/out');
-  const h5Dist = path.join(root, 'apps/h5-mobile/dist');
 
   try {
     if (fs.existsSync(pcOut)) {
@@ -331,6 +345,7 @@ function buildSeededMutationBenchmark() {
   const mutations = [
     {
       id: 'nested-double-border',
+      split: 'dev',
       run: () => evaluateDomSnapshot({
         ...cleanDom,
         elements: [{ selector: '.empty-box', isEmptyStateContainer: true, borderWidthPx: 1, parentBorderWidthPx: 1 }]
@@ -338,6 +353,7 @@ function buildSeededMutationBenchmark() {
     },
     {
       id: 'mono-size-drift',
+      split: 'dev',
       run: () => evaluateDomSnapshot({
         ...cleanDom,
         elements: [{ selector: '.id-cell', isMonoId: true, fontSizePx: 14 }]
@@ -345,6 +361,7 @@ function buildSeededMutationBenchmark() {
     },
     {
       id: 'missing-required-asterisk',
+      split: 'dev',
       run: () => evaluateDomSnapshot({
         ...cleanDom,
         elements: [{ selector: 'label[for=amt]', kind: 'form-label', required: true, text: '申请金额' }]
@@ -352,6 +369,7 @@ function buildSeededMutationBenchmark() {
     },
     {
       id: 'empty-meta-bullet',
+      split: 'test',
       run: () => evaluateDomSnapshot({
         ...cleanDom,
         elements: [{ selector: '.meta', kind: 'meta-row', text: '2026-12-26 • -' }]
@@ -359,6 +377,7 @@ function buildSeededMutationBenchmark() {
     },
     {
       id: 'h5-horizontal-overflow',
+      split: 'test',
       run: () => evaluateDomSnapshot({
         ...cleanDom,
         scrollWidth: 448
@@ -366,6 +385,7 @@ function buildSeededMutationBenchmark() {
     },
     {
       id: 'prefix-collision',
+      split: 'dev',
       run: () => evaluateBlueprintContract({
         ...cleanBp,
         entities: [
@@ -376,6 +396,7 @@ function buildSeededMutationBenchmark() {
     },
     {
       id: 'shallow-entity-stub',
+      split: 'dev',
       run: () => evaluateBlueprintContract({
         ...cleanBp,
         entities: [{ id: 'tiny', shortName: '简', fields: [{ name: 'id' }, { name: 'name' }] }]
@@ -383,6 +404,7 @@ function buildSeededMutationBenchmark() {
     },
     {
       id: 'rbac-fail-open-source',
+      split: 'test',
       run: () => {
         fs.writeFileSync(tmpFailOpenPath, failOpenSource, 'utf8');
         try {
@@ -394,6 +416,7 @@ function buildSeededMutationBenchmark() {
     },
     {
       id: 'cloned-state-machine',
+      split: 'test',
       run: () => evaluateBlueprintContract({
         ...cleanBp,
         stateMachines: [{
@@ -410,6 +433,7 @@ function buildSeededMutationBenchmark() {
     },
     {
       id: 'orphaned-h5-tile',
+      split: 'test',
       run: () => evaluateBlueprintContract({
         ...cleanBp,
         mobileWorkbenchTiles: [{ tileId: 't-bad', label: 'Ghost', targetRoute: '/nonexistent' }]
@@ -418,10 +442,11 @@ function buildSeededMutationBenchmark() {
   ];
 
   const controls = [
-    { id: 'clean-blueprint', run: () => evaluateBlueprintContract(cleanBp, 'control-bp') },
-    { id: 'clean-dom', run: () => evaluateDomSnapshot(cleanDom) },
+    { id: 'clean-blueprint', split: 'dev', run: () => evaluateBlueprintContract(cleanBp, 'control-bp') },
+    { id: 'clean-dom', split: 'dev', run: () => evaluateDomSnapshot(cleanDom) },
     {
       id: 'clean-live-rbac-source',
+      split: 'test',
       run: () => evaluateRbacSourceFile(path.join(root, 'apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx'))
     }
   ];
@@ -429,27 +454,59 @@ function buildSeededMutationBenchmark() {
   return { mutations, controls };
 }
 
+export function computeCalibrationMetrics(mutResults, ctrlResults, minSample = 20) {
+  const totalMutations = mutResults.length;
+  const totalControls = ctrlResults.length;
+  const tp = mutResults.filter((r) => r.status === 'FAIL').length;
+  const fn = totalMutations - tp;
+  const fp = ctrlResults.filter((r) => r.status === 'FAIL').length;
+  const tn = totalControls - fp;
+  const tprPct = totalMutations > 0 ? Number(((tp / totalMutations) * 100).toFixed(1)) : 0;
+  const tnrPct = totalControls > 0 ? Number(((tn / totalControls) * 100).toFixed(1)) : 0;
+  const fpRatePct = totalControls > 0 ? Number(((fp / totalControls) * 100).toFixed(1)) : 0;
+  const lowPowerPos = totalMutations < minSample;
+  const lowPowerNeg = totalControls < minSample;
+  const powerStatus = lowPowerPos || lowPowerNeg ? 'LOW_POWER' : 'ADEQUATE';
+  return {
+    totalMutations,
+    caughtMutations: tp,
+    missedMutations: fn,
+    tprPct,
+    recallPct: tprPct,
+    totalControls,
+    trueNegatives: tn,
+    falsePositives: fp,
+    tnrPct,
+    fpRatePct,
+    minSample,
+    lowPowerPos,
+    lowPowerNeg,
+    powerStatus
+  };
+}
+
 function runBenchmark() {
   const { mutations, controls } = buildSeededMutationBenchmark();
-  const mutResults = mutations.map((m) => ({ id: m.id, ...m.run() }));
-  const ctrlResults = controls.map((c) => ({ id: c.id, ...c.run() }));
+  const mutResults = mutations.map((m) => ({ id: m.id, split: m.split || 'dev', ...m.run() }));
+  const ctrlResults = controls.map((c) => ({ id: c.id, split: c.split || 'dev', ...c.run() }));
 
-  const caught = mutResults.filter((r) => r.status === 'FAIL').length;
-  const falsePositives = ctrlResults.filter((r) => r.status === 'FAIL').length;
-  const recall = Number(((caught / mutations.length) * 100).toFixed(1));
-  const fpRate = Number(((falsePositives / controls.length) * 100).toFixed(1));
+  const overall = computeCalibrationMetrics(mutResults, ctrlResults);
+  const dev = computeCalibrationMetrics(
+    mutResults.filter((r) => r.split === 'dev'),
+    ctrlResults.filter((r) => r.split === 'dev')
+  );
+  const test = computeCalibrationMetrics(
+    mutResults.filter((r) => r.split === 'test'),
+    ctrlResults.filter((r) => r.split === 'test')
+  );
 
   const report = {
     mode: 'benchmark',
     tier: 'tier-1-deterministic-static-plus-dom-rules',
     timestamp: new Date().toISOString(),
-    totalMutations: mutations.length,
-    caughtMutations: caught,
-    recallPct: recall,
-    totalControls: controls.length,
-    falsePositives,
-    fpRatePct: fpRate,
-    status: recall >= 90 && falsePositives === 0 ? 'PASS' : 'FAIL',
+    ...overall,
+    splits: { dev, test },
+    status: overall.tprPct >= 90 && overall.falsePositives === 0 ? 'PASS' : 'FAIL',
     results: [...mutResults, ...ctrlResults]
   };
 
@@ -458,7 +515,7 @@ function runBenchmark() {
     fs.writeFileSync(path.resolve(root, outFile), JSON.stringify(report, null, 2) + '\n', 'utf8');
   }
   console.log(
-    `CRITIC BENCHMARK ${report.status}: recall=${caught}/${mutations.length} (${recall}%), syntheticFalsePositives=${falsePositives}/${controls.length} (${fpRate}%)`
+    `CRITIC BENCHMARK ${report.status} [${overall.powerStatus}]: TPR=${overall.caughtMutations}/${overall.totalMutations} (${overall.tprPct}%), TNR=${overall.trueNegatives}/${overall.totalControls} (${overall.tnrPct}%), dev(TPR=${dev.tprPct}%,TNR=${dev.tnrPct}%,${dev.powerStatus}), test(TPR=${test.tprPct}%,TNR=${test.tnrPct}%,${test.powerStatus})`
   );
   if (report.status !== 'PASS') process.exit(1);
 }

@@ -426,10 +426,27 @@ async function runLiveTargets(browser, pcOutDir, h5DistDir) {
 }
 
 const isSelfTest = process.argv.includes('--self-test');
+const skipMissingDist = process.argv.includes('--skip-missing-dist');
 const pcOutIdx = process.argv.indexOf('--pc-out');
 const h5DistIdx = process.argv.indexOf('--h5-dist');
 const pcOutArg = pcOutIdx >= 0 ? process.argv[pcOutIdx + 1] : path.join(process.cwd(), 'apps/pc-admin/out');
 const h5DistArg = h5DistIdx >= 0 ? process.argv[h5DistIdx + 1] : path.join(process.cwd(), 'apps/h5-mobile/dist');
+
+if (!isSelfTest) {
+  const missing = [];
+  if (!pcOutArg || !fs.existsSync(pcOutArg)) missing.push(`apps/pc-admin/out (${pcOutArg})`);
+  if (!h5DistArg || !fs.existsSync(h5DistArg)) missing.push(`apps/h5-mobile/dist (${h5DistArg})`);
+  if (missing.length > 0) {
+    if (!skipMissingDist) {
+      console.error(
+        `FAIL verify-interaction-keyframes: missing required build output(s): ${missing.join(', ')}. ` +
+        `Build PC/H5 first or pass --skip-missing-dist (or --self-test for fixture-only mode).`
+      );
+      process.exit(1);
+    }
+    console.warn(`WARN verify-interaction-keyframes: --skip-missing-dist active; skipping missing ${missing.join(', ')}`);
+  }
+}
 
 const executablePath = findChromiumExecutable();
 const browser = await chromium.launch({ headless: true, executablePath });

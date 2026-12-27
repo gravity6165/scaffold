@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "2.1.0",
+  "blueprintId": "solar-grid-om",
+  "requiresLedger": false,
+  "evidenceSources": [
+    {
+      "sourceId": "EV-SG-01",
+      "kind": "domain_sop",
+      "reference": "集中式光伏电站运维标准作业流程（告警分级 -> 派单消缺 -> 红外实拍存证 -> 电网限电签批）"
+    },
+    {
+      "sourceId": "EV-SG-02",
+      "kind": "safety_standard",
+      "reference": "电力安全工作规程（高损失故障升级复核与调度令双岗留痕）"
+    }
+  ],
+  "policyRules": [
+    {
+      "ruleId": "POL-SG-PHOTO-01",
+      "title": "消缺结单红外实拍图强制门禁",
+      "affectedEntities": [
+        "fault_dispatch"
+      ],
+      "ruleSummary": "fault_dispatch 执行 complete_repair 前必须上传 faultPhotoUrl 红外实拍图。"
+    },
+    {
+      "ruleId": "POL-SG-CURTAIL-RBAC-01",
+      "title": "限电调度令总监签批门禁",
+      "affectedEntities": [
+        "curtailment_order"
+      ],
+      "ruleSummary": "curtailment_order 仅允许 om_director 执行 approve_order。"
+    }
+  ],
+  "referenceOracleRules": [
+    {
+      "entity": "fault_dispatch",
+      "ledgerEffect": "none",
+      "invariants": [
+        "faultPhotoUrl present before complete_repair"
+      ]
+    },
+    {
+      "entity": "curtailment_order",
+      "ledgerEffect": "none",
+      "invariants": [
+        "approve_order restricted to om_director",
+        "windowStart < windowEnd"
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "sampleId": "SMP-SG-01",
+      "description": "直流过压跳闸派单样本",
+      "docType": "fault_dispatch",
+      "docNo": "FD-20261226-001",
+      "lossEstimateKwh": 6200
+    }
+  ],
+  "hiddenBlindScenarios": [
+    {
+      "scenarioId": "BLIND-SG-01",
+      "invariant": "红外实拍图强制门禁",
+      "title": "缺失红外照片禁止提交消缺结单",
+      "setup": "field_tech 创建 fault_dispatch 且 faultPhotoUrl 为空，尝试完成消缺。",
+      "expectedOutcome": "硬拦截并提示上传现场红外实拍图。"
+    },
+    {
+      "scenarioId": "BLIND-SG-02",
+      "invariant": "限电令总监签批权限",
+      "title": "值班调度员不得越权签批限电调度令",
+      "setup": "dispatcher 尝试对 pending_approval 状态执行 approve_order。",
+      "expectedOutcome": "RBAC 拦截，仅 om_director 可批准。"
+    }
+  ]
+}

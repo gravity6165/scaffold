@@ -1,0 +1,79 @@
+{
+  "schemaVersion": "1.0.0",
+  "title": "Single-Failure-Mode Binary Critic Judge Specs",
+  "boundaryPolicy": {
+    "L1_CODE": "Deterministic DOM, schema, RBAC, state-machine, and geometry assertions must live in code.",
+    "L2_JUDGE": "LLM/VLM judges are restricted to single-failure-mode semantic or visual checks that deterministic rules cannot express."
+  },
+  "calibrationPolicy": {
+    "splitOrder": ["dev", "test"],
+    "minSampleForAdequatePower": 20,
+    "lowPowerFlag": "LOW_POWER",
+    "requiredMetrics": ["tprPct", "tnrPct", "lowPowerPos", "lowPowerNeg", "powerStatus"]
+  },
+  "checks": [
+    {
+      "id": "nested-double-border",
+      "tier": "L1_CODE",
+      "failureMode": "Empty-state container renders a border inside an already bordered parent.",
+      "binaryOutput": true,
+      "contextSlice": "DOM element borderTopWidth + parentElement borderTopWidth for empty-state selectors",
+      "implementedIn": "scripts/run-autonomous-critic.mjs:evaluateDomSnapshot",
+      "linkedDefectEvidence": "contracts/modeling-defect-corpus/index.json / wave1-b3 visual audit"
+    },
+    {
+      "id": "mono-size-drift",
+      "tier": "L1_CODE",
+      "failureMode": "Monospace record ID cell font-size drifts from 12px standard.",
+      "binaryOutput": true,
+      "contextSlice": "Computed fontSize of td.font-mono or [data-testid*='id'] matching ID regex",
+      "implementedIn": "scripts/run-autonomous-critic.mjs:evaluateDomSnapshot",
+      "linkedDefectEvidence": "overnight-lab/rsi-decision-log.tsv (retro-audit-19227b3 #30)"
+    },
+    {
+      "id": "missing-required-asterisk",
+      "tier": "L1_CODE",
+      "failureMode": "Required form label omits visible asterisk indicator.",
+      "binaryOutput": true,
+      "contextSlice": "Required form label text content on active form route",
+      "implementedIn": "scripts/run-autonomous-critic.mjs:evaluateDomSnapshot",
+      "linkedDefectEvidence": "overnight-lab/rsi-decision-log.tsv (retro-audit-19227b3 #43)"
+    },
+    {
+      "id": "empty-meta-bullet",
+      "tier": "L1_CODE",
+      "failureMode": "Metadata line displays empty placeholder bullet such as '• -' or trailing separator.",
+      "binaryOutput": true,
+      "contextSlice": "Text content of meta-row elements on list/detail route",
+      "implementedIn": "scripts/run-autonomous-critic.mjs:evaluateDomSnapshot",
+      "linkedDefectEvidence": "overnight-lab/rsi-decision-log.tsv (wave1-b3 #24/#25)"
+    },
+    {
+      "id": "h5-horizontal-overflow",
+      "tier": "L1_CODE",
+      "failureMode": "H5 mobile viewport overflows horizontally beyond 390px.",
+      "binaryOutput": true,
+      "contextSlice": "document.documentElement.scrollWidth vs window.innerWidth on 390x844 viewport",
+      "implementedIn": "scripts/run-autonomous-critic.mjs:evaluateDomSnapshot",
+      "linkedDefectEvidence": "overnight-lab/rsi-decision-log.tsv (track2-eval)"
+    },
+    {
+      "id": "cross-domain-seed-leak",
+      "tier": "L2_JUDGE",
+      "failureMode": "Visible seed record text references terminology belonging to an unrelated industry.",
+      "binaryOutput": true,
+      "contextSlice": "Single list route visible table cell text + declared blueprint industry name",
+      "promptTemplate": "Given target industry '{{industry}}' and ONLY the visible cell texts below, return PASS if every record fits the industry or neutral business terms, or FAIL with the exact leaked phrase if an unrelated industry term appears.",
+      "linkedDefectEvidence": "overnight-lab/ledger.json (round-01 postpartum seed leak)"
+    },
+    {
+      "id": "truncated-chinese-status-label",
+      "tier": "L2_JUDGE",
+      "failureMode": "Status badge or button label cuts off mid-word semantically (e.g., losing the final character).",
+      "binaryOutput": true,
+      "contextSlice": "Array of visible status badge / button strings on one route",
+      "promptTemplate": "Given ONLY the short UI labels below, return PASS if every Chinese label is semantically complete, or FAIL listing any label that is truncated mid-word.",
+      "linkedDefectEvidence": "overnight-lab/reviews/review-03.md (Top 5 gap #5)"
+    }
+  ]
+}
