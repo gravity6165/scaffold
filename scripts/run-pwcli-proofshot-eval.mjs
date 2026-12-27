@@ -281,6 +281,41 @@ function extractMarkdownArtifactPath(stdout, kind, cwd) {
   return path.isAbsolute(m[1]) ? m[1] : path.resolve(cwd, m[1]);
 }
 
+export function extractSnapshotYaml(stdout, workDir, sinceMs = 0) {
+  const text = String(stdout || '');
+  const linked = extractMarkdownArtifactPath(text, 'Snapshot', workDir);
+  if (linked && fs.existsSync(linked)) {
+    const content = fs.readFileSync(linked, 'utf8');
+    if (content.trim()) return { file: linked, yaml: content };
+  }
+  const snapIdx = text.indexOf('### Snapshot');
+  const slice = snapIdx >= 0 ? text.slice(snapIdx + '### Snapshot'.length) : text;
+  const fenced = slice.match(/```(?:yaml|yml)?\s*([\s\S]*?)\s*```/i);
+  if (fenced && fenced[1].trim()) {
+    return { file: linked || '', yaml: fenced[1].trim() };
+  }
+  if (/^\s*-\s+(?:link|button|tab|generic|navigation|heading|document|main)\b/m.test(slice)) {
+    const raw = slice.split('\n### ')[0].trim();
+    if (raw) return { file: linked || '', yaml: raw };
+  }
+  const dir = path.join(workDir, '.playwright-cli');
+  if (fs.existsSync(dir)) {
+    const candidates = fs.readdirSync(dir)
+      .filter((f) => /\.(?:ya?ml)$/i.test(f))
+      .map((f) => {
+        const full = path.join(dir, f);
+        return { full, mtimeMs: fs.statSync(full).mtimeMs };
+      })
+      .filter((entry) => sinceMs <= 0 || entry.mtimeMs >= sinceMs - 2000)
+      .sort((a, b) => b.mtimeMs - a.mtimeMs);
+    if (candidates.length > 0) {
+      const content = fs.readFileSync(candidates[0].full, 'utf8');
+      if (content.trim()) return { file: candidates[0].full, yaml: content };
+    }
+  }
+  return { file: linked || '', yaml: '' };
+}
+
 function runCommandAsync(cmd, args, cwd, timeoutMs = 30000) {
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -325,10 +360,10 @@ function createPwcliClient({ bin, session, workDir, configPath }) {
     videoStart: () => run(['video-start']),
     videoStop: () => run(['video-stop']),
     async snapshot() {
+      const startedAt = Date.now();
       const out = await run(['snapshot']);
-      const file = extractMarkdownArtifactPath(out, 'Snapshot', workDir);
-      const yaml = file && fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-      return { stdout: out, file, yaml, refs: parseSnapshotRefs(yaml) };
+      const extracted = extractSnapshotYaml(out, workDir, startedAt);
+      return { stdout: out, file: extracted.file, yaml: extracted.yaml, refs: parseSnapshotRefs(extracted.yaml) };
     },
     async screenshot(destPath) {
       const out = await run(['screenshot']);
@@ -511,11 +546,22 @@ async function runEvaluation(args) {
         }
       }
 
-      const homeSnap = await cli.snapshot();
+      let homeSnap = await cli.snapshot();
+      let homeText = normalizeFingerprint(homeSnap.yaml);
+      let homeLinks = homeSnap.refs.links.filter((l) => l.url && l.url.startsWith('/') && l.url !== '/');
+      for (let attempt = 0; attempt < 2 && (homeText.length <= 50 || homeLinks.length === 0); attempt += 1) {
+        await new Promise((r) => setTimeout(r, 1500));
+        try {
+          await cli.eval('() => document.readyState');
+        } catch {
+        }
+        homeSnap = await cli.snapshot();
+        homeText = normalizeFingerprint(homeSnap.yaml);
+        homeLinks = homeSnap.refs.links.filter((l) => l.url && l.url.startsWith('/') && l.url !== '/');
+      }
       const homeShot = path.join(outDir, `${args.label}-01-home.png`);
       await cli.screenshot(homeShot);
       screenshots.push(homeShot);
-      const homeText = normalizeFingerprint(homeSnap.yaml);
       record('home_snapshot_non_empty', homeText.length > 50, `chars=${homeText.length}`);
 
       const staticRoutes = pcOutDir && fs.existsSync(pcOutDir) ? discoverStaticHtmlRoutes(pcOutDir) : [];
@@ -770,6 +816,8 @@ function runSelfTest(args) {
     { name: 'RED overlay validator rejects missing live list behind backdrop', ok: validateOverlayLayout({ found: true, formArchetype: 'modal', liveListBehind: false, backdropTranslucent: true, columnCount: 2 }).ok === false },
     { name: 'GREEN overlay validator accepts 1-column drawer over live list', ok: validateOverlayLayout({ found: true, formArchetype: 'drawer', liveListBehind: true, backdropTranslucent: true, columnCount: 1 }).ok === true },
     { name: 'GREEN overlay validator accepts 2-column modal over live list', ok: validateOverlayLayout({ found: true, formArchetype: 'modal', liveListBehind: true, backdropTranslucent: true, columnCount: 2 }).ok === true },
+    { name: 'extractSnapshotYaml reads inline fenced yaml', ok: extractSnapshotYaml('### Snapshot\n```yaml\n- link "工作台" [ref=e1]:\n  - /url: /dashboard/\n```', '/tmp').yaml.includes('/dashboard/') },
+    { name: 'extractSnapshotYaml reads raw accessibility yaml', ok: extractSnapshotYaml('- link "首页" [ref=e1]:\n  - /url: /home/', '/tmp').yaml.includes('/home/') },
   ];
 
   const mockInstDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pwcli-eval-mockinst-'));

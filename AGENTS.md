@@ -43,6 +43,7 @@ Resident execution contract for `demo-factory-scaffold`. Detailed review standar
 - 0-token handoff snapshot: `node scripts/build-handoff.mjs`
 - Blueprint / business invariants: `node scripts/verify-blueprint-model.mjs --blueprint blueprints/<slug>.blueprint.json` / `node scripts/verify-business-invariants.mjs --blueprint blueprints/<slug>.blueprint.json`
 - PC / H5 hygiene: `node scripts/verify-pc-ui-hygiene.mjs --target <instance_dir>` / `node scripts/verify-h5-ui-hygiene.mjs --target <instance_dir>`
+- Seed domain purity (all blueprints, shift-left): `node scripts/verify-seed-domain-purity.mjs` (self-test: `--self-test`)
 - Archetype & form-threshold parity: `node scripts/verify-archetype-runtime-parity.mjs --self-test`
 - Template reuse / scaffold browser E2E: `node scripts/verify-template-reuse.mjs` / `npm run verify:browser`
 

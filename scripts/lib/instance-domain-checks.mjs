@@ -21,6 +21,7 @@ export function detectInstanceDomain(hintText) {
   const probe = String(hintText || '').toLowerCase();
   if (/(?:postpartum|dietary|diet|meal|maternal|月子|膳食)/.test(probe)) return 'dietary';
   if (/(?:retail|supermarket|grocery|store|pos|mart|shop|超市|零售|门店|便利店|商超)/.test(probe)) return 'retail';
+  if (/(?:agri|agricultur|farm|crop|seed|fertiliz|pesticide|农资|农业|种植|产地|粮油|果蔬)/.test(probe)) return 'agri';
   if (/(?:erp|inventory|warehouse|supply)/.test(probe)) return 'erp';
   if (/(?:insur|claim|policy)/.test(probe)) return 'insurance';
   return 'general';

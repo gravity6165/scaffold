@@ -44,6 +44,8 @@ jobs:
           node scripts/verify-archetype-runtime-parity.mjs
           node scripts/verify-no-comments.mjs
           node scripts/verify-copy-wall.mjs
+          node scripts/verify-seed-domain-purity.mjs --self-test
+          node scripts/verify-seed-domain-purity.mjs
           npm run eval:e2e:self-test
 
       - name: Typecheck and build PC + H5
@@ -82,7 +84,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/ci-e2e-tools
-          npm --prefix /tmp/ci-e2e-tools install --no-save @playwright/cli proofshot agent-browser
+          npm --prefix /tmp/ci-e2e-tools install --no-save @playwright/cli@0.1.0 proofshot agent-browser
           echo "/tmp/ci-e2e-tools/node_modules/.bin" >> "$GITHUB_PATH"
           npx playwright-core install chromium
           npx playwright-core install-deps chromium

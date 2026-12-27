@@ -1,0 +1,103 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { generateSeedData } from './lib/compose-seed-compiler.mjs';
+import { checkSeedInvariants, detectInstanceDomain } from './lib/instance-domain-checks.mjs';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const REPO_ROOT = path.resolve(__dirname, '..');
+
+function collectBlueprintFiles(dirs) {
+  const files = [];
+  for (const dir of dirs) {
+    if (!fs.existsSync(dir)) continue;
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (entry.isFile() && entry.name.endsWith('.blueprint.json')) {
+        files.push(path.join(dir, entry.name));
+      }
+    }
+  }
+  return files.sort();
+}
+
+function getBlueprintHint(blueprint, filePath) {
+  const domainObj = blueprint && typeof blueprint.domain === 'object' && blueprint.domain ? blueprint.domain : null;
+  return [
+    path.basename(filePath),
+    blueprint && blueprint.slug,
+    blueprint && blueprint.id,
+    blueprint && blueprint.name,
+    typeof (blueprint && blueprint.domain) === 'string' ? blueprint.domain : '',
+    domainObj && domainObj.id,
+    domainObj && domainObj.key,
+    domainObj && domainObj.name
+  ].filter(Boolean).join(' ');
+}
+
+export function runAllBlueprintsSweep(dirs = [
+  path.join(REPO_ROOT, 'overnight-lab', 'blind-tests'),
+  path.join(REPO_ROOT, 'blueprints')
+]) {
+  const startMs = Date.now();
+  const files = collectBlueprintFiles(dirs);
+  const failures = [];
+  const results = [];
+
+  for (const file of files) {
+    const rel = path.relative(REPO_ROOT, file);
+    const blueprint = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const domainKind = detectInstanceDomain(getBlueprintHint(blueprint, file));
+    const seedObj = generateSeedData(blueprint);
+    const errors = checkSeedInvariants(seedObj, domainKind);
+    results.push({ file: rel, domainKind, errorCount: errors.length, errors });
+    if (errors.length > 0) {
+      failures.push({ file: rel, domainKind, errors });
+    }
+  }
+
+  return {
+    ok: failures.length === 0,
+    checked: files.length,
+    durationMs: Date.now() - startMs,
+    results,
+    failures
+  };
+}
+
+function runSelfTest() {
+  const badSeed = {
+    agri_product: [{ productName: '不锈钢深沟球轴承', status: '在售' }]
+  };
+  const redErrors = checkSeedInvariants(badSeed, 'agri');
+  const redOk = redErrors.some((e) => e.includes('cross_domain_leak') && e.includes('不锈钢深沟球轴承'));
+  const greenSeed = {
+    agri_product: [{ productName: '高纯度尿素复合肥 40kg', status: '在售' }]
+  };
+  const greenErrors = checkSeedInvariants(greenSeed, 'agri');
+  const greenOk = greenErrors.length === 0;
+  const domainOk = detectInstanceDomain('agri-supply-trace 农资供应链采购与产地溯源平台') === 'agri';
+  const passed = redOk && greenOk && domainOk;
+  console.log(`${passed ? 'PASS' : 'FAIL'} seed-domain-purity self-test (red=${redOk} green=${greenOk} domain=${domainOk})`);
+  process.exit(passed ? 0 : 1);
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
+if (isMain) {
+  if (process.argv.includes('--self-test')) {
+    runSelfTest();
+  }
+  const summary = runAllBlueprintsSweep();
+  for (const r of summary.results) {
+    if (r.errorCount === 0) {
+      console.log(`PASS ${r.file} (domain=${r.domainKind})`);
+    } else {
+      const sample = r.errors.slice(0, 6).join(' | ');
+      const extra = r.errors.length > 6 ? ` | (+${r.errors.length - 6} more)` : '';
+      console.log(`FAIL ${r.file} (domain=${r.domainKind}) — ${sample}${extra}`);
+    }
+  }
+  console.log(`SUMMARY checked=${summary.checked} failed=${summary.failures.length} durationMs=${summary.durationMs}`);
+  process.exit(summary.ok ? 0 : 1);
+}

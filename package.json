@@ -15,7 +15,7 @@
     "qa:manifest": "node scripts/generate-qa-manifest.mjs",
     "instantiate": "node scripts/instantiate-demo.mjs",
     "verify": "node scripts/run-verify-gate.mjs",
-    "verify:self-test": "node scripts/run-verify-gate.mjs --self-test && node scripts/verify-workflow-lock.mjs --self-test && npm run eval:e2e:self-test",
+    "verify:self-test": "node scripts/run-verify-gate.mjs --self-test && node scripts/verify-workflow-lock.mjs --self-test && node scripts/verify-seed-domain-purity.mjs --self-test && node scripts/verify-seed-domain-purity.mjs && npm run eval:e2e:self-test",
     "verify:browser": "node scripts/verify-browser-real.mjs",
     "verify:model": "node scripts/verify-blueprint-model.mjs",
     "verify:model:self-test": "node scripts/verify-blueprint-model.mjs --self-test",

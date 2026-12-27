@@ -262,6 +262,12 @@ const DEFAULT_SEED_POOLS = {
   erpCategories: ['机械标准件', '润滑养护品', '劳保防护', '包材耗材', '密封配件', '气动元件'],
   erpPlans: ['年度重点业务推进方案', '季度运营效能提升计划', '专项协同治理实施方案', '核心目标阶段达成计划', '重点资源配置统筹方案', '年度经营保障框架协议'],
   erpSpecs: ['500g/瓶', '100双/盒', '25mm×50m', 'DN25标准型', 'M8×30mm', '600×400×280mm'],
+  agriSkus: ['高纯度尿素复合肥 40kg', '杂交水稻良种 5kg', '有机水溶肥料 10L', '生物防虫微乳剂 500ml', '节水滴灌带 100m', '棚室土壤温湿度传感器', '黄腐酸钾菌肥 25kg', '蔬菜育苗基质 50L', '农用地膜 1.2m', '设施大棚保温被', '氨基酸叶面肥 1L', '高产玉米包衣种 10kg'],
+  agriCategories: ['复合肥料', '优质良种', '水溶菌肥', '生物植保', '灌溉器材', '设施农具'],
+  agriPlans: ['春季春耕农资保供计划', '秋季复合肥直采方案', '产地溯源批次抽检计划', '绿色植保推广实施方案', '设施农业水肥升级方案', '高标准农田物资统筹单'],
+  agriSpecs: ['40kg/袋', '5kg/袋', '10L/桶', '500ml/瓶', '100m/卷', '1台/套', '25kg/袋', '50L/袋', '1.2m/卷', '1床/套', '1L/瓶', '10kg/袋'],
+  suppliersAgri: ['丰源现代农资集团', '绿禾种业科技有限公司', '金土地有机肥业基地', '新农生物植保合作社', '沃野滴灌设备直供', '恒丰粮食收储中心'],
+  agriSources: ['产地直采溯源平台', '农资监管联网系统', '基地物联网监测端', '仓储批次扫码终端'],
   insuranceProducts: ['住院医疗保险', '重大疾病附加险', '机动车第三者责任险', '车辆损失险', '门诊特病医疗', '意外伤害身故险', '母婴安心住院医疗', '高端特需医疗险', '附加涉水险', '玻璃单独破碎险', '住院津贴附加险', '第三者医疗附加险'],
   insuranceItems: ['前保险杠总成', '右侧LED大灯组', '风挡玻璃组件', '右前门钣金喷漆', '医疗器械耗材费', '住院床位护理费', '化验检查检验费', '处方西药费用', '手术麻醉费用', '后视镜总成更换', '轮毂修复整形', 'CT影像检查费'],
   insurancePolicies: ['尊享百万医疗险保单', '全额车险综合保障单', '团体补充医疗险合约', '母婴安心住院医疗单', '家庭综合意外保障单', '商旅出行医疗保险单'],
@@ -370,6 +376,9 @@ function detectDomainKind(blueprint) {
   if (/(?:retail|supermarket|grocery|store|pos|mart|shop|超市|零售|门店|便利店|商超)/i.test(probe)) {
     return 'retail';
   }
+  if (/(?:agri|agricultur|farm|crop|seed|fertiliz|pesticide|农资|农业|种植|产地|粮油|果蔬)/i.test(probe)) {
+    return 'agri';
+  }
   if (/(?:erp|inventory|warehouse|supply)/i.test(probe)) {
     return 'erp';
   }
@@ -457,6 +466,7 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   const isDietaryDomain = domainKind === 'dietary';
   const isRetailDomain = domainKind === 'retail';
   const isErpDomain = domainKind === 'erp';
+  const isAgriDomain = domainKind === 'agri';
   const fieldLabel = resolveFieldLabel(norm, name);
   const prefix = (seedContext && seedContext.entityPrefixMap && seedContext.entityPrefixMap.get(entityId)) || shortEntityPrefix(entityId);
 
@@ -713,13 +723,15 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return pickFromPool(resolveOverridePool(seedContext, 'warehouses') || DEFAULT_SEED_POOLS.warehouses, rowIndex, '华东中心仓');
   }
   if (lower.includes('supplier') || lower.includes('vendor')) {
-    const supPool = domainKind === 'erp'
-      ? DEFAULT_SEED_POOLS.suppliersErp
-      : (domainKind === 'insurance'
-        ? DEFAULT_SEED_POOLS.suppliersInsurance
-        : (isDietaryDomain
-          ? DEFAULT_SEED_POOLS.suppliersDietary
-          : (isRetailDomain ? DEFAULT_SEED_POOLS.suppliersRetail : DEFAULT_SEED_POOLS.neutralSuppliers)));
+    const supPool = isAgriDomain
+      ? DEFAULT_SEED_POOLS.suppliersAgri
+      : (domainKind === 'erp'
+        ? DEFAULT_SEED_POOLS.suppliersErp
+        : (domainKind === 'insurance'
+          ? DEFAULT_SEED_POOLS.suppliersInsurance
+          : (isDietaryDomain
+            ? DEFAULT_SEED_POOLS.suppliersDietary
+            : (isRetailDomain ? DEFAULT_SEED_POOLS.suppliersRetail : DEFAULT_SEED_POOLS.neutralSuppliers))));
     return pickFromPool(resolveOverridePool(seedContext, 'suppliers') || supPool, rowIndex, isDietaryDomain ? '绿野生态有机农场' : '华兴供应链中心');
   }
   if (lower.includes('dishcategory')) {
@@ -736,15 +748,19 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return pickFromPool(resolveOverridePool(seedContext, 'ingredients') || DEFAULT_SEED_POOLS.dietaryIngredients, rowIndex, '有机鲈鱼');
   }
   if (lower.includes('sku')) {
-    const skuPool = isErpDomain
-      ? DEFAULT_SEED_POOLS.erpSkus
-      : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSkus : DEFAULT_SEED_POOLS.neutralSkus);
+    const skuPool = isAgriDomain
+      ? DEFAULT_SEED_POOLS.agriSkus
+      : (isErpDomain
+        ? DEFAULT_SEED_POOLS.erpSkus
+        : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSkus : DEFAULT_SEED_POOLS.neutralSkus));
     return pickFromPool(resolveOverridePool(seedContext, 'skus') || skuPool, rowIndex, skuPool[0]);
   }
   if (lower.includes('product') || lower.includes('ridername')) {
     const pPool = domainKind === 'insurance'
       ? DEFAULT_SEED_POOLS.insuranceProducts
-      : (isErpDomain ? DEFAULT_SEED_POOLS.erpSkus : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSkus : DEFAULT_SEED_POOLS.neutralSkus));
+      : (isAgriDomain
+        ? DEFAULT_SEED_POOLS.agriSkus
+        : (isErpDomain ? DEFAULT_SEED_POOLS.erpSkus : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSkus : DEFAULT_SEED_POOLS.neutralSkus)));
     return pickFromPool(resolveOverridePool(seedContext, 'products') || pPool, rowIndex, pPool[0]);
   }
   if (lower.includes('coverage')) {
@@ -753,7 +769,9 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   if (lower.includes('itemname') || lower.includes('partoritem')) {
     const iPool = domainKind === 'insurance'
       ? DEFAULT_SEED_POOLS.insuranceItems
-      : (isErpDomain ? DEFAULT_SEED_POOLS.erpSkus : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSkus : DEFAULT_SEED_POOLS.neutralSkus));
+      : (isAgriDomain
+        ? DEFAULT_SEED_POOLS.agriSkus
+        : (isErpDomain ? DEFAULT_SEED_POOLS.erpSkus : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSkus : DEFAULT_SEED_POOLS.neutralSkus)));
     return pickFromPool(iPool, rowIndex, iPool[0]);
   }
   if (lower.includes('month')) {
@@ -774,9 +792,11 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     }
     const plPool = domainKind === 'insurance'
       ? DEFAULT_SEED_POOLS.insurancePolicies
-      : (domainKind === 'erp'
-        ? DEFAULT_SEED_POOLS.erpPlans
-        : (isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryPlans : DEFAULT_SEED_POOLS.neutralPlans));
+      : (isAgriDomain
+        ? DEFAULT_SEED_POOLS.agriPlans
+        : (domainKind === 'erp'
+          ? DEFAULT_SEED_POOLS.erpPlans
+          : (isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryPlans : DEFAULT_SEED_POOLS.neutralPlans)));
     const seedPlanPool = resolveAnyOverridePool(seedContext, ['plans', 'rectificationPlans', 'actionPlans', 'projects', 'programs', 'themes']);
     return pickFromPool(seedPlanPool || plPool, rowIndex, isDietaryDomain ? '产后第1周排露调理方案' : '标准作业方案');
   }
@@ -915,7 +935,8 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return pickFromPool(DEFAULT_SEED_POOLS.relations, rowIndex, '本人');
   }
   if (lower.includes('spec')) {
-    return pickFromPool(DEFAULT_SEED_POOLS.erpSpecs, rowIndex, '500g/瓶');
+    const specPool = isAgriDomain ? DEFAULT_SEED_POOLS.agriSpecs : DEFAULT_SEED_POOLS.erpSpecs;
+    return pickFromPool(specPool, rowIndex, specPool[0]);
   }
   if (lower.includes('bin')) {
     return pickFromPool(DEFAULT_SEED_POOLS.binCodes, rowIndex, 'A01-01-02');
@@ -948,9 +969,11 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return pickFromPool(DEFAULT_SEED_POOLS.sourceTypes, rowIndex, '业务单据');
   }
   if (/(?:system|source|platform|upstream|downstream|channel|database|interface|service)/i.test(lower) || /(?:系统|数据源|平台|渠道|接口)/.test(fieldLabel)) {
-    const defaultSysPool = isErpDomain
-      ? DEFAULT_SEED_POOLS.erpSystems
-      : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSources : DEFAULT_SEED_POOLS.neutralSources);
+    const defaultSysPool = isAgriDomain
+      ? DEFAULT_SEED_POOLS.agriSources
+      : (isErpDomain
+        ? DEFAULT_SEED_POOLS.erpSystems
+        : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSources : DEFAULT_SEED_POOLS.neutralSources));
     const sysPool = resolveAnyOverridePool(seedContext, ['dataSources', 'sources', 'systems', 'upstreamSystems', 'platforms', 'channels', 'services']) || defaultSysPool;
     return pickFromPool(sysPool, rowIndex, defaultSysPool[0]);
   }
@@ -958,9 +981,11 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return pickFromPool(DEFAULT_SEED_POOLS.effectTypes, rowIndex, '入库增加');
   }
   if (lower.includes('category')) {
-    const cPool = isErpDomain
-      ? DEFAULT_SEED_POOLS.erpCategories
-      : (isRetailDomain ? DEFAULT_SEED_POOLS.retailCategories : (isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryCategories : DEFAULT_SEED_POOLS.categories));
+    const cPool = isAgriDomain
+      ? DEFAULT_SEED_POOLS.agriCategories
+      : (isErpDomain
+        ? DEFAULT_SEED_POOLS.erpCategories
+        : (isRetailDomain ? DEFAULT_SEED_POOLS.retailCategories : (isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryCategories : DEFAULT_SEED_POOLS.categories)));
     return pickFromPool(cPool, rowIndex, cPool[0]);
   }
   if (lower.includes('termtype')) {

@@ -1,0 +1,410 @@
+diff --git a/.github/workflows/pr-ci-gate.yml b/.github/workflows/pr-ci-gate.yml
+index 7ada18d..fc12258 100644
+--- a/.github/workflows/pr-ci-gate.yml
++++ b/.github/workflows/pr-ci-gate.yml
+@@ -44,6 +44,8 @@ jobs:
+           node scripts/verify-archetype-runtime-parity.mjs
+           node scripts/verify-no-comments.mjs
+           node scripts/verify-copy-wall.mjs
++          node scripts/verify-seed-domain-purity.mjs --self-test
++          node scripts/verify-seed-domain-purity.mjs
+           npm run eval:e2e:self-test
+ 
+       - name: Typecheck and build PC + H5
+@@ -82,7 +84,7 @@ jobs:
+         run: |
+           set -euo pipefail
+           mkdir -p /tmp/ci-e2e-tools
+-          npm --prefix /tmp/ci-e2e-tools install --no-save @playwright/cli proofshot agent-browser
++          npm --prefix /tmp/ci-e2e-tools install --no-save @playwright/cli@0.1.0 proofshot agent-browser
+           echo "/tmp/ci-e2e-tools/node_modules/.bin" >> "$GITHUB_PATH"
+           npx playwright-core install chromium
+           npx playwright-core install-deps chromium
+diff --git a/AGENTS.md b/AGENTS.md
+index 295d219..36d0d40 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -43,6 +43,7 @@ Resident execution contract for `demo-factory-scaffold`. Detailed review standar
+ - 0-token handoff snapshot: `node scripts/build-handoff.mjs`
+ - Blueprint / business invariants: `node scripts/verify-blueprint-model.mjs --blueprint blueprints/<slug>.blueprint.json` / `node scripts/verify-business-invariants.mjs --blueprint blueprints/<slug>.blueprint.json`
+ - PC / H5 hygiene: `node scripts/verify-pc-ui-hygiene.mjs --target <instance_dir>` / `node scripts/verify-h5-ui-hygiene.mjs --target <instance_dir>`
++- Seed domain purity (all blueprints, shift-left): `node scripts/verify-seed-domain-purity.mjs` (self-test: `--self-test`)
+ - Archetype & form-threshold parity: `node scripts/verify-archetype-runtime-parity.mjs --self-test`
+ - Template reuse / scaffold browser E2E: `node scripts/verify-template-reuse.mjs` / `npm run verify:browser`
+ 
+diff --git a/package.json b/package.json
+index 4097d98..a2937ba 100644
+--- a/package.json
++++ b/package.json
+@@ -15,7 +15,7 @@
+     "qa:manifest": "node scripts/generate-qa-manifest.mjs",
+     "instantiate": "node scripts/instantiate-demo.mjs",
+     "verify": "node scripts/run-verify-gate.mjs",
+-    "verify:self-test": "node scripts/run-verify-gate.mjs --self-test && node scripts/verify-workflow-lock.mjs --self-test && npm run eval:e2e:self-test",
++    "verify:self-test": "node scripts/run-verify-gate.mjs --self-test && node scripts/verify-workflow-lock.mjs --self-test && node scripts/verify-seed-domain-purity.mjs --self-test && node scripts/verify-seed-domain-purity.mjs && npm run eval:e2e:self-test",
+     "verify:browser": "node scripts/verify-browser-real.mjs",
+     "verify:model": "node scripts/verify-blueprint-model.mjs",
+     "verify:model:self-test": "node scripts/verify-blueprint-model.mjs --self-test",
+diff --git a/scripts/lib/compose-seed-compiler.mjs b/scripts/lib/compose-seed-compiler.mjs
+index cf37ac1..61d0d6c 100644
+--- a/scripts/lib/compose-seed-compiler.mjs
++++ b/scripts/lib/compose-seed-compiler.mjs
+@@ -262,6 +262,12 @@ const DEFAULT_SEED_POOLS = {
+   erpCategories: ['机械标准件', '润滑养护品', '劳保防护', '包材耗材', '密封配件', '气动元件'],
+   erpPlans: ['年度重点业务推进方案', '季度运营效能提升计划', '专项协同治理实施方案', '核心目标阶段达成计划', '重点资源配置统筹方案', '年度经营保障框架协议'],
+   erpSpecs: ['500g/瓶', '100双/盒', '25mm×50m', 'DN25标准型', 'M8×30mm', '600×400×280mm'],
++  agriSkus: ['高纯度尿素复合肥 40kg', '杂交水稻良种 5kg', '有机水溶肥料 10L', '生物防虫微乳剂 500ml', '节水滴灌带 100m', '棚室土壤温湿度传感器', '黄腐酸钾菌肥 25kg', '蔬菜育苗基质 50L', '农用地膜 1.2m', '设施大棚保温被', '氨基酸叶面肥 1L', '高产玉米包衣种 10kg'],
++  agriCategories: ['复合肥料', '优质良种', '水溶菌肥', '生物植保', '灌溉器材', '设施农具'],
++  agriPlans: ['春季春耕农资保供计划', '秋季复合肥直采方案', '产地溯源批次抽检计划', '绿色植保推广实施方案', '设施农业水肥升级方案', '高标准农田物资统筹单'],
++  agriSpecs: ['40kg/袋', '5kg/袋', '10L/桶', '500ml/瓶', '100m/卷', '1台/套', '25kg/袋', '50L/袋', '1.2m/卷', '1床/套', '1L/瓶', '10kg/袋'],
++  suppliersAgri: ['丰源现代农资集团', '绿禾种业科技有限公司', '金土地有机肥业基地', '新农生物植保合作社', '沃野滴灌设备直供', '恒丰粮食收储中心'],
++  agriSources: ['产地直采溯源平台', '农资监管联网系统', '基地物联网监测端', '仓储批次扫码终端'],
+   insuranceProducts: ['住院医疗保险', '重大疾病附加险', '机动车第三者责任险', '车辆损失险', '门诊特病医疗', '意外伤害身故险', '母婴安心住院医疗', '高端特需医疗险', '附加涉水险', '玻璃单独破碎险', '住院津贴附加险', '第三者医疗附加险'],
+   insuranceItems: ['前保险杠总成', '右侧LED大灯组', '风挡玻璃组件', '右前门钣金喷漆', '医疗器械耗材费', '住院床位护理费', '化验检查检验费', '处方西药费用', '手术麻醉费用', '后视镜总成更换', '轮毂修复整形', 'CT影像检查费'],
+   insurancePolicies: ['尊享百万医疗险保单', '全额车险综合保障单', '团体补充医疗险合约', '母婴安心住院医疗单', '家庭综合意外保障单', '商旅出行医疗保险单'],
+@@ -370,6 +376,9 @@ function detectDomainKind(blueprint) {
+   if (/(?:retail|supermarket|grocery|store|pos|mart|shop|超市|零售|门店|便利店|商超)/i.test(probe)) {
+     return 'retail';
+   }
++  if (/(?:agri|agricultur|farm|crop|seed|fertiliz|pesticide|农资|农业|种植|产地|粮油|果蔬)/i.test(probe)) {
++    return 'agri';
++  }
+   if (/(?:erp|inventory|warehouse|supply)/i.test(probe)) {
+     return 'erp';
+   }
+@@ -457,6 +466,7 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
+   const isDietaryDomain = domainKind === 'dietary';
+   const isRetailDomain = domainKind === 'retail';
+   const isErpDomain = domainKind === 'erp';
++  const isAgriDomain = domainKind === 'agri';
+   const fieldLabel = resolveFieldLabel(norm, name);
+   const prefix = (seedContext && seedContext.entityPrefixMap && seedContext.entityPrefixMap.get(entityId)) || shortEntityPrefix(entityId);
+ 
+@@ -713,13 +723,15 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
+     return pickFromPool(resolveOverridePool(seedContext, 'warehouses') || DEFAULT_SEED_POOLS.warehouses, rowIndex, '华东中心仓');
+   }
+   if (lower.includes('supplier') || lower.includes('vendor')) {
+-    const supPool = domainKind === 'erp'
+-      ? DEFAULT_SEED_POOLS.suppliersErp
+-      : (domainKind === 'insurance'
+-        ? DEFAULT_SEED_POOLS.suppliersInsurance
+-        : (isDietaryDomain
+-          ? DEFAULT_SEED_POOLS.suppliersDietary
+-          : (isRetailDomain ? DEFAULT_SEED_POOLS.suppliersRetail : DEFAULT_SEED_POOLS.neutralSuppliers)));
++    const supPool = isAgriDomain
++      ? DEFAULT_SEED_POOLS.suppliersAgri
++      : (domainKind === 'erp'
++        ? DEFAULT_SEED_POOLS.suppliersErp
++        : (domainKind === 'insurance'
++          ? DEFAULT_SEED_POOLS.suppliersInsurance
++          : (isDietaryDomain
++            ? DEFAULT_SEED_POOLS.suppliersDietary
++            : (isRetailDomain ? DEFAULT_SEED_POOLS.suppliersRetail : DEFAULT_SEED_POOLS.neutralSuppliers))));
+     return pickFromPool(resolveOverridePool(seedContext, 'suppliers') || supPool, rowIndex, isDietaryDomain ? '绿野生态有机农场' : '华兴供应链中心');
+   }
+   if (lower.includes('dishcategory')) {
+@@ -736,15 +748,19 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
+     return pickFromPool(resolveOverridePool(seedContext, 'ingredients') || DEFAULT_SEED_POOLS.dietaryIngredients, rowIndex, '有机鲈鱼');
+   }
+   if (lower.includes('sku')) {
+-    const skuPool = isErpDomain
+-      ? DEFAULT_SEED_POOLS.erpSkus
+-      : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSkus : DEFAULT_SEED_POOLS.neutralSkus);
++    const skuPool = isAgriDomain
++      ? DEFAULT_SEED_POOLS.agriSkus
++      : (isErpDomain
++        ? DEFAULT_SEED_POOLS.erpSkus
++        : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSkus : DEFAULT_SEED_POOLS.neutralSkus));
+     return pickFromPool(resolveOverridePool(seedContext, 'skus') || skuPool, rowIndex, skuPool[0]);
+   }
+   if (lower.includes('product') || lower.includes('ridername')) {
+     const pPool = domainKind === 'insurance'
+       ? DEFAULT_SEED_POOLS.insuranceProducts
+-      : (isErpDomain ? DEFAULT_SEED_POOLS.erpSkus : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSkus : DEFAULT_SEED_POOLS.neutralSkus));
++      : (isAgriDomain
++        ? DEFAULT_SEED_POOLS.agriSkus
++        : (isErpDomain ? DEFAULT_SEED_POOLS.erpSkus : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSkus : DEFAULT_SEED_POOLS.neutralSkus)));
+     return pickFromPool(resolveOverridePool(seedContext, 'products') || pPool, rowIndex, pPool[0]);
+   }
+   if (lower.includes('coverage')) {
+@@ -753,7 +769,9 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
+   if (lower.includes('itemname') || lower.includes('partoritem')) {
+     const iPool = domainKind === 'insurance'
+       ? DEFAULT_SEED_POOLS.insuranceItems
+-      : (isErpDomain ? DEFAULT_SEED_POOLS.erpSkus : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSkus : DEFAULT_SEED_POOLS.neutralSkus));
++      : (isAgriDomain
++        ? DEFAULT_SEED_POOLS.agriSkus
++        : (isErpDomain ? DEFAULT_SEED_POOLS.erpSkus : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSkus : DEFAULT_SEED_POOLS.neutralSkus)));
+     return pickFromPool(iPool, rowIndex, iPool[0]);
+   }
+   if (lower.includes('month')) {
+@@ -774,9 +792,11 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
+     }
+     const plPool = domainKind === 'insurance'
+       ? DEFAULT_SEED_POOLS.insurancePolicies
+-      : (domainKind === 'erp'
+-        ? DEFAULT_SEED_POOLS.erpPlans
+-        : (isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryPlans : DEFAULT_SEED_POOLS.neutralPlans));
++      : (isAgriDomain
++        ? DEFAULT_SEED_POOLS.agriPlans
++        : (domainKind === 'erp'
++          ? DEFAULT_SEED_POOLS.erpPlans
++          : (isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryPlans : DEFAULT_SEED_POOLS.neutralPlans)));
+     const seedPlanPool = resolveAnyOverridePool(seedContext, ['plans', 'rectificationPlans', 'actionPlans', 'projects', 'programs', 'themes']);
+     return pickFromPool(seedPlanPool || plPool, rowIndex, isDietaryDomain ? '产后第1周排露调理方案' : '标准作业方案');
+   }
+@@ -915,7 +935,8 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
+     return pickFromPool(DEFAULT_SEED_POOLS.relations, rowIndex, '本人');
+   }
+   if (lower.includes('spec')) {
+-    return pickFromPool(DEFAULT_SEED_POOLS.erpSpecs, rowIndex, '500g/瓶');
++    const specPool = isAgriDomain ? DEFAULT_SEED_POOLS.agriSpecs : DEFAULT_SEED_POOLS.erpSpecs;
++    return pickFromPool(specPool, rowIndex, specPool[0]);
+   }
+   if (lower.includes('bin')) {
+     return pickFromPool(DEFAULT_SEED_POOLS.binCodes, rowIndex, 'A01-01-02');
+@@ -948,9 +969,11 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
+     return pickFromPool(DEFAULT_SEED_POOLS.sourceTypes, rowIndex, '业务单据');
+   }
+   if (/(?:system|source|platform|upstream|downstream|channel|database|interface|service)/i.test(lower) || /(?:系统|数据源|平台|渠道|接口)/.test(fieldLabel)) {
+-    const defaultSysPool = isErpDomain
+-      ? DEFAULT_SEED_POOLS.erpSystems
+-      : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSources : DEFAULT_SEED_POOLS.neutralSources);
++    const defaultSysPool = isAgriDomain
++      ? DEFAULT_SEED_POOLS.agriSources
++      : (isErpDomain
++        ? DEFAULT_SEED_POOLS.erpSystems
++        : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSources : DEFAULT_SEED_POOLS.neutralSources));
+     const sysPool = resolveAnyOverridePool(seedContext, ['dataSources', 'sources', 'systems', 'upstreamSystems', 'platforms', 'channels', 'services']) || defaultSysPool;
+     return pickFromPool(sysPool, rowIndex, defaultSysPool[0]);
+   }
+@@ -958,9 +981,11 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
+     return pickFromPool(DEFAULT_SEED_POOLS.effectTypes, rowIndex, '入库增加');
+   }
+   if (lower.includes('category')) {
+-    const cPool = isErpDomain
+-      ? DEFAULT_SEED_POOLS.erpCategories
+-      : (isRetailDomain ? DEFAULT_SEED_POOLS.retailCategories : (isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryCategories : DEFAULT_SEED_POOLS.categories));
++    const cPool = isAgriDomain
++      ? DEFAULT_SEED_POOLS.agriCategories
++      : (isErpDomain
++        ? DEFAULT_SEED_POOLS.erpCategories
++        : (isRetailDomain ? DEFAULT_SEED_POOLS.retailCategories : (isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryCategories : DEFAULT_SEED_POOLS.categories)));
+     return pickFromPool(cPool, rowIndex, cPool[0]);
+   }
+   if (lower.includes('termtype')) {
+diff --git a/scripts/lib/instance-domain-checks.mjs b/scripts/lib/instance-domain-checks.mjs
+index 57d179a..f9509dd 100644
+--- a/scripts/lib/instance-domain-checks.mjs
++++ b/scripts/lib/instance-domain-checks.mjs
+@@ -21,6 +21,7 @@ export function detectInstanceDomain(hintText) {
+   const probe = String(hintText || '').toLowerCase();
+   if (/(?:postpartum|dietary|diet|meal|maternal|月子|膳食)/.test(probe)) return 'dietary';
+   if (/(?:retail|supermarket|grocery|store|pos|mart|shop|超市|零售|门店|便利店|商超)/.test(probe)) return 'retail';
++  if (/(?:agri|agricultur|farm|crop|seed|fertiliz|pesticide|农资|农业|种植|产地|粮油|果蔬)/.test(probe)) return 'agri';
+   if (/(?:erp|inventory|warehouse|supply)/.test(probe)) return 'erp';
+   if (/(?:insur|claim|policy)/.test(probe)) return 'insurance';
+   return 'general';
+diff --git a/scripts/run-pwcli-proofshot-eval.mjs b/scripts/run-pwcli-proofshot-eval.mjs
+index fed6928..e1dc2e7 100644
+--- a/scripts/run-pwcli-proofshot-eval.mjs
++++ b/scripts/run-pwcli-proofshot-eval.mjs
+@@ -281,6 +281,41 @@ function extractMarkdownArtifactPath(stdout, kind, cwd) {
+   return path.isAbsolute(m[1]) ? m[1] : path.resolve(cwd, m[1]);
+ }
+ 
++export function extractSnapshotYaml(stdout, workDir, sinceMs = 0) {
++  const text = String(stdout || '');
++  const linked = extractMarkdownArtifactPath(text, 'Snapshot', workDir);
++  if (linked && fs.existsSync(linked)) {
++    const content = fs.readFileSync(linked, 'utf8');
++    if (content.trim()) return { file: linked, yaml: content };
++  }
++  const snapIdx = text.indexOf('### Snapshot');
++  const slice = snapIdx >= 0 ? text.slice(snapIdx + '### Snapshot'.length) : text;
++  const fenced = slice.match(/```(?:yaml|yml)?\s*([\s\S]*?)\s*```/i);
++  if (fenced && fenced[1].trim()) {
++    return { file: linked || '', yaml: fenced[1].trim() };
++  }
++  if (/^\s*-\s+(?:link|button|tab|generic|navigation|heading|document|main)\b/m.test(slice)) {
++    const raw = slice.split('\n### ')[0].trim();
++    if (raw) return { file: linked || '', yaml: raw };
++  }
++  const dir = path.join(workDir, '.playwright-cli');
++  if (fs.existsSync(dir)) {
++    const candidates = fs.readdirSync(dir)
++      .filter((f) => /\.(?:ya?ml)$/i.test(f))
++      .map((f) => {
++        const full = path.join(dir, f);
++        return { full, mtimeMs: fs.statSync(full).mtimeMs };
++      })
++      .filter((entry) => sinceMs <= 0 || entry.mtimeMs >= sinceMs - 2000)
++      .sort((a, b) => b.mtimeMs - a.mtimeMs);
++    if (candidates.length > 0) {
++      const content = fs.readFileSync(candidates[0].full, 'utf8');
++      if (content.trim()) return { file: candidates[0].full, yaml: content };
++    }
++  }
++  return { file: linked || '', yaml: '' };
++}
++
+ function runCommandAsync(cmd, args, cwd, timeoutMs = 30000) {
+   return new Promise((resolve, reject) => {
+     const child = spawn(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+@@ -325,10 +360,10 @@ function createPwcliClient({ bin, session, workDir, configPath }) {
+     videoStart: () => run(['video-start']),
+     videoStop: () => run(['video-stop']),
+     async snapshot() {
++      const startedAt = Date.now();
+       const out = await run(['snapshot']);
+-      const file = extractMarkdownArtifactPath(out, 'Snapshot', workDir);
+-      const yaml = file && fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+-      return { stdout: out, file, yaml, refs: parseSnapshotRefs(yaml) };
++      const extracted = extractSnapshotYaml(out, workDir, startedAt);
++      return { stdout: out, file: extracted.file, yaml: extracted.yaml, refs: parseSnapshotRefs(extracted.yaml) };
+     },
+     async screenshot(destPath) {
+       const out = await run(['screenshot']);
+@@ -511,11 +546,22 @@ async function runEvaluation(args) {
+         }
+       }
+ 
+-      const homeSnap = await cli.snapshot();
++      let homeSnap = await cli.snapshot();
++      let homeText = normalizeFingerprint(homeSnap.yaml);
++      let homeLinks = homeSnap.refs.links.filter((l) => l.url && l.url.startsWith('/') && l.url !== '/');
++      for (let attempt = 0; attempt < 2 && (homeText.length <= 50 || homeLinks.length === 0); attempt += 1) {
++        await new Promise((r) => setTimeout(r, 1500));
++        try {
++          await cli.eval('() => document.readyState');
++        } catch {
++        }
++        homeSnap = await cli.snapshot();
++        homeText = normalizeFingerprint(homeSnap.yaml);
++        homeLinks = homeSnap.refs.links.filter((l) => l.url && l.url.startsWith('/') && l.url !== '/');
++      }
+       const homeShot = path.join(outDir, `${args.label}-01-home.png`);
+       await cli.screenshot(homeShot);
+       screenshots.push(homeShot);
+-      const homeText = normalizeFingerprint(homeSnap.yaml);
+       record('home_snapshot_non_empty', homeText.length > 50, `chars=${homeText.length}`);
+ 
+       const staticRoutes = pcOutDir && fs.existsSync(pcOutDir) ? discoverStaticHtmlRoutes(pcOutDir) : [];
+@@ -770,6 +816,8 @@ function runSelfTest(args) {
+     { name: 'RED overlay validator rejects missing live list behind backdrop', ok: validateOverlayLayout({ found: true, formArchetype: 'modal', liveListBehind: false, backdropTranslucent: true, columnCount: 2 }).ok === false },
+     { name: 'GREEN overlay validator accepts 1-column drawer over live list', ok: validateOverlayLayout({ found: true, formArchetype: 'drawer', liveListBehind: true, backdropTranslucent: true, columnCount: 1 }).ok === true },
+     { name: 'GREEN overlay validator accepts 2-column modal over live list', ok: validateOverlayLayout({ found: true, formArchetype: 'modal', liveListBehind: true, backdropTranslucent: true, columnCount: 2 }).ok === true },
++    { name: 'extractSnapshotYaml reads inline fenced yaml', ok: extractSnapshotYaml('### Snapshot\n```yaml\n- link "工作台" [ref=e1]:\n  - /url: /dashboard/\n```', '/tmp').yaml.includes('/dashboard/') },
++    { name: 'extractSnapshotYaml reads raw accessibility yaml', ok: extractSnapshotYaml('- link "首页" [ref=e1]:\n  - /url: /home/', '/tmp').yaml.includes('/home/') },
+   ];
+ 
+   const mockInstDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pwcli-eval-mockinst-'));
+diff --git a/scripts/verify-seed-domain-purity.mjs b/scripts/verify-seed-domain-purity.mjs
+new file mode 100644
+index 0000000..c9d670d
+--- /dev/null
++++ b/scripts/verify-seed-domain-purity.mjs
+@@ -0,0 +1,103 @@
++import fs from 'node:fs';
++import path from 'node:path';
++import { fileURLToPath } from 'node:url';
++import { generateSeedData } from './lib/compose-seed-compiler.mjs';
++import { checkSeedInvariants, detectInstanceDomain } from './lib/instance-domain-checks.mjs';
++
++const __filename = fileURLToPath(import.meta.url);
++const __dirname = path.dirname(__filename);
++const REPO_ROOT = path.resolve(__dirname, '..');
++
++function collectBlueprintFiles(dirs) {
++  const files = [];
++  for (const dir of dirs) {
++    if (!fs.existsSync(dir)) continue;
++    const entries = fs.readdirSync(dir, { withFileTypes: true });
++    for (const entry of entries) {
++      if (entry.isFile() && entry.name.endsWith('.blueprint.json')) {
++        files.push(path.join(dir, entry.name));
++      }
++    }
++  }
++  return files.sort();
++}
++
++function getBlueprintHint(blueprint, filePath) {
++  const domainObj = blueprint && typeof blueprint.domain === 'object' && blueprint.domain ? blueprint.domain : null;
++  return [
++    path.basename(filePath),
++    blueprint && blueprint.slug,
++    blueprint && blueprint.id,
++    blueprint && blueprint.name,
++    typeof (blueprint && blueprint.domain) === 'string' ? blueprint.domain : '',
++    domainObj && domainObj.id,
++    domainObj && domainObj.key,
++    domainObj && domainObj.name
++  ].filter(Boolean).join(' ');
++}
++
++export function runAllBlueprintsSweep(dirs = [
++  path.join(REPO_ROOT, 'overnight-lab', 'blind-tests'),
++  path.join(REPO_ROOT, 'blueprints')
++]) {
++  const startMs = Date.now();
++  const files = collectBlueprintFiles(dirs);
++  const failures = [];
++  const results = [];
++
++  for (const file of files) {
++    const rel = path.relative(REPO_ROOT, file);
++    const blueprint = JSON.parse(fs.readFileSync(file, 'utf8'));
++    const domainKind = detectInstanceDomain(getBlueprintHint(blueprint, file));
++    const seedObj = generateSeedData(blueprint);
++    const errors = checkSeedInvariants(seedObj, domainKind);
++    results.push({ file: rel, domainKind, errorCount: errors.length, errors });
++    if (errors.length > 0) {
++      failures.push({ file: rel, domainKind, errors });
++    }
++  }
++
++  return {
++    ok: failures.length === 0,
++    checked: files.length,
++    durationMs: Date.now() - startMs,
++    results,
++    failures
++  };
++}
++
++function runSelfTest() {
++  const badSeed = {
++    agri_product: [{ productName: '不锈钢深沟球轴承', status: '在售' }]
++  };
++  const redErrors = checkSeedInvariants(badSeed, 'agri');
++  const redOk = redErrors.some((e) => e.includes('cross_domain_leak') && e.includes('不锈钢深沟球轴承'));
++  const greenSeed = {
++    agri_product: [{ productName: '高纯度尿素复合肥 40kg', status: '在售' }]
++  };
++  const greenErrors = checkSeedInvariants(greenSeed, 'agri');
++  const greenOk = greenErrors.length === 0;
++  const domainOk = detectInstanceDomain('agri-supply-trace 农资供应链采购与产地溯源平台') === 'agri';
++  const passed = redOk && greenOk && domainOk;
++  console.log(`${passed ? 'PASS' : 'FAIL'} seed-domain-purity self-test (red=${redOk} green=${greenOk} domain=${domainOk})`);
++  process.exit(passed ? 0 : 1);
++}
++
++const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
++if (isMain) {
++  if (process.argv.includes('--self-test')) {
++    runSelfTest();
++  }
++  const summary = runAllBlueprintsSweep();
++  for (const r of summary.results) {
++    if (r.errorCount === 0) {
++      console.log(`PASS ${r.file} (domain=${r.domainKind})`);
++    } else {
++      const sample = r.errors.slice(0, 6).join(' | ');
++      const extra = r.errors.length > 6 ? ` | (+${r.errors.length - 6} more)` : '';
++      console.log(`FAIL ${r.file} (domain=${r.domainKind}) — ${sample}${extra}`);
++    }
++  }
++  console.log(`SUMMARY checked=${summary.checked} failed=${summary.failures.length} durationMs=${summary.durationMs}`);
++  process.exit(summary.ok ? 0 : 1);
++}
