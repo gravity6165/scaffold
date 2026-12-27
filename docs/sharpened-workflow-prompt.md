@@ -63,3 +63,14 @@ node scripts/verify-template-reuse.mjs
 - 未经操作者明确批准，禁止部署到 Cloudflare Pages 或任何外部线上环境。
 - 未经批准，禁止删除持久化数据、强推共享分支或向外部发送消息。
 ```
+
+## REHEARSAL 审计模板（实例化 / RSI 交付必附，遵循 Scaffold-Only）
+每次试编译、RSI 迭代或门禁验收后，在轮次报告或队列记录中附加以下精简区块：
+```markdown
+### REHEARSAL
+- Used Gold / Archetype: <template/archetype IDs or blueprint slug>
+- What Changed: <1-3 concise bullets, scaffold-only>
+- What Was Not Tested: <explicit gaps, e.g. live Cloudflare deploy / unbuilt routes>
+- Gate Results: <script name -> PASS/FAIL + red->green self-test count>
+- Scaffold-Only Check: <confirmed no hand-patched business instances>
+```

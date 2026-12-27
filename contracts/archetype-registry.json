@@ -1686,5 +1686,47 @@
         }
       ]
     }
+  },
+  "interactionContract": {
+    "required": false,
+    "appliesTo": "ai-assisted-or-human-in-the-loop-archetypes-only",
+    "note": "Optional contract inspired by Atlas 3-category taxonomy; standard CRUD archetypes omit this block to avoid bloat.",
+    "categories": {
+      "ai_capability": {
+        "description": "Automated perception, inference, or generation steps performed by AI/ML components.",
+        "actions": [
+          "detect",
+          "classify",
+          "extract",
+          "generate",
+          "summarize",
+          "recommend",
+          "rank",
+          "forecast"
+        ]
+      },
+      "human_action": {
+        "description": "Explicit human judgment, sign-off, override, or delegation checkpoints.",
+        "actions": [
+          "review_approve",
+          "validate_data",
+          "delegate_authority",
+          "edit_override",
+          "escalate",
+          "resolve_exception"
+        ]
+      },
+      "system_gate": {
+        "description": "Deterministic policy, RBAC, invariant, or audit enforcement gates executed by software.",
+        "actions": [
+          "logic_gate",
+          "log_event",
+          "enforce_rbac",
+          "audit_trail",
+          "state_transition",
+          "notify"
+        ]
+      }
+    }
   }
 }

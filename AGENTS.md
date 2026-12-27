@@ -96,6 +96,15 @@ node scripts/verify-template-reuse.mjs
 | `grid-4col` | `visibleTiles <= 8` 且 `maxLabelChars <= 5` | `visibleTiles > 8` 或任一标签 `> 5` 字会导致换行/截断 |
 | `left-rail-category` | `visibleTiles > 8` 或任一标签 `> 5` 字 | `visibleTiles <= 4` 的极简单一分组入口 |
 
+### Good vs. Bad 视觉与交互对照
+| 维度 | Good（推荐） | Bad（禁止） |
+| --- | --- | --- |
+| 顶部栏拥挤 | 单行精简：标题 + `<= 1` 个填充主按钮 + 次要操作收起 | 堆叠多排按钮、长副标题横幅与无休止胶囊标签 |
+| H5 宫格 vs 左栏 | `<= 8` 项且 `<= 5` 字用 `grid-4col`；超出切 `left-rail-category` | `10+` 个入口强塞 4 列宫格导致换行/截断 |
+| 卡片墙膨胀 | 主列表默认 `DataTable`，KPI 按需启用且克制（无自动计数卡） | 到处嵌套卡片、无依据铺满大号数字卡片墙 |
+| AI 交互形态 | 嵌入式推荐/草稿/校对与明确 `human_action` 审批确认 | 把核心业务流做成漂浮聊天气泡代替结构化界面 |
+| 空状态处理 | 简洁图标 + 一句状态说明 + 单个明确下一步动作 | 大段解释文案、伪造演示数据或死胡同空白屏 |
+
 ## 主题与交互底线
 
 - `AdminShell` 必须保留 Ant Design 8 色品牌切换（`#1677ff`、`#f5222d`、`#fa541c`、`#faad14`、`#13c2c2`、`#52c41a`、`#2f54eb`、`#722ed1`）与浅色/深色模式切换。
