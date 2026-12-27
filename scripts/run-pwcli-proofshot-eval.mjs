@@ -693,10 +693,10 @@ async function runEvaluation(args) {
         const reloadedSnap = await cli.snapshot();
         const persisted = reloadedSnap.yaml.includes(reloadProbeMarker);
         reloadPersistenceStatus = persisted ? 'PERSISTED' : 'RESET_IN_MEMORY';
-        record('dynamic_reload_persistence', true, `${reloadPersistenceStatus} target=${reloadProbeTarget}`);
+        record('dynamic_reload_persistence', persisted, `${reloadPersistenceStatus} target=${reloadProbeTarget}`);
       } else {
         reloadPersistenceStatus = 'RESET_IN_MEMORY';
-        record('dynamic_reload_persistence', true, 'RESET_IN_MEMORY (no state-changing submission marker captured)');
+        record('dynamic_reload_persistence', false, 'RESET_IN_MEMORY (no state-changing submission marker captured)');
       }
 
       if (h5DistDir && fs.existsSync(h5DistDir)) {
