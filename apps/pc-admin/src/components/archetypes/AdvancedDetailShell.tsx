@@ -67,7 +67,7 @@ export function AdvancedDetailShell({
             </div>
           </div>
           {headerActions && (
-            <div className="flex shrink-0 flex-wrap items-center gap-2">{headerActions}</div>
+            <div className="flex max-w-full min-w-0 shrink-0 flex-wrap items-center justify-end gap-2">{headerActions}</div>
           )}
         </div>
 

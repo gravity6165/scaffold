@@ -3525,17 +3525,6 @@ function BlueprintEntityPageInner({
           />
         )
       });
-    } else if (tabs.length === 0) {
-      tabs.push({
-        key: '__info',
-        label: '记录摘要',
-        content: (
-          <div className="flex items-center gap-2 text-[14px] text-[var(--text-secondary)]">
-            <History className="h-4 w-4" />
-            <span>记录编号 {activeRecord.id}</span>
-          </div>
-        )
-      });
     }
 
     const currentStatus = String(activeRecord.status ?? '');
@@ -3819,7 +3808,7 @@ function BlueprintEntityPageInner({
                       </div>
                       <div className="flex items-center justify-between text-[12px] text-[var(--text-secondary)]">
                         <span className="truncate">{inferKanbanSubtitle(rec, cardTitle)}</span>
-                        <span className="shrink-0 font-mono text-[11px]">{rec.id}</span>
+                        <span className="shrink-0 font-mono text-[12px]">{rec.id}</span>
                       </div>
                       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-split)] pt-2">
                         <Button variant="link" onClick={() => openDetailView(rec)}>
@@ -3878,7 +3867,7 @@ function BlueprintEntityPageInner({
                     <div className="truncate text-[14px] font-semibold text-[var(--text-primary)]">
                       {inferRecordTitle(rec)}
                     </div>
-                    <div className="mt-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                    <div className="mt-0.5 font-mono text-[12px] text-[var(--text-secondary)]">
                       {rec.id}
                     </div>
                   </div>

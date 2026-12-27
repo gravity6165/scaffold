@@ -204,6 +204,10 @@ export function Select({
 }
 
 export function StatusBadge({ status }: { status: string }) {
+  const trimmed = (status ?? '').trim();
+  if (!trimmed || trimmed === '-' || trimmed === '—' || trimmed === '--') {
+    return <span className="text-[14px] leading-[22px] text-[var(--text-secondary)]">-</span>;
+  }
   const successSet = new Set([
     '启用', '成功', '已完成', '可见', '已通过', '已办结', '正常', '已发布',
     '已上线', '已生效', '已确认', '已核销', '已验收', '已发货', '已结算', '低'

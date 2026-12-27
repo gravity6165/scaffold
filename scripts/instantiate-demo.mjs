@@ -247,6 +247,18 @@ function writeBlueprintLayoutMetadata(targetDir, blueprint) {
   const faviconPubDir = path.join(targetDir, 'apps/pc-admin/public');
   fs.mkdirSync(faviconPubDir, { recursive: true });
   fs.writeFileSync(path.join(faviconPubDir, 'favicon.svg'), svg, 'utf8');
+  const h5PubDir = path.join(targetDir, 'apps/h5-mobile/public');
+  fs.mkdirSync(h5PubDir, { recursive: true });
+  fs.writeFileSync(path.join(h5PubDir, 'favicon.svg'), svg, 'utf8');
+  const h5IndexPath = path.join(targetDir, 'apps/h5-mobile/index.html');
+  if (fs.existsSync(h5IndexPath)) {
+    const rawH5 = fs.readFileSync(h5IndexPath, 'utf8');
+    const h5Title = `${blueprint.shortName || blueprint.name || '移动工作台'} 移动端演示`;
+    const nextH5 = rawH5
+      .replace(/href="\/favicon\.svg"/g, 'href="./favicon.svg"')
+      .replace(/<title>[^<]*<\/title>/, `<title>${h5Title}</title>`);
+    fs.writeFileSync(h5IndexPath, nextH5, 'utf8');
+  }
 }
 
 function buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle) {
