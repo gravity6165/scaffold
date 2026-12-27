@@ -1,4 +1,5 @@
 import type { ConditionExpr } from './evaluateCondition';
+import type { DomainCrudRow, TreeNodeItem } from '@/components/archetypes';
 
 export type UniversalTopology =
   | '1:1'

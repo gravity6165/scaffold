@@ -28,6 +28,45 @@ function countLines(text) {
   return text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
 }
 
+
+const BUILTIN_TYPE_NAMES = new Set([
+  'Array', 'Boolean', 'Date', 'Error', 'Function', 'Map', 'Number', 'Object',
+  'Partial', 'Pick', 'Omit', 'Promise', 'Readonly', 'Record', 'RegExp',
+  'Required', 'ReturnType', 'Set', 'String', 'Symbol', 'WeakMap', 'WeakSet',
+  'Parameters', 'Extract', 'Exclude', 'NonNullable', 'InstanceType', 'Awaited',
+  'ReactNode', 'ReactElement', 'JSX', 'HTMLElement', 'HTMLInputElement'
+]);
+
+function checkDeclaredTypeImports(filePath, content) {
+  const declared = new Set();
+  for (const m of content.matchAll(/(?:export\s+)?(?:type|interface)\s+([A-Z][A-Za-z0-9_]*)/g)) {
+    declared.add(m[1]);
+  }
+  for (const m of content.matchAll(/import\s+(?:type\s+)?\{([^}]+)\}\s+from\s+['"][^'"]+['"]/g)) {
+    for (const part of m[1].split(',')) {
+      const cleaned = part.replace(/^\s*type\s+/, '').trim();
+      if (!cleaned) continue;
+      const pieces = cleaned.split(/\s+as\s+/);
+      const localName = (pieces[1] || pieces[0]).trim();
+      if (localName) declared.add(localName);
+    }
+  }
+  for (const m of content.matchAll(/import\s+(?:type\s+)?([A-Z][A-Za-z0-9_]*)\s+from\s+['"][^'"]+['"]/g)) {
+    declared.add(m[1]);
+  }
+  const missing = [];
+  const stripped = content
+    .replace(/import[\s\S]*?from\s+['"][^'"]+['"];?/g, '')
+    .replace(/['"][^'"]*['"]/g, '');
+  for (const m of stripped.matchAll(/(?::\s*|Array<|Record<[^,>]+,\s*)([A-Z][A-Za-z0-9_]*)/g)) {
+    const name = m[1];
+    if (!declared.has(name) && !BUILTIN_TYPE_NAMES.has(name) && !missing.includes(name)) {
+      missing.push(name);
+    }
+  }
+  return missing.map((name) => `UNRESOLVED TYPE ${filePath}: ${name}`);
+}
+
 function checkBoundaries(root, ceilings) {
   const errors = [];
   const stats = [];
@@ -49,6 +88,9 @@ function checkBoundaries(root, ceilings) {
       if (importRe.test(content)) {
         errors.push(`REVERSE IMPORT ${rule.file} must not import ${rule.forbidImport}`);
       }
+    }
+    if (rule.kind === 'module' && rule.file.endsWith('Types.ts')) {
+      errors.push(...checkDeclaredTypeImports(rule.file, content));
     }
   }
 
