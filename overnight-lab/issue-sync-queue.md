@@ -186,3 +186,12 @@
 - Raw One-Shot Yield (pre-fix): `0/3` instantiated cleanly (`15` violations each: `12` from W2-RC1 terminal-category drift + `3` from blueprint-authoring omissions `demoScripts`/`acceptanceScenarios`/master `mobileBindings`). Reference blind-test check (`pet-hospital-emr.blueprint.json`) also failed pre-fix with `20` violations including the same `completed`/`rejected` terminal-category false positive.
 - Scaffold Root-Cause Fix (`W2-RC1`): `scripts/verify-domain-blueprints.mjs` previously recognized only `entry.category === 'terminal'` as terminal, rejecting canonical domain outcomes (`completed`, `rejected`, `cancelled`, `closed`, `archived`) that `verify-formal-invariants.mjs` and all 10 existing blind-test blueprints already use. Added `terminalCategories = new Set(['terminal', 'completed', 'rejected', 'cancelled', 'closed', 'archived'])` plus positive/negative self-test fixture verifying `category: 'completed'` passes while `stuck_active` (`outDegree=0`) still fails.
 - Post-fix Evidence: `cold-chain-fleet` (`91ms`), `maritime-port-tos` (`73ms`), `semiconductor-fab-mes` (`76ms`) all instantiated with `pcPagesGenerated: 5`, `zone0LockedFiles: 26`, `formal errors: 0`; `npm run verify` **26/26 PASS**; `npm run verify:self-test` **26/26 PASS**; `verify-no-comments` `314` files clean; PC+H5 `tsc --noEmit` exit `0`.
+
+### Entry 16 — Wave 2 Batch 2 (Visible Probe 4 + Regression Probes 1–2)
+- Action: `verify` (local queue only; zero GitHub MCP write calls; zero scaffold bloat)
+- Batch 2 Instances: `ev-charging-cpo` (visible_probe), `aviation-mro-hangar` (regression_probe), `blood-bank-biologics` (regression_probe)
+- Raw One-Shot Yield (zero fixes): **3/3 (100%)**
+  - `ev-charging-cpo`: instantiated in `97ms`, `pcPagesGenerated: 5`, `zone0LockedFiles: 26`, `formal errors: 0`
+  - `aviation-mro-hangar`: instantiated in `100ms`, `pcPagesGenerated: 5`, `zone0LockedFiles: 26`, `formal errors: 0`
+  - `blood-bank-biologics`: instantiated in `102ms`, `pcPagesGenerated: 5`, `zone0LockedFiles: 26`, `formal errors: 0`
+- Note: **W2-RC1** fix from Batch 1 eliminated the false-positive `completed`/`rejected` terminal-category gate error completely across all Batch 2 probes. All 3 Frozen Holdout Vaults remain untouched and uninspected for Batch 3.

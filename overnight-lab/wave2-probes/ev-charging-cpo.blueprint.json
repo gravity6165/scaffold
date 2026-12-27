@@ -1,0 +1,284 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "ev-charging-cpo",
+  "shortName": "充电桩运营CPO",
+  "name": "新能源充电桩运营与场站巡检平台",
+  "systemType": "充电CPO",
+  "industry": "新能源汽车补能运营",
+  "complexity": "标准",
+  "domain": {
+    "id": "ev-charging-cpo",
+    "key": "ev-charging-cpo",
+    "name": "新能源充电桩运营与场站巡检平台",
+    "requiresLedger": false,
+    "description": "面向超充场站运营商的充电桩资产、充电结算订单与电网故障抢修闭环管理平台。",
+    "roles": [
+      { "id": "ops_manager", "label": "场站运营总监", "surfaces": ["PC", "H5"] },
+      { "id": "site_inspector", "label": "场站巡检员", "surfaces": ["PC", "H5"] },
+      { "id": "settlement_clerk", "label": "电费结算专员", "surfaces": ["PC", "H5"] }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": ["滨海超充旗舰站", "高新科技园站", "城东公交补能枢纽", "电网运维调度中心"],
+    "people": ["唐宇航", "冯佳怡", "韩志鹏", "曹静雯"],
+    "titles": [
+      "滨海站480kW液冷超充桩夜间峰谷调度",
+      "科技园3号直流枪头温升告警抢修工单",
+      "公交专线车队月度电费服务费对账单",
+      "城东站雨季接地绝缘例行巡检记录"
+    ]
+  },
+  "entities": [
+    {
+      "id": "charger_pile",
+      "name": "充电桩资产",
+      "shortName": "充电桩",
+      "createButtonLabel": "新增电桩",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        { "name": "pileCode", "label": "桩体编码", "type": "string" },
+        { "name": "stationName", "label": "所属场站", "type": "string" },
+        { "name": "ratedPowerKw", "label": "额定功率", "type": "number" },
+        { "name": "gunCount", "label": "充电枪数", "type": "number" },
+        { "name": "commissionedAt", "label": "投运日期", "type": "datetime", "required": false },
+        { "name": "firmwareVer", "label": "固件版本", "type": "string", "required": false }
+      ]
+    },
+    {
+      "id": "charge_session",
+      "name": "充电结算单",
+      "shortName": "充电结算",
+      "createButtonLabel": "新建订单",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        { "name": "sessionNo", "label": "订单编号", "type": "string" },
+        { "name": "pileCode", "label": "充电桩号", "type": "string" },
+        { "name": "plateNo", "label": "车辆牌号", "type": "string" },
+        { "name": "energyKwh", "label": "充电度数", "type": "number" },
+        { "name": "totalFee", "label": "结算金额", "type": "number" },
+        { "name": "startedAt", "label": "开始时间", "type": "datetime", "required": false }
+      ]
+    },
+    {
+      "id": "grid_fault_ticket",
+      "name": "故障抢修单",
+      "shortName": "故障抢修",
+      "createButtonLabel": "发起报修",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        { "name": "ticketNo", "label": "工单编号", "type": "string" },
+        { "name": "pileCode", "label": "故障桩号", "type": "string" },
+        { "name": "faultCode", "label": "告警代码", "type": "string" },
+        { "name": "severityLevel", "label": "严重等级", "type": "string" },
+        { "name": "reportedAt", "label": "上报时间", "type": "datetime", "required": false },
+        { "name": "repairSummary", "label": "维修结论", "type": "string", "required": false }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "charge_session",
+      "initialState": "charging",
+      "states": [
+        { "id": "charging", "label": "插枪充电中", "category": "draft" },
+        { "id": "billing", "label": "计量核算中", "category": "in_progress" },
+        { "id": "settled", "label": "已支付结清", "category": "completed" },
+        { "id": "refunded", "label": "异常退费", "category": "rejected" }
+      ],
+      "transitions": [
+        { "from": "charging", "to": "billing", "action": "stop_charge", "allowedRoles": ["settlement_clerk", "ops_manager"], "guard": "", "isException": false },
+        { "from": "billing", "to": "settled", "action": "confirm_paid", "allowedRoles": ["settlement_clerk", "ops_manager"], "guard": "", "isException": false },
+        { "from": "billing", "to": "refunded", "action": "issue_refund", "allowedRoles": ["ops_manager"], "guard": "", "isException": true }
+      ]
+    },
+    {
+      "entity": "grid_fault_ticket",
+      "initialState": "offline_alarm",
+      "states": [
+        { "id": "offline_alarm", "label": "离线告警待派", "category": "draft" },
+        { "id": "onsite_repair", "label": "现场抢修中", "category": "in_progress" },
+        { "id": "restored", "label": "复电验收", "category": "completed" },
+        { "id": "decommissioned", "label": "返厂大修", "category": "rejected" }
+      ],
+      "transitions": [
+        { "from": "offline_alarm", "to": "onsite_repair", "action": "dispatch_crew", "allowedRoles": ["site_inspector", "ops_manager"], "guard": "", "isException": false },
+        { "from": "onsite_repair", "to": "restored", "action": "restore_power", "allowedRoles": ["site_inspector", "ops_manager"], "guard": "", "isException": false },
+        { "from": "onsite_repair", "to": "decommissioned", "action": "escalate_rma", "allowedRoles": ["ops_manager"], "guard": "", "isException": true }
+      ]
+    }
+  ],
+  "rolesPermissions": {
+    "ops_manager": {
+      "label": "场站运营总监",
+      "modules": ["overview-dashboard", "mod-charger_pile", "mod-charge_session", "mod-grid_fault_ticket"],
+      "entities": {
+        "charger_pile": ["read", "create", "update", "approve"],
+        "charge_session": ["read", "create", "update", "approve"],
+        "grid_fault_ticket": ["read", "create", "update", "approve"]
+      }
+    },
+    "site_inspector": {
+      "label": "场站巡检员",
+      "modules": ["overview-dashboard", "mod-charger_pile", "mod-grid_fault_ticket"],
+      "entities": {
+        "charger_pile": ["read", "update"],
+        "grid_fault_ticket": ["read", "create", "update"]
+      }
+    },
+    "settlement_clerk": {
+      "label": "电费结算专员",
+      "modules": ["mod-charge_session"],
+      "entities": {
+        "charge_session": ["read", "create", "update"]
+      }
+    }
+  },
+  "workflows": [
+    {
+      "id": "wf-grid_fault_ticket-rma",
+      "name": "故障抢修升级返厂审批流",
+      "entity": "grid_fault_ticket",
+      "trigger": "submit",
+      "steps": [
+        { "id": "step-diagnose", "label": "巡检现场定损", "role": "site_inspector" },
+        { "id": "step-approve", "label": "总监核准复电或返厂", "role": "ops_manager" }
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "场站总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": ["ops_manager", "site_inspector"],
+      "entities": ["charger_pile", "charge_session", "grid_fault_ticket"]
+    },
+    {
+      "moduleId": "mod-charger_pile",
+      "moduleName": "充电桩资产",
+      "route": "/charger-pile",
+      "floorplan": "list",
+      "primaryEntity": "charger_pile",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": ["ops_manager", "site_inspector"],
+      "entities": ["charger_pile"]
+    },
+    {
+      "moduleId": "mod-charge_session",
+      "moduleName": "充电结算",
+      "route": "/charge-session",
+      "floorplan": "list",
+      "primaryEntity": "charge_session",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": ["ops_manager", "settlement_clerk"],
+      "entities": ["charge_session"]
+    },
+    {
+      "moduleId": "mod-grid_fault_ticket",
+      "moduleName": "故障抢修",
+      "route": "/grid-fault-ticket",
+      "floorplan": "list",
+      "primaryEntity": "grid_fault_ticket",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": ["ops_manager", "site_inspector"],
+      "entities": ["grid_fault_ticket"]
+    }
+  ],
+  "mobileBottomTabs": [
+    { "id": "tab-workbench", "label": "工作台", "route": "/" },
+    { "id": "tab-inbox", "label": "待办", "route": "/inbox" },
+    { "id": "tab-notifications", "label": "消息", "route": "/notifications" },
+    { "id": "tab-profile", "label": "我的", "route": "/profile" }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "场站工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": ["ops_manager", "site_inspector", "settlement_clerk"],
+      "entities": ["charge_session", "grid_fault_ticket"]
+    },
+    {
+      "moduleId": "m-charger_pile",
+      "moduleName": "充电桩资产",
+      "scenario": "list",
+      "route": "/charger-pile",
+      "templateCapability": "todo-task-list",
+      "roles": ["ops_manager", "site_inspector"],
+      "entities": ["charger_pile"]
+    },
+    {
+      "moduleId": "m-charge_session",
+      "moduleName": "充电结算",
+      "scenario": "list",
+      "route": "/charge-session",
+      "templateCapability": "todo-task-list",
+      "roles": ["ops_manager", "settlement_clerk"],
+      "entities": ["charge_session"]
+    },
+    {
+      "moduleId": "m-grid_fault_ticket",
+      "moduleName": "故障抢修",
+      "scenario": "list",
+      "route": "/grid-fault-ticket",
+      "templateCapability": "todo-task-list",
+      "roles": ["ops_manager", "site_inspector"],
+      "entities": ["grid_fault_ticket"]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    { "tileId": "tile-charger_pile", "label": "充电桩资产", "group": "场站设备", "roles": ["ops_manager", "site_inspector"], "dutyType": "query", "targetRoute": "/charger-pile", "targetEntity": "charger_pile" },
+    { "tileId": "tile-charge_session", "label": "充电结算", "group": "运营核算", "roles": ["ops_manager", "settlement_clerk"], "dutyType": "create_document", "targetRoute": "/charge-session", "targetEntity": "charge_session" },
+    { "tileId": "tile-grid_fault_ticket", "label": "故障抢修", "group": "运维工单", "roles": ["ops_manager", "site_inspector"], "dutyType": "create_document", "targetRoute": "/grid-fault-ticket", "targetEntity": "grid_fault_ticket" }
+  ],
+  "mockRelations": [
+    { "from": "charge_session", "to": "charger_pile", "type": "reference" },
+    { "from": "grid_fault_ticket", "to": "charger_pile", "type": "reference" }
+  ],
+  "orchestrations": [],
+  "demoScripts": [
+    {
+      "id": "ds-ev-charging-cpo-01",
+      "title": "超充桩故障抢修与结算全流程演示",
+      "role": "ops_manager",
+      "steps": [
+        { "action": "查看故障抢修单并派发巡检员", "actorRole": "site_inspector", "route": "/grid-fault-ticket" },
+        { "action": "完成复电验收并核对充电结算", "actorRole": "ops_manager", "route": "/charge-session" }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "as-ev-charging-cpo-01",
+      "title": "异常退费审批闭环验收",
+      "actorRole": "ops_manager",
+      "given": "存在处于计量核算中的异常充电结算单",
+      "when": "场站运营总监执行退费审核",
+      "then": "结算单流转至异常退费终态"
+    }
+  ],
+  "businessRules": [
+    "桩体编码与订单编号统一等宽字体展示",
+    "故障抢修单升级返厂需场站运营总监批准"
+  ],
+  "terminology": { "core": "充电CPO" },
+  "forbiddenTerms": ["TBD", "Lorem ipsum"]
+}
