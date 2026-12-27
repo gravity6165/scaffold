@@ -6,6 +6,7 @@ export type PcRuntimeKind =
   | 'calendar'
   | 'overview'
   | 'approvals'
+  | 'assistant'
   | 'result'
   | 'wizard'
   | 'settings'
@@ -52,7 +53,7 @@ export const PC_ARCHETYPE_DISPATCH: Record<string, PcArchetypeDispatchEntry> = {
   'components-charts': { kind: 'overview', tier: 'alias', renderer: 'BlueprintOverviewPage' },
   'components-forms': { kind: 'standard', tier: 'alias', renderer: 'FormPageShell' },
   'components-richtext': { kind: 'standard', tier: 'alias', renderer: 'FormPageShell' },
-  'agent-chat': { kind: 'overview', tier: 'alias', renderer: 'BlueprintOverviewPage' },
+  'agent-chat': { kind: 'assistant', tier: 'canonical', renderer: 'BlueprintAssistantPage' },
   'agent-approvals': { kind: 'approvals', tier: 'canonical', renderer: 'BlueprintOverviewPage' },
   'helpdesk-inbox': { kind: 'approvals', tier: 'alias', renderer: 'BlueprintOverviewPage' },
   'entity-profile': { kind: 'detail', tier: 'alias', renderer: 'AdvancedDetailShell' },

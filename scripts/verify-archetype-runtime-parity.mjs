@@ -68,6 +68,40 @@ export function checkArchetypeRuntimeParity({
       errors.push(`Unmapped H5 template "${id}" in H5_TEMPLATE_DISPATCH`);
     }
   }
+  const formErrors = checkFormContainerSingleSource(pcEngineSrc);
+  errors.push(...formErrors);
+  return errors;
+}
+
+export function checkFormContainerSingleSource(pcEngineSrc) {
+  const errors = [];
+  if (!pcEngineSrc.includes("'@contracts/form-container-thresholds.json'") && !pcEngineSrc.includes('"@contracts/form-container-thresholds.json"')) {
+    errors.push('UniversalSurfaceEngine.tsx must import @contracts/form-container-thresholds.json');
+  }
+  const requiredRefs = [
+    'modal.maxFields',
+    'modal.singleColumnMaxFields',
+    'drawer.minFields',
+    'drawer.maxFields',
+    'drawer.defaultColumns',
+    'fullPageOrWizard.wizardMinFields'
+  ];
+  for (const ref of requiredRefs) {
+    if (!pcEngineSrc.includes(ref)) {
+      errors.push(`UniversalSurfaceEngine.tsx must reference ${ref} from formContainerThresholds`);
+    }
+  }
+  const forbiddenHardcoded = [
+    /fieldCount\s*<=\s*\d+/,
+    /fieldCount\s*>=\s*\d+\s*&&\s*fieldCount\s*<=\s*\d+/,
+    /fieldCount\s*>=\s*10\b/,
+    /visibleFormFields\.length\s*<=\s*\d+/
+  ];
+  for (const re of forbiddenHardcoded) {
+    if (re.test(pcEngineSrc)) {
+      errors.push(`UniversalSurfaceEngine.tsx contains hardcoded form container threshold matching ${re}`);
+    }
+  }
   return errors;
 }
 
@@ -136,11 +170,18 @@ function runSelfTest() {
     failures.push(`Import-only/re-export-only H5 engine negative fixture was NOT caught (got ${deadErrs.length} errors)`);
   }
 
+  const hardcodedErrs = checkFormContainerSingleSource(
+    data.pcEngineSrc.replace('fieldCount <= modal.maxFields', 'fieldCount <= 4')
+  );
+  if (!hardcodedErrs.some((e) => e.includes('hardcoded form container threshold'))) {
+    failures.push('Hardcoded form container threshold negative fixture was NOT caught');
+  }
+
   if (failures.length > 0) {
     console.error(`verify-archetype-runtime-parity SELF-TEST FAILED:\n- ${failures.join('\n- ')}`);
     process.exit(1);
   }
-  console.log('verify-archetype-runtime-parity SELF-TEST OK (3/3 red caught including dead import-only, 1/1 green passed)');
+  console.log('verify-archetype-runtime-parity SELF-TEST OK (4/4 red caught including dead import-only and hardcoded thresholds, 1/1 green passed)');
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;

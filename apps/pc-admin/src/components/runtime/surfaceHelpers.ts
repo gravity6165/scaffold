@@ -14,7 +14,11 @@ import type {
 export const FIELD_LABEL_MAP: Record<string, string> = {
   id: '编号',
   docNo: '单据编号',
-  motherProfileId: '产妇档案',
+  poNo: '采购单号',
+  writeoffNo: '报损单号',
+  billNo: '账单编号',
+  planNo: '计划单号',
+  ticketNo: '工单编号',
   roomId: '房号',
   planId: '餐单方案',
   targetServiceDate: '用餐日期',
@@ -72,11 +76,8 @@ export const FIELD_LABEL_MAP: Record<string, string> = {
   customer: '客户',
   templateCode: '模板编码',
   templateName: '模板名称',
-  deliveryMode: '分娩方式',
-  postpartumStage: '产后阶段',
   mealSlot: '餐次',
   roomNo: '房号',
-  motherName: '产妇姓名',
   dishName: '菜品名称',
   supplierName: '供应商',
   yieldRate: '出成率',
@@ -94,9 +95,8 @@ export const FIELD_TOKEN_MAP: Record<string, string> = {
   name: '名称',
   title: '标题',
   label: '标签',
-  delivery: '分娩',
+  delivery: '交付',
   mode: '方式',
-  postpartum: '产后',
   stage: '阶段',
   meal: '餐次',
   slot: '时段',
@@ -104,8 +104,6 @@ export const FIELD_TOKEN_MAP: Record<string, string> = {
   no: '编号',
   num: '编号',
   number: '数量',
-  mother: '产妇',
-  baby: '宝宝',
   dish: '菜品',
   recipe: '食谱',
   menu: '菜单',
@@ -261,7 +259,47 @@ export const FIELD_TOKEN_MAP: Record<string, string> = {
   seq: '序号'
 };
 
-export const CODE_FIELD_CANDIDATES = ['docNo', 'orderNo', 'billNo', 'code', 'recordNo', 'serialNo'];
+const MATERNITY_DOMAIN_LABEL_MAP: Record<string, string> = {
+  motherProfileId: '产妇档案',
+  deliveryMode: '分娩方式',
+  postpartumStage: '产后阶段',
+  motherName: '产妇姓名'
+};
+
+const MATERNITY_DOMAIN_TOKEN_MAP: Record<string, string> = {
+  delivery: '分娩',
+  postpartum: '产后',
+  mother: '产妇',
+  baby: '宝宝'
+};
+
+function isMaternityDomainContext(
+  fieldKey: string,
+  entityFieldLabels?: Readonly<Record<string, string>>
+): boolean {
+  const haystack = [
+    fieldKey,
+    ...(entityFieldLabels ? Object.keys(entityFieldLabels) : []),
+    ...(entityFieldLabels ? Object.values(entityFieldLabels) : [])
+  ]
+    .join(' ')
+    .toLowerCase();
+  return /postpartum|maternity|mother|baby|lactation|产妇|产后|月子|母婴/.test(haystack);
+}
+
+export const CODE_FIELD_CANDIDATES = [
+  'docNo',
+  'orderNo',
+  'poNo',
+  'writeoffNo',
+  'billNo',
+  'planNo',
+  'ticketNo',
+  'batchNo',
+  'code',
+  'recordNo',
+  'serialNo'
+];
 
 export function splitNumericUnitLabel(rawLabel: string): { label: string; unit: string | null } {
   const s = String(rawLabel || '').trim();
@@ -283,7 +321,10 @@ export function splitNumericUnitLabel(rawLabel: string): { label: string; unit: 
 }
 
 
-export function translateCamelCaseToChinese(fieldKey: string): string {
+export function translateCamelCaseToChinese(
+  fieldKey: string,
+  entityFieldLabels?: Readonly<Record<string, string>>
+): string {
   const spaced = fieldKey
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
@@ -292,9 +333,10 @@ export function translateCamelCaseToChinese(fieldKey: string): string {
     .split(/\s+/)
     .map((t) => t.trim().toLowerCase())
     .filter(Boolean);
+  const allowMaternity = isMaternityDomainContext(fieldKey, entityFieldLabels);
   const mapped: string[] = [];
   for (const token of tokens) {
-    const zh = FIELD_TOKEN_MAP[token];
+    const zh = (allowMaternity ? MATERNITY_DOMAIN_TOKEN_MAP[token] : undefined) ?? FIELD_TOKEN_MAP[token];
     if (zh && mapped[mapped.length - 1] !== zh) {
       mapped.push(zh);
     }
@@ -318,13 +360,16 @@ export function resolveFieldLabel(
   if (metaLabel && metaLabel !== fieldKey && /[\u4e00-\u9fff]/.test(metaLabel)) {
     return splitNumericUnitLabel(metaLabel).label;
   }
+  if (isMaternityDomainContext(fieldKey, entityFieldLabels) && MATERNITY_DOMAIN_LABEL_MAP[fieldKey]) {
+    return MATERNITY_DOMAIN_LABEL_MAP[fieldKey];
+  }
   if (FIELD_LABEL_MAP[fieldKey]) {
     return FIELD_LABEL_MAP[fieldKey];
   }
   if (/[\u4e00-\u9fff]/.test(fieldKey)) {
     return fieldKey;
   }
-  return translateCamelCaseToChinese(fieldKey);
+  return translateCamelCaseToChinese(fieldKey, entityFieldLabels);
 }
 
 export function getFieldLabel(
@@ -502,20 +547,40 @@ export function resolveStatusLabel(
   return status || '-';
 }
 
-export function inferRecordTitle(record: BlueprintRecord): string {
+export function inferRecordCode(record: BlueprintRecord): string {
+  for (const key of CODE_FIELD_CANDIDATES) {
+    const val = record[key];
+    if (typeof val === 'string' && val.trim().length > 0) {
+      return val.trim();
+    }
+  }
+  return String(record.id ?? '').trim();
+}
+
+export function inferRecordTitle(record: BlueprintRecord, entityLabel?: string): string {
   const candidates = [
     'title',
     'name',
     'subject',
     'label',
-    'hospitalName',
-    'dealerName',
-    'customerName',
-    'supplierName',
-    'accountName',
+    'skuName',
     'productName',
+    'dishName',
+    'itemName',
+    'materialName',
+    'goodsName',
+    'mealName',
+    'planName',
+    'batchName',
+    'orderTitle',
+    'templateName',
     'projectName',
-    'contractName'
+    'contractName',
+    'motherName',
+    'customerName',
+    'accountName',
+    'hospitalName',
+    'dealerName'
   ];
   for (const key of candidates) {
     const val = record[key];
@@ -523,16 +588,31 @@ export function inferRecordTitle(record: BlueprintRecord): string {
       return val.trim();
     }
   }
+  const partyKeys = new Set([
+    'supplierName',
+    'vendorName',
+    'partnerName',
+    'manufacturerName',
+    'ownerName',
+    'assigneeName',
+    'creatorName',
+    'approverName'
+  ]);
   for (const [key, val] of Object.entries(record)) {
+    if (partyKeys.has(key)) continue;
     if (/name$|title$/i.test(key) && typeof val === 'string' && val.trim().length > 0) {
       return val.trim();
     }
   }
-  const codeVal = record.code;
-  if (typeof codeVal === 'string' && codeVal.trim().length > 0) {
-    return codeVal.trim();
+  const docCode = inferRecordCode(record);
+  const cleanLabel = typeof entityLabel === 'string' ? entityLabel.trim() : '';
+  if (cleanLabel && docCode) {
+    return docCode.includes(cleanLabel) ? docCode : `${cleanLabel} ${docCode}`;
   }
-  return record.id;
+  if (docCode) {
+    return docCode;
+  }
+  return cleanLabel || record.id;
 }
 
 export function inferRecordOwner(record: BlueprintRecord): string {

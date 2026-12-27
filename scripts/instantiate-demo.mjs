@@ -157,6 +157,19 @@ function collectBlueprintRouteEntries(blueprint) {
     });
   }
 
+  const hasWorkflows =
+    (Array.isArray(blueprint.workflows) && blueprint.workflows.length > 0) ||
+    (Array.isArray(blueprint.stateMachines) && blueprint.stateMachines.length > 0);
+  if (hasWorkflows && !seen.has('approvals')) {
+    seen.add('approvals');
+    entries.push({
+      segments: ['approvals'],
+      route: '/approvals',
+      entityKey: 'approvals',
+      moduleId: 'approvals-center'
+    });
+  }
+
   return entries;
 }
 
@@ -278,14 +291,15 @@ function writeBlueprintLayoutMetadata(targetDir, blueprint) {
   }
 }
 
-function buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle) {
+function buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle, blueprintShortName) {
   return [
     'export const ACTIVE_BLUEPRINT_BUNDLE: ActiveBlueprintBundle | null = {',
     `  blueprintId: ${JSON.stringify(blueprintId)},`,
     '  manifest: {',
     '    ...manifest,',
     `    name: ${JSON.stringify(blueprintName)},`,
-    `    title: ${JSON.stringify(blueprintTitle)}`,
+    `    title: ${JSON.stringify(blueprintTitle)},`,
+    `    shortName: ${JSON.stringify(blueprintShortName || blueprintName)}`,
     '  },',
     '  roles: ROLE_ENUM,',
     '  statusEnums: STATUS_ENUMS,',
@@ -311,7 +325,7 @@ function buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle) {
   ];
 }
 
-function buildPcBundleBridgeSource(blueprintId, blueprintName, blueprintTitle) {
+function buildPcBundleBridgeSource(blueprintId, blueprintName, blueprintTitle, blueprintShortName) {
   return [
     `import type {`,
     `  BlueprintEntitySchema,`,
@@ -391,12 +405,12 @@ function buildPcBundleBridgeSource(blueprintId, blueprintName, blueprintTitle) {
     '  readonly entities?: readonly BlueprintEntitySchema[];',
     '}',
     '',
-    ...buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle),
+    ...buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle, blueprintShortName),
     ''
   ].join('\n');
 }
 
-function buildH5BundleBridgeSource(blueprintId, blueprintName, blueprintTitle) {
+function buildH5BundleBridgeSource(blueprintId, blueprintName, blueprintTitle, blueprintShortName) {
   return [
     ...buildBundleImports(),
     '',
@@ -420,7 +434,7 @@ function buildH5BundleBridgeSource(blueprintId, blueprintName, blueprintTitle) {
     '  readonly demoScripts?: Record<string, unknown>;',
     '}',
     '',
-    ...buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle),
+    ...buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle, blueprintShortName),
     ''
   ].join('\n');
 }
@@ -571,18 +585,19 @@ function main() {
 
   const blueprintName = String(blueprint.name || blueprintId);
   const blueprintTitle = String(blueprint.title || blueprintName);
+  const blueprintShortName = String(blueprint.shortName || blueprintName);
   const pcRuntimeDir = path.join(pcDstDir, 'src', 'components', 'runtime');
   const h5RuntimeDir = path.join(h5DstDir, 'src', 'views', 'runtime');
   fs.mkdirSync(pcRuntimeDir, { recursive: true });
   fs.mkdirSync(h5RuntimeDir, { recursive: true });
   fs.writeFileSync(
     path.join(pcRuntimeDir, 'blueprintBundle.ts'),
-    buildPcBundleBridgeSource(blueprintId, blueprintName, blueprintTitle),
+    buildPcBundleBridgeSource(blueprintId, blueprintName, blueprintTitle, blueprintShortName),
     'utf8'
   );
   fs.writeFileSync(
     path.join(h5RuntimeDir, 'blueprintBundle.ts'),
-    buildH5BundleBridgeSource(blueprintId, blueprintName, blueprintTitle),
+    buildH5BundleBridgeSource(blueprintId, blueprintName, blueprintTitle, blueprintShortName),
     'utf8'
   );
 

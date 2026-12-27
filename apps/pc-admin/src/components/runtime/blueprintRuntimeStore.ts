@@ -985,12 +985,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
           blockedBy: 'invalid_transition'
         };
       }
-      if (
-        Array.isArray(matchedRule.allowedRoles) &&
-        matchedRule.allowedRoles.length > 0 &&
-        snapshot.activeRole &&
-        !matchedRule.allowedRoles.includes(snapshot.activeRole)
-      ) {
+      if (!isRoleAllowedForRule(matchedRule.allowedRoles, snapshot.activeRole)) {
         const roleLabel = resolveRoleLabel(bundle, snapshot.activeRole);
         return {
           ok: false,
@@ -1189,6 +1184,30 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
     return items;
   }
 
+  function isSuperAdminRoleId(roleId: string): boolean {
+    const normalized = roleId.trim().toLowerCase();
+    if (!normalized) return false;
+    return (
+      normalized === 'admin' ||
+      normalized === 'super' ||
+      normalized === 'role-super' ||
+      normalized === 'super_admin' ||
+      normalized === 'system_admin' ||
+      normalized === 'hq_admin' ||
+      normalized === 'owner'
+    );
+  }
+
+  function isRoleAllowedForRule(allowedRoles: readonly string[] | undefined, activeRole: string): boolean {
+    if (!activeRole || !Array.isArray(allowedRoles) || allowedRoles.length === 0) {
+      return true;
+    }
+    if (isSuperAdminRoleId(activeRole)) {
+      return true;
+    }
+    return allowedRoles.includes(activeRole);
+  }
+
   function canRoleDecideApproval(
     entityKey: string,
     recordId: string,
@@ -1211,10 +1230,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
       if (!rule) {
         return false;
       }
-      if (!Array.isArray(rule.allowedRoles) || rule.allowedRoles.length === 0) {
-        return true;
-      }
-      return rule.allowedRoles.includes(snapshot.activeRole);
+      return isRoleAllowedForRule(rule.allowedRoles, snapshot.activeRole);
     };
     if (decision) {
       const normalized = normalizeDecision(decision);

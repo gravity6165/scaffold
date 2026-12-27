@@ -12,6 +12,7 @@ import {
   isOverviewRoute,
   findRouteEntry,
   resolveStatusLabel,
+  inferRecordCode,
   inferRecordTitle,
   inferRecordOwner,
   inferKanbanSubtitle,
@@ -30,6 +31,7 @@ import {
 } from './surfaceHelpers';
 import { lookupPcArchetypeDispatch, PC_ARCHETYPE_DISPATCH } from './archetypeDispatch';
 import { CHART_SELECTION_GUIDE, selectChartTypeFromGuide } from '@/components/charts/registry';
+import formContainerThresholds from '@contracts/form-container-thresholds.json';
 
 
 import React, { useMemo, useState } from 'react';
@@ -38,6 +40,7 @@ import { usePathname } from 'next/navigation';
 import {
   ArrowLeft,
   ArrowRight,
+  Bot,
   Check,
   Columns3,
   FileText,
@@ -47,6 +50,7 @@ import {
   Paperclip,
   Plus,
   RefreshCw,
+  Send,
   Trash2,
   Upload,
   X
@@ -516,7 +520,53 @@ function splitNumericUnitLabel(rawLabel: string): { label: string; unit: string 
   return { label: s, unit: null };
 }
 
+const TRANSITION_ACTION_LABEL_MAP: Record<string, string> = {
+  submit_po: '提交审批',
+  approve_po: '审批通过',
+  reject_po: '驳回',
+  confirm_receipt: '确认入库',
+  submit_writeoff: '提交审批',
+  approve_writeoff: '审批通过',
+  reject_writeoff: '驳回',
+  complete_writeoff: '确认核销',
+  submit_shift: '提交复核',
+  reconcile_shift: '确认日结',
+  flag_discrepancy: '标记差异',
+  start_count: '开始盘点',
+  submit_count: '提交盘点',
+  approve_variance: '批准调账',
+  reject_variance: '退回重盘'
+};
+
+function isSuperAdminRoleId(roleId: string): boolean {
+  const normalized = roleId.trim().toLowerCase();
+  if (!normalized) return false;
+  return (
+    normalized === 'admin' ||
+    normalized === 'super' ||
+    normalized === 'role-super' ||
+    normalized === 'super_admin' ||
+    normalized === 'system_admin' ||
+    normalized === 'hq_admin' ||
+    normalized === 'owner'
+  );
+}
+
 function resolveSemanticButtonLabel(raw: string, maxLen = 10): string {
+  const key = raw.trim().toLowerCase();
+  if (TRANSITION_ACTION_LABEL_MAP[key]) {
+    return TRANSITION_ACTION_LABEL_MAP[key];
+  }
+  if (/^submit(?:_|$)/.test(key)) return '提交审批';
+  if (/^approve(?:_|$)/.test(key)) return '审批通过';
+  if (/^reject(?:_|$)/.test(key)) return '驳回';
+  if (/^confirm(?:_|$)/.test(key)) return '确认执行';
+  if (/^complete(?:_|$)/.test(key)) return '确认完成';
+  if (/^reconcile(?:_|$)/.test(key)) return '确认核对';
+  if (/^start(?:_|$)/.test(key)) return '开始执行';
+  if (/^close(?:_|$)/.test(key)) return '关闭单据';
+  if (/^cancel(?:_|$)/.test(key)) return '取消';
+  if (/^flag(?:_|$)/.test(key)) return '标记异常';
   const cleaned = raw
     .replace(/[（）【】()·—]/g, '')
     .trim();
@@ -644,16 +694,25 @@ function resolveFormArchetype(
   routeEntry: BlueprintPcRouteEntry | undefined,
   surfaceEntry: BlueprintSurfaceManifestEntry | undefined,
   entityKey: string,
-  fieldCount: number
+  fieldCount: number,
+  subTableCount = 0
 ): FormArchetype {
   const dispatched = lookupPcArchetypeDispatch(routeEntry?.archetypeId);
+  const cap = `${routeEntry?.templateCapability ?? ''} ${routeEntry?.archetypeId ?? ''}`.toLowerCase();
+  const lowerKey = entityKey.toLowerCase();
+  const { modal, drawer, fullPageOrWizard } = formContainerThresholds;
+  const hasSubTable = subTableCount > 0;
+  if (!hasSubTable && fieldCount > 0 && fieldCount <= modal.maxFields) {
+    return 'modal';
+  }
+  if (!hasSubTable && fieldCount >= drawer.minFields && fieldCount <= drawer.maxFields) {
+    return 'drawer';
+  }
   if (dispatched && (dispatched.kind === 'wizard' || dispatched.kind === 'settings' || dispatched.kind === 'modal' || dispatched.kind === 'drawer' || dispatched.kind === 'standard')) {
     return dispatched.kind;
   }
-  const cap = `${routeEntry?.templateCapability ?? ''} ${routeEntry?.archetypeId ?? ''}`.toLowerCase();
-  const lowerKey = entityKey.toLowerCase();
   if (
-    fieldCount >= 10 ||
+    fieldCount >= fullPageOrWizard.wizardMinFields ||
     surfaceEntry?.topology === '1:N:M' ||
     cap.includes('wizard') ||
     cap.includes('step')
@@ -670,13 +729,6 @@ function resolveFormArchetype(
     lowerKey.includes('setting')
   ) {
     return 'settings';
-  }
-  const hasSubTable = Boolean(surfaceEntry?.topology === '1:N' || surfaceEntry?.topology === '1:N:M');
-  if (!hasSubTable && fieldCount > 0 && fieldCount <= 4) {
-    return 'modal';
-  }
-  if (!hasSubTable && fieldCount >= 5 && fieldCount <= 6) {
-    return 'drawer';
   }
   return 'standard';
 }
@@ -1500,19 +1552,25 @@ function isDashboardRoute(
 }
 
 function isApprovalsRoute(
+  _routeEntry: BlueprintPcRouteEntry | undefined,
+  currentRoute: string
+): boolean {
+  const normalized = normalizeRoutePath(currentRoute).toLowerCase();
+  return normalized === '/approvals';
+}
+
+function isAssistantRoute(
   routeEntry: BlueprintPcRouteEntry | undefined,
   currentRoute: string
 ): boolean {
   const normalized = normalizeRoutePath(currentRoute).toLowerCase();
-  if (normalized === '/approvals') {
+  if (normalized === '/assistant' || normalized.endsWith('-assistant') || normalized.includes('/assistant') || normalized.includes('agent-chat')) {
     return true;
   }
   const cap = String(routeEntry?.templateCapability ?? '').trim().toLowerCase();
-  const dispatched = lookupPcArchetypeDispatch(routeEntry?.archetypeId);
-  if (dispatched?.kind === 'approvals') {
-    return true;
-  }
-  return cap === 'agent-approvals';
+  const arch = String(routeEntry?.archetypeId ?? '').trim().toLowerCase();
+  const dispatched = lookupPcArchetypeDispatch(arch);
+  return dispatched?.kind === 'assistant' || cap === 'agent-chat' || arch === 'agent-chat';
 }
 
 export function BlueprintEntityPage({
@@ -1542,11 +1600,14 @@ export function BlueprintEntityPage({
   }
 
   const routeEntry = findRouteEntry(bundle.pcRoutes, entityKey, currentRoute);
-  if (isDashboardRoute(routeEntry, currentRoute)) {
-    return <BlueprintOverviewPage />;
-  }
   if (isApprovalsRoute(routeEntry, currentRoute)) {
     return <BlueprintApprovalCenterPage bundle={bundle} store={store} toast={toast} />;
+  }
+  if (isAssistantRoute(routeEntry, currentRoute)) {
+    return <BlueprintAssistantPage bundle={bundle} store={store} routeEntry={routeEntry} />;
+  }
+  if (isDashboardRoute(routeEntry, currentRoute)) {
+    return <BlueprintOverviewPage />;
   }
 
   return (
@@ -1614,13 +1675,15 @@ function BlueprintEntityPageInner({
     () => resolveCreateButtonLabel(matchingPcRoute, surfaceEntry, entityLabel),
     [matchingPcRoute, surfaceEntry, entityLabel]
   );
-  const defaultDisplayMode: 'table' | 'kanban' | 'card-grid' =
-    listArchetype === 'kanban'
-      ? 'kanban'
-      : listArchetype === 'card-grid'
-        ? 'card-grid'
-        : 'table';
-  const [displayMode, setDisplayMode] = useState<'table' | 'kanban' | 'card-grid'>(
+  const defaultDisplayMode: 'table' | 'kanban' | 'card-grid' | 'calendar' =
+    listArchetype === 'calendar'
+      ? 'calendar'
+      : listArchetype === 'kanban'
+        ? 'kanban'
+        : listArchetype === 'card-grid'
+          ? 'card-grid'
+          : 'table';
+  const [displayMode, setDisplayMode] = useState<'table' | 'kanban' | 'card-grid' | 'calendar'>(
     defaultDisplayMode
   );
 
@@ -1756,8 +1819,8 @@ function BlueprintEntityPageInner({
   }, [entityFieldKeys, rawRecords, entityFieldLabels]);
 
   const formArchetype = useMemo<FormArchetype>(
-    () => resolveFormArchetype(matchingPcRoute, surfaceEntry, entityKey, fieldSchemas.length),
-    [matchingPcRoute, surfaceEntry, entityKey, fieldSchemas.length]
+    () => resolveFormArchetype(matchingPcRoute, surfaceEntry, entityKey, fieldSchemas.length, subTableSchemas.length),
+    [matchingPcRoute, surfaceEntry, entityKey, fieldSchemas.length, subTableSchemas.length]
   );
 
   const isTreeTopology = listArchetype === 'tree';
@@ -2159,6 +2222,10 @@ function BlueprintEntityPageInner({
     );
   }
 
+  let overlayFormNode: React.ReactNode = null;
+  const isOverlayFormMode =
+    (viewMode === 'create' || viewMode === 'edit') &&
+    (formArchetype === 'modal' || formArchetype === 'drawer');
   if (viewMode === 'create' || viewMode === 'edit') {
     const visibleFormFields = fieldSchemas.filter((f) => evaluateCondition(f.visibleWhen, formValues));
     const sections: FormSectionSpec[] = [
@@ -2166,7 +2233,17 @@ function BlueprintEntityPageInner({
         id: 'basic',
         title: '基本信息',
         content: (
-          <FormGrid columns={3}>
+          <FormGrid
+            columns={
+              formArchetype === 'drawer'
+                ? (formContainerThresholds.drawer.defaultColumns as 1 | 2 | 3)
+                : formArchetype === 'modal'
+                  ? visibleFormFields.length <= formContainerThresholds.modal.singleColumnMaxFields
+                    ? 1
+                    : 2
+                  : 3
+            }
+          >
             {visibleFormFields.map((field) => {
               const fieldLabel = resolveFieldLabel(field.key, field);
               return (
@@ -2478,17 +2555,31 @@ function BlueprintEntityPageInner({
     }
 
     if (formArchetype === 'modal' && sections.length >= 1) {
-      return (
+      const modalColumns = visibleFormFields.length <= formContainerThresholds.modal.singleColumnMaxFields ? 1 : 2;
+      const modalMaxW = modalColumns === 1 ? 'max-w-[460px]' : 'max-w-[600px]';
+      overlayFormNode = (
         <div
           data-form-archetype="modal"
+          data-form-columns={modalColumns}
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-40 flex items-center justify-center bg-black/35 p-4"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px]"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) backToList();
+          }}
         >
-          <div className="flex max-h-[88vh] w-full max-w-[680px] flex-col overflow-hidden rounded-[8px] border border-[var(--border-color)] bg-[var(--surface-card)] shadow-xl">
+          <div className={`flex max-h-[88vh] w-full ${modalMaxW} flex-col overflow-hidden rounded-[8px] border border-[var(--border-color)] bg-[var(--surface-card)] shadow-xl`}>
             <div className="flex items-center justify-between border-b border-[var(--border-split)] px-5 py-3">
               <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">{formTitle}</h2>
-              <Button onClick={backToList}>关闭</Button>
+              <button
+                type="button"
+                aria-label="关闭"
+                title="关闭"
+                onClick={backToList}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
               {errorBannerNode}
@@ -2505,20 +2596,30 @@ function BlueprintEntityPageInner({
           </div>
         </div>
       );
-    }
-
-    if (formArchetype === 'drawer' && sections.length >= 1) {
-      return (
+    } else if (formArchetype === 'drawer' && sections.length >= 1) {
+      overlayFormNode = (
         <div
           data-form-archetype="drawer"
+          data-form-columns={formContainerThresholds.drawer.defaultColumns}
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-40 flex justify-end bg-black/30"
+          className="fixed inset-0 z-40 flex justify-end bg-black/35 backdrop-blur-[1px]"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) backToList();
+          }}
         >
-          <div className="flex h-full w-full max-w-[560px] flex-col border-l border-[var(--border-color)] bg-[var(--surface-card)] shadow-xl">
+          <div className="flex h-full w-full max-w-[440px] flex-col border-l border-[var(--border-color)] bg-[var(--surface-card)] shadow-xl">
             <div className="flex items-center justify-between border-b border-[var(--border-split)] px-5 py-3">
               <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">{formTitle}</h2>
-              <Button onClick={backToList}>关闭</Button>
+              <button
+                type="button"
+                aria-label="关闭"
+                title="关闭"
+                onClick={backToList}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
               {errorBannerNode}
@@ -2537,7 +2638,7 @@ function BlueprintEntityPageInner({
       );
     }
 
-    if (formArchetype === 'settings' && sections.length >= 1) {
+    if (!isOverlayFormMode && formArchetype === 'settings' && sections.length >= 1) {
       const activeSection = sections.find((sec) => sec.id === settingsTab) ?? sections[0];
       const settingsSections: FormSectionSpec[] = [
         {
@@ -2595,7 +2696,7 @@ function BlueprintEntityPageInner({
       );
     }
 
-    return (
+    if (!isOverlayFormMode) return (
       <FormPageShell
         meta={{ id: 'form-master-detail', entity: entityKey, surface: 'page' }}
         title={formTitle}
@@ -2622,8 +2723,17 @@ function BlueprintEntityPageInner({
   if (viewMode === 'detail' && activeRecord) {
     const isPending = isPendingApprovalStatus(String(activeRecord.status ?? ''));
     const isEditable = isEditableWorkflowStatus(String(activeRecord.status ?? ''), stateMachine);
+    const detailTitle = inferRecordTitle(activeRecord, entityLabel);
+    const detailCode = inferRecordCode(activeRecord);
     const headerMeta: DetailMetaItem[] = entityFieldKeys
-      .filter((k) => k !== 'status')
+      .filter((k) => {
+        if (k === 'status' || k === 'id') return false;
+        const val = formatCellValue(activeRecord[k]).trim();
+        if (val && detailTitle && val === detailTitle.trim() && /title|name|subject|topic/i.test(k)) return false;
+        if (val && detailCode && val === detailCode) return false;
+        if (CODE_FIELD_SET.has(k) && /code|no$/i.test(k) && val === detailCode) return false;
+        return true;
+      })
       .map((key) => ({
         label: getFieldLabel(key, entityFieldLabels),
         value: formatCellValue(activeRecord[key])
@@ -2833,24 +2943,34 @@ function BlueprintEntityPageInner({
     const workflowSteps = buildWorkflowSteps(stateMachine, statusEnumOptions, currentStatus);
     const availableTransitions = (stateMachine?.transitions ?? [])
       .filter((tr) => tr.from === currentStatus)
-      .slice(0, 2);
+      .slice(0, 3);
 
     const canApprove = isPending && store.canRoleDecideApproval(entityKey, activeRecord.id, 'approved');
     const canReject = isPending && store.canRoleDecideApproval(entityKey, activeRecord.id, 'rejected');
-    const permittedTransitions = availableTransitions.filter(
-      (tr) => !Array.isArray(tr.allowedRoles) || tr.allowedRoles.length === 0 || tr.allowedRoles.includes(snapshot.activeRole)
+    const roleFilteredTransitions = availableTransitions.filter(
+      (tr) =>
+        !snapshot.activeRole ||
+        isSuperAdminRoleId(snapshot.activeRole) ||
+        !Array.isArray(tr.allowedRoles) ||
+        tr.allowedRoles.length === 0 ||
+        tr.allowedRoles.includes(snapshot.activeRole)
     );
+    const permittedTransitions = roleFilteredTransitions;
+    const hasHeaderTransitionButtons =
+      (isPending && (canApprove || canReject)) || (!isPending && permittedTransitions.length > 0);
 
     return (
       <>
         <AdvancedDetailShell
           meta={{ id: 'advanced-detail', entity: entityKey, surface: 'page' }}
-          title={inferRecordTitle(activeRecord)}
-          code={activeRecord.id}
+          title={detailTitle}
+          code={detailCode}
           statusBadge={
-            <StatusBadge
-              status={resolveStatusLabel(entityKey, currentStatus, bundle)}
-            />
+            (() => {
+              const resolved = resolveStatusLabel(entityKey, currentStatus, bundle).trim();
+              if (!resolved || resolved === '-') return undefined;
+              return <StatusBadge status={resolved} />;
+            })()
           }
           headerActions={
             <>
@@ -2862,22 +2982,52 @@ function BlueprintEntityPageInner({
                 <Button onClick={() => openEditView(activeRecord)}>编辑</Button>
               )}
               {isPending ? (
-                <a
-                  href="/approvals"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-[var(--brand-primary)] px-3 text-[12px] font-medium text-white hover:opacity-90"
-                >
-                  去审批中心处理
-                </a>
-              ) : (
-                permittedTransitions.map((tr) => (
-                  <Button
-                    key={`${tr.from}-${tr.to}`}
-                    variant="primary"
-                    onClick={() => handleTransition(activeRecord.id, tr.to)}
+                <>
+                  {canReject && (
+                    <Button
+                      variant="danger"
+                      onClick={() => {
+                        const res = store.decideApproval(entityKey, activeRecord.id, 'rejected');
+                        if (!res.ok) toast.error(res.error);
+                        else toast.success(res.message);
+                      }}
+                    >
+                      驳回
+                    </Button>
+                  )}
+                  {canApprove && (
+                    <Button
+                      variant="primary"
+                      onClick={() => {
+                        const res = store.decideApproval(entityKey, activeRecord.id, 'approved');
+                        if (!res.ok) toast.error(res.error);
+                        else toast.success(res.message);
+                      }}
+                    >
+                      同意通过
+                    </Button>
+                  )}
+                  <Link
+                    href="/approvals"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--border-color)] bg-[var(--surface-card)] px-3 text-[12px] font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
                   >
-                    {resolveSemanticButtonLabel(tr.label || resolveStatusLabel(entityKey, tr.to, bundle), 10)}
-                  </Button>
-                ))
+                    去审批中心处理
+                  </Link>
+                </>
+              ) : (
+                permittedTransitions.map((tr) => {
+                  const actionRaw = (tr as { action?: string }).action || '';
+                  const isNegative = Boolean((tr as { isException?: boolean }).isException) || /reject|flag|cancel|void/i.test(`${actionRaw} ${tr.to}`);
+                  return (
+                    <Button
+                      key={`${tr.from}-${tr.to}`}
+                      variant={isNegative ? 'danger' : 'primary'}
+                      onClick={() => handleTransition(activeRecord.id, tr.to)}
+                    >
+                      {resolveSemanticButtonLabel(tr.label || actionRaw || resolveStatusLabel(entityKey, tr.to, bundle), 10)}
+                    </Button>
+                  );
+                })
               )}
             </>
           }
@@ -2885,8 +3035,18 @@ function BlueprintEntityPageInner({
           statusSteps={workflowSteps.length >= 2 ? workflowSteps : undefined}
           tabs={tabs.length <= 1 ? [] : tabs}
         />
-        {tabs.length === 1 && (
-          <Card title={tabs[0].label}>{tabs[0].content}</Card>
+        {tabs.length === 0 && (
+          <Card title="流转与审计记录" className="border-[var(--border-split)] bg-[var(--surface-card)]">
+            <DataTable
+              columns={auditCols}
+              data={auditRows}
+              emptyText={
+                hasHeaderTransitionButtons
+                  ? '暂无流转记录，可通过右上角按钮推进业务状态'
+                  : '暂无流转记录'
+              }
+            />
+          </Card>
         )}
         <ConfirmDialog
           open={deleteTargetId !== null}
@@ -2967,23 +3127,32 @@ function BlueprintEntityPageInner({
   const headerActions = (
     <>
       {listArchetype === 'calendar' && (
-        <CalendarMonthDayView
-          meta={{ id: `calendar-${entityKey}`, entity: entityKey, surface: 'calendar' }}
-          events={filteredRecords.map((rec, idx) => {
-            const rawDate = String(
-              rec.date || rec.scheduledDate || rec.hearingDate || rec.startDate || rec.createdAt || '2026-12-26'
-            ).slice(0, 10);
-            const rawSlot = String(rec.slot || rec.timeSlot || rec.period || '09:00');
-            return {
-              id: String(rec.id || `${entityKey}-${idx + 1}`),
-              date: /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : '2026-12-26',
-              slot: rawSlot,
-              title: inferRecordTitle(rec),
-              owner: inferRecordOwner(rec),
-              orgName: String(rec.room || rec.court || rec.location || entityLabel)
-            };
-          })}
-        />
+        <div className="inline-flex items-center rounded-[6px] border border-[var(--border-color)] bg-[var(--surface-card)] p-0.5">
+          <button
+            type="button"
+            onClick={() => setDisplayMode('calendar')}
+            className={`inline-flex h-[26px] items-center gap-1 rounded-[4px] px-2.5 text-[12px] transition-colors ${
+              displayMode === 'calendar'
+                ? 'bg-[var(--brand-primary-soft)] font-medium text-[var(--brand-primary)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <LayoutGrid className="h-3.5 w-3.5" />
+            日历视图
+          </button>
+          <button
+            type="button"
+            onClick={() => setDisplayMode('table')}
+            className={`inline-flex h-[26px] items-center gap-1 rounded-[4px] px-2.5 text-[12px] transition-colors ${
+              displayMode === 'table'
+                ? 'bg-[var(--brand-primary-soft)] font-medium text-[var(--brand-primary)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <List className="h-3.5 w-3.5" />
+            列表视图
+          </button>
+        </div>
       )}
 
       {listArchetype === 'kanban' && (
@@ -3231,13 +3400,33 @@ function BlueprintEntityPageInner({
         <div className="flex flex-col gap-[var(--layout-gap)]">
           <PageHeader title={entityLabel} actions={headerActions} />
           <KpiRow items={kpis} variant="strip" />
-          {displayMode === 'kanban'
+          {displayMode === 'calendar' ? (
+            <CalendarMonthDayView
+              meta={{ id: `calendar-${entityKey}`, entity: entityKey, surface: 'calendar' }}
+              events={filteredRecords.map((rec, idx) => {
+                const rawDate = String(
+                  rec.date || rec.scheduledDate || rec.hearingDate || rec.publishAt || rec.startDate || rec.createdAt || '2026-12-26'
+                ).slice(0, 10);
+                const rawSlot = String(rec.slot || rec.timeSlot || rec.period || '09:00');
+                return {
+                  id: String(rec.id || `${entityKey}-${idx + 1}`),
+                  date: /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : '2026-12-26',
+                  slot: rawSlot,
+                  title: inferRecordTitle(rec),
+                  owner: inferRecordOwner(rec),
+                  orgName: String(rec.room || rec.court || rec.location || entityLabel)
+                };
+              })}
+            />
+          ) : displayMode === 'kanban'
             ? kanbanNode
             : displayMode === 'card-grid'
               ? cardGridNode
               : tableNode}
         </div>
       )}
+
+      {overlayFormNode}
 
       <ConfirmDialog
         open={deleteTargetId !== null}
@@ -3484,10 +3673,7 @@ function BlueprintOverviewPageInner({
           {quickLaunchRoutes.map((route) => {
             const href = route.route.startsWith('/') ? route.route : `/${route.route}`;
             const primaryEntity = route.entities?.[0];
-            const isApprovalRoute =
-              href === '/approvals' ||
-              route.templateCapability === 'agent-approvals' ||
-              route.archetypeId === 'agent-approvals';
+            const isApprovalRoute = normalizeRoutePath(href).toLowerCase() === '/approvals';
             const count = isApprovalRoute
               ? pendingItems.length
               : primaryEntity
@@ -3833,6 +4019,138 @@ function BlueprintApprovalCenterPage({
             </>
           )}
         </div>
+      </div>
+    </div>
+  );
+}
+
+function BlueprintAssistantPage({
+  bundle,
+  store,
+  routeEntry
+}: {
+  bundle: ActiveBlueprintBundle;
+  store: BlueprintRuntimeStore;
+  routeEntry?: BlueprintPcRouteEntry;
+}) {
+  const snapshot = useBlueprintStore(store);
+  const [input, setInput] = useState('');
+  const [messages, setMessages] = useState<Array<{ role: 'assistant' | 'user'; text: string }>>(() => {
+    const total = Object.values(snapshot.records).reduce(
+      (sum, rows) => sum + (Array.isArray(rows) ? rows.length : 0),
+      0
+    );
+    const pending = store.listPendingApprovals().length;
+    return [
+      {
+        role: 'assistant',
+        text: `已连接当前业务实时数据：共 ${total} 条单据记录，待审批 ${pending} 项。你可以询问任意模块的记录数量或快捷跳转。`
+      }
+    ];
+  });
+
+  const handleSend = () => {
+    const q = input.trim();
+    if (!q) return;
+    const pendingList = store.listPendingApprovals();
+    const matchedEntities = Object.entries(snapshot.records).filter(([k]) => {
+      const label = bundle.entityLabels[k] || k;
+      return q.includes(label) || q.toLowerCase().includes(k.toLowerCase());
+    });
+    let reply = '';
+    if (q.includes('待审') || q.includes('审批')) {
+      reply =
+        pendingList.length > 0
+          ? `当前共有 ${pendingList.length} 项待审批事项，建议前往“审批中心”批量处理。`
+          : '当前没有待审批事项，所有业务单据均已流转完毕。';
+    } else if (matchedEntities.length > 0) {
+      const lines = matchedEntities.map(
+        ([k, rows]) => `${bundle.entityLabels[k] || k}：${Array.isArray(rows) ? rows.length : 0} 条`
+      );
+      reply = `已检索到相关业务数据：${lines.join('；')}。`;
+    } else {
+      const summary = Object.entries(snapshot.records)
+        .slice(0, 5)
+        .map(([k, rows]) => `${bundle.entityLabels[k] || k}(${Array.isArray(rows) ? rows.length : 0})`)
+        .join('、');
+      reply = `当前业务模块概览：${summary || '暂无记录'}。如需查看明细，请点击右侧快捷入口。`;
+    }
+    setMessages((prev) => [...prev, { role: 'user', text: q }, { role: 'assistant', text: reply }]);
+    setInput('');
+  };
+
+  const quickRoutes = bundle.pcRoutes
+    .filter((r) => !isOverviewRoute(r) && !isAssistantRoute(r, r.route))
+    .slice(0, 6);
+
+  return (
+    <div data-archetype="agent-chat" className="flex flex-col gap-[var(--layout-gap)]">
+      <PageHeader title={routeEntry?.title || '智能业务助手'} />
+      <div className="grid grid-cols-1 gap-[var(--layout-gap)] lg:grid-cols-3">
+        <Card title="对话问答" className="flex flex-col gap-3 lg:col-span-2">
+          <div className="flex max-h-[420px] min-h-[260px] flex-col gap-2.5 overflow-y-auto rounded-[6px] border border-[var(--border-split)] bg-[var(--surface-subtle)] p-3">
+            {messages.map((msg, idx) => (
+              <div
+                key={idx}
+                className={`flex items-start gap-2 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+              >
+                {msg.role === 'assistant' && (
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand-primary-soft)] text-[var(--brand-primary)]">
+                    <Bot className="h-4 w-4" />
+                  </span>
+                )}
+                <div
+                  className={`max-w-[80%] rounded-[8px] px-3 py-2 text-[13px] leading-[20px] ${
+                    msg.role === 'user'
+                      ? 'bg-[var(--brand-primary)] text-white'
+                      : 'border border-[var(--border-split)] bg-[var(--surface-card)] text-[var(--text-primary)]'
+                  }`}
+                >
+                  {msg.text}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <Input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleSend();
+              }}
+              placeholder="输入问题，例如：当前有多少待审批单据？"
+            />
+            <Button variant="primary" onClick={handleSend}>
+              <Send className="h-3.5 w-3.5" />
+              发送
+            </Button>
+          </div>
+        </Card>
+
+        <Card title="快捷业务入口" className="flex flex-col gap-2">
+          {quickRoutes.map((r) => {
+            const href = normalizeRoutePath(r.route);
+            const primary = r.entities?.[0];
+            const count =
+              href === '/approvals'
+                ? store.listPendingApprovals().length
+                : primary
+                  ? (snapshot.records[primary]?.length ?? 0)
+                  : 0;
+            return (
+              <Link
+                key={r.id || href}
+                href={href}
+                className="flex items-center justify-between rounded-[6px] border border-[var(--border-split)] bg-[var(--surface-card)] px-3 py-2.5 text-[13px] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--brand-primary-soft)]"
+              >
+                <span className="truncate text-[var(--text-primary)]">{r.title}</span>
+                <span className="shrink-0 text-[12px] tabular-nums text-[var(--text-secondary)]">
+                  {count} 条
+                </span>
+              </Link>
+            );
+          })}
+        </Card>
       </div>
     </div>
   );

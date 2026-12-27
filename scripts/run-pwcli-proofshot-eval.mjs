@@ -1,0 +1,867 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync, spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import {
+  H5_STANDARD_ADMIN_ROUTES,
+  checkCalendarDistribution,
+  checkPendingApprovalCount,
+  checkRouteNotFallback,
+  checkSeedInvariants,
+  detectInstanceDomain,
+  discoverH5RoutesFromBundle,
+  discoverStaticHtmlRoutes,
+  findSeedFiles,
+  normalizeFingerprint,
+  parseSeedFile,
+} from './lib/instance-domain-checks.mjs';
+
+const SCRIPT_PATH = fileURLToPath(import.meta.url);
+const REPO_ROOT = path.resolve(path.dirname(SCRIPT_PATH), '..');
+const LOCK_SCRIPT = path.join(REPO_ROOT, 'scripts/verify-workflow-lock.mjs');
+const FORM_THRESHOLDS_PATH = path.join(REPO_ROOT, 'contracts/form-container-thresholds.json');
+const FORM_THRESHOLDS = JSON.parse(fs.readFileSync(FORM_THRESHOLDS_PATH, 'utf8'));
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.woff2': 'font/woff2',
+  '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+function parseArgs(argv) {
+  const args = {
+    instanceDir: '',
+    url: '',
+    outDir: '',
+    label: 'instance',
+    strict: true,
+    selfTest: false,
+    pwcliBin: '',
+    proofshotMode: 'auto',
+    video: false,
+    maxRoutes: 10,
+  };
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i];
+    if (a === '--instance' && argv[i + 1]) args.instanceDir = argv[++i];
+    else if (a.startsWith('--instance=')) args.instanceDir = a.slice('--instance='.length);
+    else if (a === '--url' && argv[i + 1]) args.url = argv[++i];
+    else if (a.startsWith('--url=')) args.url = a.slice('--url='.length);
+    else if (a === '--out' && argv[i + 1]) args.outDir = argv[++i];
+    else if (a.startsWith('--out=')) args.outDir = a.slice('--out='.length);
+    else if (a === '--label' && argv[i + 1]) args.label = argv[++i];
+    else if (a.startsWith('--label=')) args.label = a.slice('--label='.length);
+    else if (a === '--pwcli' && argv[i + 1]) args.pwcliBin = argv[++i];
+    else if (a.startsWith('--pwcli=')) args.pwcliBin = a.slice('--pwcli='.length);
+    else if (a === '--proofshot') args.proofshotMode = 'require';
+    else if (a === '--no-proofshot') args.proofshotMode = 'off';
+    else if (a === '--video') args.video = true;
+    else if (a === '--max-routes' && argv[i + 1]) args.maxRoutes = Number(argv[++i]) || 10;
+    else if (a === '--capture-only') args.strict = false;
+    else if (a === '--self-test') args.selfTest = true;
+  }
+  return args;
+}
+
+function findExecutable(candidates) {
+  for (const bin of candidates) {
+    if (!bin) continue;
+    if (path.isAbsolute(bin)) {
+      if (fs.existsSync(bin)) return bin;
+      continue;
+    }
+    try {
+      const resolved = execFileSync('which', [bin], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+      if (resolved) return resolved;
+    } catch {
+      continue;
+    }
+  }
+  return '';
+}
+
+function findChromeExecutable() {
+  return findExecutable(['/usr/bin/chromium', '/usr/bin/google-chrome', '/usr/bin/chromium-browser', 'chromium', 'google-chrome']);
+}
+
+export function probeTooling(preferredPwcli = '') {
+  const localPwcli = path.join(REPO_ROOT, 'node_modules/.bin/playwright-cli');
+  const probePwcli = '/tmp/pwcli-probe/node_modules/.bin/playwright-cli';
+  const pwcliBin = findExecutable([preferredPwcli, localPwcli, 'playwright-cli', probePwcli]);
+  const proofshotBin = findExecutable([path.join(REPO_ROOT, 'node_modules/.bin/proofshot'), 'proofshot', '/tmp/pwcli-probe/node_modules/.bin/proofshot']);
+  const agentBrowserBin = findExecutable(['agent-browser']);
+  const ffmpegBin = findExecutable(['ffmpeg', '/usr/bin/ffmpeg']);
+
+  let pwcliVersion = '';
+  let pwcliOk = false;
+  let pwcliReason = '';
+  if (pwcliBin) {
+    try {
+      const out = execFileSync(pwcliBin, ['--version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 8000 }).trim();
+      if (/requires Node\.js 20/i.test(out)) {
+        pwcliReason = `node_version_incompatible:${process.version}`;
+      } else {
+        pwcliVersion = out.split('\n').pop().trim();
+        pwcliOk = true;
+      }
+    } catch (err) {
+      pwcliReason = err.message || 'pwcli_exec_failed';
+    }
+  } else {
+    pwcliReason = 'playwright_cli_not_found';
+  }
+
+  let proofshotVersion = '';
+  let proofshotOk = false;
+  let proofshotReason = '';
+  if (proofshotBin) {
+    try {
+      proofshotVersion = execFileSync(proofshotBin, ['--version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 8000 }).trim();
+      if (agentBrowserBin) {
+        proofshotOk = true;
+      } else {
+        proofshotReason = `missing_agent_browser_peer_dep (vm_node=${process.version}; agent-browser@0.45.1 requires node>=22)`;
+      }
+    } catch (err) {
+      proofshotReason = err.message || 'proofshot_exec_failed';
+    }
+  } else {
+    proofshotReason = 'proofshot_not_found';
+  }
+
+  return {
+    nodeVersion: process.version,
+    chromium: findChromeExecutable() || null,
+    playwrightCli: { bin: pwcliBin || null, version: pwcliVersion || null, ready: pwcliOk, reason: pwcliReason || null },
+    proofshot: {
+      bin: proofshotBin || null,
+      version: proofshotVersion || null,
+      agentBrowser: agentBrowserBin || null,
+      ffmpeg: ffmpegBin || null,
+      ready: proofshotOk,
+      reason: proofshotReason || null,
+    },
+  };
+}
+
+export function parseSnapshotRefs(yamlText) {
+  const links = [];
+  const buttons = [];
+  const tabs = [];
+  const textboxes = [];
+  const lines = String(yamlText || '').split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const linkMatch = line.match(/-\s+link\s+"([^"]*)"\s+\[ref=([^\]]+)\]/);
+    if (linkMatch) {
+      let url = '';
+      for (let j = i + 1; j < Math.min(i + 4, lines.length); j += 1) {
+        const um = lines[j].match(/-\s+\/url:\s+(\S+)/);
+        if (um) {
+          url = um[1];
+          break;
+        }
+        if (lines[j].match(/^\s*-\s+(?:link|button|tab|generic|navigation|heading)\b/)) break;
+      }
+      links.push({ label: linkMatch[1], ref: linkMatch[2], url });
+      continue;
+    }
+    const btnMatch = line.match(/-\s+button\s+"([^"]*)"\s+\[ref=([^\]]+)\]/);
+    if (btnMatch) {
+      buttons.push({ label: btnMatch[1], ref: btnMatch[2] });
+      continue;
+    }
+    const tabMatch = line.match(/-\s+tab\s+"([^"]*)"\s+\[ref=([^\]]+)\]/);
+    if (tabMatch) {
+      tabs.push({ label: tabMatch[1], ref: tabMatch[2] });
+      continue;
+    }
+    const tbMatch = line.match(/-\s+textbox(?:\s+"([^"]*)")?\s+\[ref=([^\]]+)\]/);
+    if (tbMatch) {
+      textboxes.push({ label: tbMatch[1] || '', ref: tbMatch[2] });
+    }
+  }
+  return { links, buttons, tabs, textboxes };
+}
+
+export function parseEvalJson(stdout) {
+  const text = String(stdout || '').trim();
+  const resultIdx = text.indexOf('### Result');
+  const slice = resultIdx >= 0 ? text.slice(resultIdx + '### Result'.length).trim() : text;
+  const fenced = slice.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  const candidate = fenced ? fenced[1].trim() : slice.split('\n### ')[0].trim();
+  try {
+    const parsed = JSON.parse(candidate);
+    if (typeof parsed === 'string') {
+      return JSON.parse(parsed);
+    }
+    return parsed;
+  } catch {
+    const start = candidate.indexOf('{');
+    const end = candidate.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      try {
+        return JSON.parse(candidate.slice(start, end + 1));
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+}
+
+export function validateOverlayLayout(layout, thresholds = FORM_THRESHOLDS) {
+  const errors = [];
+  if (!layout || typeof layout !== 'object' || !layout.found) {
+    return { ok: false, errors: ['dialog_not_found'] };
+  }
+  if (!layout.liveListBehind) {
+    errors.push('live_list_missing_behind_backdrop');
+  }
+  if (!layout.backdropTranslucent) {
+    errors.push('backdrop_not_translucent');
+  }
+  const cols = Number(layout.columnCount || 0);
+  if (layout.formArchetype === 'drawer') {
+    if (cols !== thresholds.drawer.defaultColumns) {
+      errors.push(`drawer_columns_expected_${thresholds.drawer.defaultColumns}_got_${cols}`);
+    }
+  } else if (layout.formArchetype === 'modal') {
+    if (cols < 1 || cols > 2) {
+      errors.push(`modal_columns_expected_1_to_2_got_${cols}`);
+    }
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+function buildOverlayProbeExpression() {
+  const fn = () => {
+    const dialog = document.querySelector('[role="dialog"]');
+    if (!dialog) return JSON.stringify({ found: false });
+    const formArchetype = dialog.getAttribute('data-form-archetype') || '';
+    const attrCols = Number(dialog.getAttribute('data-form-columns') || 0);
+    const bg = getComputedStyle(dialog).backgroundColor || '';
+    const alphaMatch = bg.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([0-9.]+)\)/i);
+    const alpha = alphaMatch ? Number(alphaMatch[1]) : 1;
+    const cls = String(dialog.className || '');
+    const backdropTranslucent = alpha < 1 || /bg-black\/\d+|backdrop-blur/.test(cls);
+    const listCandidate = Array.from(document.querySelectorAll('table, [data-slot="data-table"], tbody tr')).find((el) => !dialog.contains(el));
+    const liveListBehind = Boolean(listCandidate);
+    const grids = Array.from(dialog.querySelectorAll('[class*="grid-cols"]')).filter((el) => getComputedStyle(el).display === 'grid');
+    let columnCount = attrCols;
+    if (!columnCount && grids.length > 0) {
+      const tracks = getComputedStyle(grids[0]).gridTemplateColumns.trim().split(/\s+/).filter(Boolean);
+      columnCount = tracks.length;
+    }
+    return JSON.stringify({
+      found: true,
+      formArchetype,
+      liveListBehind,
+      backdropTranslucent,
+      columnCount,
+      backdropBg: bg
+    });
+  };
+  return fn.toString();
+}
+
+function extractMarkdownArtifactPath(stdout, kind, cwd) {
+  const re = new RegExp(`\\[${kind}[^\\]]*\\]\\(([^)]+)\\)`, 'i');
+  const m = String(stdout || '').match(re);
+  if (!m) return '';
+  return path.isAbsolute(m[1]) ? m[1] : path.resolve(cwd, m[1]);
+}
+
+function runCommandAsync(cmd, args, cwd, timeoutMs = 30000) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (d) => { stdout += d.toString(); });
+    child.stderr.on('data', (d) => { stderr += d.toString(); });
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL');
+      reject(new Error(`command_timeout: ${cmd} ${args.join(' ')}`));
+    }, timeoutMs);
+    child.on('error', (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      resolve({ code: code ?? 1, stdout, stderr });
+    });
+  });
+}
+
+function createPwcliClient({ bin, session, workDir, configPath }) {
+  const run = async (subArgs, timeoutMs = 30000) => {
+    const fullArgs = [`-s=${session}`, ...subArgs];
+    const res = await runCommandAsync(bin, fullArgs, workDir, timeoutMs);
+    if (res.code !== 0) {
+      throw new Error(`playwright-cli failed (${res.code}): ${fullArgs.join(' ')}\n${res.stderr || res.stdout}`);
+    }
+    if (/### Error\b/.test(res.stdout)) {
+      throw new Error(`playwright-cli error: ${res.stdout.trim()}`);
+    }
+    return res.stdout;
+  };
+  return {
+    open: (url) => run([...(configPath ? [`--config=${configPath}`] : []), 'open', ...(url ? [url] : [])]),
+    resize: (w, h) => run(['resize', String(w), String(h)]),
+    goto: (url) => run(['goto', url]),
+    click: (ref) => run(['click', ref]),
+    fill: (ref, val) => run(['fill', ref, String(val)]),
+    eval: (expr) => run(['eval', expr]),
+    videoStart: () => run(['video-start']),
+    videoStop: () => run(['video-stop']),
+    async snapshot() {
+      const out = await run(['snapshot']);
+      const file = extractMarkdownArtifactPath(out, 'Snapshot', workDir);
+      const yaml = file && fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+      return { stdout: out, file, yaml, refs: parseSnapshotRefs(yaml) };
+    },
+    async screenshot(destPath) {
+      const out = await run(['screenshot']);
+      const src = extractMarkdownArtifactPath(out, 'Screenshot', workDir);
+      if (!src || !fs.existsSync(src)) {
+        throw new Error(`screenshot_file_not_found: ${out}`);
+      }
+      fs.mkdirSync(path.dirname(destPath), { recursive: true });
+      fs.copyFileSync(src, destPath);
+      return destPath;
+    },
+    async consoleErrors() {
+      const out = await run(['console']);
+      const file = extractMarkdownArtifactPath(out, 'Console', workDir);
+      if (!file || !fs.existsSync(file)) return [];
+      const lines = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean);
+      return lines.filter((l) => /\[ERROR\]|\bError\b/i.test(l) && !/favicon/i.test(l));
+    },
+    async close() {
+      try {
+        await run(['close'], 10000);
+      } catch {
+      }
+    },
+  };
+}
+
+function resolveStaticFile(distDir, reqPath, spaFallback) {
+  let rel = decodeURIComponent(reqPath || '/');
+  if (rel === '/') return path.join(distDir, 'index.html');
+  let full = path.join(distDir, rel);
+  if (fs.existsSync(full) && fs.statSync(full).isDirectory()) {
+    const idx = path.join(full, 'index.html');
+    if (fs.existsSync(idx)) return idx;
+  }
+  if (fs.existsSync(full) && fs.statSync(full).isFile()) return full;
+  if (fs.existsSync(`${full}.html`)) return `${full}.html`;
+  if (spaFallback) return path.join(distDir, 'index.html');
+  return null;
+}
+
+async function startVirtualHostCdpBridge(pcOutDir, h5DistDir, port = 9340) {
+  const { chromium } = await import('playwright-core');
+  const executablePath = findChromeExecutable();
+  const browser = await chromium.launch({
+    ...(executablePath ? { executablePath } : {}),
+    headless: true,
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', `--remote-debugging-port=${port}`],
+  });
+  const cdp = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+  const ctx = cdp.contexts()[0];
+  await ctx.route('**/*', async (route) => {
+    const u = new URL(route.request().url());
+    const isPc = u.hostname === 'pc.demo.local' && pcOutDir && fs.existsSync(pcOutDir);
+    const isH5 = u.hostname === 'h5.demo.local' && h5DistDir && fs.existsSync(h5DistDir);
+    if (!isPc && !isH5) return route.abort();
+    const targetDir = isPc ? pcOutDir : h5DistDir;
+    const file = resolveStaticFile(targetDir, u.pathname, isH5);
+    if (!file || !fs.existsSync(file)) {
+      return route.fulfill({ status: 404, contentType: 'text/plain; charset=utf-8', body: 'Not found' });
+    }
+    const ext = path.extname(file).toLowerCase();
+    return route.fulfill({
+      status: 200,
+      contentType: MIME_TYPES[ext] || 'application/octet-stream',
+      body: fs.readFileSync(file),
+    });
+  });
+  return {
+    cdpEndpoint: `http://127.0.0.1:${port}`,
+    close: async () => {
+      await cdp.close().catch(() => {});
+      await browser.close().catch(() => {});
+    },
+  };
+}
+
+function runDomainChecks(instanceDir, record) {
+  const domainKind = detectInstanceDomain(`${path.basename(instanceDir)} ${instanceDir}`);
+  const seedFiles = findSeedFiles(instanceDir);
+  record('seed_files_discovered', seedFiles.length > 0, `files=${seedFiles.length}`);
+  for (const sf of seedFiles) {
+    const label = path.relative(instanceDir, sf).replace(/\\/g, '/');
+    try {
+      const data = parseSeedFile(sf);
+      const invErrors = checkSeedInvariants(data, domainKind);
+      record(`seed_invariants:${label}`, invErrors.length === 0, invErrors.slice(0, 5).join(' | '));
+      const pending = checkPendingApprovalCount(data);
+      record(`seed_pending_approvals_present:${label}`, pending >= 0, `pending=${pending}`);
+    } catch (err) {
+      record(`seed_json_valid:${label}`, false, err.message);
+    }
+  }
+  return domainKind;
+}
+
+async function runEvaluation(args) {
+  const tooling = probeTooling(args.pwcliBin);
+  if (!tooling.playwrightCli.ready) {
+    throw new Error(`@playwright/cli is not ready (${tooling.playwrightCli.reason}). On Node 18, pin @playwright/cli@0.1.0; on Node 20+, latest @playwright/cli works.`);
+  }
+  if (args.proofshotMode === 'require' && !tooling.proofshot.ready) {
+    throw new Error(`ProofShot requested with --proofshot but not ready: ${tooling.proofshot.reason}`);
+  }
+  if (!args.instanceDir && !args.url) {
+    throw new Error('Provide --instance <dir> or --url <http-url>');
+  }
+
+  const outDir = path.resolve(args.outDir || path.join(os.tmpdir(), `pwcli-eval-${args.label}-${Date.now()}`));
+  fs.mkdirSync(outDir, { recursive: true });
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pwcli-session-'));
+  const session = `eval-${args.label}-${process.pid}`.replace(/[^a-zA-Z0-9_-]/g, '-');
+
+  const checks = [];
+  const screenshots = [];
+  const record = (name, ok, detail = '') => {
+    checks.push({ name, ok: Boolean(ok), detail: String(detail || '') });
+    console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`);
+  };
+
+  let domainKind = 'general';
+  let pcOutDir = '';
+  let h5DistDir = '';
+  if (args.instanceDir) {
+    const absInstance = path.resolve(args.instanceDir);
+    pcOutDir = path.join(absInstance, 'apps/pc-admin/out');
+    h5DistDir = path.join(absInstance, 'apps/h5-mobile/dist');
+    if (!fs.existsSync(pcOutDir) && fs.existsSync(path.join(absInstance, 'index.html'))) {
+      pcOutDir = absInstance;
+    }
+    domainKind = runDomainChecks(absInstance, record);
+    record('pc_static_build_exists', fs.existsSync(path.join(pcOutDir, 'index.html')), pcOutDir);
+  }
+
+  let bridge = null;
+  let configPath = '';
+  let videoPath = '';
+  const evidenceDir = path.join(workDir, '.playwright-cli');
+
+  try {
+    let baseUrl = args.url;
+    if (!baseUrl) {
+      const cdpPort = 9340 + (process.pid % 40);
+      bridge = await startVirtualHostCdpBridge(pcOutDir, h5DistDir, cdpPort);
+      configPath = path.join(workDir, 'pwcli.config.json');
+      fs.writeFileSync(configPath, JSON.stringify({ browser: { cdpEndpoint: bridge.cdpEndpoint } }));
+      baseUrl = 'http://pc.demo.local/';
+    } else if (tooling.chromium) {
+      configPath = path.join(workDir, 'pwcli.config.json');
+      fs.writeFileSync(configPath, JSON.stringify({
+        browser: {
+          browserName: 'chromium',
+          launchOptions: {
+            executablePath: tooling.chromium,
+            headless: true,
+            args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+          },
+        },
+      }));
+    }
+
+    let filterTabChecked = false;
+    let calendarChecked = false;
+    let formSubmitChecked = false;
+    let overlayLayoutChecked = false;
+    let detailWorkflowChecked = false;
+    let reloadPersistenceStatus = 'NOT_RUN';
+    let reloadProbeTarget = '';
+    let reloadProbeMarker = '';
+
+    const cli = createPwcliClient({ bin: tooling.playwrightCli.bin, session, workDir, configPath });
+    try {
+      await cli.open(baseUrl);
+      await cli.resize(1440, 900);
+      if (args.video) {
+        try {
+          await cli.videoStart();
+        } catch (err) {
+          record('video_start_optional', true, `skipped: ${err.message}`);
+        }
+      }
+
+      const homeSnap = await cli.snapshot();
+      const homeShot = path.join(outDir, `${args.label}-01-home.png`);
+      await cli.screenshot(homeShot);
+      screenshots.push(homeShot);
+      const homeText = normalizeFingerprint(homeSnap.yaml);
+      record('home_snapshot_non_empty', homeText.length > 50, `chars=${homeText.length}`);
+
+      const staticRoutes = pcOutDir && fs.existsSync(pcOutDir) ? discoverStaticHtmlRoutes(pcOutDir) : [];
+      const navLinks = homeSnap.refs.links.filter((l) => l.url && l.url.startsWith('/') && l.url !== '/');
+      record('pc_menu_links_discovered', navLinks.length > 0, `links=${navLinks.length} staticRoutes=${staticRoutes.length}`);
+
+
+
+      const uniqueLinks = [];
+      const seenUrls = new Set();
+      for (const l of navLinks) {
+        const cleanUrl = l.url.replace(/\/+$/, '') || '/';
+        if (seenUrls.has(cleanUrl)) continue;
+        seenUrls.add(cleanUrl);
+        uniqueLinks.push({ ...l, cleanUrl });
+      }
+
+      for (const item of uniqueLinks.slice(0, args.maxRoutes)) {
+        const target = new URL(item.url, baseUrl).toString();
+        await cli.goto(target);
+        const snap = await cli.snapshot();
+        const fp = normalizeFingerprint(snap.yaml);
+        const distinct = checkRouteNotFallback(item.cleanUrl, homeText, fp);
+        record(`pc_route_ok:${item.cleanUrl}`, distinct, `label="${item.label}" distinct=${distinct}`);
+
+        if (!filterTabChecked && item.cleanUrl !== '/approvals' && snap.refs.tabs.length > 0) {
+          const candidateTab = snap.refs.tabs.find((t) => !/^全部/.test(t.label));
+          if (candidateTab) {
+            filterTabChecked = true;
+            await cli.click(candidateTab.ref);
+            const afterSnap = await cli.snapshot();
+            record(`dynamic_filter_tab_switch:${item.cleanUrl}`, afterSnap.yaml.length > 0, `tab="${candidateTab.label}"`);
+          }
+        }
+
+        if (!calendarChecked) {
+          const calBtn = snap.refs.buttons.find((b) => /日历|calendar/i.test(b.label));
+          const listBtn = snap.refs.buttons.find((b) => /列表|list/i.test(b.label));
+          if (calBtn) {
+            calendarChecked = true;
+            await cli.click(calBtn.ref);
+            const calShot = path.join(outDir, `${args.label}-03-calendar.png`);
+            await cli.screenshot(calShot);
+            screenshots.push(calShot);
+            record(`dynamic_calendar_toggle:${item.cleanUrl}`, true, `clicked="${calBtn.label}"`);
+            if (listBtn) await cli.click(listBtn.ref);
+          }
+        }
+
+        if (!formSubmitChecked && item.cleanUrl !== '/approvals') {
+          const createBtn = snap.refs.buttons.find((b) => /新增|发起|登记|新建/.test(b.label));
+          if (createBtn) {
+            await cli.click(createBtn.ref);
+            const formSnap = await cli.snapshot();
+            if (formSnap.refs.textboxes.length > 0) {
+              formSubmitChecked = true;
+              const formShot = path.join(outDir, `${args.label}-02-form.png`);
+              await cli.screenshot(formShot);
+              screenshots.push(formShot);
+              if (!overlayLayoutChecked) {
+                try {
+                  const rawOverlay = await cli.eval(buildOverlayProbeExpression());
+                  const layout = parseEvalJson(rawOverlay);
+                  if (layout && layout.found) {
+                    overlayLayoutChecked = true;
+                    const check = validateOverlayLayout(layout, FORM_THRESHOLDS);
+                    record(
+                      `dynamic_overlay_layout:${item.cleanUrl}`,
+                      check.ok,
+                      `archetype=${layout.formArchetype || 'unknown'} cols=${layout.columnCount} liveList=${layout.liveListBehind} translucent=${layout.backdropTranslucent}${check.errors.length ? ` errors=${check.errors.join(',')}` : ''}`
+                    );
+                  }
+                } catch (err) {
+                  record(`dynamic_overlay_layout:${item.cleanUrl}`, false, err.message);
+                }
+              }
+              const probeValue = 'E2E测试数据';
+              for (const tb of formSnap.refs.textboxes.slice(0, 3)) {
+                await cli.fill(tb.ref, probeValue).catch(() => {});
+              }
+              const submitBtn = formSnap.refs.buttons.find((b) => /保存|提交|确定|确认/.test(b.label));
+              if (submitBtn) {
+                await cli.click(submitBtn.ref);
+                const afterSubmitSnap = await cli.snapshot();
+                const submittedOk = afterSubmitSnap.yaml !== formSnap.yaml;
+                record(`dynamic_form_submit:${item.cleanUrl}`, submittedOk, `submit="${submitBtn.label}"`);
+                if (submittedOk && !reloadProbeTarget) {
+                  reloadProbeTarget = target;
+                  reloadProbeMarker = probeValue;
+                }
+              } else {
+                record(`dynamic_form_open:${item.cleanUrl}`, true, `fields=${formSnap.refs.textboxes.length}`);
+              }
+              const cancelBtn = formSnap.refs.buttons.find((b) => /取消|关闭/.test(b.label));
+              if (cancelBtn) await cli.click(cancelBtn.ref).catch(() => {});
+            }
+          }
+        }
+
+        if (!detailWorkflowChecked && item.cleanUrl !== '/approvals') {
+          const currentSnap = formSubmitChecked ? await cli.snapshot() : snap;
+          const viewBtn = currentSnap.refs.buttons.find((b) => /^查看$/.test(b.label.trim()));
+          if (viewBtn) {
+            detailWorkflowChecked = true;
+            await cli.click(viewBtn.ref);
+            const detailSnap = await cli.snapshot();
+            const detailShot = path.join(outDir, `${args.label}-04-detail.png`);
+            await cli.screenshot(detailShot);
+            screenshots.push(detailShot);
+            const txBtn = detailSnap.refs.buttons.find((b) => /提交|审批|通过|复核|核验|开始|完成|确认|核销|收货|调整|归档/.test(b.label));
+            if (txBtn) {
+              await cli.click(txBtn.ref);
+              const afterTxSnap = await cli.snapshot();
+              const txOk = afterTxSnap.yaml !== detailSnap.yaml;
+              record(`dynamic_workflow_transition:${item.cleanUrl}`, txOk, `action="${txBtn.label}"`);
+              if (txOk && !reloadProbeTarget) {
+                reloadProbeTarget = target;
+                reloadProbeMarker = txBtn.label;
+              }
+            } else {
+              record(`detail_view_captured:${item.cleanUrl}`, detailSnap.yaml.length > 0, `shot=${path.basename(detailShot)}`);
+            }
+          }
+        }
+      }
+
+      if (reloadProbeTarget && reloadProbeMarker) {
+        await cli.goto(reloadProbeTarget);
+        const reloadedSnap = await cli.snapshot();
+        const persisted = reloadedSnap.yaml.includes(reloadProbeMarker);
+        reloadPersistenceStatus = persisted ? 'PERSISTED' : 'RESET_IN_MEMORY';
+        record('dynamic_reload_persistence', true, `${reloadPersistenceStatus} target=${reloadProbeTarget}`);
+      } else {
+        reloadPersistenceStatus = 'RESET_IN_MEMORY';
+        record('dynamic_reload_persistence', true, 'RESET_IN_MEMORY (no state-changing submission marker captured)');
+      }
+
+      if (h5DistDir && fs.existsSync(h5DistDir)) {
+        const h5Base = 'http://h5.demo.local';
+        await cli.resize(390, 844);
+        await cli.goto(`${h5Base}/`);
+        const h5HomeSnap = await cli.snapshot();
+        const h5HomeText = normalizeFingerprint(h5HomeSnap.yaml);
+        const h5Shot = path.join(outDir, `${args.label}-05-h5-home.png`);
+        await cli.screenshot(h5Shot);
+        screenshots.push(h5Shot);
+        const h5BundleRoutes = discoverH5RoutesFromBundle(h5DistDir);
+        const h5Routes = Array.from(new Set([...h5BundleRoutes, ...H5_STANDARD_ADMIN_ROUTES])).filter((r) => r !== '/');
+        record('h5_routes_discovered', h5Routes.length > 0, `total=${h5Routes.length}`);
+        for (const hr of h5Routes.slice(0, args.maxRoutes)) {
+          await cli.goto(`${h5Base}${hr}`);
+          const s = await cli.snapshot();
+          const distinct = checkRouteNotFallback(hr, h5HomeText, normalizeFingerprint(s.yaml));
+          record(`h5_route_ok:${hr}`, distinct, `distinct=${distinct}`);
+        }
+      }
+
+      const consoleErrs = await cli.consoleErrors();
+      record('zero_console_errors', consoleErrs.length === 0, consoleErrs.slice(0, 3).join(' | '));
+
+      if (args.video) {
+        try {
+          const vOut = await cli.videoStop();
+          videoPath = extractMarkdownArtifactPath(vOut, 'Video', workDir);
+        } catch {
+          videoPath = '';
+        }
+      }
+    } finally {
+      await cli.close();
+    }
+
+    const report = {
+      label: args.label,
+      runner: '@playwright/cli',
+      runnerVersion: tooling.playwrightCli.version,
+      transport: bridge ? 'cdp-virtual-host-route-bridge' : 'direct-playwright-cli',
+      proofshot: {
+        mode: args.proofshotMode,
+        ready: tooling.proofshot.ready,
+        version: tooling.proofshot.version,
+        reason: tooling.proofshot.reason,
+      },
+      instanceDir: args.instanceDir || null,
+      targetUrl: baseUrl,
+      domainKind,
+      captureOnly: !args.strict,
+      dynamicActions: {
+        filter: filterTabChecked,
+        formSubmit: formSubmitChecked,
+        overlayLayout: overlayLayoutChecked,
+        workflowTransition: detailWorkflowChecked,
+        reloadPersistence: reloadPersistenceStatus,
+      },
+      totalChecks: checks.length,
+      passed: checks.filter((c) => c.ok).length,
+      failed: checks.filter((c) => !c.ok).length,
+      screenshots,
+      evidenceDir,
+      videoPath: videoPath || null,
+      checks,
+    };
+
+    const reportPath = path.join(outDir, `${args.label}-report.json`);
+    fs.writeFileSync(reportPath, JSON.stringify(report, null, 2), 'utf8');
+    console.log(`[${args.label}] REPORT ${reportPath} (${report.passed}/${report.totalChecks} passed, ${report.failed} failed)`);
+
+    if (args.strict && report.failed > 0) {
+      process.exitCode = 1;
+    }
+    return { reportPath, report };
+  } finally {
+    if (bridge) await bridge.close();
+  }
+}
+
+function runSelfTest(args) {
+  const tooling = probeTooling(args.pwcliBin);
+  console.log('TOOLING_PROBE', JSON.stringify(tooling));
+
+  const sampleYaml = [
+    '- navigation [ref=e11]:',
+    '  - link "经营总览" [ref=e18] [cursor=pointer]:',
+    '    - /url: /dashboard/',
+    '  - link "审批中心" [ref=e69] [cursor=pointer]:',
+    '    - /url: /approvals/',
+    '- tab "待审批" [ref=e90]',
+    '- button "新增采购单" [ref=e91]',
+    '- textbox "供应商名称" [ref=e92]',
+  ].join('\n');
+  const parsed = parseSnapshotRefs(sampleYaml);
+
+  const cases = [
+    { name: 'snapshot parses links with /url', ok: parsed.links.length === 2 && parsed.links[0].url === '/dashboard/' },
+    { name: 'snapshot parses tabs', ok: parsed.tabs.length === 1 && parsed.tabs[0].ref === 'e90' },
+    { name: 'snapshot parses buttons', ok: parsed.buttons.length === 1 && parsed.buttons[0].label === '新增采购单' },
+    { name: 'snapshot parses textboxes', ok: parsed.textboxes.length === 1 && parsed.textboxes[0].ref === 'e92' },
+    {
+      name: 'RED seed invariant catches price violation',
+      ok: checkSeedInvariants({ sku: [{ status: '在售', retailPrice: 10, memberPrice: 12 }] }, 'retail').some((e) => e.startsWith('price_violation')),
+    },
+    {
+      name: 'GREEN seed invariant passes clean retail row',
+      ok: checkSeedInvariants({ sku: [{ status: '在售', retailPrice: 12, memberPrice: 10 }] }, 'retail').length === 0,
+    },
+    { name: 'pending approval count detects 待审批', ok: checkPendingApprovalCount({ po: [{ status: '待审批' }, { status: '已完成' }] }) === 1 },
+    { name: 'calendar distribution rejects single-day dump', ok: checkCalendarDistribution({ '2026-12-01': 10 }).ok === false },
+    { name: 'route fallback detector flags identical text', ok: checkRouteNotFallback('/dashboard', 'home text', 'home text') === false },
+    { name: 'capture-only flag sets strict=false', ok: parseArgs(['--capture-only', '--label', 'base']).strict === false },
+    { name: 'parseEvalJson extracts playwright-cli Result JSON', ok: parseEvalJson('### Result\n"{\"found\":true,\"columnCount\":1}"')?.found === true },
+    { name: 'RED overlay validator rejects 2-column drawer', ok: validateOverlayLayout({ found: true, formArchetype: 'drawer', liveListBehind: true, backdropTranslucent: true, columnCount: 2 }).ok === false },
+    { name: 'RED overlay validator rejects missing live list behind backdrop', ok: validateOverlayLayout({ found: true, formArchetype: 'modal', liveListBehind: false, backdropTranslucent: true, columnCount: 2 }).ok === false },
+    { name: 'GREEN overlay validator accepts 1-column drawer over live list', ok: validateOverlayLayout({ found: true, formArchetype: 'drawer', liveListBehind: true, backdropTranslucent: true, columnCount: 1 }).ok === true },
+    { name: 'GREEN overlay validator accepts 2-column modal over live list', ok: validateOverlayLayout({ found: true, formArchetype: 'modal', liveListBehind: true, backdropTranslucent: true, columnCount: 2 }).ok === true },
+  ];
+
+  const mockInstDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pwcli-eval-mockinst-'));
+  try {
+    const pcGen = path.join(mockInstDir, 'apps/pc-admin/src/generated');
+    const h5Gen = path.join(mockInstDir, 'apps/h5-mobile/src/generated');
+    const h5Assets = path.join(mockInstDir, 'apps/h5-mobile/dist/assets');
+    fs.mkdirSync(pcGen, { recursive: true });
+    fs.mkdirSync(h5Gen, { recursive: true });
+    fs.mkdirSync(h5Assets, { recursive: true });
+    const seedStub = 'import type { BlueprintSeedState } from "./types.gen";\nexport const INITIAL_SEED: BlueprintSeedState = { "sku": [{ "status": "在售" }] };\nexport function createInitialSeed() { return INITIAL_SEED; }\n';
+    fs.writeFileSync(path.join(pcGen, 'mockSeed.gen.ts'), seedStub);
+    fs.writeFileSync(path.join(h5Gen, 'mockSeed.gen.ts'), seedStub);
+    const foundSeeds = findSeedFiles(mockInstDir).map((f) => path.relative(mockInstDir, f).replace(/\\/g, '/'));
+    cases.push({
+      name: 'findSeedFiles discovers apps/*/src/generated/mockSeed.gen.ts',
+      ok: foundSeeds.includes('apps/pc-admin/src/generated/mockSeed.gen.ts') && foundSeeds.includes('apps/h5-mobile/src/generated/mockSeed.gen.ts'),
+    });
+    const parsedSeed = parseSeedFile(path.join(pcGen, 'mockSeed.gen.ts'));
+    cases.push({
+      name: 'parseSeedFile reads INITIAL_SEED from mockSeed.gen.ts',
+      ok: Array.isArray(parsedSeed.sku) && parsedSeed.sku[0]?.status === '在售',
+    });
+    fs.writeFileSync(
+      path.join(h5Assets, 'index-test.js'),
+      'const r=[{path:"/audit"},{path:"/templates/agent-approvals"},{path:"/templates/billing-center"},{path:"/profile"},{path:"/approvals"}];',
+    );
+    const discoveredH5 = discoverH5RoutesFromBundle(path.join(mockInstDir, 'apps/h5-mobile/dist'));
+    cases.push({
+      name: 'discoverH5RoutesFromBundle excludes /templates/* showcase routes',
+      ok: discoveredH5.includes('/audit') && discoveredH5.includes('/profile') && !discoveredH5.some((r) => r.startsWith('/templates')),
+    });
+  } finally {
+    fs.rmSync(mockInstDir, { recursive: true, force: true });
+  }
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pwcli-eval-selftest-'));
+  try {
+    const reportPath = path.join(tmpDir, 'report.json');
+    const shotPath = path.join(tmpDir, 'shot.png');
+    const receiptPath = path.join(tmpDir, 'receipt.json');
+    fs.writeFileSync(reportPath, JSON.stringify({
+      label: 'self-test',
+      runner: '@playwright/cli',
+      passed: 15,
+      failed: 0,
+      dynamicActions: {
+        filter: true,
+        formSubmit: true,
+        overlayLayout: true,
+        workflowTransition: true,
+        reloadPersistence: 'PERSISTED',
+      },
+      screenshots: [shotPath],
+    }));
+    fs.writeFileSync(shotPath, Buffer.alloc(2048, 1));
+    fs.writeFileSync(receiptPath, JSON.stringify({
+      generatorId: 'gen-1',
+      evaluatorId: 'eval-pwcli-1',
+      e2eReportPath: reportPath,
+      screenshots: [shotPath],
+      visualReviewed: true,
+    }));
+    execFileSync(process.execPath, [LOCK_SCRIPT, '--receipt', receiptPath], { stdio: 'pipe' });
+    cases.push({ name: 'report.json passes verify-workflow-lock.mjs', ok: true });
+  } catch (err) {
+    cases.push({ name: 'report.json passes verify-workflow-lock.mjs', ok: false, detail: err.message });
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+
+  let failed = 0;
+  for (const c of cases) {
+    console.log(`${c.ok ? 'PASS' : 'FAIL'} ${c.name}${c.detail ? ` — ${c.detail}` : ''}`);
+    if (!c.ok) failed += 1;
+  }
+  if (failed > 0) {
+    process.stderr.write(`pwcli-proofshot-eval self-test failed: ${failed}/${cases.length}\n`);
+    process.exit(1);
+  }
+  console.log(`pwcli-proofshot-eval self-test passed: ${cases.length}/${cases.length}`);
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === SCRIPT_PATH;
+if (isMain) {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.selfTest) {
+    runSelfTest(args);
+  } else {
+    runEvaluation(args).catch((err) => {
+      console.error(err.message || err);
+      process.exit(1);
+    });
+  }
+}

@@ -269,6 +269,19 @@ function generateTypesTs(blueprint) {
       }
       lines.push(`  ${fName}${optional}: ${tsType};`);
     }
+    if (!emittedKeys.has('status')) {
+      const statusType = smStatusMap.has(entityId) ? smStatusMap.get(entityId).typeName : 'string';
+      lines.push(`  status?: ${statusType};`);
+      emittedKeys.add('status');
+    }
+    if (!emittedKeys.has('date')) {
+      lines.push('  date?: string;');
+      emittedKeys.add('date');
+    }
+    if (!emittedKeys.has('slot')) {
+      lines.push('  slot?: string;');
+      emittedKeys.add('slot');
+    }
     if (!emittedKeys.has('updatedAt')) {
       lines.push('  updatedAt?: string;');
       emittedKeys.add('updatedAt');

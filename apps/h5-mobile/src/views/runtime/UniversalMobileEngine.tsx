@@ -1,5 +1,5 @@
 import { H5_TEMPLATE_DISPATCH, lookupH5TemplateDispatch, resolveH5ModeByCapability } from './templateDispatch';
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Bell,
   CheckCircle2,
@@ -173,12 +173,15 @@ export type UniversalMobileEngineProps =
 
 type L1TabKey = 'workspace' | 'messages' | 'todo' | 'profile';
 
+type AdminSectionKey = 'audit' | 'menus' | 'roles' | 'org' | 'users';
+
 type L2ViewState =
   | null
   | { kind: 'entity-list'; entityKey: string }
   | { kind: 'entity-form'; entityKey: string }
   | { kind: 'entity-detail'; entityKey: string; recordId: string }
-  | { kind: 'approval'; entityKey: string; recordId: string };
+  | { kind: 'approval'; entityKey: string; recordId: string }
+  | { kind: 'admin-section'; section: AdminSectionKey };
 
 interface NormalizedRole {
   id: string;
@@ -626,6 +629,10 @@ const EXCLUDED_RECORD_TITLE_NAME_KEYS = new Set([
   'assigneeName',
   'creatorName',
   'approverName',
+  'supplierName',
+  'vendorName',
+  'partnerName',
+  'manufacturerName',
   'deptName',
   'roleName',
   'statusName',
@@ -659,25 +666,53 @@ function getRecordTitle(record: BlueprintRecord, fallback: string): string {
       return val.trim();
     }
   }
-  for (const candidate of ['orderNo', 'code', 'ticketNo', 'docNo']) {
+  for (const candidate of ['orderNo', 'poNo', 'writeoffNo', 'billNo', 'planNo', 'ticketNo', 'docNo', 'batchNo', 'code']) {
     const val = record[candidate];
     if (typeof val === 'string' && val.trim()) {
-      return val.trim();
+      const code = val.trim();
+      return fallback && !code.includes(fallback) ? `${fallback} ${code}` : code;
     }
   }
-  return record.id || fallback;
+  const rawId = String(record.id ?? '').trim();
+  if (rawId && fallback && !rawId.includes(fallback)) {
+    return `${fallback} ${rawId}`;
+  }
+  return rawId || fallback;
 }
 
-function getRecordMeta(record: BlueprintRecord): string {
-  const parts: string[] = [record.id];
-  for (const candidate of ['applicant', 'owner', 'department', 'createdBy', 'customerName', 'supplierName']) {
-    const val = record[candidate];
-    if (typeof val === 'string' && val.trim()) {
-      parts.push(val.trim());
+function getRecordMeta(record: BlueprintRecord, titleText?: string): string {
+  const normalizedTitle = (titleText ?? '').trim();
+  const parts: string[] = [];
+  const pushUnique = (raw: unknown) => {
+    const text = typeof raw === 'string' ? raw.trim() : '';
+    if (!text) return;
+    if (normalizedTitle && (text === normalizedTitle || normalizedTitle.includes(text))) return;
+    if (parts.some((existing) => existing === text || existing.includes(text))) return;
+    parts.push(text);
+  };
+  pushUnique(record.id);
+  for (const candidate of [
+    'supplierName',
+    'vendorName',
+    'customerName',
+    'scrapReason',
+    'reason',
+    'applicant',
+    'owner',
+    'department',
+    'createdBy',
+    'tempZone',
+    'skuCode',
+    'expectedArrival',
+    'updatedAt'
+  ]) {
+    const before = parts.length;
+    pushUnique(record[candidate]);
+    if (parts.length > before && parts.length >= 2) {
       break;
     }
   }
-  return parts.join(' ');
+  return parts.join(' · ') || '点击查看详情';
 }
 
 function getStatusBadgeClass(status: string | undefined): string {
@@ -701,14 +736,27 @@ function findStatusLabelInGroup(group: unknown, status: string): string | null {
   return null;
 }
 
+function readRecordStatus(record: Record<string, unknown> | undefined | null): string {
+  if (!record) return '';
+  for (const key of ['status', 'state', 'approvalStatus', 'workflowStatus']) {
+    const val = record[key];
+    if (typeof val === 'string' && val.trim().length > 0) {
+      return val.trim();
+    }
+  }
+  return '';
+}
+
 function resolveStatusLabel(
   status: string | undefined,
   statusEnums?: Readonly<Record<string, unknown>>,
   entityKey?: string
 ): string {
-  if (!status) {
-    return '待审批';
+  const normalized = typeof status === 'string' ? status.trim() : '';
+  if (!normalized) {
+    return '';
   }
+  status = normalized;
   if (entityKey && statusEnums && Object.prototype.hasOwnProperty.call(statusEnums, entityKey)) {
     const scoped = findStatusLabelInGroup(statusEnums[entityKey], status);
     if (scoped) {
@@ -1136,9 +1184,16 @@ function BlueprintApprovalScreen({
                   <span className="tabular-nums">提交时间：{String(record.createdAt ?? record.updatedAt ?? '-')}</span>
                 </div>
               </div>
-              <span className={cn('shrink-0 rounded px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(record.status))}>
-                {resolveStatusLabel(record.status, statusEnums, entityKey)}
-              </span>
+              {(() => {
+                const st = readRecordStatus(record);
+                const lbl = resolveStatusLabel(st, statusEnums, entityKey);
+                if (!lbl) return null;
+                return (
+                  <span className={cn('shrink-0 rounded px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(st))}>
+                    {lbl}
+                  </span>
+                );
+              })()}
             </div>
             <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-[var(--m-divider)] pt-2.5">
               {Object.entries(record)
@@ -1356,9 +1411,16 @@ function BlueprintDetailScreen({
                   {record.id}
                 </div>
               </div>
-              <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(record.status))}>
-                {resolveStatusLabel(record.status, statusEnums, entityKey)}
-              </span>
+              {(() => {
+                const st = readRecordStatus(record);
+                const lbl = resolveStatusLabel(st, statusEnums, entityKey);
+                if (!lbl) return null;
+                return (
+                  <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(st))}>
+                    {lbl}
+                  </span>
+                );
+              })()}
             </div>
 
             <div className="mt-3 divide-y divide-[var(--m-divider)] border-t border-[var(--m-divider)]">
@@ -1429,8 +1491,109 @@ function BlueprintDetailScreen({
   );
 }
 
+function toKebabSlug(value: string): string {
+  return value
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replace(/[\s_]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .toLowerCase();
+}
+
+function normalizeSlugKey(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/^#/, '')
+    .replace(/^\/+|\/+$/g, '')
+    .replace(/[^a-z0-9]+/g, '');
+}
+
+function matchEntityKeyFromSegment(
+  segment: string,
+  tiles: readonly NormalizedTile[],
+  entities: readonly BlueprintEntitySchema[]
+): string | null {
+  const norm = normalizeSlugKey(segment);
+  if (!norm) return null;
+  for (const tile of tiles) {
+    if (normalizeSlugKey(tile.entityKey) === norm || normalizeSlugKey(tile.route || '') === norm) {
+      return tile.entityKey;
+    }
+  }
+  for (const entity of entities) {
+    if (entity.key && normalizeSlugKey(entity.key) === norm) {
+      return entity.key;
+    }
+  }
+  return null;
+}
+
+function parseH5Location(
+  pathname: string,
+  hash: string,
+  tiles: readonly NormalizedTile[],
+  entities: readonly BlueprintEntitySchema[]
+): { tab: L1TabKey; l2View: L2ViewState } | null {
+  const rawHash = hash.startsWith('#') ? hash.slice(1) : hash;
+  const rawTarget = rawHash && rawHash.startsWith('/') ? rawHash : pathname;
+  const cleanPath = rawTarget.split('?')[0].replace(/^\/+|\/+$/g, '');
+  if (!cleanPath) {
+    return { tab: 'workspace', l2View: null };
+  }
+  const segments = cleanPath.split('/').filter(Boolean);
+  const first = segments[0]?.toLowerCase() || '';
+  if (first === 'todo' || first === 'approvals' || first === 'inbox') {
+    return { tab: 'todo', l2View: null };
+  }
+  if (first === 'messages' || first === 'im' || first === 'im-list') {
+    return { tab: 'messages', l2View: null };
+  }
+  if (first === 'profile' || first === 'me') {
+    return { tab: 'profile', l2View: null };
+  }
+  if (first === 'workspace' || first === 'home') {
+    return { tab: 'workspace', l2View: null };
+  }
+  if (first === 'audit' || first === 'menus' || first === 'roles' || first === 'org' || first === 'users') {
+    return { tab: 'profile', l2View: { kind: 'admin-section', section: first } };
+  }
+  const matchedKey = matchEntityKeyFromSegment(segments[0], tiles, entities);
+  if (!matchedKey) {
+    return null;
+  }
+  const second = segments[1];
+  if (second === 'new' || second === 'create') {
+    return { tab: 'workspace', l2View: { kind: 'entity-form', entityKey: matchedKey } };
+  }
+  if (second) {
+    return {
+      tab: 'workspace',
+      l2View: { kind: 'entity-detail', entityKey: matchedKey, recordId: decodeURIComponent(second) }
+    };
+  }
+  return { tab: 'workspace', l2View: { kind: 'entity-list', entityKey: matchedKey } };
+}
+
+function buildH5Path(tab: L1TabKey, l2View: L2ViewState): string {
+  if (l2View) {
+    if (l2View.kind === 'admin-section') {
+      return `/${l2View.section}`;
+    }
+    const slug = toKebabSlug(l2View.entityKey);
+    if (l2View.kind === 'entity-list') return `/${slug}`;
+    if (l2View.kind === 'entity-form') return `/${slug}/new`;
+    return `/${slug}/${encodeURIComponent(l2View.recordId)}`;
+  }
+  if (tab === 'todo') return '/todo';
+  if (tab === 'messages') return '/messages';
+  if (tab === 'profile') return '/profile';
+  return '/';
+}
+
 function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }) {
   const { state, desktopMode, setBrand, setTheme, setDesktopMode } = useH5Store();
+  const { showToast } = useMobileToast();
   const runtimeBundle = useMemo(() => buildRuntimeBundleInput(bundle), [bundle]);
   const store = useMemo(() => createBlueprintRuntimeStore(runtimeBundle), [runtimeBundle]);
   const snapshot = useBlueprintStore(store);
@@ -1438,9 +1601,66 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
   const entities = runtimeBundle.entities;
   const workspaceTitle = getWorkspaceTitle(bundle);
 
-  const [activeTab, setActiveTab] = useState<L1TabKey>('workspace');
-  const [l2View, setL2View] = useState<L2ViewState>(null);
+  const initialTiles = useMemo(
+    () => resolveTiles(bundle, snapshot.activeRole, entities),
+    [bundle, snapshot.activeRole, entities]
+  );
+
+  const [activeTab, setActiveTabState] = useState<L1TabKey>(() => {
+    if (typeof window === 'undefined') return 'workspace';
+    return parseH5Location(window.location.pathname, window.location.hash, initialTiles, entities)?.tab ?? 'workspace';
+  });
+  const [l2View, setL2ViewState] = useState<L2ViewState>(() => {
+    if (typeof window === 'undefined') return null;
+    return parseH5Location(window.location.pathname, window.location.hash, initialTiles, entities)?.l2View ?? null;
+  });
   const [selectedCategory, setSelectedCategory] = useState<string>('');
+
+  const syncBrowserUrl = useCallback((nextTab: L1TabKey, nextL2: L2ViewState) => {
+    if (typeof window === 'undefined') return;
+    const nextPath = buildH5Path(nextTab, nextL2);
+    const current = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (current !== nextPath) {
+      try {
+        window.history.pushState(null, '', nextPath);
+      } catch {
+        return;
+      }
+    }
+  }, []);
+
+  const setActiveTab = useCallback(
+    (nextTab: L1TabKey) => {
+      setActiveTabState(nextTab);
+      setL2ViewState(null);
+      syncBrowserUrl(nextTab, null);
+    },
+    [syncBrowserUrl]
+  );
+
+  const setL2View = useCallback(
+    (nextL2: L2ViewState) => {
+      setL2ViewState(nextL2);
+      syncBrowserUrl(nextL2 ? 'workspace' : activeTab, nextL2);
+    },
+    [activeTab, syncBrowserUrl]
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const applyFromLocation = () => {
+      const parsed = parseH5Location(window.location.pathname, window.location.hash, initialTiles, entities);
+      if (!parsed) return;
+      setActiveTabState(parsed.tab);
+      setL2ViewState(parsed.l2View);
+    };
+    window.addEventListener('popstate', applyFromLocation);
+    window.addEventListener('hashchange', applyFromLocation);
+    return () => {
+      window.removeEventListener('popstate', applyFromLocation);
+      window.removeEventListener('hashchange', applyFromLocation);
+    };
+  }, [initialTiles, entities]);
 
   const pendingApprovals = useMemo(() => {
     void snapshot.revision;
@@ -1515,28 +1735,28 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
     {
       id: 'workspace',
       label: '工作台',
-      icon: <LayoutGrid className="h-5 w-5" />,
-      activeIcon: <LayoutGrid className="h-5 w-5" fill="currentColor" strokeWidth={1.75} />
+      icon: <LayoutGrid className="h-5 w-5" strokeWidth={1.75} />,
+      activeIcon: <LayoutGrid className="h-5 w-5" strokeWidth={2.3} />
     },
     {
       id: 'messages',
       label: '消息',
-      icon: <MessageSquare className="h-5 w-5" />,
-      activeIcon: <MessageSquare className="h-5 w-5" fill="currentColor" strokeWidth={1.75} />,
+      icon: <MessageSquare className="h-5 w-5" strokeWidth={1.75} />,
+      activeIcon: <MessageSquare className="h-5 w-5" strokeWidth={2.3} />,
       badge: snapshot.auditLogs.length
     },
     {
       id: 'todo',
       label: '待办',
-      icon: <CheckSquare className="h-5 w-5" />,
-      activeIcon: <CheckSquare className="h-5 w-5" fill="currentColor" strokeWidth={1.75} />,
+      icon: <CheckSquare className="h-5 w-5" strokeWidth={1.75} />,
+      activeIcon: <CheckSquare className="h-5 w-5" strokeWidth={2.3} />,
       badge: pendingApprovals.length
     },
     {
       id: 'profile',
       label: '我的',
-      icon: <UserCircle className="h-5 w-5" />,
-      activeIcon: <UserCircle className="h-5 w-5" fill="currentColor" strokeWidth={1.75} />
+      icon: <UserCircle className="h-5 w-5" strokeWidth={1.75} />,
+      activeIcon: <UserCircle className="h-5 w-5" strokeWidth={2.3} />
     }
   ];
 
@@ -1609,6 +1829,235 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
     if (!l2View) {
       return null;
     }
+    if (l2View.kind === 'admin-section') {
+      const sectionMeta: Record<AdminSectionKey, { title: string; emptyText: string }> = {
+        audit: { title: '审计日志', emptyText: '暂无审计日志记录' },
+        menus: { title: '菜单导航', emptyText: '暂无可展示菜单' },
+        roles: { title: '角色权限', emptyText: '暂无角色配置' },
+        org: { title: '组织架构', emptyText: '暂无组织节点' },
+        users: { title: '人员目录', emptyText: '暂无人员信息' }
+      };
+      const meta = sectionMeta[l2View.section];
+      const rawBundle = bundle as Record<string, unknown>;
+      const rawOrgs = Array.isArray(rawBundle.organizations) ? rawBundle.organizations : [];
+      const rawUsers = Array.isArray(rawBundle.users) ? rawBundle.users : [];
+      const rawMenus = Array.isArray(rawBundle.menus) ? rawBundle.menus : [];
+      return (
+        <div
+          data-testid={`blueprint-admin-${l2View.section}`}
+          data-admin-section={l2View.section}
+          className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]"
+        >
+          <MobileNavBar
+            title={meta.title}
+            onBack={() => setL2View(null)}
+            className="shrink-0"
+          />
+          <main className="scrollbar-none min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-3">
+            {l2View.section === 'audit' &&
+              (snapshot.auditLogs.length === 0 ? (
+                <MobileEmpty title={meta.emptyText} />
+              ) : (
+                snapshot.auditLogs.map((log, idx) => (
+                  <article
+                    key={log.id || `audit-${idx}`}
+                    className="rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1 text-[14px] font-semibold text-[var(--m-text-primary)]">
+                        {log.action || log.summary || '状态流转'}
+                      </div>
+                      <span className="shrink-0 text-[11px] tabular-nums text-[var(--m-text-secondary)]">
+                        {log.timestamp || ''}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-[12px] text-[var(--m-text-secondary)]">
+                      {[log.role, log.entityKey, log.recordId, log.note].filter(Boolean).join(' · ') || '系统操作记录'}
+                    </div>
+                  </article>
+                ))
+              ))}
+
+            {l2View.section === 'menus' &&
+              (groupedCategories.length === 0 && rawMenus.length === 0 ? (
+                <MobileEmpty title={meta.emptyText} />
+              ) : (
+                <div className="space-y-2.5">
+                  {groupedCategories.map((group) => (
+                    <section
+                      key={group.name}
+                      className="rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3"
+                    >
+                      <div className="mb-2 text-[12px] font-semibold text-[var(--m-text-secondary)]">
+                        {group.name}
+                      </div>
+                      <div className="divide-y divide-[var(--m-divider)]">
+                        {group.items.map((tile) => (
+                          <button
+                            key={tile.id}
+                            type="button"
+                            onClick={() => setL2View({ kind: 'entity-list', entityKey: tile.entityKey })}
+                            className="flex w-full items-center justify-between py-2 text-left text-[13px] text-[var(--m-text-primary)]"
+                          >
+                            <span>{tile.label}</span>
+                            <ChevronRight className="h-3.5 w-3.5 text-[var(--m-text-secondary)]" />
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+                  ))}
+                  {rawMenus.length > 0 && groupedCategories.length === 0 &&
+                    rawMenus.map((m, idx) => {
+                      const obj = isRecord(m) ? m : {};
+                      return (
+                        <article
+                          key={String(obj.id ?? idx)}
+                          className="rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3"
+                        >
+                          <div className="text-[14px] font-semibold text-[var(--m-text-primary)]">
+                            {String(obj.title ?? obj.label ?? obj.name ?? `菜单 ${idx + 1}`)}
+                          </div>
+                          <div className="mt-1 text-[12px] text-[var(--m-text-secondary)]">
+                            {String(obj.route ?? obj.path ?? '')}
+                          </div>
+                        </article>
+                      );
+                    })}
+                </div>
+              ))}
+
+            {l2View.section === 'roles' &&
+              (roles.length === 0 ? (
+                <MobileEmpty title={meta.emptyText} />
+              ) : (
+                roles.map((r) => {
+                  const isActive = r.id === snapshot.activeRole;
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => {
+                        store.setActiveRole(r.id);
+                        showToast(`已切换至角色：${r.label}`, 'info');
+                      }}
+                      className={cn(
+                        'flex w-full items-center justify-between rounded-lg border p-3 text-left transition-colors',
+                        isActive
+                          ? 'border-[var(--brand-primary)] bg-[var(--brand-primary-soft)]'
+                          : 'border-[var(--m-border)] bg-[var(--m-surface)]'
+                      )}
+                    >
+                      <div>
+                        <div className="text-[14px] font-semibold text-[var(--m-text-primary)]">{r.label}</div>
+                        <div className="mt-0.5 text-[11px] font-mono text-[var(--m-text-secondary)]">{r.id}</div>
+                      </div>
+                      <span
+                        className={cn(
+                          'rounded px-2 py-0.5 text-[11px]',
+                          isActive
+                            ? 'bg-[var(--brand-primary)] text-white'
+                            : 'bg-[var(--m-surface-inset)] text-[var(--m-text-secondary)]'
+                        )}
+                      >
+                        {isActive ? '当前角色' : '切换'}
+                      </span>
+                    </button>
+                  );
+                })
+              ))}
+
+            {l2View.section === 'org' &&
+              (rawOrgs.length === 0 ? (
+                <div className="space-y-2.5">
+                  <article className="rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3">
+                    <div className="text-[14px] font-semibold text-[var(--m-text-primary)]">
+                      {workspaceTitle}
+                    </div>
+                    <div className="mt-1 text-[12px] text-[var(--m-text-secondary)]">
+                      总部根节点，{roles.length} 个业务角色，{visibleTiles.length} 个模块入口
+                    </div>
+                  </article>
+                  {groupedCategories.map((group) => (
+                    <article
+                      key={group.name}
+                      className="rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3"
+                    >
+                      <div className="text-[13px] font-semibold text-[var(--m-text-primary)]">{group.name}</div>
+                      <div className="mt-1 text-[12px] text-[var(--m-text-secondary)]">
+                        关联模块：{group.items.map((t) => t.label).join('、')}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                rawOrgs.map((org, idx) => {
+                  const obj = isRecord(org) ? org : {};
+                  return (
+                    <article
+                      key={String(obj.id ?? idx)}
+                      className="rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3"
+                    >
+                      <div className="text-[14px] font-semibold text-[var(--m-text-primary)]">
+                        {String(obj.name ?? obj.label ?? `组织节点 ${idx + 1}`)}
+                      </div>
+                      <div className="mt-1 text-[12px] text-[var(--m-text-secondary)]">
+                        {String(obj.type ?? obj.level ?? obj.parentId ?? '业务单元')}
+                      </div>
+                    </article>
+                  );
+                })
+              ))}
+
+            {l2View.section === 'users' &&
+              (rawUsers.length === 0 ? (
+                roles.map((r, idx) => (
+                  <article
+                    key={r.id || `user-${idx}`}
+                    className="rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-[14px] font-semibold text-[var(--m-text-primary)]">
+                        {r.label}
+                      </div>
+                      <span className="rounded bg-[var(--m-surface-inset)] px-2 py-0.5 text-[11px] text-[var(--m-text-secondary)]">
+                        {r.id === snapshot.activeRole ? '当前会话' : '可切换'}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-[12px] text-[var(--m-text-secondary)]">
+                      角色标识：{r.id}
+                    </div>
+                  </article>
+                ))
+              ) : (
+                rawUsers.map((user, idx) => {
+                  const obj = isRecord(user) ? user : {};
+                  const roleLabel =
+                    roles.find((r) => r.id === String(obj.roleId ?? obj.role ?? ''))?.label ||
+                    String(obj.roleName ?? obj.roleId ?? '业务成员');
+                  return (
+                    <article
+                      key={String(obj.id ?? idx)}
+                      className="rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-[14px] font-semibold text-[var(--m-text-primary)]">
+                          {String(obj.name ?? obj.username ?? `成员 ${idx + 1}`)}
+                        </div>
+                        <span className="rounded bg-[var(--m-surface-inset)] px-2 py-0.5 text-[11px] text-[var(--m-text-secondary)]">
+                          {roleLabel}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-[12px] text-[var(--m-text-secondary)]">
+                        {[obj.orgName, obj.department, obj.phone, obj.email].filter(Boolean).join(' · ') || '正常在岗'}
+                      </div>
+                    </article>
+                  );
+                })
+              ))}
+          </main>
+        </div>
+      );
+    }
     const entity = resolveEntity(entities, l2View.entityKey);
     const l2TemplateId =
       l2View.kind === 'entity-list'
@@ -1678,18 +2127,30 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
                   }}
                   className="flex cursor-pointer flex-col gap-2 rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3 transition-colors active:bg-[var(--m-surface-inset)]"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1 text-[14px] font-semibold text-[var(--m-text-primary)]">
-                      {getRecordTitle(row, entity.label ?? l2View.entityKey)}
-                    </div>
-                    <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(row.status))}>
-                      {resolveStatusLabel(row.status, bundle.statusEnums, l2View.entityKey)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-[12px] tabular-nums text-[var(--m-text-secondary)]">
-                    <span>{getRecordMeta(row)}</span>
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-                  </div>
+                  {(() => {
+                    const cardTitle = getRecordTitle(row, entity.label ?? l2View.entityKey);
+                    const cardMeta = getRecordMeta(row, cardTitle);
+                    const rowStatus = readRecordStatus(row);
+                    const statusLabel = resolveStatusLabel(rowStatus, bundle.statusEnums, l2View.entityKey);
+                    return (
+                      <>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1 text-[14px] font-semibold text-[var(--m-text-primary)]">
+                            {cardTitle}
+                          </div>
+                          {statusLabel ? (
+                            <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(rowStatus))}>
+                              {statusLabel}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="flex items-center justify-between text-[12px] tabular-nums text-[var(--m-text-secondary)]">
+                          <span>{cardMeta}</span>
+                          <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                        </div>
+                      </>
+                    );
+                  })()}
                 </article>
               ))
             )}
@@ -1889,9 +2350,16 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
                     <div className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[var(--m-text-primary)]">
                       {getRecordTitle(item.record, resolvedEntityLabel)}
                     </div>
-                    <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(item.record.status))}>
-                      {resolveStatusLabel(item.record.status, bundle.statusEnums, item.entityKey)}
-                    </span>
+                    {(() => {
+                      const st = readRecordStatus(item.record);
+                      const lbl = resolveStatusLabel(st, bundle.statusEnums, item.entityKey);
+                      if (!lbl) return null;
+                      return (
+                        <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(st))}>
+                          {lbl}
+                        </span>
+                      );
+                    })()}
                   </div>
                   <div className="truncate text-[12px] text-[var(--m-text-secondary)]">
                     {(() => {

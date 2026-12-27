@@ -6,8 +6,13 @@ Detailed review-only standards, archetype selection criteria, Good/Bad checklist
 
 - Repository constitution: `.specify/memory/constitution.md`
 - Sharpened workflow prompt: `docs/sharpened-workflow-prompt.md`
+- Real E2E & Evaluator protocol: `docs/real-e2e-verification-protocol.md`
 - PC archetype contract: `contracts/archetype-registry.json`
 - H5 template contract: `contracts/mobile-ui-registry.json`
+
+## Evaluation Protocol Reference
+
+Governance boundaries and Generator/Evaluator separation live in `AGENTS.md`. Full dynamic E2E workflow (`npm run eval:e2e`, `--capture-only`, overlay column checks, honest `PERSISTED` vs `RESET_IN_MEMORY` reload persistence reporting, and `scripts/verify-workflow-lock.mjs` receipt requirements) lives in `docs/real-e2e-verification-protocol.md`.
 
 ## Blueprint v2.1 & Domain Modeling Checklist
 
@@ -19,7 +24,18 @@ Detailed review-only standards, archetype selection criteria, Good/Bad checklist
 - `when` conditional rules parse cleanly and reference real entity fields.
 - `requiresLedger` explicitly marks ledger boundaries.
 - Every state machine has populated `allowedRoles` on transitions and explicit terminal states (`terminalCategories` aligned with `verify-formal-invariants.mjs` and `verify-domain-blueprints.mjs`).
-- Every business list ships >= 12 realistic topology-aware seed rows.
+- Every business list ships >= 12 realistic topology-aware seed rows with distinct `title` vs `summary` seed pools.
+
+## Locked UI & Form Container Contract Rules
+
+- **System naming**: `name` / `shortName` must be `<= 6` Chinese characters (no sidebar wrapping or truncation).
+- **Form container thresholds (single source: `contracts/form-container-thresholds.json`)**:
+  - `ModalForm`: `<= 4` fields (1-col for `<= 2`, 2-col for `3–4`), overlay over live list with translucent backdrop and icon-only `×`.
+  - `DrawerForm`: `5–6` fields, **default 1 column per row**, overlay over live list with translucent backdrop and icon-only `×`.
+  - Full-page / Wizard: `>= 7` fields (or any entity with sub-tables).
+- **Approvals static route**: auto-generate a real `/approvals` static page whenever a blueprint declares `workflows` (or `stateMachines`) so sidebar links produce zero 404s.
+- **Detail page**: zero duplicated title/ID in `Descriptions`, no orphan `-` badge when status is empty, distinct `title` vs `summary` seed pools, and hide empty `Tabs` card when `tabs.length <= 1`.
+- **Schedule / calendar pages**: place in the main body with a compact `日历 / 列表` switcher showing one view at a time — never duplicate stacked calendar and list views.
 
 ## PC Admin Review Redlines
 
@@ -36,6 +52,7 @@ Detailed review-only standards, archetype selection criteria, Good/Bad checklist
 
 | Constraint | Max | Scope |
 | --- | --- | --- |
+| `systemShortNameMaxChars` | `<= 6` CJK chars | System `name` / `shortName` in header and sidebar |
 | `pcMenuMaxChars` | `<= 8` chars | PC sidebar menu titles |
 | `pcCreateButtonMaxChars` | `<= 8` chars | PC header create/primary button labels |
 | `h5GridTileMaxChars` | `<= 5` chars | H5 4-column grid tile labels |
@@ -91,11 +108,13 @@ Before designing or reviewing any PC page, cross-check `contracts/archetype-regi
 
 ## Historical Anti-Patterns (Must Reject in Review)
 
-1. **Silent rule loosening**: evaluator scripts or review rules edited on the same branch as the implementation under test. Always cross-check with `node scripts/verify-from-base-ref.mjs`.
-2. **Dead dispatch wiring**: registry tables exist (e.g., `PC_ARCHETYPE_DISPATCH` / `H5_TEMPLATE_DISPATCH`) without live call-sites in the runtime engines.
-3. **Fake Critic markers**: test-only flags such as `__simulateFailOpen` or synthetic pass shortcuts instead of real DOM/data checks.
-4. **Unwired gates**: adding a `scripts/verify-*.mjs` script without wiring it into `scripts/run-verify-gate.mjs`.
-5. **Dual-schema RBAC bypass**: object-schema `rolesPermissions` skipping fail-closed checks.
-6. **Terminal-category drift**: `verify-domain-blueprints.mjs` and `verify-formal-invariants.mjs` disagreeing on valid terminal outcomes (`completed`/`rejected`).
-7. **Shallow stubs & cloned state machines**: entities with `< 5` fields, missing `shortName <= 8`, or cloned `draft->pending_approval->approved->rejected` workflows across unrelated domains.
-8. **Hardcoded timestamps or leftover dummy tabs**: synthetic static dates like `2026-12-25 10:30` or unused placeholder tabs.
+1. **Self-signed-off E2E**: Generator worker claiming pass after running its own browser test or skipping real generated instances in favor of template sample pages.
+2. **Silent rule loosening**: evaluator scripts or review rules edited on the same branch as the implementation under test. Always cross-check with `node scripts/verify-from-base-ref.mjs`.
+3. **Dead dispatch wiring**: registry tables exist (e.g., `PC_ARCHETYPE_DISPATCH` / `H5_TEMPLATE_DISPATCH`) without live call-sites in the runtime engines.
+4. **Fake Critic markers**: test-only flags such as `__simulateFailOpen` or synthetic pass shortcuts instead of real DOM/data checks.
+5. **Unwired gates**: adding a `scripts/verify-*.mjs` script without wiring it into `scripts/run-verify-gate.mjs`.
+6. **Dual-schema RBAC bypass**: object-schema `rolesPermissions` skipping fail-closed checks.
+7. **Terminal-category drift**: `verify-domain-blueprints.mjs` and `verify-formal-invariants.mjs` disagreeing on valid terminal outcomes (`completed`/`rejected`).
+8. **Shallow stubs & cloned state machines**: entities with `< 5` fields, missing `shortName <= 6` CJK chars, or cloned `draft->pending_approval->approved->rejected` workflows across unrelated domains.
+9. **Hardcoded timestamps or leftover dummy tabs**: synthetic static dates like `2026-12-25 10:30` or unused placeholder tabs.
+10. **Stranded chat-only rules**: agreeing to a workflow adjustment in chat without syncing `AGENTS.md` / `REVIEW.md` / `docs/` in the same round.

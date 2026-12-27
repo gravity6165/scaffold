@@ -46,19 +46,77 @@ function pad2(n) {
   return String(n).padStart(2, '0');
 }
 
+function spreadDayInMonth(seedKey, rowIndex, maxDay = 28) {
+  const baseOffset = deterministicHash(seedKey) % maxDay;
+  return ((baseOffset + rowIndex * 2) % maxDay) + 1;
+}
+
 function deterministicDate(seedKey, rowIndex, monthOffset = 0) {
   const h = deterministicHash(`${seedKey}:${rowIndex}`);
-  const month = ((monthOffset + (h % 6)) % 12) + 1;
-  const day = (h % 26) + 1;
+  const month = monthOffset > 0 ? ((monthOffset + (h % 6)) % 12) + 1 : 12;
+  const day = spreadDayInMonth(seedKey, rowIndex, 28);
   return `2026-${pad2(month)}-${pad2(day)}`;
 }
 
 function deterministicDateTime(seedKey, rowIndex) {
   const datePart = deterministicDate(seedKey, rowIndex);
   const h = deterministicHash(`dt:${seedKey}:${rowIndex}`);
-  const hour = 8 + (h % 10);
-  const minute = (h % 4) * 15;
+  const hour = 8 + ((h + rowIndex * 3) % 11);
+  const minute = ((h + rowIndex * 7) % 12) * 5;
   return `${datePart}T${pad2(hour)}:${pad2(minute)}:00Z`;
+}
+
+function addDaysIso(dateStr, days) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+  if (!m) return '2027-06-30';
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+}
+
+function fieldDerivedPrefix(fieldName, fallbackPrefix) {
+  const lower = String(fieldName || '').toLowerCase();
+  if (lower.includes('sku')) return 'SKU';
+  if (lower.includes('batch')) return 'LOT';
+  if (lower.includes('contract')) return 'CON';
+  if (lower.includes('sourceorder') || lower.includes('origorder')) return 'SRC';
+  if (lower.includes('customer') || lower.includes('client')) return 'CUS';
+  if (lower.includes('member')) return 'MBR';
+  if (lower.includes('order')) return 'ORD';
+  if (lower.includes('invoice')) return 'INV';
+  if (lower.includes('policy')) return 'POL';
+  if (lower.includes('supplier') || lower.includes('vendor')) return 'SUP';
+  if (lower.includes('warehouse')) return 'WH';
+  if (lower.includes('dept')) return 'DPT';
+  if (lower.includes('emp')) return 'EMP';
+  if (lower.includes('item')) return 'ITM';
+  const clean = String(fieldName || '').replace(/(code|no|num|number|serial|seq|id)$/i, '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+  const cand = clean.slice(0, 3) || 'REF';
+  return cand === fallbackPrefix ? `${cand.slice(0, 2)}X` : cand;
+}
+
+function formatDistinctCode(fieldName, entityPrefix, rowIndex, hashVal) {
+  const lower = String(fieldName || '').toLowerCase();
+  const day = spreadDayInMonth(`${entityPrefix}:${fieldName}`, rowIndex, 28);
+  const dateCompact = `202612${pad2(day)}`;
+  if (lower.includes('barcode')) {
+    const body = String(10000 + ((hashVal + rowIndex * 7919) % 89999)).padStart(5, '0');
+    return `69012345${body}`;
+  }
+  if (lower.includes('batch')) {
+    return `LOT-${dateCompact}-${String((hashVal % 90) + 10)}`;
+  }
+  if (lower.includes('sku')) {
+    return `SKU-${String(1000 + ((rowIndex * 137 + (hashVal % 79)) % 8999))}`;
+  }
+  if (lower.includes('contract')) {
+    return `CON-202612-${String(rowIndex + 1).padStart(3, '0')}`;
+  }
+  if (lower.includes('sourceorder') || lower.includes('origorder')) {
+    return `SRC-${dateCompact}-${String(100 + rowIndex)}`;
+  }
+  const fPrefix = fieldDerivedPrefix(fieldName, entityPrefix);
+  return `${fPrefix}-${dateCompact}-${String(rowIndex + 1).padStart(2, '0')}`;
 }
 
 const ENTITY_SHORT_PREFIX_MAP = {
@@ -177,7 +235,23 @@ const DEFAULT_SEED_POOLS = {
   floors: ['3层静养区', '5层尊享区', '6层套房区'],
   zones: ['东区恒温配送线', '西区母婴专用线', '南区套房直达线'],
   cartLines: ['A线餐车', 'B线餐车', 'C线餐车'],
-  departments: ['营养膳食部', '产后护理部', '后勤保障部', '品质管理部', '采购供应部', '财务结算部', '中心仓库', '生产制造部', '设备运维部', '理赔调查部', '核赔审批部', '客户服务部'],
+  departments: ['运营管理部', '采购供应部', '品质管理部', '仓储物流部', '财务结算部', '客户服务部', '综合管理部'],
+  dietaryDepartments: ['营养膳食部', '产后护理部', '后勤保障部', '品质管理部', '采购供应部', '财务结算部'],
+  retailDepartments: ['商品采购部', '门店运营部', '生鲜管理部', '会员营销部', '仓储配送部', '财务结算部', '客服中心'],
+  retailSkus: ['有机纯牛奶 1L', '五常稻花香大米 5kg', '特级初榨橄榄油 500ml', '低温原味酸奶 4连杯', '精选红富士苹果 2kg', '原生竹浆抽纸 12包', '天然饮用水 24瓶', '全麦切片吐司', '鲜鸡蛋礼盒 30枚', '浓缩洗衣凝珠 50颗', '即食燕麦片 800g', '特级酿造生抽 500ml'],
+  retailCategories: ['乳品烘焙', '粮油调味', '生鲜果蔬', '休闲零食', '日用百货', '饮品冲调'],
+  retailSources: ['门店收银POS', '线上小程序', '自助收银机', '团购订单端', '合作外送平台', '后台人工录入'],
+  neutralSkus: ['标准服务单元', '基础配置包', '通用模块组件', '常规物料项', '综合配套包', '标准业务产品'],
+  neutralSlots: ['A01-01', 'A01-02', 'A02-01', 'B01-01', 'B02-02', 'C01-03'],
+  neutralStages: ['待启动', '执行中', '复核中', '已归档'],
+  neutralActionTypes: ['新增登记', '变更调整', '核验确认', '调拨移库', '审批流转', '归档关闭'],
+  neutralModifiers: ['标准', '加急', '优先', '常规', '精简', '扩展'],
+  neutralTempZones: ['标准温区', '恒温区', '阴凉干燥区', '常温通风区'],
+  neutralFreshnessGrades: ['一级合格', '二级合格', '标准合格'],
+  neutralSources: ['业务前台', '人工登记', '批量导入', '内部审批流', '合作渠道', '定时同步'],
+  deliveryMethods: ['同城配送', '门店自提', '冷链专送', '快递发货', '定时达配送', '到店自取'],
+  promoTypes: ['满减活动', '限时折扣', '买赠促销', '会员特惠', '第二件半价', '组合套餐'],
+  defaultStatuses: ['待处理', '进行中', '已完成', '已驳回'],
   dietaryDishes: ['地三鲜', '黑椒牛柳', '清蒸鲈鱼', '通草鲫鱼汤', '红枣乌鸡汤', '蒜蓉西兰花', '小米南瓜粥', '生化汤', '红糖核桃糕', '当归黄芪炖鸡', '南瓜煨牛腩', '清炒双椒土豆'],
   dietaryIngredients: ['有机鲈鱼', '黑脚乌鸡', '鲜牛肉里脊', '西兰花', '红枣', '当归片', '黄芪', '鲜鲫鱼', '小米', '贝贝南瓜', '嫩土豆', '新鲜猪蹄'],
   dietaryPlans: ['产后第1周排露调理方案', '产后第2周温和补气方案', '产后第3周催乳营养方案', '产后第4周滋补固本方案', '顺产基础调养6餐模板', '剖宫产清淡过渡6餐模板', '低糖控卡月子膳食方案', '双胎高蛋白强化方案'],
@@ -194,7 +268,25 @@ const DEFAULT_SEED_POOLS = {
   insuranceCoverages: ['一般医疗费用', '恶性肿瘤特药', '第三者财产损失', '车损主险责任', '重症监护津贴', '门急诊特病报销'],
   suppliersDietary: ['绿野生态有机农场', '鲜源优品肉禽供应链', '江南鲜活水产直供', '康禾药膳干货基地', '穗丰五谷杂粮直采', '云岭生态山珍合作社', '东方冷链生鲜配送', '益康乳品直营中心'],
   suppliersErp: ['恒达精密工业供应', '华兴机电备件中心', '中联耗材供应链', '博瑞包装材料厂', '精工紧固件直供商', '蓝天工业流体科技', '新锐自动化设备商', '盛源电子元器件厂'],
+  suppliersRetail: ['伊利乳业直供中心', '中粮粮油供应链', '益海嘉里华东分拨', '绿鲜源果蔬基地', '维达日化经销部', '农夫山泉直营站', '蒙牛低温配送中心', '双汇冷链肉品供应'],
   suppliersInsurance: ['安诚旗舰维修中心', '驰达授权钣喷站', '途顺精修服务站', '联保直赔定点厂'],
+  eslSyncStatuses: ['已同步', '待同步', '同步中', '同步异常'],
+  mealTiers: ['基础套餐', '经典套餐', '尊享套餐', 'VIP定制套餐'],
+  dietarySwapTypes: ['换菜', '替料', '忌口调整', '加餐调整', '临时停餐', '餐次顺延'],
+  dietaryOrderItems: ['家属营养套餐×1', '红枣乌鸡汤+小米粥', '黑椒牛柳套餐', '清蒸鲈鱼套餐', '产后催乳加餐包', '时令果蔬拼盘'],
+  countTypes: ['全盘', '动销抽盘', '盲盘', '周期循环盘点', '异常复盘', '临期专项盘点'],
+  scrapReasons: ['临期报损', '外包装破损', '生鲜腐损', '冷链失温', '陈列损耗', '质检不合格'],
+  varianceReasons: ['收银未扫码', '称重误差', '陈列自然损耗', '错码录入', '盘点漏数', '退货未入账'],
+  allergenSeverities: ['轻度忌口', '中度敏感', '高危过敏', '无风险'],
+  religiousRestrictions: ['无特殊要求', '清真饮食', '素食偏好', '不食猪肉'],
+  isolationFlags: ['常规分区', '严格隔离', '专锅专具', '无过敏隔离'],
+  conflictFlags: ['无冲突', '忌口冲突待替', '过敏原高危预警', '口味冲突'],
+  tripleCheckResults: ['三核通过', '待复核', '核验异常', '已重核通过'],
+  dietitianConfirmations: ['已确认', '待营养师签批', '退回重调'],
+  mealFeedbacks: ['口味适中，产妇满意', '略咸需减盐', '汤品温热适口', '份量偏多建议减半', '清淡好消化', '希望增加蔬菜比例'],
+  stopChangeLogs: ['正常供餐，无停餐记录', '午加餐临时顺延30分钟', '晚餐改送501房', '家属餐新增1份汤品', '明日起暂停早加餐'],
+  roomTransferNotes: ['已由原房转至新房，餐线同步更新', '产妇转房完成，床头标签已换', '套房升级变更，送餐顺序已调整', '无转房记录'],
+  calendarSlots: ['08:30', '09:00', '10:00', '10:30', '11:30', '13:30', '14:00', '15:00', '15:30', '16:30', '17:00', '18:30'],
   warehouses: ['华东中心仓', '华南冷链仓', '华北备件仓', '西南总仓', '原料常温仓', '成品冷藏仓', '半成品分拣仓', '包材辅助仓', '质检待定区', '退货隔离仓', '总部应急仓', '门店前置仓'],
   hospitals: ['协和医院国际部', '仁济医院特需中心', '瑞金医院住院部', '市第一人民医院', '华山医院东院', '中山医院本部', '省妇幼保健院', '和睦家康复医院', '安诚旗舰维修中心', '驰达授权钣喷站', '途顺精修服务站', '联保直赔定点厂'],
   modifiers: ['少盐', '少油', '不要茄子', '标准', '免辣', '去葱姜', '温热去冰', '软烂易消化'],
@@ -206,6 +298,8 @@ const DEFAULT_SEED_POOLS = {
   rolesZh: ['营养师', '产后管家', '后厨主厨', '采购专员', '质检员', '仓管员', '理赔查勘员', '核赔主管'],
   reasons: ['产妇反馈偏咸需减盐', '今日产妇胃口不佳改清淡粥品', '因食材到货延迟临时换菜', '家属要求增加一份滋补汤品', '产妇体温略高需调整为清淡饮食', '根据复诊评估结果优化蛋白配比'],
   notes: ['已与产妇及家属确认无误', '后厨按分桶标签独立制作', '冷链温控全程达标已签收', '经主管复核同意按新方案执行', '现场拍照留存已归档备查', '系统自动同步至下游执行单据'],
+  substitutionNotes: ['替换为同价位低敏当季蔬菜', '改用清蒸鱼片替代海鲜汤品', '已调整为少油少盐替代菜品', '以菌菇清汤替换高嘌呤浓汤', '更换为软烂易消化主食搭配', '按产妇口味替换为温和滋补菜'],
+  dietitianSignoffNotes: ['营养师核验热量达标，准予执行', '已复核蛋白与碳水配比，同意替菜', '确认无过敏原交叉风险，签批通过', '符合当前产后阶段调养标准，放行', '经膳食评估满足泌乳期营养需求', '复核忌口清单无冲突，已签批归档'],
   tempZones: ['冷藏0-4℃', '冷冻-18℃', '阴凉15-20℃', '常温通风'],
   freshnessGrades: ['特级鲜品', '一级合格', '二级待复核'],
   units: ['千克', '克', '袋', '箱', '份', '件', '瓶', '盒'],
@@ -229,7 +323,14 @@ const DEFAULT_SEED_POOLS = {
   neutralPackages: ['标准工业封装', '高可靠性规格', '企业级标准版', '通用标准规格'],
   neutralSites: ['华南研发中心', '华东中试基地', '苏州制造中心', '上海测试实验室'],
   neutralTitles: ['重点业务专项督办事项', '季度经营协同推进任务', '核心流程优化核查单', '跨部门联合复盘议题'],
-  neutralSystems: ['核心财务核算系统', '集团ERP业务中台', '全渠道收银运营平台', '主数据治理中心', '供应链WMS仓储系统', '会员CRM运营平台', '数据仓库ETL调度平台', '资金司库管理系统'],
+  neutralSummaries: [
+    '各项关键指标核验合格，准予进入下一流转环节。',
+    '已完成资料复核与口径对齐，符合规范要求。',
+    '核心参数达标且留痕完整，建议按计划推进执行。',
+    '复核记录无异常偏差，相关凭证已归档备查。'
+  ],
+  erpSystems: ['核心财务核算系统', '集团ERP业务中台', '供应链WMS仓储系统', '主数据治理中心', '数据仓库ETL调度平台', '资金司库管理系统'],
+  neutralSystems: ['业务前台', '人工登记', '批量导入', '内部审批流', '合作渠道', '定时同步'],
   neutralZones: ['东区标准线', '西区专用线', '南区直达线'],
   neutralCartLines: ['A线通道', 'B线通道', 'C线通道'],
   neutralDepartments: ['生产制造部', '品质管理部', '采购供应部', '设备运维部', '仓储物流部', '财务结算部', '客户服务部', '综合管理部'],
@@ -247,11 +348,15 @@ const DEFAULT_SEED_POOLS = {
 };
 
 function detectDomainKind(blueprint) {
+  const domainObj = blueprint && typeof blueprint.domain === 'object' && blueprint.domain ? blueprint.domain : null;
   const probe = [
     blueprint && blueprint.slug,
     blueprint && blueprint.id,
     blueprint && blueprint.name,
-    blueprint && blueprint.domain
+    typeof (blueprint && blueprint.domain) === 'string' ? blueprint.domain : '',
+    domainObj && domainObj.id,
+    domainObj && domainObj.key,
+    domainObj && domainObj.name
   ]
     .filter(Boolean)
     .join(' ')
@@ -261,6 +366,9 @@ function detectDomainKind(blueprint) {
   }
   if (/(?:insur|claim|policy)/i.test(probe)) {
     return 'insurance';
+  }
+  if (/(?:retail|supermarket|grocery|store|pos|mart|shop|超市|零售|门店|便利店|商超)/i.test(probe)) {
+    return 'retail';
   }
   if (/(?:erp|inventory|warehouse|supply)/i.test(probe)) {
     return 'erp';
@@ -347,6 +455,9 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   const h = deterministicHash(`${entityId}:${name}:${rowIndex}`);
   const domainKind = (seedContext && seedContext.domainKind) || 'general';
   const isDietaryDomain = domainKind === 'dietary';
+  const isRetailDomain = domainKind === 'retail';
+  const isErpDomain = domainKind === 'erp';
+  const fieldLabel = resolveFieldLabel(norm, name);
   const prefix = (seedContext && seedContext.entityPrefixMap && seedContext.entityPrefixMap.get(entityId)) || shortEntityPrefix(entityId);
 
   if (name === 'id' || norm.primaryKey) {
@@ -368,16 +479,15 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   if (name === 'status' && smStates && smStates.length > 0) {
     return smStates[rowIndex % smStates.length];
   }
-  if (name === 'status') {
-    const statusEnumVals = Array.isArray(norm.enum) && norm.enum.length > 0
+  if (lower === 'status' || norm.isStatus) {
+    const fieldEnums = Array.isArray(norm.enum) && norm.enum.length > 0
       ? norm.enum
       : (Array.isArray(norm.values) && norm.values.length > 0
         ? norm.values
         : (Array.isArray(norm.options) && norm.options.length > 0 ? norm.options : []));
-    if (statusEnumVals.length > 0) {
-      return statusEnumVals[rowIndex % statusEnumVals.length];
-    }
-    return 'active';
+    const entityEnums = (seedContext && seedContext.entityStatusEnumsMap && seedContext.entityStatusEnumsMap.get(entityId)) || [];
+    const statusEnumVals = fieldEnums.length > 0 ? fieldEnums : (entityEnums.length > 0 ? entityEnums : DEFAULT_SEED_POOLS.defaultStatuses);
+    return statusEnumVals[rowIndex % statusEnumVals.length];
   }
   if (type === 'enum') {
     const vals = Array.isArray(norm.values) ? norm.values : [];
@@ -465,25 +575,27 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return deterministicDateTime(`${entityId}:${name}`, rowIndex).replace('T', ' ').replace(':00Z', '');
   }
   if (type === 'array<string>' || type === 'string[]') {
-    if (lower.includes('allergen')) {
+    if (isDietaryDomain && lower.includes('allergen')) {
       return [pickFromPool(DEFAULT_SEED_POOLS.allergens, rowIndex, '海鲜过敏'), pickFromPool(DEFAULT_SEED_POOLS.allergens, rowIndex + 2, '无过敏史')];
     }
-    if (lower.includes('flavor')) {
+    if (isDietaryDomain && lower.includes('flavor')) {
       return [pickFromPool(DEFAULT_SEED_POOLS.flavors, rowIndex, '清淡鲜香'), pickFromPool(DEFAULT_SEED_POOLS.flavors, rowIndex + 1, '温和醇厚')];
     }
-    if (lower.includes('taste') || lower.includes('modifier') || lower.includes('term')) {
+    if (isDietaryDomain && (lower.includes('taste') || lower.includes('modifier') || lower.includes('term'))) {
       return [pickFromPool(DEFAULT_SEED_POOLS.modifiers, rowIndex, '少盐'), pickFromPool(DEFAULT_SEED_POOLS.modifiers, rowIndex + 1, '少油')];
     }
     if (lower.includes('stage')) {
-      return [pickFromPool(DEFAULT_SEED_POOLS.dietaryStages, rowIndex, '排露期(1-7天)'), pickFromPool(DEFAULT_SEED_POOLS.dietaryStages, rowIndex + 1, '调理期(8-14天)')];
+      const stagePool = isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryStages : DEFAULT_SEED_POOLS.neutralStages;
+      return [pickFromPool(stagePool, rowIndex, stagePool[0]), pickFromPool(stagePool, rowIndex + 1, stagePool[1] || stagePool[0])];
     }
-    if (lower.includes('ingredient')) {
+    if (isDietaryDomain && lower.includes('ingredient')) {
       return [pickFromPool(DEFAULT_SEED_POOLS.dietaryIngredients, rowIndex, '西兰花'), pickFromPool(DEFAULT_SEED_POOLS.dietaryIngredients, rowIndex + 3, '红枣')];
     }
     if (lower.includes('photo') || lower.includes('url')) {
       return [`现场凭证_${formatBusinessCode(prefix, rowIndex, false)}.jpg`];
     }
-    return [pickFromPool(DEFAULT_SEED_POOLS.modifiers, rowIndex, '标准'), pickFromPool(DEFAULT_SEED_POOLS.flavors, rowIndex, '清淡鲜香')];
+    const tagPool = isDietaryDomain ? DEFAULT_SEED_POOLS.modifiers : DEFAULT_SEED_POOLS.neutralModifiers;
+    return [pickFromPool(tagPool, rowIndex, tagPool[0]), pickFromPool(tagPool, rowIndex + 1, tagPool[1] || tagPool[0])];
   }
   if (type === 'array<number>' || type === 'number[]') {
     return [idx, idx + 1];
@@ -493,6 +605,9 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   }
   if (type === 'object' || type === 'json') {
     return {};
+  }
+  if (type === 'attachment' || lower.includes('photo') || lower.includes('evidence') || lower.includes('image') || lower.includes('avatar')) {
+    return `/mock-evidence/${prefix.toLowerCase()}-${String(idx).padStart(2, '0')}.jpg`;
   }
 
   const override = resolveOverridePool(seedContext, name);
@@ -505,7 +620,7 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   }
   if (/(?:date|deadline|effective|expir|validfrom|validto|validuntil|starton|endon)/i.test(lower)) {
     if (/(?:expir|validto|validuntil|effectiveto|enddate|endon|deadline)/i.test(lower)) {
-      return rowIndex % 2 === 0 ? '2027-06-30' : '2027-12-31';
+      return addDaysIso(deterministicDate(`${entityId}:base`, rowIndex), 90 + (rowIndex % 6) * 30);
     }
     return deterministicDate(`${entityId}:${name}`, rowIndex);
   }
@@ -537,6 +652,21 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   if (lower.includes('roomqr')) {
     return pickFromPool(DEFAULT_SEED_POOLS.roomQrs, rowIndex, `RM-${301 + rowIndex}`);
   }
+  if (lower.includes('roomtransfernote')) {
+    return pickFromPool(DEFAULT_SEED_POOLS.roomTransferNotes, rowIndex, '无转房记录');
+  }
+  if (lower.includes('substitutionnote')) {
+    return pickFromPool(DEFAULT_SEED_POOLS.substitutionNotes, rowIndex, '替换为同价位低敏当季蔬菜');
+  }
+  if (lower.includes('dietitiansignoffnote')) {
+    return pickFromPool(DEFAULT_SEED_POOLS.dietitianSignoffNotes, rowIndex, '营养师核验热量达标，准予执行');
+  }
+  if (/(?:note|remark|comment|memo|changelog)$/i.test(lower) && !lower.includes('roomtransfer')) {
+    if (lower.includes('stopchangelog')) {
+      return pickFromPool(DEFAULT_SEED_POOLS.stopChangeLogs, rowIndex, '正常供餐，无停餐记录');
+    }
+    return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.notes : DEFAULT_SEED_POOLS.neutralNotes, rowIndex, isDietaryDomain ? '已与产妇及家属确认无误' : '已完成信息核验');
+  }
   if (lower.includes('room') || lower.includes('bed')) {
     return pickFromPool(resolveOverridePool(seedContext, 'rooms') || DEFAULT_SEED_POOLS.rooms, rowIndex, '301房');
   }
@@ -549,8 +679,20 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   if (lower.includes('cartline')) {
     return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.cartLines : DEFAULT_SEED_POOLS.neutralCartLines, rowIndex, isDietaryDomain ? 'A线餐车' : 'A线通道');
   }
+  if (lower.includes('barcode')) {
+    return formatDistinctCode(name, prefix, rowIndex, h);
+  }
+  if (/(?:code|no|num|number|serial|seq)$/i.test(name) && !/(?:promo|action|meal|room|plate|bin|period|temp)/i.test(lower)) {
+    return formatDistinctCode(name, prefix, rowIndex, h);
+  }
   if (lower.includes('dept')) {
-    return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.departments : DEFAULT_SEED_POOLS.neutralDepartments, rowIndex, isDietaryDomain ? '营养膳食部' : '生产制造部');
+    const deptPool = isDietaryDomain
+      ? DEFAULT_SEED_POOLS.dietaryDepartments
+      : (isRetailDomain ? DEFAULT_SEED_POOLS.retailDepartments : DEFAULT_SEED_POOLS.departments);
+    return pickFromPool(resolveOverridePool(seedContext, 'departments') || deptPool, rowIndex, deptPool[0]);
+  }
+  if (/(?:id|code|no|num|number)$/i.test(name) && /(?:mother|patient|customer|client|claimant|holder|insured|reporter|payee|member)/i.test(lower)) {
+    return formatDistinctCode(name, prefix, rowIndex, h);
   }
   if (lower.includes('mother') || lower.includes('patient') || lower.includes('customer') || lower.includes('claimant') || lower.includes('holdername') || lower.includes('insuredname') || lower.includes('reportername') || lower.includes('payeename')) {
     return pickFromPool(resolveOverridePool(seedContext, 'persons') || DEFAULT_SEED_POOLS.persons, rowIndex, '林晚晴');
@@ -575,7 +717,9 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
       ? DEFAULT_SEED_POOLS.suppliersErp
       : (domainKind === 'insurance'
         ? DEFAULT_SEED_POOLS.suppliersInsurance
-        : (isDietaryDomain ? DEFAULT_SEED_POOLS.suppliersDietary : DEFAULT_SEED_POOLS.neutralSuppliers));
+        : (isDietaryDomain
+          ? DEFAULT_SEED_POOLS.suppliersDietary
+          : (isRetailDomain ? DEFAULT_SEED_POOLS.suppliersRetail : DEFAULT_SEED_POOLS.neutralSuppliers)));
     return pickFromPool(resolveOverridePool(seedContext, 'suppliers') || supPool, rowIndex, isDietaryDomain ? '绿野生态有机农场' : '华兴供应链中心');
   }
   if (lower.includes('dishcategory')) {
@@ -584,26 +728,33 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   if (lower.includes('dishcode') || lower.includes('ingredientcode') || lower.includes('skucode') || lower.includes('suppliercode') || lower.includes('warehousecode') || lower.includes('deptcode') || lower.includes('empcode') || lower.includes('productcode') || lower.includes('networkcode') || lower.includes('templatecode') || lower.includes('termcode') || lower.includes('configcode') || lower.includes('pricecode') || lower.includes('itemcode') || lower.includes('nodecode') || lower.includes('docno') || lower.includes('policyno') || lower.includes('profileno') || lower.includes('invoiceno') || lower.includes('batchno') || lower.includes('costcentercode') || lower.includes('citycode') || lower.includes('diagnosiscode')) {
     return formatBusinessCode(prefix, rowIndex, true);
   }
-  if (lower.includes('dish') || lower.includes('recipe') || lower.includes('kitchenlabel')) {
+  if (isDietaryDomain && (lower.includes('dish') || lower.includes('recipe') || lower.includes('kitchenlabel'))) {
     const offset = lower.includes('target') ? 1 : 0;
     return pickFromPool(resolveOverridePool(seedContext, 'dishes') || DEFAULT_SEED_POOLS.dietaryDishes, rowIndex + offset, '清蒸鲈鱼');
   }
-  if (lower.includes('ingredient')) {
+  if (isDietaryDomain && lower.includes('ingredient')) {
     return pickFromPool(resolveOverridePool(seedContext, 'ingredients') || DEFAULT_SEED_POOLS.dietaryIngredients, rowIndex, '有机鲈鱼');
   }
   if (lower.includes('sku')) {
-    return pickFromPool(resolveOverridePool(seedContext, 'skus') || DEFAULT_SEED_POOLS.erpSkus, rowIndex, '不锈钢深沟球轴承');
+    const skuPool = isErpDomain
+      ? DEFAULT_SEED_POOLS.erpSkus
+      : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSkus : DEFAULT_SEED_POOLS.neutralSkus);
+    return pickFromPool(resolveOverridePool(seedContext, 'skus') || skuPool, rowIndex, skuPool[0]);
   }
   if (lower.includes('product') || lower.includes('ridername')) {
-    const pPool = domainKind === 'insurance' ? DEFAULT_SEED_POOLS.insuranceProducts : DEFAULT_SEED_POOLS.erpSkus;
-    return pickFromPool(pPool, rowIndex, '住院医疗保险');
+    const pPool = domainKind === 'insurance'
+      ? DEFAULT_SEED_POOLS.insuranceProducts
+      : (isErpDomain ? DEFAULT_SEED_POOLS.erpSkus : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSkus : DEFAULT_SEED_POOLS.neutralSkus));
+    return pickFromPool(resolveOverridePool(seedContext, 'products') || pPool, rowIndex, pPool[0]);
   }
   if (lower.includes('coverage')) {
     return pickFromPool(DEFAULT_SEED_POOLS.insuranceCoverages, rowIndex, '一般医疗费用');
   }
   if (lower.includes('itemname') || lower.includes('partoritem')) {
-    const iPool = domainKind === 'insurance' ? DEFAULT_SEED_POOLS.insuranceItems : DEFAULT_SEED_POOLS.erpSkus;
-    return pickFromPool(iPool, rowIndex, '医疗器械耗材费');
+    const iPool = domainKind === 'insurance'
+      ? DEFAULT_SEED_POOLS.insuranceItems
+      : (isErpDomain ? DEFAULT_SEED_POOLS.erpSkus : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSkus : DEFAULT_SEED_POOLS.neutralSkus));
+    return pickFromPool(iPool, rowIndex, iPool[0]);
   }
   if (lower.includes('month')) {
     return '2026-12';
@@ -629,33 +780,92 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     const seedPlanPool = resolveAnyOverridePool(seedContext, ['plans', 'rectificationPlans', 'actionPlans', 'projects', 'programs', 'themes']);
     return pickFromPool(seedPlanPool || plPool, rowIndex, isDietaryDomain ? '产后第1周排露调理方案' : '标准作业方案');
   }
+  if (/(?:promo|promotion|discount|campaign)(?:type|mode|kind)/i.test(lower) || /促销类型|活动类型/.test(fieldLabel)) {
+    return pickFromPool(resolveOverridePool(seedContext, 'promoTypes') || DEFAULT_SEED_POOLS.promoTypes, rowIndex, DEFAULT_SEED_POOLS.promoTypes[0]);
+  }
   if (lower.includes('stage')) {
-    return pickFromPool(DEFAULT_SEED_POOLS.dietaryStages, rowIndex, '排露期(1-7天)');
+    const stagePool = isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryStages : DEFAULT_SEED_POOLS.neutralStages;
+    return pickFromPool(resolveOverridePool(seedContext, 'stages') || stagePool, rowIndex, stagePool[0]);
   }
   if (lower.includes('package')) {
     const pkgPool = isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryPackages : DEFAULT_SEED_POOLS.neutralPackages;
-    return pickFromPool(resolveOverridePool(seedContext, 'packages') || pkgPool, rowIndex, isDietaryDomain ? '28天尊享套系' : '标准工业封装');
+    return pickFromPool(resolveOverridePool(seedContext, 'packages') || pkgPool, rowIndex, pkgPool[0]);
   }
-  if (lower.includes('mealslotcode')) {
+  if (isDietaryDomain && lower.includes('mealslotcode')) {
     return pickFromPool(DEFAULT_SEED_POOLS.mealSlotCodes, rowIndex, 'L');
   }
-  if (lower.includes('mealslot') || lower.includes('slot')) {
-    return pickFromPool(DEFAULT_SEED_POOLS.mealSlots, rowIndex, '午餐');
+  if (lower.includes('mealtier') || lower === 'tier') {
+    return pickFromPool(DEFAULT_SEED_POOLS.mealTiers, rowIndex, '经典套餐');
+  }
+  if (lower.includes('mealslot') || lower.includes('mealperiod') || lower.includes('slot')) {
+    const isWarehouseSlot = /货位|库位|仓位|储位|shelf|rack|bin|loc/.test(`${lower} ${fieldLabel}`);
+    if (isDietaryDomain && !isWarehouseSlot) {
+      return pickFromPool(DEFAULT_SEED_POOLS.mealSlots, rowIndex, '午餐');
+    }
+    return pickFromPool(resolveOverridePool(seedContext, 'slots') || DEFAULT_SEED_POOLS.neutralSlots, rowIndex, DEFAULT_SEED_POOLS.neutralSlots[0]);
+  }
+  if (lower.includes('orderitem')) {
+    return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryOrderItems : DEFAULT_SEED_POOLS.retailSkus, rowIndex, isDietaryDomain ? '家属营养套餐×1' : '有机纯牛奶 1L');
+  }
+  if (lower.includes('requesttype') || lower.includes('swaptype')) {
+    return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.dietarySwapTypes : DEFAULT_SEED_POOLS.neutralActionTypes, rowIndex, isDietaryDomain ? '换菜' : '变更调整');
+  }
+  if (lower.includes('eslsyncstatus') || lower.includes('syncstatus')) {
+    return pickFromPool(DEFAULT_SEED_POOLS.eslSyncStatuses, rowIndex, '已同步');
+  }
+  if (lower.includes('counttype')) {
+    return pickFromPool(DEFAULT_SEED_POOLS.countTypes, rowIndex, '全盘');
+  }
+  if (lower.includes('scrapreason')) {
+    return pickFromPool(DEFAULT_SEED_POOLS.scrapReasons, rowIndex, '临期报损');
+  }
+  if (lower.includes('variancereason')) {
+    return pickFromPool(DEFAULT_SEED_POOLS.varianceReasons, rowIndex, '称重误差');
+  }
+  if (lower.includes('allergenseverity')) {
+    return pickFromPool(DEFAULT_SEED_POOLS.allergenSeverities, rowIndex, '轻度忌口');
+  }
+  if (lower.includes('religiousrestriction')) {
+    return pickFromPool(DEFAULT_SEED_POOLS.religiousRestrictions, rowIndex, '无特殊要求');
+  }
+  if (lower.includes('crosscontactisolation') || lower.includes('isolationflag')) {
+    return pickFromPool(DEFAULT_SEED_POOLS.isolationFlags, rowIndex, '常规分区');
+  }
+  if (lower.includes('dietitianconfirmed')) {
+    return pickFromPool(DEFAULT_SEED_POOLS.dietitianConfirmations, rowIndex, '已确认');
+  }
+  if (lower.includes('conflictflag')) {
+    return pickFromPool(DEFAULT_SEED_POOLS.conflictFlags, rowIndex, '无冲突');
+  }
+  if (lower.includes('triplecheckresult')) {
+    return pickFromPool(DEFAULT_SEED_POOLS.tripleCheckResults, rowIndex, '三核通过');
+  }
+  if (lower.includes('swapdetail')) {
+    const a = pickFromPool(DEFAULT_SEED_POOLS.dietaryDishes, rowIndex, '清蒸鲈鱼');
+    const b = pickFromPool(DEFAULT_SEED_POOLS.dietaryDishes, rowIndex + 2, '红枣乌鸡汤');
+    return `${a} → ${b}`;
+  }
+  if (lower.includes('mealfeedback') || lower.includes('feedback')) {
+    return pickFromPool(DEFAULT_SEED_POOLS.mealFeedbacks, rowIndex, '口味适中，产妇满意');
   }
   if (lower.includes('actiontype')) {
-    return pickFromPool(DEFAULT_SEED_POOLS.actionTypes, rowIndex, '换菜');
+    const actPool = isDietaryDomain ? DEFAULT_SEED_POOLS.actionTypes : DEFAULT_SEED_POOLS.neutralActionTypes;
+    return pickFromPool(resolveOverridePool(seedContext, 'actionTypes') || actPool, rowIndex, actPool[0]);
   }
   if (lower.includes('modifier') || lower.includes('taste') || lower.includes('flavor')) {
-    return pickFromPool(DEFAULT_SEED_POOLS.modifiers, rowIndex, '少盐');
+    const modPool = isDietaryDomain ? DEFAULT_SEED_POOLS.modifiers : DEFAULT_SEED_POOLS.neutralModifiers;
+    return pickFromPool(modPool, rowIndex, modPool[0]);
   }
-  if (lower.includes('allergen')) {
+  if (isDietaryDomain && lower.includes('allergen')) {
     return pickFromPool(DEFAULT_SEED_POOLS.allergens, rowIndex, '海鲜过敏');
   }
   if (lower.includes('tempzone')) {
-    return pickFromPool(DEFAULT_SEED_POOLS.tempZones, rowIndex, '冷藏0-4℃');
+    const tzPool = (isDietaryDomain || isRetailDomain) ? DEFAULT_SEED_POOLS.tempZones : DEFAULT_SEED_POOLS.neutralTempZones;
+    return pickFromPool(tzPool, rowIndex, tzPool[0]);
   }
   if (lower.includes('freshness')) {
-    return pickFromPool(DEFAULT_SEED_POOLS.freshnessGrades, rowIndex, '特级鲜品');
+    const frPool = (isDietaryDomain || isRetailDomain) ? DEFAULT_SEED_POOLS.freshnessGrades : DEFAULT_SEED_POOLS.neutralFreshnessGrades;
+    return pickFromPool(frPool, rowIndex, frPool[0]);
   }
   if (/^(?:unit|uom|measureunit|baseunit|packunit|stockunit|salesunit|purchaseunit|qtyunit)$/i.test(lower)) {
     return pickFromPool(DEFAULT_SEED_POOLS.units, rowIndex, '千克');
@@ -720,7 +930,11 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   if (lower.includes('reason') || lower.includes('purpose') || lower.includes('lossdescription')) {
     return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.reasons : DEFAULT_SEED_POOLS.neutralReasons, rowIndex, isDietaryDomain ? '产妇反馈偏咸需减盐' : '业务计划调整');
   }
-  if (/(?:title|subject|topic|summary)/i.test(lower)) {
+  if (/(?:summary|conclusion|verdict|abstract|excerpt|digest)/i.test(lower)) {
+    const summaryPool = resolveAnyOverridePool(seedContext, ['summaries', 'conclusions', 'verdicts', 'abstracts', 'notes']) || DEFAULT_SEED_POOLS.neutralSummaries;
+    return pickFromPool(summaryPool, rowIndex, '已完成核验与口径对齐，符合规范要求。');
+  }
+  if (/(?:title|subject|topic)/i.test(lower)) {
     const titlePool = resolveAnyOverridePool(seedContext, ['titles', 'subjects', 'alertEvents', 'alerts', 'tickets', 'incidents', 'issues', 'topics', 'projects', 'plans', 'themes', 'kpiMetrics', 'metrics']) || DEFAULT_SEED_POOLS.neutralTitles;
     return pickFromPool(titlePool, rowIndex, '重点业务专项督办事项');
   }
@@ -733,17 +947,21 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   if (lower.includes('sourcetype')) {
     return pickFromPool(DEFAULT_SEED_POOLS.sourceTypes, rowIndex, '业务单据');
   }
-  const labelForSystem = resolveFieldLabel(norm, name);
-  if (/(?:system|source|platform|upstream|downstream|channel|database|interface|service)/i.test(lower) || /(?:系统|数据源|平台|渠道|接口)/.test(labelForSystem)) {
-    const sysPool = resolveAnyOverridePool(seedContext, ['dataSources', 'sources', 'systems', 'upstreamSystems', 'platforms', 'channels', 'services']) || DEFAULT_SEED_POOLS.neutralSystems;
-    return pickFromPool(sysPool, rowIndex, '核心财务核算系统');
+  if (/(?:system|source|platform|upstream|downstream|channel|database|interface|service)/i.test(lower) || /(?:系统|数据源|平台|渠道|接口)/.test(fieldLabel)) {
+    const defaultSysPool = isErpDomain
+      ? DEFAULT_SEED_POOLS.erpSystems
+      : (isRetailDomain ? DEFAULT_SEED_POOLS.retailSources : DEFAULT_SEED_POOLS.neutralSources);
+    const sysPool = resolveAnyOverridePool(seedContext, ['dataSources', 'sources', 'systems', 'upstreamSystems', 'platforms', 'channels', 'services']) || defaultSysPool;
+    return pickFromPool(sysPool, rowIndex, defaultSysPool[0]);
   }
   if (lower.includes('effecttype')) {
     return pickFromPool(DEFAULT_SEED_POOLS.effectTypes, rowIndex, '入库增加');
   }
   if (lower.includes('category')) {
-    const cPool = domainKind === 'erp' ? DEFAULT_SEED_POOLS.erpCategories : (isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryCategories : DEFAULT_SEED_POOLS.categories);
-    return pickFromPool(cPool, rowIndex, '常规类别');
+    const cPool = isErpDomain
+      ? DEFAULT_SEED_POOLS.erpCategories
+      : (isRetailDomain ? DEFAULT_SEED_POOLS.retailCategories : (isDietaryDomain ? DEFAULT_SEED_POOLS.dietaryCategories : DEFAULT_SEED_POOLS.categories));
+    return pickFromPool(cPool, rowIndex, cPool[0]);
   }
   if (lower.includes('termtype')) {
     return rowIndex % 2 === 0 ? '过敏原' : '口味偏好';
@@ -751,7 +969,7 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   if (lower.includes('termname') || lower.includes('termid')) {
     return pickFromPool(DEFAULT_SEED_POOLS.modifiers, rowIndex, '少盐');
   }
-  if (lower.includes('bucketlabel')) {
+  if (isDietaryDomain && lower.includes('bucketlabel')) {
     return `${pickFromPool(DEFAULT_SEED_POOLS.dietaryDishes, rowIndex, '清蒸鲈鱼')}·${pickFromPool(DEFAULT_SEED_POOLS.modifiers, rowIndex, '少盐')}`;
   }
   if (lower.includes('overallresult') || lower.includes('qualificationstatus')) {
@@ -761,9 +979,13 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return rowIndex % 3 === 0 ? '低风险' : (rowIndex % 3 === 1 ? '中风险' : '高风险');
   }
   if (lower.includes('deliver')) {
-    return rowIndex % 2 === 0 ? '顺产' : '剖宫产';
+    const isDeliveryLogistics = /(?:method|mode|type|way|channel|route|zone|status|addr|date|time|fee|cost|qty|no|code|id)/.test(lower) || /配送|发货|送货|交付|物流/.test(fieldLabel);
+    if (isDietaryDomain && !isDeliveryLogistics) {
+      return rowIndex % 2 === 0 ? '顺产' : '剖宫产';
+    }
+    return pickFromPool(resolveOverridePool(seedContext, 'deliveryMethods') || DEFAULT_SEED_POOLS.deliveryMethods, rowIndex, DEFAULT_SEED_POOLS.deliveryMethods[0]);
   }
-  if (lower.includes('feeding')) {
+  if (isDietaryDomain && lower.includes('feeding')) {
     return rowIndex % 2 === 0 ? '纯母乳' : '混合喂养';
   }
   if (lower.includes('occupancy')) {
@@ -778,14 +1000,14 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   if (lower.includes('stockstatus')) {
     return rowIndex % 4 === 3 ? '预警' : '正常';
   }
-  if (lower.includes('cookstatus')) {
+  if (isDietaryDomain && lower.includes('cookstatus')) {
     return rowIndex % 2 === 0 ? '已出锅' : '炒制中';
   }
-  if (lower.includes('nutritiongoal')) {
+  if (isDietaryDomain && lower.includes('nutritiongoal')) {
     return pickFromPool(DEFAULT_SEED_POOLS.dietaryStages, rowIndex, '排露期(1-7天)');
   }
   if (lower.includes('code') || lower.includes('serial') || lower.includes('docno') || lower.endsWith('no') || lower.endsWith('id') || lower.includes('batch')) {
-    return formatBusinessCode(prefix, rowIndex, true);
+    return formatDistinctCode(name, prefix, rowIndex, h);
   }
   if (lower.includes('qr') || lower.includes('payload')) {
     return `QR-${prefix}-${String(idx).padStart(3, '0')}`;
@@ -806,7 +1028,11 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     const labelZh = resolveFieldLabel(norm, name).replace(/名称$/g, '').trim() || '业务事项';
     return `${qualifiers[rowIndex % qualifiers.length]}${labelZh}（#${String(idx).padStart(2, '0')}）`;
   }
-  return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.notes : DEFAULT_SEED_POOLS.neutralNotes, rowIndex, '已完成信息核验');
+  if (/(?:remark|note|notes|memo|comment|备注)/i.test(name)) {
+    return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.notes : DEFAULT_SEED_POOLS.neutralNotes, rowIndex, isDietaryDomain ? '已与产妇及家属确认无误' : '已完成信息核验');
+  }
+  const cleanLabel = String(fieldLabel || name).replace(/\s+/g, '');
+  return `${cleanLabel}-${String(idx).padStart(2, '0')}`;
 }
 
 function defaultAttachmentType(acceptedTypes, attIdx) {
@@ -992,6 +1218,110 @@ function reconcileSeedRecordInvariants(record, fields, rowIdx) {
     record[foreignAmtKey] = Number(foreignVal.toFixed(2));
     record[baseAmtKey] = Number((foreignVal * fx).toFixed(2));
   }
+
+  const retailPriceKey = keysToCheck.find((k) => /(?:^retailprice$|^regularprice$|^listprice$|^originprice$|^originalprice$|^mrpprice$|^standardprice$)/i.test(k));
+  if (retailPriceKey) {
+    const basePrice = Math.max(10, Number(record[retailPriceKey]) || 100);
+    record[retailPriceKey] = Number(basePrice.toFixed(2));
+    let memberCap = basePrice;
+    const memberKey = keysToCheck.find((k) => k !== retailPriceKey && /(?:member|vip)price$/i.test(k));
+    if (memberKey) {
+      const mVal = Number(record[memberKey]);
+      const nextMember = (!Number.isFinite(mVal) || mVal <= 0 || mVal > basePrice)
+        ? Number((basePrice * (0.86 + (rowIdx % 4) * 0.02)).toFixed(2))
+        : Number(mVal.toFixed(2));
+      record[memberKey] = Math.min(basePrice, nextMember);
+      memberCap = record[memberKey];
+    }
+    for (const k of keysToCheck) {
+      if (k === retailPriceKey || k === memberKey) continue;
+      if (/(?:promo|promotion|discount|sale|actual)price$/i.test(k)) {
+        const pVal = Number(record[k]);
+        if (!Number.isFinite(pVal) || pVal <= 0 || pVal > memberCap) {
+          record[k] = Number((memberCap * (0.78 + (rowIdx % 4) * 0.04)).toFixed(2));
+        }
+      } else if (/purchaseprice$/i.test(k)) {
+        const costVal = Number(record[k]);
+        if (!Number.isFinite(costVal) || costVal <= 0 || costVal >= memberCap) {
+          record[k] = Number((memberCap * 0.65).toFixed(2));
+        }
+      }
+    }
+  }
+
+  const salesKey = keysToCheck.find((k) => /(?:^grosssales$|^netsales$|^totalsales$|^salesamount$|^saleamount$|^orderamount$|^payamount$|^totalamount$|^revenueamount$|^grossamount$)/i.test(k));
+  if (salesKey) {
+    let baseSales = Number(record[salesKey]);
+    if (!Number.isFinite(baseSales) || baseSales < 500) {
+      baseSales = 8000 + rowIdx * 1250;
+    }
+    record[salesKey] = Number(baseSales.toFixed(2));
+    for (const k of keysToCheck) {
+      if (k === salesKey) continue;
+      if (/(?:refund|return|rebate|discount)amount$/i.test(k)) {
+        if (!(typeof record[k] === 'number') || record[k] > baseSales) {
+          const pct = 0.03 + ((rowIdx % 5) * 0.025);
+          record[k] = Number((baseSales * pct).toFixed(2));
+        }
+      }
+    }
+  }
+
+  const prodNameKey = Object.keys(record).find((k) => /(?:skuname|productname)$/i.test(k) && typeof record[k] === 'string');
+  const uomKey = Object.keys(record).find((k) => /^(?:uom|unit|baseunit|salesunit)$/i.test(k) && typeof record[k] === 'string');
+  if (prodNameKey && uomKey) {
+    const pName = String(record[prodNameKey]);
+    if (/纯牛奶|牛奶/.test(pName) && /l|ml/i.test(pName)) {
+      record[uomKey] = '盒';
+    } else if (/\d+\s*(?:ml|l|升|毫升)/i.test(pName)) {
+      record[uomKey] = '瓶';
+    } else if (/\d+\s*(?:kg|g|千克|克)/i.test(pName)) {
+      record[uomKey] = '袋';
+    } else if (/连杯/.test(pName)) {
+      record[uomKey] = '组';
+    } else if (/瓶/.test(pName)) {
+      record[uomKey] = '箱';
+    } else if (/包/.test(pName)) {
+      record[uomKey] = '提';
+    } else if (/枚|颗/.test(pName)) {
+      record[uomKey] = '盒';
+    } else if (/吐司|面包/.test(pName)) {
+      record[uomKey] = '袋';
+    }
+  }
+  const tempZoneKey = Object.keys(record).find((k) => /tempzone$/i.test(k) && typeof record[k] === 'string');
+  if (prodNameKey && tempZoneKey) {
+    const pName = String(record[prodNameKey]);
+    if (/速冻|牛排|虾仁|冰淇淋|冷冻|肉卷|水饺|汤圆/.test(pName)) {
+      record[tempZoneKey] = '冷冻-18℃';
+    } else if (/酸奶|鲜奶|低温|鸡蛋|冷鲜|熟食|刺身|豆腐|乳酪|奶酪|黄油|沙拉/.test(pName)) {
+      record[tempZoneKey] = '冷藏0-4℃';
+    } else if (/大米|抽纸|洗衣凝珠|橄榄油|饮用水|燕麦|生抽|酱油|醋|面粉|纸巾|洗洁精|吐司|苹果|纯牛奶|坚果|饼干|调味|粮油/.test(pName)) {
+      record[tempZoneKey] = '常温通风';
+    }
+  }
+
+  if (typeof record.bookQty === 'number' && typeof record.physicalQty === 'number' && typeof record.varianceQty === 'number') {
+    record.physicalQty = Math.max(0, record.bookQty + ((rowIdx % 5) - 2));
+    record.varianceQty = record.physicalQty - record.bookQty;
+  }
+
+  const datePairs = [
+    [/(?:proddate|productiondate|manufacturedate|mfgdate)$/i, /(?:expirydate|expirationdate|expdate|validuntil|validto|bestbeforedate)$/i, 180],
+    [/(?:startdate|effectivefrom|validfrom|beginDate)$/i, /(?:enddate|effectiveto|validto|validuntil|deadline)$/i, 90]
+  ];
+  const allKeys = Object.keys(record);
+  for (const [startRe, endRe, minDays] of datePairs) {
+    const sKey = allKeys.find((k) => startRe.test(k) && typeof record[k] === 'string' && /^\d{4}-\d{2}-\d{2}/.test(record[k]));
+    const eKey = allKeys.find((k) => endRe.test(k) && typeof record[k] === 'string' && /^\d{4}-\d{2}-\d{2}/.test(record[k]));
+    if (sKey && eKey && sKey !== eKey) {
+      const sDate = record[sKey].slice(0, 10);
+      const eDate = record[eKey].slice(0, 10);
+      if (sDate >= eDate) {
+        record[eKey] = addDaysIso(sDate, minDays + ((rowIdx % 4) * 30));
+      }
+    }
+  }
 }
 
 function fieldLabelByName(fieldList, key) {
@@ -1067,10 +1397,24 @@ export function generateSeedData(blueprint) {
   const stateMachines = Array.isArray(blueprint.stateMachines) ? blueprint.stateMachines : [];
   const relations = Array.isArray(blueprint.mockRelations) ? blueprint.mockRelations : [];
   const entityPrefixMap = buildUniqueEntityPrefixMap(entities);
+  const entityStatusEnumsMap = new Map();
+  for (const entity of entities) {
+    const eid = getEntityId(entity);
+    if (!eid) continue;
+    const rawEnums = (Array.isArray(entity && entity.statusEnums) && entity.statusEnums.length > 0)
+      ? entity.statusEnums
+      : (Array.isArray(entity && entity.statuses) && entity.statuses.length > 0
+        ? entity.statuses
+        : (blueprint && blueprint.statusEnums && Array.isArray(blueprint.statusEnums[eid]) ? blueprint.statusEnums[eid] : []));
+    if (rawEnums.length > 0) {
+      entityStatusEnumsMap.set(eid, rawEnums.map((s) => (typeof s === 'string' ? s : getStateId(s))).filter(Boolean));
+    }
+  }
   const seedContext = {
     domainKind: detectDomainKind(blueprint),
     seedDictionary: blueprint && typeof blueprint.seedDictionary === 'object' ? blueprint.seedDictionary : null,
-    entityPrefixMap
+    entityPrefixMap,
+    entityStatusEnumsMap
   };
 
   const smStateMap = new Map();
@@ -1128,8 +1472,30 @@ export function generateSeedData(blueprint) {
           row[norm.name] = defaultValueForField(norm, entityId, i, smStates, seedContext);
         }
       }
+      if (row.status === undefined || row.status === null || String(row.status).trim() === '') {
+        if (smStates && smStates.length > 0) {
+          row.status = smStates[i % smStates.length];
+        } else {
+          const entityEnums = entityStatusEnumsMap.get(entityId) || [];
+          const statusPool = entityEnums.length > 0 ? entityEnums : DEFAULT_SEED_POOLS.defaultStatuses;
+          row.status = statusPool[i % statusPool.length];
+        }
+      }
       if (!row.updatedAt) {
-        row.updatedAt = '2026-12-25 14:20';
+        row.updatedAt = deterministicDateTime(`${entityId}:updatedAt`, i).replace('T', ' ').replace(':00Z', '');
+      }
+      const hasCanonicalCalDate = ['date', 'scheduledDate', 'hearingDate', 'publishAt', 'startDate', 'createdAt'].some(
+        (k) => typeof row[k] === 'string' && /^\d{4}-\d{2}-\d{2}/.test(row[k])
+      );
+      if (!hasCanonicalCalDate) {
+        const entityDateKey = Object.keys(row).find((k) => k !== 'updatedAt' && /(?:date|start)$/i.test(k) && typeof row[k] === 'string' && /^\d{4}-\d{2}-\d{2}/.test(row[k]));
+        const isCalendarCandidate = Boolean(entityDateKey) || /(?:menu|schedule|plan|calendar|event|shift|booking|appointment)/i.test(entityId);
+        if (isCalendarCandidate) {
+          row.date = entityDateKey ? row[entityDateKey].slice(0, 10) : deterministicDate(`${entityId}:calDate`, i);
+          if (!row.slot && !row.timeSlot) {
+            row.slot = pickFromPool(DEFAULT_SEED_POOLS.calendarSlots, i, '09:00');
+          }
+        }
       }
 
       if (isTree) {

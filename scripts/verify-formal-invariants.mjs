@@ -103,6 +103,12 @@ export function checkRbacInvariant(bp, label) {
 
 export function checkEntityDepth(bp, label) {
   const errors = [];
+  if (typeof bp.shortName === 'string' && bp.shortName.trim().length > 0) {
+    const cjkCount = (bp.shortName.trim().match(/[\u4e00-\u9fff]/g) || []).length;
+    if (cjkCount > 6) {
+      errors.push(`${label}: blueprint shortName "${bp.shortName}" exceeds 6 CJK chars (${cjkCount})`);
+    }
+  }
   for (const e of bp.entities || []) {
     const eid = e.id || 'unknown';
     const fields = Array.isArray(e.fields) ? e.fields : [];

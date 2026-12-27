@@ -58,7 +58,7 @@ export function AdvancedDetailShell({
                 </Link>
               )}
               <h1 className="truncate text-[20px] leading-[28px] font-semibold text-[var(--text-primary)]">{title}</h1>
-              {code && (
+              {code && code.trim() !== title.trim() && !title.includes(code.trim()) && (
                 <span className="rounded-[6px] bg-[var(--surface-subtle)] px-2 py-0.5 text-[12px] leading-[20px] font-normal text-[var(--text-secondary)] tabular-nums">
                   {code}
                 </span>
@@ -136,46 +136,52 @@ export function AdvancedDetailShell({
         </Card>
       )}
 
-      <Tabs
-        value={currentKey}
-        onValueChange={(next) => {
-          if (next) {
-            handleSelectTab(next);
-          }
-        }}
-        className="rounded-[8px] border border-[var(--border-split)] bg-[var(--surface-card)] shadow-antd-card"
-      >
-        <TabsList className="flex h-auto w-full flex-wrap items-center justify-start gap-6 overflow-x-auto border-b border-[var(--border-split)] px-6 pt-2">
-          {tabs.map((tab) => {
-            const isActive = activeTab?.key === tab.key;
-            return (
-              <TabsTrigger
-                key={tab.key}
-                value={tab.key}
-                data-slot="detail-tab"
-                data-active={isActive ? 'true' : 'false'}
-                className="gap-1.5 px-1 pb-2.5 pt-1.5"
-              >
-                <span>{tab.label}</span>
-                {tab.badge !== undefined && (
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 text-[12px] leading-[20px] tabular-nums ${
-                      isActive ? 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)]' : 'bg-[var(--surface-subtle)] text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    {tab.badge}
-                  </span>
-                )}
-              </TabsTrigger>
-            );
-          })}
-        </TabsList>
-        {tabs.map((tab) => (
-          <TabsContent key={tab.key} value={tab.key} className="mt-0 p-6">
-            {tab.content}
-          </TabsContent>
-        ))}
-      </Tabs>
+      {tabs.length > 1 ? (
+        <Tabs
+          value={currentKey}
+          onValueChange={(next) => {
+            if (next) {
+              handleSelectTab(next);
+            }
+          }}
+          className="rounded-[8px] border border-[var(--border-split)] bg-[var(--surface-card)] shadow-antd-card"
+        >
+          <TabsList className="flex h-auto w-full flex-wrap items-center justify-start gap-6 overflow-x-auto border-b border-[var(--border-split)] px-6 pt-2">
+            {tabs.map((tab) => {
+              const isActive = activeTab?.key === tab.key;
+              return (
+                <TabsTrigger
+                  key={tab.key}
+                  value={tab.key}
+                  data-slot="detail-tab"
+                  data-active={isActive ? 'true' : 'false'}
+                  className="gap-1.5 px-1 pb-2.5 pt-1.5"
+                >
+                  <span>{tab.label}</span>
+                  {tab.badge !== undefined && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[12px] leading-[20px] tabular-nums ${
+                        isActive ? 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)]' : 'bg-[var(--surface-subtle)] text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      {tab.badge}
+                    </span>
+                  )}
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+          {tabs.map((tab) => (
+            <TabsContent key={tab.key} value={tab.key} className="mt-0 p-6">
+              {tab.content}
+            </TabsContent>
+          ))}
+        </Tabs>
+      ) : tabs.length === 1 ? (
+        <Card title={tabs[0].label} className="border-[var(--border-split)] bg-[var(--surface-card)]">
+          {tabs[0].content}
+        </Card>
+      ) : null}
     </div>
   );
 }

@@ -1,0 +1,25 @@
+{
+  "modal": {
+    "maxFields": 4,
+    "singleColumnMaxFields": 2,
+    "twoColumnMinFields": 3,
+    "twoColumnMaxFields": 4,
+    "requireTranslucentBackdrop": true,
+    "closeButton": "icon-only-x",
+    "maxWidthSingleColPx": 460,
+    "maxWidthTwoColPx": 600
+  },
+  "drawer": {
+    "minFields": 5,
+    "maxFields": 6,
+    "defaultColumns": 1,
+    "requireTranslucentBackdrop": true,
+    "closeButton": "icon-only-x",
+    "maxWidthPx": 440
+  },
+  "fullPageOrWizard": {
+    "minFields": 7,
+    "wizardMinFields": 10,
+    "forceOnSubTables": true
+  }
+}
