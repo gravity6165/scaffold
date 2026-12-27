@@ -769,6 +769,20 @@
       "templateCapability": "approval-decision",
       "roles": ["hr_director", "store_manager", "payroll_specialist"],
       "entities": ["shift_schedule_plan", "leave_overtime_request", "monthly_payroll_batch", "performance_appraisal"]
+    },
+    {
+          "route": "/shift-schedule-plans",
+          "title": "排班计划",
+          "templateCapability": "list-filter-view",
+          "roles": [
+                "hr_director",
+                "store_manager",
+                "payroll_specialist",
+                "store_associate"
+          ],
+          "entities": [
+                "shift_schedule_plan"
+          ]
     }
   ],
   "mobileWorkbenchTiles": [

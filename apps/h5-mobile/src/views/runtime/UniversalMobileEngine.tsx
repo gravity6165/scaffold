@@ -191,6 +191,7 @@ interface NormalizedRole {
 interface NormalizedTile {
   id: string;
   label: string;
+  shortLabel?: string;
   entityKey: string;
   category?: string;
   route?: string;
@@ -568,6 +569,24 @@ function inferTileCategory(entityKey: string, label: string): string {
   return '业务流转';
 }
 
+function deriveShortTileLabel(label: string, explicitShortLabel?: unknown): string {
+  const explicit = typeof explicitShortLabel === 'string' ? explicitShortLabel.trim() : '';
+  if (explicit) {
+    return explicit;
+  }
+  const base = label.trim();
+  if (!base || !/[\u4e00-\u9fff]/.test(base)) {
+    return base;
+  }
+  const stripped = base
+    .replace(/(?:名录|申请单|签证单|排课表|管理|台账|列表|记录|明细|清单|信息|报表|汇总|中心|申请|单据|方案|审批|流程|配置|设置|档案)$/, '')
+    .trim();
+  if (stripped.length >= 2 && stripped.length <= 6) {
+    return stripped;
+  }
+  return base;
+}
+
 function resolveTiles(
   bundle: ActiveBlueprintBundleInput,
   activeRole: string,
@@ -602,6 +621,7 @@ function resolveTiles(
     tiles.push({
       id,
       label: resolvedLabel,
+      shortLabel: deriveShortTileLabel(resolvedLabel, raw.shortLabel),
       entityKey,
       category,
       route: typeof raw.route === 'string' ? raw.route : undefined
@@ -618,6 +638,7 @@ function resolveTiles(
     return {
       id: key,
       label: resolvedLabel,
+      shortLabel: deriveShortTileLabel(resolvedLabel),
       entityKey: key,
       category: inferTileCategory(key, resolvedLabel)
     };
@@ -2516,7 +2537,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
                         <Icon className="h-5 w-5" />
                       </div>
                       <span className="line-clamp-2 w-full whitespace-normal break-words text-center text-[11px] font-medium leading-[15px] text-[var(--m-text-primary)]">
-                        {tile.label}
+                        {tile.shortLabel || tile.label}
                       </span>
                     </Button>
                   );
@@ -2574,7 +2595,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
                           <Icon className="h-4 w-4" />
                         </div>
                         <span className="min-w-0 flex-1 break-words text-[14px] font-medium leading-5 text-[var(--m-text-primary)]">
-                          {tile.label}
+                          {tile.shortLabel || tile.label}
                         </span>
                         <span className="shrink-0 rounded-full bg-[var(--m-surface-inset)] px-2 py-0.5 text-[11px] font-normal tabular-nums text-[var(--m-text-secondary)]">
                           {count} 条

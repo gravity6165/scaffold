@@ -563,7 +563,7 @@
   "mobileWorkbenchTiles": [
     {
       "tileId": "tile-contractor_vendor",
-      "label": "分包商名",
+      "label": "分包商名录",
       "group": "基础资料",
       "roles": [
         "cost_director",
@@ -572,7 +572,8 @@
       ],
       "dutyType": "query",
       "targetRoute": "/contractor-vendor",
-      "targetEntity": "contractor_vendor"
+      "targetEntity": "contractor_vendor",
+      "shortLabel": "分包商"
     },
     {
       "tileId": "tile-bid_package",
@@ -589,7 +590,7 @@
     },
     {
       "tileId": "tile-site_visa",
-      "label": "工程变更",
+      "label": "工程变更签证单",
       "group": "核心业务",
       "roles": [
         "cost_director",
@@ -598,7 +599,8 @@
       ],
       "dutyType": "create_document",
       "targetRoute": "/site-visa",
-      "targetEntity": "site_visa"
+      "targetEntity": "site_visa",
+      "shortLabel": "变更签证"
     }
   ],
   "mockRelations": [

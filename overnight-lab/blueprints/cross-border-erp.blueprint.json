@@ -733,6 +733,48 @@
       "templateCapability": "approval-decision",
       "roles": ["warehouse_manager", "customs_officer", "finance_controller"],
       "entities": ["export_sales_order", "customs_declaration", "fx_settlement"]
+    },
+    {
+          "route": "/inventory-allocations",
+          "title": "库存锁定",
+          "templateCapability": "device-scan",
+          "roles": [
+                "trade_specialist",
+                "warehouse_manager",
+                "customs_officer",
+                "finance_controller"
+          ],
+          "entities": [
+                "inventory_allocation"
+          ]
+    },
+    {
+          "route": "/fx-settlements",
+          "title": "收汇核销",
+          "templateCapability": "list-filter-view",
+          "roles": [
+                "trade_specialist",
+                "warehouse_manager",
+                "customs_officer",
+                "finance_controller"
+          ],
+          "entities": [
+                "fx_settlement"
+          ]
+    },
+    {
+          "route": "/freight-bookings",
+          "title": "海运订舱",
+          "templateCapability": "list-filter-view",
+          "roles": [
+                "trade_specialist",
+                "warehouse_manager",
+                "customs_officer",
+                "finance_controller"
+          ],
+          "entities": [
+                "freight_booking"
+          ]
     }
   ],
   "mobileWorkbenchTiles": [

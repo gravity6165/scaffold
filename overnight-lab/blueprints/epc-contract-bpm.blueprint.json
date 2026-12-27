@@ -721,6 +721,34 @@
       "templateCapability": "approval-decision",
       "roles": ["project_manager", "cost_engineer", "finance_director"],
       "entities": ["progress_payment", "contract_change_order", "invoice_reconciliation"]
+    },
+    {
+          "route": "/invoices",
+          "title": "发票核验",
+          "templateCapability": "list-filter-view",
+          "roles": [
+                "project_manager",
+                "cost_engineer",
+                "finance_director",
+                "subcontractor_rep"
+          ],
+          "entities": [
+                "invoice_reconciliation"
+          ]
+    },
+    {
+          "route": "/master/epc-projects",
+          "title": "项目台账",
+          "templateCapability": "list-filter-view",
+          "roles": [
+                "project_manager",
+                "cost_engineer",
+                "finance_director",
+                "subcontractor_rep"
+          ],
+          "entities": [
+                "epc_project"
+          ]
     }
   ],
   "mobileWorkbenchTiles": [

@@ -4,6 +4,19 @@ import path from 'node:path';
 const root = process.cwd();
 const isSelfTest = process.argv.includes('--self-test');
 
+const SYSTEM_MOBILE_ROUTES = new Set(['/', '/inbox', '/notifications', '/profile']);
+const SYSTEM_MOBILE_CAPABILITIES = new Set([
+  'app-launcher',
+  'todo-task-list',
+  'notification-center',
+  'profile-center',
+  'approval-decision',
+  'operation-result',
+  'entity-360'
+]);
+const SUBROUTE_SUFFIX_RE = /\/(?:new|detail|edit|photos|capture|evidence|scan|action)$/;
+const GENERIC_APPROVAL_STATES = ['草稿', '待审批', '已通过', '已驳回'];
+
 function validatePcRegistry(pc) {
   const errors = [];
   const archs = Array.isArray(pc?.archetypes) ? pc.archetypes : [];
@@ -113,6 +126,85 @@ function validateBlueprintPageUniqueness(bp) {
   return errors;
 }
 
+export function validateMobileWorkbenchBindingParity(bp) {
+  const errors = [];
+  const bindings = Array.isArray(bp?.mobileBindings) ? bp.mobileBindings : [];
+  const tiles = Array.isArray(bp?.mobileWorkbenchTiles) ? bp.mobileWorkbenchTiles : [];
+  if (bindings.length === 0 && tiles.length === 0) {
+    return errors;
+  }
+
+  const bottomTabRoutes = new Set(
+    (Array.isArray(bp?.mobileBottomTabs) ? bp.mobileBottomTabs : [])
+      .map((tab) => String(tab?.route || '').trim())
+      .filter(Boolean)
+  );
+
+  const mobileBindingRegistry = new Map();
+  for (const b of bindings) {
+    const route = String(b?.route || b?.path || '').trim();
+    if (!route) continue;
+    mobileBindingRegistry.set(route, b);
+  }
+
+  const tileRoutes = new Set();
+  for (const tile of tiles) {
+    const targetRoute = String(tile?.targetRoute || tile?.route || tile?.path || '').trim();
+    const tileLabel = String(tile?.label || tile?.tileId || tile?.id || 'unknown').trim();
+    if (!targetRoute) {
+      errors.push(`H5 tile "${tileLabel}" missing targetRoute`);
+      continue;
+    }
+    tileRoutes.add(targetRoute);
+    if (!mobileBindingRegistry.has(targetRoute)) {
+      errors.push(`H5 tile "${tileLabel}" targets unbound route "${targetRoute}" missing from mobileBindings`);
+    }
+  }
+
+  for (const [route, binding] of mobileBindingRegistry.entries()) {
+    const capability = String(binding?.templateCapability || '').trim();
+    if (
+      binding?.hiddenFromWorkbench === true ||
+      SYSTEM_MOBILE_ROUTES.has(route) ||
+      bottomTabRoutes.has(route) ||
+      SYSTEM_MOBILE_CAPABILITIES.has(capability) ||
+      SUBROUTE_SUFFIX_RE.test(route)
+    ) {
+      continue;
+    }
+    const baseRoute = route.replace(SUBROUTE_SUFFIX_RE, '');
+    const isCovered = tileRoutes.has(route) || (baseRoute && tileRoutes.has(baseRoute));
+    if (!isCovered) {
+      errors.push(`H5 binding route "${route}" (${capability || 'unknown'}) has no matching mobileWorkbenchTiles entry`);
+    }
+  }
+
+  return errors;
+}
+
+export function validateStateMachineDomainDiversity(bp) {
+  const errors = [];
+  const sms = Array.isArray(bp?.stateMachines) ? bp.stateMachines : [];
+  if (sms.length < 2) {
+    return errors;
+  }
+  const genericClones = sms.filter((sm) => {
+    const states = (Array.isArray(sm?.states) ? sm.states : []).map((s) =>
+      String(typeof s === 'string' ? s : s?.label || s?.id || s?.key || '').trim()
+    );
+    return (
+      states.length === GENERIC_APPROVAL_STATES.length &&
+      GENERIC_APPROVAL_STATES.every((label, idx) => states[idx] === label)
+    );
+  });
+  if (genericClones.length >= 2) {
+    errors.push(
+      `Blueprint clones generic 4-state approval machine (${GENERIC_APPROVAL_STATES.join('→')}) across ${genericClones.length} entities`
+    );
+  }
+  return errors;
+}
+
 if (isSelfTest) {
   const badPc = {
     archetypes: [
@@ -130,9 +222,30 @@ if (isSelfTest) {
       { route: '/b', entities: ['orders'], templateCapability: 'list-crud' }
     ]
   };
+  const badTileToBindingBp = {
+    mobileBindings: [{ route: '/', templateCapability: 'app-launcher' }],
+    mobileWorkbenchTiles: [{ tileId: 't1', label: '报修工单', targetRoute: '/repair-workorder' }]
+  };
+  const badBindingToTileBp = {
+    mobileBindings: [
+      { route: '/', templateCapability: 'app-launcher' },
+      { route: '/orphan-list', templateCapability: 'list-filter-view' }
+    ],
+    mobileWorkbenchTiles: []
+  };
+  const badGenericSmBp = {
+    stateMachines: [
+      { entity: 'order', states: ['草稿', '待审批', '已通过', '已驳回'] },
+      { entity: 'asset', states: ['草稿', '待审批', '已通过', '已驳回'] }
+    ]
+  };
+
   if (validatePcRegistry(badPc).length === 0) process.exit(1);
   if (validateH5Registry(badH5).length === 0) process.exit(1);
   if (validateBlueprintPageUniqueness(badBp).length === 0) process.exit(1);
+  if (validateMobileWorkbenchBindingParity(badTileToBindingBp).length === 0) process.exit(1);
+  if (validateMobileWorkbenchBindingParity(badBindingToTileBp).length === 0) process.exit(1);
+  if (validateStateMachineDomainDiversity(badGenericSmBp).length === 0) process.exit(1);
 
   const realPc = JSON.parse(fs.readFileSync(path.join(root, 'contracts/archetype-registry.json'), 'utf8'));
   const realH5 = JSON.parse(fs.readFileSync(path.join(root, 'contracts/mobile-ui-registry.json'), 'utf8'));
@@ -140,18 +253,32 @@ if (isSelfTest) {
     pcBindings: [
       { route: '/a', entities: ['orders'], templateCapability: 'list-crud' },
       { route: '/b', entities: ['invoices'], templateCapability: 'list-crud' }
+    ],
+    mobileBindings: [
+      { route: '/', templateCapability: 'app-launcher' },
+      { route: '/inbox', templateCapability: 'todo-task-list' },
+      { route: '/repair-workorder', templateCapability: 'basic-entry-form' }
+    ],
+    mobileWorkbenchTiles: [
+      { tileId: 't1', label: '报修工单', targetRoute: '/repair-workorder' }
+    ],
+    stateMachines: [
+      { entity: 'repair_workorder', states: ['已报修待派', '维修处理中', '已验收完工', '已关闭无效'] },
+      { entity: 'property_bill', states: ['已出账待缴', '部分已缴', '已结清', '已冲红作废'] }
     ]
   };
   const greenErrs = [
     ...validatePcRegistry(realPc),
     ...validateH5Registry(realH5),
-    ...validateBlueprintPageUniqueness(goodBp)
+    ...validateBlueprintPageUniqueness(goodBp),
+    ...validateMobileWorkbenchBindingParity(goodBp),
+    ...validateStateMachineDomainDiversity(goodBp)
   ];
   if (greenErrs.length > 0) {
     console.error('SELF-TEST GREEN FAILED:', greenErrs.join('; '));
     process.exit(1);
   }
-  console.log('PASS verify-batch1-contracts (self-test: 3 red caught, 3 green passed)');
+  console.log('PASS verify-batch1-contracts (self-test: 6 red caught, 5 green passed)');
   process.exit(0);
 }
 
@@ -162,16 +289,26 @@ const errors = [
   ...validateH5Registry(h5)
 ];
 
-const bpDirs = [path.join(root, 'blueprints'), path.join(root, 'overnight-lab/blueprints')];
+const bpDirs = [
+  path.join(root, 'blueprints'),
+  path.join(root, 'overnight-lab/blind-tests'),
+  path.join(root, 'overnight-lab/blueprints')
+];
 let bpChecked = 0;
 for (const dir of bpDirs) {
   if (!fs.existsSync(dir)) continue;
-  for (const file of fs.readdirSync(dir)) {
+  for (const file of fs.readdirSync(dir).sort()) {
     if (!file.endsWith('.blueprint.json')) continue;
     const bp = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
     bpChecked += 1;
     for (const e of validateBlueprintPageUniqueness(bp)) {
-      errors.push(`${file}: ${e}`);
+      errors.push(`${path.relative(root, dir)}/${file}: ${e}`);
+    }
+    for (const e of validateMobileWorkbenchBindingParity(bp)) {
+      errors.push(`${path.relative(root, dir)}/${file}: ${e}`);
+    }
+    for (const e of validateStateMachineDomainDiversity(bp)) {
+      errors.push(`${path.relative(root, dir)}/${file}: ${e}`);
     }
   }
 }
@@ -183,4 +320,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`PASS verify-batch1-contracts (37 PC archetypes, 44 H5 templates, 6 generic domains, cross-center ownership, ${bpChecked} blueprints uniqueness clean)`);
+console.log(`PASS verify-batch1-contracts (37 PC archetypes, 44 H5 templates, 6 generic domains, cross-center ownership, ${bpChecked} blueprints uniqueness + H5 bidirectional parity + SM diversity clean)`);

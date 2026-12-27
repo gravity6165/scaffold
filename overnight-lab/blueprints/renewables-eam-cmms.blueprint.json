@@ -778,6 +778,20 @@
       "templateCapability": "approval-decision",
       "roles": ["station_manager", "safety_supervisor", "spare_parts_keeper"],
       "entities": ["fault_repair_workorder", "preventive_inspection_plan", "spare_requisition_order", "work_permit_ticket"]
+    },
+    {
+          "route": "/fault-repair-workorders",
+          "title": "故障抢修",
+          "templateCapability": "list-filter-view",
+          "roles": [
+                "station_manager",
+                "field_engineer",
+                "safety_supervisor",
+                "spare_parts_keeper"
+          ],
+          "entities": [
+                "fault_repair_workorder"
+          ]
     }
   ],
   "mobileWorkbenchTiles": [

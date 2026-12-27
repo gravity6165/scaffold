@@ -1173,6 +1173,24 @@ function normalizeBottomTabs(blueprint) {
   }));
 }
 
+function deriveShortTileLabel(label, explicitShortLabel) {
+  const explicit = String(explicitShortLabel || '').trim();
+  if (explicit) {
+    return explicit;
+  }
+  const base = String(label || '').trim();
+  if (!base || !hasCjk(base)) {
+    return base;
+  }
+  const stripped = base
+    .replace(/(?:名录|申请单|签证单|排课表|管理|台账|列表|记录|明细|清单|信息|报表|汇总|中心|申请|单据|方案|审批|流程|配置|设置|档案)$/, '')
+    .trim();
+  if (stripped.length >= 2 && stripped.length <= 6) {
+    return stripped;
+  }
+  return base;
+}
+
 function resolveConciseTileLabel(tile, entityMap, pcBindings) {
   const candidates = [tile && tile.label, tile && tile.title, tile && tile.name];
   for (const cand of candidates) {
@@ -1233,6 +1251,7 @@ function normalizeWorkbenchTiles(blueprint) {
     return {
       tileId: String((tile && (tile.tileId || tile.id)) || '').trim(),
       label,
+      shortLabel: deriveShortTileLabel(label, tile && tile.shortLabel),
       group,
       category: resolveTileCategory(tile, group, dutyType, label),
       dutyType,
@@ -1256,6 +1275,7 @@ function generateMobileWorkbenchTilesTs(blueprint) {
     'export interface MobileWorkbenchTileEntry {',
     '  tileId: string;',
     '  label: string;',
+    '  shortLabel?: string;',
     '  group: string;',
     '  category: string;',
     '  dutyType: string;',

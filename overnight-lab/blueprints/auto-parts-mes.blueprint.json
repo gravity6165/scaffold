@@ -773,6 +773,32 @@
       "templateCapability": "approval-decision",
       "roles": ["quality_engineer", "shift_supervisor"],
       "entities": ["defect_rework_order", "shift_report", "takt_exception"]
+    },
+    {
+          "route": "/work-orders",
+          "title": "工单查看",
+          "templateCapability": "list-filter-view",
+          "roles": [
+                "line_operator",
+                "shift_supervisor",
+                "quality_engineer"
+          ],
+          "entities": [
+                "work_order"
+          ]
+    },
+    {
+          "route": "/equipment-downtime",
+          "title": "停机登记",
+          "templateCapability": "basic-entry-form",
+          "roles": [
+                "line_operator",
+                "shift_supervisor",
+                "quality_engineer"
+          ],
+          "entities": [
+                "equipment_downtime"
+          ]
     }
   ],
   "mobileWorkbenchTiles": [

@@ -696,7 +696,7 @@
     },
     {
       "tileId": "tile-class_change_req",
-      "label": "调停课申",
+      "label": "调停课申请",
       "group": "核心业务",
       "roles": [
         "dean",
@@ -705,7 +705,8 @@
       ],
       "dutyType": "create_document",
       "targetRoute": "/class-change-req",
-      "targetEntity": "class_change_req"
+      "targetEntity": "class_change_req",
+      "shortLabel": "调停课"
     }
   ],
   "mockRelations": [

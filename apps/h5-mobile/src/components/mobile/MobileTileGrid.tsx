@@ -6,6 +6,7 @@ export type MobileTilePalette = 'blue' | 'teal' | 'amber' | 'coral' | 'indigo' |
 export interface MobileTileGridItem {
   key: string;
   label: string;
+  shortLabel?: string;
   icon: React.ReactNode;
   palette: MobileTilePalette;
   badge?: number;
@@ -43,7 +44,7 @@ export function MobileTileGrid({ items, className = '' }: MobileTileGridProps) {
               <span className="flex h-5 w-5 items-center justify-center">{item.icon}</span>
             </span>
             <span className="line-clamp-2 w-full whitespace-normal break-words text-center text-[11px] font-medium leading-[15px] text-[var(--m-text-primary)]">
-              {item.label}
+              {item.shortLabel || item.label}
             </span>
           </MobileButton>
         );

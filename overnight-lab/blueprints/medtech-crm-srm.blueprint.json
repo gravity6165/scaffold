@@ -755,6 +755,20 @@
       "templateCapability": "approval-decision",
       "roles": ["channel_director", "compliance_officer", "rebate_accountant"],
       "entities": ["clinical_tender_lead", "dealer_auth_application", "rebate_settlement_order", "hospital_demo_order"]
+    },
+    {
+          "route": "/clinical-tender-leads",
+          "title": "招投线索",
+          "templateCapability": "list-filter-view",
+          "roles": [
+                "channel_director",
+                "sales_rep",
+                "compliance_officer",
+                "rebate_accountant"
+          ],
+          "entities": [
+                "clinical_tender_lead"
+          ]
     }
   ],
   "mobileWorkbenchTiles": [
