@@ -1,0 +1,134 @@
+{
+  "schemaVersion": "1.0.0",
+  "title": "Deterministic Binary Critic Rubric Rules",
+  "issue": "gravity6165/scaffold#48",
+  "binaryOnly": true,
+  "calibrationThresholds": {
+    "minRecallPct": 90,
+    "minCleanPassPct": 90,
+    "maxFalsePositivePct": 10,
+    "minSampleForAdequatePower": 20,
+    "lowPowerFlag": "LOW_POWER"
+  },
+  "rules": [
+    {
+      "id": "missing-primary-cta",
+      "tier": "L1_CODE",
+      "category": "surface-ux",
+      "severity": "P0",
+      "failureMode": "Generated surface omits an enabled primary action CTA.",
+      "binaryPredicate": {
+        "field": "surfaces[].primaryCta",
+        "condition": "exists && enabled === true && nonEmptyLabel"
+      },
+      "defectFixtureId": "inject-missing-primary-cta",
+      "linkedIssue": "#48",
+      "graduatedFrom": "baseline-ux-contract"
+    },
+    {
+      "id": "thin-master-entity",
+      "tier": "L1_CODE",
+      "category": "domain-model",
+      "severity": "P0",
+      "failureMode": "Master entity has fewer than minFields fields or lacks keyField/labelField.",
+      "binaryPredicate": {
+        "field": "blueprint.entities[]",
+        "condition": "kind !== 'master' || (fields.length >= minFields && keyField && labelField)",
+        "minFields": 5
+      },
+      "defectFixtureId": "inject-thin-master-entity",
+      "linkedIssue": "#48",
+      "graduatedFrom": "domain-depth-audit"
+    },
+    {
+      "id": "unbound-mobile-route",
+      "tier": "L1_CODE",
+      "category": "mobile-parity",
+      "severity": "P0",
+      "failureMode": "Mobile workbench tile points to a targetRoute absent from registered mobileRoutes.",
+      "binaryPredicate": {
+        "field": "blueprint.mobileTiles[].targetRoute",
+        "condition": "in(blueprint.mobileRoutes)"
+      },
+      "defectFixtureId": "inject-unbound-mobile-route",
+      "linkedIssue": "#48",
+      "graduatedFrom": "cross-end-route-parity"
+    },
+    {
+      "id": "overflow-fixed-width",
+      "tier": "L1_CODE",
+      "category": "layout-geometry",
+      "severity": "P1",
+      "failureMode": "Surface or element declares fixedWidthPx or scrollWidthPx exceeding viewportWidthPx + 1.",
+      "binaryPredicate": {
+        "field": "surfaces[].layout",
+        "condition": "fixedWidthPx <= viewportWidthPx && scrollWidthPx <= viewportWidthPx + 1"
+      },
+      "defectFixtureId": "inject-overflow-fixed-width",
+      "linkedIssue": "#48",
+      "graduatedFrom": "track2-eval-h5-overflow"
+    },
+    {
+      "id": "comment-slop-leak",
+      "tier": "L1_CODE",
+      "category": "code-hygiene",
+      "severity": "P0",
+      "failureMode": "Generated source contains forbidden comments outside strings or placeholder slop tokens.",
+      "binaryPredicate": {
+        "field": "surfaces[].sourceCode",
+        "condition": "scanCodeComments(source).length === 0 && !containsSlopToken(source)",
+        "slopTokens": [
+          "TODO:",
+          "FIXME:",
+          "TBD",
+          "Lorem ipsum"
+        ]
+      },
+      "defectFixtureId": "inject-comment-slop-leak",
+      "linkedIssue": "#48",
+      "graduatedFrom": "verify-no-comments"
+    },
+    {
+      "id": "missing-required-asterisk",
+      "tier": "L1_CODE",
+      "category": "surface-ux",
+      "severity": "P1",
+      "failureMode": "Required form field label omits visible asterisk indicator.",
+      "binaryPredicate": {
+        "field": "surfaces[].formFields[]",
+        "condition": "!required || label.includes('*')"
+      },
+      "defectFixtureId": "inject-missing-required-asterisk",
+      "linkedIssue": "#43",
+      "graduatedFrom": "retro-audit-19227b3"
+    },
+    {
+      "id": "empty-meta-bullet",
+      "tier": "L1_CODE",
+      "category": "surface-ux",
+      "severity": "P1",
+      "failureMode": "Metadata row contains empty placeholder bullet separator such as '• -' or '• —'.",
+      "binaryPredicate": {
+        "field": "surfaces[].metaRows[]",
+        "condition": "!matchesEmptyBullet(row)"
+      },
+      "defectFixtureId": "inject-empty-meta-bullet",
+      "linkedIssue": "#24",
+      "graduatedFrom": "wave1-b3"
+    },
+    {
+      "id": "rbac-fail-open",
+      "tier": "L1_CODE",
+      "category": "rbac-security",
+      "severity": "P0",
+      "failureMode": "Non-public entity action omits explicit allowedRoles grant.",
+      "binaryPredicate": {
+        "field": "blueprint.actions[]",
+        "condition": "isPublic === true || (Array.isArray(allowedRoles) && allowedRoles.length > 0)"
+      },
+      "defectFixtureId": "inject-rbac-fail-open",
+      "linkedIssue": "#48",
+      "graduatedFrom": "verify-formal-invariants"
+    }
+  ]
+}
