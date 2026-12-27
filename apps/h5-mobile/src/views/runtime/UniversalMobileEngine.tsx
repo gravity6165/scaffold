@@ -1,3 +1,4 @@
+import { H5_TEMPLATE_DISPATCH, lookupH5TemplateDispatch, resolveH5ModeByCapability } from './templateDispatch';
 import React, { useMemo, useState } from 'react';
 import {
   Bell,
@@ -2199,3 +2200,5 @@ export function UniversalMobileEngine(props: UniversalMobileEngineProps) {
     />
   );
 }
+
+export { H5_TEMPLATE_DISPATCH, lookupH5TemplateDispatch, resolveH5ModeByCapability };

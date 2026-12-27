@@ -1,4 +1,6 @@
 'use client';
+import { lookupPcArchetypeDispatch, PC_ARCHETYPE_DISPATCH } from './archetypeDispatch';
+
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -819,6 +821,10 @@ function resolveListArchetype(
   entityKey: string,
   stateMachine: BlueprintStateMachine | undefined
 ): ListArchetype {
+  const dispatched = lookupPcArchetypeDispatch(routeEntry?.archetypeId);
+  if (dispatched && (dispatched.kind === 'tree' || dispatched.kind === 'kanban' || dispatched.kind === 'card-grid' || dispatched.kind === 'calendar')) {
+    return dispatched.kind;
+  }
   const cap = `${routeEntry?.templateCapability ?? ''} ${routeEntry?.archetypeId ?? ''}`.toLowerCase();
   const lowerKey = entityKey.toLowerCase();
   if (surfaceEntry?.topology === 'tree' || cap.includes('tree')) {
@@ -857,6 +863,10 @@ function resolveFormArchetype(
   entityKey: string,
   fieldCount: number
 ): FormArchetype {
+  const dispatched = lookupPcArchetypeDispatch(routeEntry?.archetypeId);
+  if (dispatched && (dispatched.kind === 'wizard' || dispatched.kind === 'settings' || dispatched.kind === 'modal' || dispatched.kind === 'drawer')) {
+    return dispatched.kind;
+  }
   const cap = `${routeEntry?.templateCapability ?? ''} ${routeEntry?.archetypeId ?? ''}`.toLowerCase();
   const lowerKey = entityKey.toLowerCase();
   if (
@@ -3666,7 +3676,7 @@ function BlueprintEntityPageInner({
     <>
       {listArchetype === 'calendar' && (
         <CalendarMonthDayView
-          meta={{ id: `calendar-${entityKey}`, title: entityLabel }}
+          meta={{ id: `calendar-${entityKey}`, entity: entityKey, surface: 'calendar' }}
           events={filteredRecords.map((rec, idx) => {
             const rawDate = String(
               rec.date || rec.scheduledDate || rec.hearingDate || rec.startDate || rec.createdAt || '2026-12-26'
@@ -4353,7 +4363,7 @@ function BlueprintApprovalCenterPage({
       <div className="flex flex-col gap-[var(--layout-gap)]">
         <PageHeader title="审批中心" />
         <ResultStatusShell
-          meta={{ id: 'result-403', title: '访问受限' }}
+          meta={{ id: 'result-403', entity: 'approvals', surface: 'result' }}
           mode="exception"
           tone="403"
           title="无权访问审批中心"
@@ -4526,3 +4536,5 @@ function BlueprintApprovalCenterPage({
     </div>
   );
 }
+
+export { PC_ARCHETYPE_DISPATCH, lookupPcArchetypeDispatch };
