@@ -1623,7 +1623,6 @@ export function generateSeedData(blueprint) {
       if (Object.prototype.hasOwnProperty.call(row, 'reversalReason') && !isReversedState) {
         row.reversalReason = '';
       }
-      // Wave 3 ordering / semantic invariants
       if (typeof row.floorValue === 'number' && typeof row.targetValue === 'number' && typeof row.stretchValue === 'number') {
         const sorted = [row.floorValue, row.targetValue, row.stretchValue].sort((a, b) => a - b);
         row.floorValue = sorted[0];
