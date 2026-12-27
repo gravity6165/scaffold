@@ -162,3 +162,20 @@
 - P1-4 (`#34`): Deduplicated 5 helpers (`getEntityId`, `getStateId`, `hasCjk`, `tokenizeAndTranslateFieldKey`, `resolveFieldLabel`) into `scripts/lib/compose-field-labels.mjs`; corrected exact `wc -l` in Entry 11 (`compose-from-blueprint.mjs` 1,580L, `compose-field-labels.mjs` 743L, `compose-seed-compiler.mjs` 1,268L, `UniversalSurfaceEngine.tsx` 3,771L, `surfaceHelpers.ts` 844L).
 - Gate Evidence: `npm run verify` **ALL 26 GATES PASSED**; `npm run verify:self-test` **ALL 26 GATES PASSED (SELF-TEST MODE)**; `CRITIC BENCHMARK PASS: recall=10/10 (100%), syntheticFalsePositives=0/3 (0%)`; `CRITIC BASELINE PASS: static=14/14, liveDom=5/5`; `verify-no-comments` 314 files clean; PC & H5 `npx tsc --noEmit` exit 0.
 - Residual Deferred: `#17` (remote push to GitHub `main`), `.github/` untouched, GitHub Issue sync awaiting user confirmation.
+
+## 2026-12-26T18:14-08:00 | Branch: `master` | Retroactive Audit Commit: `19227b3`
+
+### Entry 14 — Retroactive Audit Fixes (5 NEEDS FIX + 3 CONDITIONAL PASS)
+- Action: `update` (all items re-verified locally on `master`; zero GitHub MCP write calls)
+- Commit SHA: `19227b3`
+- 5 NEEDS FIX:
+  1. `#20`: Added real `formArchetype === 'modal'` (`data-form-archetype="modal"`, `role="dialog"`) and `formArchetype === 'drawer'` (`data-form-archetype="drawer"`, right slide-over `role="dialog"`) JSX branches in `UniversalSurfaceEngine.tsx`.
+  2. `#45`: Added exported `selectChartTypeFromGuide` consuming `CHART_SELECTION_GUIDE` in `apps/pc-admin/src/components/charts/registry.ts` and wired it into `volumeChartType` / `statusChartType` in `UniversalSurfaceEngine.tsx`.
+  3. `#47`: Removed residual `inbox-messages` from `contracts/archetype-registry.json` (`38 -> 37` PC archetypes) and `apps/pc-admin/src/components/runtime/archetypeDispatch.ts`; updated `scripts/verify-batch1-contracts.mjs` expectation to `37`.
+  4. `#33`: Removed hardcoded `'2026-12-25 10:30'` from both `apps/pc-admin/src/components/runtime/blueprintRuntimeStore.ts:1173` and `apps/h5-mobile/src/views/runtime/blueprintRuntimeStore.ts:1173` (replaced with dynamic `new Date().toISOString().slice(0, 16).replace('T', ' ')`).
+  5. `#30`: Updated all 12 non-12px `font-mono` sites (11 `text-[13px]` + 1 `text-[11px]`) across 10 files to `text-[12px]`.
+- 3 CONDITIONAL PASS:
+  6. `#41`: Routed `subPrefix` in `scripts/lib/compose-seed-compiler.mjs:844` through `seedContext.entityPrefixMap` before falling back to `shortEntityPrefix(subKey)`.
+  7. `#43`: Verified all 3 `<FormField>` sites in `UniversalSurfaceEngine.tsx` (lines 1117 `isFieldRequired(field)`, 2172 `Boolean(field.required)`, 2349 `Boolean(field.required)`) pass `required`.
+  8. `verify-interaction-keyframes.mjs`: Removed silent fallback to `--self-test` when `pcOutDir`/`h5DistDir` are missing (fails loudly with exit 1); confirmed wired in `scripts/run-verify-gate.mjs`.
+- Gate Evidence: `npm run verify` **ALL 26 GATES PASSED** (`verify-batch1-contracts` 37 PC / 44 H5, `verify-archetype-runtime-parity` PC 37/37 & 4 call sites, H5 44/44 & 2+2 call sites, `verify-interaction-keyframes` 3/3 live, `CRITIC BASELINE` static 14/14 & liveDom 5/5); `npm run verify:self-test` **ALL 26 GATES PASSED (SELF-TEST MODE)**; `verify-no-comments` 314 files clean; PC & H5 `npx tsc --noEmit` exit 0.
