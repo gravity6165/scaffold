@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const root = process.cwd();
 const selfTest = process.argv.includes('--self-test');
@@ -23,6 +24,19 @@ function extractKeys(filePath, constName) {
   return keys;
 }
 
+function stripImportsAndExports(src) {
+  return src
+    .replace(/^\s*import[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
+    .replace(/^\s*export\s*\{[^}]*\};?\s*$/gm, '');
+}
+
+function countCallSites(src, fnName) {
+  const body = stripImportsAndExports(src);
+  const re = new RegExp(`\\b${fnName}\\s*\\(`, 'g');
+  const matches = body.match(re);
+  return matches ? matches.length : 0;
+}
+
 export function checkArchetypeRuntimeParity({
   pcDeclaredIds,
   pcDispatchKeys,
@@ -32,11 +46,17 @@ export function checkArchetypeRuntimeParity({
   h5EngineSrc
 }) {
   const errors = [];
-  if (!pcEngineSrc.includes('PC_ARCHETYPE_DISPATCH') || !pcEngineSrc.includes('lookupPcArchetypeDispatch')) {
-    errors.push('UniversalSurfaceEngine.tsx does not wire PC_ARCHETYPE_DISPATCH / lookupPcArchetypeDispatch');
+  const pcCalls = countCallSites(pcEngineSrc, 'lookupPcArchetypeDispatch');
+  if (pcCalls < 3) {
+    errors.push(`UniversalSurfaceEngine.tsx must call lookupPcArchetypeDispatch() at >=3 runtime sites (found ${pcCalls})`);
   }
-  if (!h5EngineSrc.includes('H5_TEMPLATE_DISPATCH') || !h5EngineSrc.includes('lookupH5TemplateDispatch')) {
-    errors.push('UniversalMobileEngine.tsx does not wire H5_TEMPLATE_DISPATCH / lookupH5TemplateDispatch');
+  const h5TplCalls = countCallSites(h5EngineSrc, 'lookupH5TemplateDispatch');
+  const h5CapCalls = countCallSites(h5EngineSrc, 'resolveH5ModeByCapability');
+  if (h5TplCalls < 2) {
+    errors.push(`UniversalMobileEngine.tsx must call lookupH5TemplateDispatch() at >=2 runtime sites (found ${h5TplCalls})`);
+  }
+  if (h5CapCalls < 1) {
+    errors.push(`UniversalMobileEngine.tsx must call resolveH5ModeByCapability() at >=1 runtime site (found ${h5CapCalls})`);
   }
   for (const id of pcDeclaredIds) {
     if (!pcDispatchKeys.has(id)) {
@@ -103,24 +123,42 @@ function runSelfTest() {
     failures.push('Unmapped H5 template negative fixture was NOT caught');
   }
 
+  const deadImportOnlyH5 = [
+    "import { H5_TEMPLATE_DISPATCH, lookupH5TemplateDispatch, resolveH5ModeByCapability } from './templateDispatch';",
+    'export function UniversalMobileEngine() { return null; }',
+    'export { H5_TEMPLATE_DISPATCH, lookupH5TemplateDispatch, resolveH5ModeByCapability };'
+  ].join('\n');
+  const deadErrs = checkArchetypeRuntimeParity({
+    ...data,
+    h5EngineSrc: deadImportOnlyH5
+  });
+  if (deadErrs.length < 2) {
+    failures.push(`Import-only/re-export-only H5 engine negative fixture was NOT caught (got ${deadErrs.length} errors)`);
+  }
+
   if (failures.length > 0) {
     console.error(`verify-archetype-runtime-parity SELF-TEST FAILED:\n- ${failures.join('\n- ')}`);
     process.exit(1);
   }
-  console.log('verify-archetype-runtime-parity SELF-TEST OK (2/2 red caught, 1/1 green passed)');
+  console.log('verify-archetype-runtime-parity SELF-TEST OK (3/3 red caught including dead import-only, 1/1 green passed)');
 }
 
-if (selfTest) {
-  runSelfTest();
-  process.exit(0);
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+if (isMain) {
+  if (selfTest) {
+    runSelfTest();
+    process.exit(0);
+  }
+  const data = loadLiveData();
+  const errors = checkArchetypeRuntimeParity(data);
+  if (errors.length > 0) {
+    console.error(`verify-archetype-runtime-parity FAILED (${errors.length}):\n- ${errors.join('\n- ')}`);
+    process.exit(1);
+  }
+  const pcCalls = countCallSites(data.pcEngineSrc, 'lookupPcArchetypeDispatch');
+  const h5TplCalls = countCallSites(data.h5EngineSrc, 'lookupH5TemplateDispatch');
+  const h5CapCalls = countCallSites(data.h5EngineSrc, 'resolveH5ModeByCapability');
+  console.log(
+    `PASS verify-archetype-runtime-parity (PC ${data.pcDeclaredIds.length}/${data.pcDeclaredIds.length} mapped & ${pcCalls} call sites, H5 ${data.h5DeclaredIds.length}/${data.h5DeclaredIds.length} mapped & ${h5TplCalls}+${h5CapCalls} call sites)`
+  );
 }
-
-const data = loadLiveData();
-const errors = checkArchetypeRuntimeParity(data);
-if (errors.length > 0) {
-  console.error(`verify-archetype-runtime-parity FAILED (${errors.length}):\n- ${errors.join('\n- ')}`);
-  process.exit(1);
-}
-console.log(
-  `PASS verify-archetype-runtime-parity (PC ${data.pcDeclaredIds.length}/${data.pcDeclaredIds.length} mapped, H5 ${data.h5DeclaredIds.length}/${data.h5DeclaredIds.length} mapped)`
-);

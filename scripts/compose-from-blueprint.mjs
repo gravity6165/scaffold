@@ -1,4 +1,4 @@
-import { CHINESE_FIELD_LABELS, FIELD_TOKEN_ZH_MAP, MASTER_STATUS_LABELS } from './lib/compose-field-labels.mjs';
+import { CHINESE_FIELD_LABELS, FIELD_TOKEN_ZH_MAP, MASTER_STATUS_LABELS, getEntityId, getStateId, hasCjk, tokenizeAndTranslateFieldKey, resolveFieldLabel } from './lib/compose-field-labels.mjs';
 import { deterministicHash, inferFieldTypeFromName, normalizeFieldDef, buildUniqueEntityPrefixMap, shortEntityPrefix, formatBusinessCode, generateSeedData, generateMockSeedTs } from './lib/compose-seed-compiler.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -65,32 +65,8 @@ function stableJson(value) {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
-function getEntityId(entity) {
-  return typeof entity === 'string' ? entity.trim() : String(entity.id || entity.name || '').trim();
-}
 
-function hasCjk(value) {
-  return /[\u4e00-\u9fff]/.test(String(value || ''));
-}
 
-function tokenizeAndTranslateFieldKey(fieldKey) {
-  const words = toWords(fieldKey).map((w) => w.toLowerCase());
-  if (words.length === 0) {
-    return '字段';
-  }
-  const translated = [];
-  for (const word of words) {
-    const zh = FIELD_TOKEN_ZH_MAP[word];
-    if (zh && translated[translated.length - 1] !== zh) {
-      translated.push(zh);
-    }
-  }
-  if (translated.length === 0) {
-    return '业务字段';
-  }
-  const joined = translated.join('');
-  return joined.length > 8 ? joined.slice(0, 8) : joined;
-}
 
 function splitNumericUnitLabel(rawLabel) {
   const s = String(rawLabel || '').trim();
@@ -111,29 +87,6 @@ function splitNumericUnitLabel(rawLabel) {
   return { label: s, unit: null };
 }
 
-function resolveFieldLabel(field, fieldKey) {
-  if (field && typeof field === 'object') {
-    if (typeof field.label === 'string' && hasCjk(field.label)) {
-      return splitNumericUnitLabel(field.label).label;
-    }
-    if (typeof field.title === 'string' && hasCjk(field.title)) {
-      return splitNumericUnitLabel(field.title).label;
-    }
-    if (typeof field.displayName === 'string' && hasCjk(field.displayName)) {
-      return splitNumericUnitLabel(field.displayName).label;
-    }
-    if (typeof field.name === 'string' && hasCjk(field.name)) {
-      return splitNumericUnitLabel(field.name).label;
-    }
-  }
-  if (fieldKey && Object.prototype.hasOwnProperty.call(CHINESE_FIELD_LABELS, fieldKey)) {
-    return CHINESE_FIELD_LABELS[fieldKey];
-  }
-  if (fieldKey) {
-    return tokenizeAndTranslateFieldKey(fieldKey);
-  }
-  return '业务字段';
-}
 
 function normalizeSurfaceField(field) {
   const norm = normalizeFieldDef(field);
@@ -221,9 +174,6 @@ function getRoleName(role) {
   return getRoleId(role);
 }
 
-function getStateId(state) {
-  return typeof state === 'string' ? state.trim() : String(state.id || state.name || '').trim();
-}
 
 function getStateLabel(state) {
   if (state && typeof state === 'object' && typeof state.label === 'string' && state.label.trim().length > 0) {

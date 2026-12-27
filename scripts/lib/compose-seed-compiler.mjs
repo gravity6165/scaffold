@@ -1,34 +1,4 @@
-import { CHINESE_FIELD_LABELS, FIELD_TOKEN_ZH_MAP } from './compose-field-labels.mjs';
-
-function getEntityId(entity) {
-  return String((entity && (entity.id || entity.name || entity.key)) || '').trim();
-}
-function getStateId(state) {
-  return String(typeof state === 'string' ? state : (state && (state.id || state.value || state.key)) || '').trim();
-}
-function hasCjk(value) {
-  return /[\u4e00-\u9fff]/.test(String(value || ''));
-}
-function tokenizeAndTranslateFieldKey(fieldKey) {
-  const parts = String(fieldKey || '').replace(/([a-z0-9])([A-Z])/g, '$1_$2').split(/[\s_-]+/).filter(Boolean);
-  const mapped = [];
-  for (const part of parts) {
-    const token = FIELD_TOKEN_ZH_MAP[part.toLowerCase()];
-    if (token) mapped.push(token);
-  }
-  return mapped.join('');
-}
-function resolveFieldLabel(field, fieldKey) {
-  const rawLabel = field && typeof field === 'object' ? String(field.label || field.title || field.name || '').trim() : '';
-  if (rawLabel && hasCjk(rawLabel)) return rawLabel;
-  if (CHINESE_FIELD_LABELS[fieldKey]) return CHINESE_FIELD_LABELS[fieldKey];
-  const lowerKey = String(fieldKey || '').toLowerCase();
-  if (CHINESE_FIELD_LABELS[lowerKey]) return CHINESE_FIELD_LABELS[lowerKey];
-  const translated = tokenizeAndTranslateFieldKey(fieldKey);
-  if (translated) return translated;
-  return rawLabel || String(fieldKey || '');
-}
-
+import { CHINESE_FIELD_LABELS, getEntityId, getStateId, hasCjk, resolveFieldLabel } from './compose-field-labels.mjs';
 
 export function deterministicHash(input) {
   const str = String(input || '');

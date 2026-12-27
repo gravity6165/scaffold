@@ -623,6 +623,9 @@ function resolveListArchetype(
   if (cap.includes('kanban') || cap.includes('board')) {
     return 'kanban';
   }
+  if (dispatched?.kind === 'table') {
+    return 'table';
+  }
   if (
     cap.includes('card') ||
     cap.includes('catalog') ||
@@ -643,7 +646,7 @@ function resolveFormArchetype(
   fieldCount: number
 ): FormArchetype {
   const dispatched = lookupPcArchetypeDispatch(routeEntry?.archetypeId);
-  if (dispatched && (dispatched.kind === 'wizard' || dispatched.kind === 'settings' || dispatched.kind === 'modal' || dispatched.kind === 'drawer')) {
+  if (dispatched && (dispatched.kind === 'wizard' || dispatched.kind === 'settings' || dispatched.kind === 'modal' || dispatched.kind === 'drawer' || dispatched.kind === 'standard')) {
     return dispatched.kind;
   }
   const cap = `${routeEntry?.templateCapability ?? ''} ${routeEntry?.archetypeId ?? ''}`.toLowerCase();
@@ -1488,6 +1491,10 @@ function isDashboardRoute(
   }
   const cap = String(routeEntry?.templateCapability ?? '').trim().toLowerCase();
   const arch = String(routeEntry?.archetypeId ?? '').trim().toLowerCase();
+  const dispatched = lookupPcArchetypeDispatch(arch);
+  if (dispatched?.kind === 'overview') {
+    return true;
+  }
   return DASHBOARD_CAPABILITIES.has(cap) || DASHBOARD_CAPABILITIES.has(arch);
 }
 
@@ -1500,6 +1507,10 @@ function isApprovalsRoute(
     return true;
   }
   const cap = String(routeEntry?.templateCapability ?? '').trim().toLowerCase();
+  const dispatched = lookupPcArchetypeDispatch(routeEntry?.archetypeId);
+  if (dispatched?.kind === 'approvals') {
+    return true;
+  }
   return cap === 'agent-approvals';
 }
 

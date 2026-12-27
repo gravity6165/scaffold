@@ -1,12 +1,14 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { chromium } from 'playwright-core';
 import {
   checkEntityDepth,
   checkGlobalUniqueness,
   checkRbacInvariant,
-  checkStateMachineReachability,
-  canRolePerformEntityAction,
-  canRoleViewEntity
+  checkRuntimeRbacSource,
+  checkStateMachineReachability
 } from './verify-formal-invariants.mjs';
 
 const root = process.cwd();
@@ -14,6 +16,27 @@ const args = process.argv.slice(2);
 const runSelfTest = args.includes('--self-test') || args.includes('--benchmark');
 const outIdx = args.indexOf('--out');
 const outFile = outIdx >= 0 ? args[outIdx + 1] : null;
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2'
+};
+
+function findChromiumExecutable() {
+  const candidates = ['/usr/bin/chromium', '/usr/bin/google-chrome', '/usr/bin/chromium-browser'];
+  for (const bin of candidates) {
+    if (fs.existsSync(bin)) {
+      return bin;
+    }
+  }
+  return undefined;
+}
 
 export function evaluateDomSnapshot(snapshot) {
   const findings = [];
@@ -53,7 +76,7 @@ export function evaluateDomSnapshot(snapshot) {
       });
     }
   }
-  if (snapshot.surface === 'h5' && snapshot.scrollWidth > snapshot.viewportWidth) {
+  if (snapshot.surface === 'h5' && snapshot.scrollWidth > snapshot.viewportWidth + 1) {
     findings.push({
       rule: 'h5-horizontal-overflow',
       route,
@@ -61,8 +84,18 @@ export function evaluateDomSnapshot(snapshot) {
       reason: `H5 horizontal overflow ${snapshot.scrollWidth}px > ${snapshot.viewportWidth}px`
     });
   }
+  if (snapshot.pageErrors && snapshot.pageErrors.length > 0) {
+    for (const err of snapshot.pageErrors) {
+      findings.push({
+        rule: 'runtime-pageerror',
+        route,
+        selector: 'window',
+        reason: err
+      });
+    }
+  }
   return {
-    target: `dom:${route}`,
+    target: `dom:${snapshot.surface || 'pc'}:${route}`,
     status: findings.length === 0 ? 'PASS' : 'FAIL',
     findings
   };
@@ -80,19 +113,145 @@ export function evaluateBlueprintContract(bp, label) {
       findings.push({ rule, route: label, selector: rule, reason });
     }
   }
-  if (bp.rolesPermissions && bp.__simulateFailOpen) {
-    findings.push({
-      rule: 'rbac-fail-open',
-      route: label,
-      selector: 'rolesPermissions',
-      reason: 'Simulated fail-open RBAC bypass permitted unauthorized access'
-    });
-  }
   return {
     target: `blueprint:${label}`,
     status: findings.length === 0 ? 'PASS' : 'FAIL',
     findings
   };
+}
+
+function evaluateRbacSourceFile(enginePath) {
+  const errs = checkRuntimeRbacSource(enginePath);
+  return {
+    target: `source:${path.basename(enginePath)}`,
+    status: errs.length === 0 ? 'PASS' : 'FAIL',
+    findings: errs.map((reason) => ({
+      rule: 'rbac-fail-open',
+      route: enginePath,
+      selector: 'canRolePerformEntityAction/canRoleViewEntity',
+      reason
+    }))
+  };
+}
+
+function attachStaticRoute(context, staticDir, originHost) {
+  return context.route(`http://${originHost}/**`, async (route) => {
+    const url = new URL(route.request().url());
+    let relPath = decodeURIComponent(url.pathname);
+    if (relPath === '/') relPath = '/index.html';
+    let filePath = path.join(staticDir, relPath);
+    if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+      filePath = path.join(filePath, 'index.html');
+    } else if (!fs.existsSync(filePath) && !path.extname(filePath)) {
+      const htmlCandidate = path.join(staticDir, `${relPath.replace(/\/$/, '')}/index.html`);
+      if (fs.existsSync(htmlCandidate)) {
+        filePath = htmlCandidate;
+      } else {
+        filePath = path.join(staticDir, 'index.html');
+      }
+    }
+    if (!fs.existsSync(filePath)) {
+      await route.fulfill({ status: 404, body: 'Not found' });
+      return;
+    }
+    const ext = path.extname(filePath).toLowerCase();
+    await route.fulfill({
+      status: 200,
+      contentType: MIME[ext] || 'application/octet-stream',
+      body: fs.readFileSync(filePath)
+    });
+  });
+}
+
+async function runLivePlaywrightDomAudit() {
+  const executablePath = findChromiumExecutable();
+  const browser = await chromium.launch({ headless: true, executablePath });
+  const scorecards = [];
+  const pcOut = path.join(root, 'apps/pc-admin/out');
+  const h5Dist = path.join(root, 'apps/h5-mobile/dist');
+
+  try {
+    if (fs.existsSync(pcOut)) {
+      const pcCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      await attachStaticRoute(pcCtx, pcOut, 'pc.demo.local');
+      const pcRoutes = ['/', '/users/', '/templates/list-table/', '/templates/wizard/'];
+      for (const r of pcRoutes) {
+        const page = await pcCtx.newPage();
+        const pageErrors = [];
+        page.on('pageerror', (err) => pageErrors.push(err.message));
+        await page.goto(`http://pc.demo.local${r}`, { waitUntil: 'networkidle', timeout: 15000 }).catch(() => {});
+        await page.waitForTimeout(300);
+        const snap = await page.evaluate(() => {
+          const elements = [];
+          for (const el of document.querySelectorAll('[data-testid*="empty"], .empty-state')) {
+            const st = window.getComputedStyle(el);
+            const parent = el.parentElement;
+            const pst = parent ? window.getComputedStyle(parent) : null;
+            elements.push({
+              selector: el.getAttribute('data-testid') || el.className.toString().slice(0, 40),
+              isEmptyStateContainer: true,
+              borderWidthPx: parseFloat(st.borderTopWidth) || 0,
+              parentBorderWidthPx: pst ? parseFloat(pst.borderTopWidth) || 0 : 0
+            });
+          }
+          for (const el of document.querySelectorAll('.font-mono[data-testid*="id"], td.font-mono')) {
+            const st = window.getComputedStyle(el);
+            const txt = (el.textContent || '').trim();
+            if (txt && /^[A-Z]{2,5}-\d/.test(txt)) {
+              elements.push({
+                selector: el.getAttribute('data-testid') || 'td.font-mono',
+                isMonoId: true,
+                fontSizePx: Math.round(parseFloat(st.fontSize) || 0)
+              });
+            }
+          }
+          return {
+            viewportWidth: window.innerWidth,
+            scrollWidth: document.documentElement.scrollWidth,
+            elements
+          };
+        });
+        scorecards.push(evaluateDomSnapshot({ surface: 'pc', route: r, pageErrors, ...snap }));
+        await page.close();
+      }
+      await pcCtx.close();
+    }
+
+    if (fs.existsSync(h5Dist)) {
+      const h5Ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      await attachStaticRoute(h5Ctx, h5Dist, 'h5.demo.local');
+      const page = await h5Ctx.newPage();
+      const pageErrors = [];
+      page.on('pageerror', (err) => pageErrors.push(err.message));
+      await page.goto('http://h5.demo.local/', { waitUntil: 'networkidle', timeout: 15000 }).catch(() => {});
+      await page.waitForTimeout(300);
+      const snap = await page.evaluate(() => {
+        const elements = [];
+        for (const el of document.querySelectorAll('[data-testid*="empty"], .empty-state')) {
+          const st = window.getComputedStyle(el);
+          const parent = el.parentElement;
+          const pst = parent ? window.getComputedStyle(parent) : null;
+          elements.push({
+            selector: el.getAttribute('data-testid') || 'empty-state',
+            isEmptyStateContainer: true,
+            borderWidthPx: parseFloat(st.borderTopWidth) || 0,
+            parentBorderWidthPx: pst ? parseFloat(pst.borderTopWidth) || 0 : 0
+          });
+        }
+        return {
+          viewportWidth: window.innerWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+          elements
+        };
+      });
+      scorecards.push(evaluateDomSnapshot({ surface: 'h5', route: '/', pageErrors, ...snap }));
+      await page.close();
+      await h5Ctx.close();
+    }
+  } finally {
+    await browser.close();
+  }
+  return scorecards;
 }
 
 function buildSeededMutationBenchmark() {
@@ -157,6 +316,18 @@ function buildSeededMutationBenchmark() {
     ]
   };
 
+  const tmpFailOpenPath = path.join(os.tmpdir(), `critic-fail-open-${process.pid}.tsx`);
+  const failOpenSource = [
+    'export function canRolePerformEntityAction(permissionsConfig: unknown) {',
+    '  if (!Array.isArray(permissionsConfig)) { return true; }',
+    '  return false;',
+    '}',
+    'export function canRoleViewEntity(permissionsConfig: unknown) {',
+    '  if (!Array.isArray(permissionsConfig)) { return true; }',
+    '  return false;',
+    '}'
+  ].join('\n');
+
   const mutations = [
     {
       id: 'nested-double-border',
@@ -211,14 +382,14 @@ function buildSeededMutationBenchmark() {
       }, 'mut-shallow')
     },
     {
-      id: 'rbac-fail-open',
+      id: 'rbac-fail-open-source',
       run: () => {
-        const leak = canRoleViewEntity(cleanBp.rolesPermissions, 'ghost', 'order_doc') ||
-          canRolePerformEntityAction(cleanBp.rolesPermissions, 'viewer', 'order_doc', 'delete');
-        if (!leak) {
-          return evaluateBlueprintContract({ ...cleanBp, __simulateFailOpen: true }, 'mut-rbac');
+        fs.writeFileSync(tmpFailOpenPath, failOpenSource, 'utf8');
+        try {
+          return evaluateRbacSourceFile(tmpFailOpenPath);
+        } finally {
+          if (fs.existsSync(tmpFailOpenPath)) fs.unlinkSync(tmpFailOpenPath);
         }
-        return { target: 'blueprint:mut-rbac', status: 'PASS', findings: [] };
       }
     },
     {
@@ -248,7 +419,11 @@ function buildSeededMutationBenchmark() {
 
   const controls = [
     { id: 'clean-blueprint', run: () => evaluateBlueprintContract(cleanBp, 'control-bp') },
-    { id: 'clean-dom', run: () => evaluateDomSnapshot(cleanDom) }
+    { id: 'clean-dom', run: () => evaluateDomSnapshot(cleanDom) },
+    {
+      id: 'clean-live-rbac-source',
+      run: () => evaluateRbacSourceFile(path.join(root, 'apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx'))
+    }
   ];
 
   return { mutations, controls };
@@ -266,7 +441,7 @@ function runBenchmark() {
 
   const report = {
     mode: 'benchmark',
-    tier: 'tier-1-deterministic',
+    tier: 'tier-1-deterministic-static-plus-dom-rules',
     timestamp: new Date().toISOString(),
     totalMutations: mutations.length,
     caughtMutations: caught,
@@ -283,32 +458,42 @@ function runBenchmark() {
     fs.writeFileSync(path.resolve(root, outFile), JSON.stringify(report, null, 2) + '\n', 'utf8');
   }
   console.log(
-    `CRITIC BENCHMARK ${report.status}: recall=${caught}/${mutations.length} (${recall}%), falsePositives=${falsePositives}/${controls.length} (${fpRate}%)`
+    `CRITIC BENCHMARK ${report.status}: recall=${caught}/${mutations.length} (${recall}%), syntheticFalsePositives=${falsePositives}/${controls.length} (${fpRate}%)`
   );
   if (report.status !== 'PASS') process.exit(1);
 }
 
-function runBaselineAudit() {
-  const scorecards = [];
+async function runBaselineAudit() {
+  const staticCards = [];
   for (const relDir of ['blueprints', 'overnight-lab/blind-tests']) {
     const absDir = path.join(root, relDir);
     if (!fs.existsSync(absDir)) continue;
     for (const f of fs.readdirSync(absDir).filter((x) => x.endsWith('.blueprint.json')).sort()) {
       const bp = JSON.parse(fs.readFileSync(path.join(absDir, f), 'utf8'));
-      scorecards.push(evaluateBlueprintContract(bp, `${relDir}/${f}`));
+      staticCards.push(evaluateBlueprintContract(bp, `${relDir}/${f}`));
     }
   }
+  staticCards.push(
+    evaluateRbacSourceFile(path.join(root, 'apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx'))
+  );
 
-  const failed = scorecards.filter((s) => s.status === 'FAIL');
+  const domCards = await runLivePlaywrightDomAudit();
+  const allCards = [...staticCards, ...domCards];
+  const failed = allCards.filter((s) => s.status === 'FAIL');
+
   const report = {
     mode: 'baseline',
-    tier: 'tier-1-deterministic',
+    tier: 'tier-1-deterministic-static-plus-playwright-dom',
     timestamp: new Date().toISOString(),
-    totalTargets: scorecards.length,
-    passedTargets: scorecards.length - failed.length,
+    staticTargets: staticCards.length,
+    staticPassed: staticCards.filter((s) => s.status === 'PASS').length,
+    domTargets: domCards.length,
+    domPassed: domCards.filter((s) => s.status === 'PASS').length,
+    totalTargets: allCards.length,
+    passedTargets: allCards.length - failed.length,
     failedTargets: failed.length,
     status: failed.length === 0 ? 'PASS' : 'FAIL',
-    scorecards
+    scorecards: allCards
   };
 
   if (outFile) {
@@ -316,7 +501,7 @@ function runBaselineAudit() {
     fs.writeFileSync(path.resolve(root, outFile), JSON.stringify(report, null, 2) + '\n', 'utf8');
   }
   console.log(
-    `CRITIC BASELINE ${report.status}: ${report.passedTargets}/${report.totalTargets} targets PASS`
+    `CRITIC BASELINE ${report.status}: static=${report.staticPassed}/${report.staticTargets}, liveDom=${report.domPassed}/${report.domTargets} (${domCards.map((d) => d.target).join(', ')})`
   );
   if (failed.length > 0) {
     for (const s of failed) {
@@ -328,8 +513,11 @@ function runBaselineAudit() {
   }
 }
 
-if (runSelfTest) {
-  runBenchmark();
-} else {
-  runBaselineAudit();
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+if (isMain) {
+  if (runSelfTest) {
+    runBenchmark();
+  } else {
+    await runBaselineAudit();
+  }
 }

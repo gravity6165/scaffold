@@ -57,7 +57,10 @@ const scripts = [
   'scripts/verify-batch2-pc.mjs',
   'scripts/verify-batch3-h5.mjs',
   'scripts/verify-round-a-rsi.mjs',
-  'scripts/verify-formal-invariants.mjs'
+  'scripts/verify-formal-invariants.mjs',
+  'scripts/verify-archetype-runtime-parity.mjs',
+  'scripts/verify-interaction-keyframes.mjs',
+  'scripts/run-autonomous-critic.mjs'
 ];
 
 if (config.surfaces.pc) {

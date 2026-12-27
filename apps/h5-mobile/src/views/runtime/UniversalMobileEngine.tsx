@@ -1610,11 +1610,21 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
       return null;
     }
     const entity = resolveEntity(entities, l2View.entityKey);
+    const l2TemplateId =
+      l2View.kind === 'entity-list'
+        ? 'TPL-27'
+        : l2View.kind === 'entity-form'
+          ? 'TPL-17'
+          : l2View.kind === 'approval'
+            ? 'TPL-14'
+            : 'TPL-13';
+    const l2Dispatch = lookupH5TemplateDispatch(l2TemplateId);
+    const l2Mode = l2Dispatch?.mode ?? resolveH5ModeByCapability(entity.key) ?? 'detail';
 
-    if (l2View.kind === 'entity-list') {
+    if (l2Mode === 'list' && l2View.kind === 'entity-list') {
       const rows = store.listRecords(l2View.entityKey);
       return (
-        <div data-testid="blueprint-entity-list" className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
+        <div data-testid="blueprint-entity-list" data-template-id={l2TemplateId} data-template-mode={l2Mode} className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
           <MobileNavBar
             title={entity.label ?? l2View.entityKey}
             onBack={() => setL2View(null)}
@@ -1688,7 +1698,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
       );
     }
 
-    if (l2View.kind === 'entity-form') {
+    if (l2Mode === 'form' && l2View.kind === 'entity-form') {
       return (
         <BlueprintEntityFormScreen
           store={store}
@@ -1700,7 +1710,8 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
       );
     }
 
-    const record = store.getRecord(l2View.entityKey, l2View.recordId);
+    const recordId = 'recordId' in l2View ? l2View.recordId : '';
+    const record = recordId ? store.getRecord(l2View.entityKey, recordId) : undefined;
     if (!record) {
       return (
         <div className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
@@ -1712,7 +1723,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
       );
     }
 
-    if (l2View.kind === 'approval') {
+    if (l2Mode === 'approval' && l2View.kind === 'approval') {
       return (
         <BlueprintApprovalScreen
           store={store}
@@ -1748,10 +1759,19 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
   };
 
   const renderL1 = () => {
-    if (activeTab === 'messages') {
+    const l1TemplateId =
+      activeTab === 'messages'
+        ? 'TPL-09'
+        : activeTab === 'todo'
+          ? 'TPL-10'
+          : activeTab === 'profile'
+            ? 'TPL-06'
+            : 'TPL-04';
+    const l1Mode = lookupH5TemplateDispatch(l1TemplateId)?.mode ?? resolveH5ModeByCapability('app-launcher') ?? 'workspace';
+    if (l1Mode === 'messages') {
       const logs = snapshot.auditLogs;
       return (
-        <div data-testid="blueprint-messages-tab" className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
+        <div data-testid="blueprint-messages-tab" data-template-id={l1TemplateId} data-template-mode={l1Mode} className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
           <MobileNavBar title="消息" className="shrink-0" />
           <main className="scrollbar-none min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-3">
             {logs.length === 0 ? (
@@ -1810,7 +1830,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
       );
     }
 
-    if (activeTab === 'todo') {
+    if (l1Mode === 'todo') {
       return (
         <div data-testid="blueprint-todo-tab" className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
           <MobileNavBar title="待办" className="shrink-0" />
@@ -1899,7 +1919,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
       );
     }
 
-    if (activeTab === 'profile') {
+    if (l1Mode === 'profile') {
       return (
         <div data-testid="blueprint-profile-tab" className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
           <MobileNavBar title="我的" className="shrink-0" />
