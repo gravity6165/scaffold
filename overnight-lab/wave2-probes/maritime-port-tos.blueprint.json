@@ -1,0 +1,641 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "maritime-port-tos",
+  "shortName": "港口码头TOS",
+  "name": "港口集装箱码头作业与泊位调度系统",
+  "systemType": "港口TOS",
+  "industry": "航运港口与集装箱码头",
+  "complexity": "标准",
+  "domain": {
+    "id": "maritime-port-tos",
+    "key": "maritime-port-tos",
+    "name": "港口集装箱码头作业与泊位调度系统",
+    "requiresLedger": false,
+    "description": "面向国际集装箱码头的泊位资源、靠港船期计划与闸口集卡箱管作业平台。",
+    "roles": [
+      {
+        "id": "port_captain",
+        "label": "码头值班长",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "berth_planner",
+        "label": "泊位计划员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "gate_clerk",
+        "label": "闸口理货员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": [
+      "北港集装箱一期",
+      "深水泊位调度室",
+      "智能闸口作业区",
+      "堆场中控中心"
+    ],
+    "people": [
+      "顾承志",
+      "沈知遥",
+      "何俊涛",
+      "陆婉清"
+    ],
+    "titles": [
+      "中远海运星辰轮B3泊位靠离作业",
+      "马士基北欧线8500TEU卸船计划",
+      "洋山至宁波内支线集卡出闸核验",
+      "冷冻箱区夜间插电巡检与放行单"
+    ]
+  },
+  "entities": [
+    {
+      "id": "berth_bay",
+      "name": "泊位资源",
+      "shortName": "泊位资源",
+      "createButtonLabel": "新增泊位",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "berthCode",
+          "label": "泊位编码",
+          "type": "string"
+        },
+        {
+          "name": "quayCraneCount",
+          "label": "桥吊数量",
+          "type": "number"
+        },
+        {
+          "name": "draftDepthM",
+          "label": "水深米数",
+          "type": "number"
+        },
+        {
+          "name": "maxLoaM",
+          "label": "最大船长",
+          "type": "number"
+        },
+        {
+          "name": "maintenanceAt",
+          "label": "检修日期",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "name": "remark",
+          "label": "靠泊限制",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "vessel_call",
+      "name": "靠港船期",
+      "shortName": "靠港船期",
+      "createButtonLabel": "新建船期",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "voyageNo",
+          "label": "航次编号",
+          "type": "string"
+        },
+        {
+          "name": "vesselName",
+          "label": "船名",
+          "type": "string"
+        },
+        {
+          "name": "shippingLine",
+          "label": "船公司",
+          "type": "string"
+        },
+        {
+          "name": "teuVolume",
+          "label": "装卸箱量",
+          "type": "number"
+        },
+        {
+          "name": "etaTime",
+          "label": "预计抵港",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "name": "etdTime",
+          "label": "预计离港",
+          "type": "datetime",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "container_gate",
+      "name": "闸口箱管单",
+      "shortName": "闸口箱管",
+      "createButtonLabel": "录入过闸",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "gatePassNo",
+          "label": "过闸单号",
+          "type": "string"
+        },
+        {
+          "name": "containerNo",
+          "label": "集装箱号",
+          "type": "string"
+        },
+        {
+          "name": "isoType",
+          "label": "箱型尺寸",
+          "type": "string"
+        },
+        {
+          "name": "grossWeightKg",
+          "label": "箱货毛重",
+          "type": "number"
+        },
+        {
+          "name": "gateInAt",
+          "label": "过闸时间",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "name": "sealStatus",
+          "label": "铅封状态",
+          "type": "string",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "vessel_call",
+      "initialState": "anchored",
+      "states": [
+        {
+          "id": "anchored",
+          "label": "锚地待泊",
+          "category": "draft"
+        },
+        {
+          "id": "berthed_ops",
+          "label": "靠泊装卸中",
+          "category": "in_progress"
+        },
+        {
+          "id": "sailed",
+          "label": "已解缆离港",
+          "category": "completed"
+        },
+        {
+          "id": "delayed",
+          "label": "因雾延航",
+          "category": "rejected"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "anchored",
+          "to": "berthed_ops",
+          "action": "berth_vessel",
+          "allowedRoles": [
+            "berth_planner",
+            "port_captain"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "berthed_ops",
+          "to": "sailed",
+          "action": "depart_vessel",
+          "allowedRoles": [
+            "port_captain"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "anchored",
+          "to": "delayed",
+          "action": "hold_anchorage",
+          "allowedRoles": [
+            "port_captain"
+          ],
+          "guard": "",
+          "isException": true
+        }
+      ]
+    },
+    {
+      "entity": "container_gate",
+      "initialState": "queued",
+      "states": [
+        {
+          "id": "queued",
+          "label": "预约待闸",
+          "category": "draft"
+        },
+        {
+          "id": "inspecting",
+          "label": "验箱核封中",
+          "category": "in_progress"
+        },
+        {
+          "id": "released",
+          "label": "抬杆放行",
+          "category": "completed"
+        },
+        {
+          "id": "held_customs",
+          "label": "海关布控扣箱",
+          "category": "rejected"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "queued",
+          "to": "inspecting",
+          "action": "start_tally",
+          "allowedRoles": [
+            "gate_clerk",
+            "port_captain"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "inspecting",
+          "to": "released",
+          "action": "release_gate",
+          "allowedRoles": [
+            "gate_clerk",
+            "port_captain"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "inspecting",
+          "to": "held_customs",
+          "action": "customs_hold",
+          "allowedRoles": [
+            "port_captain"
+          ],
+          "guard": "",
+          "isException": true
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": {
+    "port_captain": {
+      "label": "码头值班长",
+      "modules": [
+        "overview-dashboard",
+        "mod-berth_bay",
+        "mod-vessel_call",
+        "mod-container_gate"
+      ],
+      "entities": {
+        "berth_bay": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "vessel_call": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "container_gate": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ]
+      }
+    },
+    "berth_planner": {
+      "label": "泊位计划员",
+      "modules": [
+        "overview-dashboard",
+        "mod-berth_bay",
+        "mod-vessel_call"
+      ],
+      "entities": {
+        "berth_bay": [
+          "read",
+          "update"
+        ],
+        "vessel_call": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    },
+    "gate_clerk": {
+      "label": "闸口理货员",
+      "modules": [
+        "mod-container_gate"
+      ],
+      "entities": {
+        "container_gate": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    }
+  },
+  "workflows": [
+    {
+      "id": "wf-vessel_call-berth",
+      "name": "靠泊窗口调整审批流",
+      "entity": "vessel_call",
+      "trigger": "submit",
+      "steps": [
+        {
+          "id": "step-plan",
+          "label": "提交泊位窗口",
+          "role": "berth_planner"
+        },
+        {
+          "id": "step-approve",
+          "label": "值班长核准靠泊",
+          "role": "port_captain"
+        }
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "港区总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "port_captain",
+        "berth_planner"
+      ],
+      "entities": [
+        "berth_bay",
+        "vessel_call",
+        "container_gate"
+      ]
+    },
+    {
+      "moduleId": "mod-berth_bay",
+      "moduleName": "泊位资源",
+      "route": "/berth-bay",
+      "floorplan": "list",
+      "primaryEntity": "berth_bay",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "port_captain",
+        "berth_planner"
+      ],
+      "entities": [
+        "berth_bay"
+      ]
+    },
+    {
+      "moduleId": "mod-vessel_call",
+      "moduleName": "靠港船期",
+      "route": "/vessel-call",
+      "floorplan": "list",
+      "primaryEntity": "vessel_call",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "port_captain",
+        "berth_planner"
+      ],
+      "entities": [
+        "vessel_call"
+      ]
+    },
+    {
+      "moduleId": "mod-container_gate",
+      "moduleName": "闸口箱管",
+      "route": "/container-gate",
+      "floorplan": "list",
+      "primaryEntity": "container_gate",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "port_captain",
+        "gate_clerk"
+      ],
+      "entities": [
+        "container_gate"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "港区工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "port_captain",
+        "berth_planner",
+        "gate_clerk"
+      ],
+      "entities": [
+        "vessel_call",
+        "container_gate"
+      ]
+    },
+    {
+      "moduleId": "m-vessel_call",
+      "moduleName": "靠港船期",
+      "scenario": "list",
+      "route": "/vessel-call",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "port_captain",
+        "berth_planner"
+      ],
+      "entities": [
+        "vessel_call"
+      ]
+    },
+    {
+      "moduleId": "m-container_gate",
+      "moduleName": "闸口箱管",
+      "scenario": "list",
+      "route": "/container-gate",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "port_captain",
+        "gate_clerk"
+      ],
+      "entities": [
+        "container_gate"
+      ]
+    },
+    {
+      "moduleId": "m-berth_bay",
+      "moduleName": "泊位资源",
+      "scenario": "list",
+      "route": "/berth-bay",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "port_captain",
+        "berth_planner"
+      ],
+      "entities": [
+        "berth_bay"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-berth_bay",
+      "label": "泊位资源",
+      "group": "港区基础",
+      "roles": [
+        "port_captain",
+        "berth_planner"
+      ],
+      "dutyType": "query",
+      "targetRoute": "/berth-bay",
+      "targetEntity": "berth_bay"
+    },
+    {
+      "tileId": "tile-vessel_call",
+      "label": "靠港船期",
+      "group": "船期作业",
+      "roles": [
+        "port_captain",
+        "berth_planner"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/vessel-call",
+      "targetEntity": "vessel_call"
+    },
+    {
+      "tileId": "tile-container_gate",
+      "label": "闸口箱管",
+      "group": "闸口作业",
+      "roles": [
+        "port_captain",
+        "gate_clerk"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/container-gate",
+      "targetEntity": "container_gate"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "vessel_call",
+      "to": "berth_bay",
+      "type": "reference"
+    },
+    {
+      "from": "container_gate",
+      "to": "vessel_call",
+      "type": "reference"
+    }
+  ],
+  "orchestrations": [],
+  "demoScripts": [
+    {
+      "id": "ds-maritime-port-tos-01",
+      "title": "港口码头TOS核心单据全流程演示",
+      "role": "port_captain",
+      "steps": [
+        {
+          "action": "查看靠港船期列表并新建单据",
+          "actorRole": "berth_planner",
+          "route": "/vessel-call"
+        },
+        {
+          "action": "推进状态至靠泊装卸中",
+          "actorRole": "port_captain",
+          "route": "/vessel-call"
+        }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "as-maritime-port-tos-01",
+      "title": "闸口箱管单异常闭环验收",
+      "actorRole": "port_captain",
+      "given": "存在待处理的闸口箱管单",
+      "when": "port_captain完成复核处置",
+      "then": "单据状态流转至终态并留存记录"
+    }
+  ],
+  "businessRules": [
+    "集装箱号与航次编号采用等宽字体显示",
+    "海关布控扣箱须由码头值班长复核解除"
+  ],
+  "terminology": {
+    "core": "港口TOS"
+  },
+  "forbiddenTerms": [
+    "TBD",
+    "Lorem ipsum"
+  ]
+}

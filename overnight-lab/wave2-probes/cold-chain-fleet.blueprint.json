@@ -1,0 +1,659 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "cold-chain-fleet",
+  "shortName": "冷链车队调度",
+  "name": "冷链物流车队调度与温控监控平台",
+  "systemType": "冷链TMS",
+  "industry": "冷链物流与温控运输",
+  "complexity": "标准",
+  "domain": {
+    "id": "cold-chain-fleet",
+    "key": "cold-chain-fleet",
+    "name": "冷链物流车队调度与温控监控平台",
+    "requiresLedger": false,
+    "description": "面向医药生物制品与生鲜冷链干线的车辆资产、冷链运单与温控异常闭环调度平台。",
+    "roles": [
+      {
+        "id": "fleet_director",
+        "label": "调度总监",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "dispatcher",
+        "label": "线路调度员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "cold_driver",
+        "label": "冷藏车司机",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": [
+      "华东冷链枢纽",
+      "华南医药专线",
+      "西南生鲜干线",
+      "温控质检中心"
+    ],
+    "people": [
+      "周明轩",
+      "林若曦",
+      "郑海峰",
+      "宋佳宁"
+    ],
+    "titles": [
+      "上海至成都mRNA试剂2-8℃干线运单",
+      "广州至北京车厘子冷柜直达班次",
+      "苏州至武汉胰岛素双温区冷链配送",
+      "青岛至西安深海三文鱼-18℃冷冻运单"
+    ]
+  },
+  "entities": [
+    {
+      "id": "reefer_truck",
+      "name": "冷藏车辆",
+      "shortName": "冷藏车",
+      "createButtonLabel": "录入车辆",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "plateNo",
+          "label": "车牌号码",
+          "type": "string"
+        },
+        {
+          "name": "reeferUnitModel",
+          "label": "冷机型号",
+          "type": "string"
+        },
+        {
+          "name": "tempRange",
+          "label": "核定温区",
+          "type": "string"
+        },
+        {
+          "name": "loadCapacityKg",
+          "label": "额定载重",
+          "type": "number"
+        },
+        {
+          "name": "calibrationDue",
+          "label": "校验到期",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "name": "remark",
+          "label": "车况备注",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "cold_waybill",
+      "name": "冷链运单",
+      "shortName": "冷链运单",
+      "createButtonLabel": "新建运单",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "waybillNo",
+          "label": "运单编号",
+          "type": "string"
+        },
+        {
+          "name": "cargoName",
+          "label": "货物名称",
+          "type": "string"
+        },
+        {
+          "name": "targetTempC",
+          "label": "目标温度",
+          "type": "number"
+        },
+        {
+          "name": "originHub",
+          "label": "始发枢纽",
+          "type": "string"
+        },
+        {
+          "name": "destHub",
+          "label": "目的站点",
+          "type": "string"
+        },
+        {
+          "name": "plannedDepartAt",
+          "label": "计划发车",
+          "type": "datetime",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "temp_excursion",
+      "name": "温控异常单",
+      "shortName": "温控异常",
+      "createButtonLabel": "登记异常",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "excursionNo",
+          "label": "异常单号",
+          "type": "string"
+        },
+        {
+          "name": "waybillNo",
+          "label": "关联运单",
+          "type": "string"
+        },
+        {
+          "name": "peakTempC",
+          "label": "峰值温度",
+          "type": "number"
+        },
+        {
+          "name": "durationMinutes",
+          "label": "超温时长",
+          "type": "number"
+        },
+        {
+          "name": "detectedAt",
+          "label": "触发时间",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "name": "dispositionNote",
+          "label": "处置说明",
+          "type": "string",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "cold_waybill",
+      "initialState": "precooling",
+      "states": [
+        {
+          "id": "precooling",
+          "label": "车厢预冷中",
+          "category": "draft"
+        },
+        {
+          "id": "in_transit",
+          "label": "干线运输中",
+          "category": "in_progress"
+        },
+        {
+          "id": "signed_off",
+          "label": "冷链已签收",
+          "category": "completed"
+        },
+        {
+          "id": "rerouted",
+          "label": "应急改派",
+          "category": "rejected"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "precooling",
+          "to": "in_transit",
+          "action": "dispatch_truck",
+          "allowedRoles": [
+            "dispatcher",
+            "fleet_director"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "in_transit",
+          "to": "signed_off",
+          "action": "confirm_delivery",
+          "allowedRoles": [
+            "cold_driver",
+            "dispatcher"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "in_transit",
+          "to": "rerouted",
+          "action": "trigger_reroute",
+          "allowedRoles": [
+            "fleet_director"
+          ],
+          "guard": "",
+          "isException": true
+        }
+      ]
+    },
+    {
+      "entity": "temp_excursion",
+      "initialState": "alarm_raised",
+      "states": [
+        {
+          "id": "alarm_raised",
+          "label": "超温告警中",
+          "category": "draft"
+        },
+        {
+          "id": "inspecting",
+          "label": "远程排查中",
+          "category": "in_progress"
+        },
+        {
+          "id": "recovered",
+          "label": "复温放行",
+          "category": "completed"
+        },
+        {
+          "id": "scrapped",
+          "label": "报废隔离",
+          "category": "rejected"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "alarm_raised",
+          "to": "inspecting",
+          "action": "ack_alarm",
+          "allowedRoles": [
+            "dispatcher",
+            "fleet_director"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "inspecting",
+          "to": "recovered",
+          "action": "release_cargo",
+          "allowedRoles": [
+            "fleet_director"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "inspecting",
+          "to": "scrapped",
+          "action": "quarantine_cargo",
+          "allowedRoles": [
+            "fleet_director"
+          ],
+          "guard": "",
+          "isException": true
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": {
+    "fleet_director": {
+      "label": "调度总监",
+      "modules": [
+        "overview-dashboard",
+        "mod-reefer_truck",
+        "mod-cold_waybill",
+        "mod-temp_excursion"
+      ],
+      "entities": {
+        "reefer_truck": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "cold_waybill": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "temp_excursion": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ]
+      }
+    },
+    "dispatcher": {
+      "label": "线路调度员",
+      "modules": [
+        "overview-dashboard",
+        "mod-reefer_truck",
+        "mod-cold_waybill",
+        "mod-temp_excursion"
+      ],
+      "entities": {
+        "reefer_truck": [
+          "read",
+          "update"
+        ],
+        "cold_waybill": [
+          "read",
+          "create",
+          "update"
+        ],
+        "temp_excursion": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    },
+    "cold_driver": {
+      "label": "冷藏车司机",
+      "modules": [
+        "mod-cold_waybill",
+        "mod-temp_excursion"
+      ],
+      "entities": {
+        "reefer_truck": [
+          "read"
+        ],
+        "cold_waybill": [
+          "read",
+          "update"
+        ],
+        "temp_excursion": [
+          "read",
+          "create"
+        ]
+      }
+    }
+  },
+  "workflows": [
+    {
+      "id": "wf-temp_excursion-dispose",
+      "name": "温控异常处置审批流",
+      "entity": "temp_excursion",
+      "trigger": "submit",
+      "steps": [
+        {
+          "id": "step-report",
+          "label": "上报温控曲线",
+          "role": "dispatcher"
+        },
+        {
+          "id": "step-decide",
+          "label": "总监放行或隔离",
+          "role": "fleet_director"
+        }
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "运力总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "fleet_director",
+        "dispatcher"
+      ],
+      "entities": [
+        "reefer_truck",
+        "cold_waybill",
+        "temp_excursion"
+      ]
+    },
+    {
+      "moduleId": "mod-reefer_truck",
+      "moduleName": "冷藏车辆",
+      "route": "/reefer-truck",
+      "floorplan": "list",
+      "primaryEntity": "reefer_truck",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "fleet_director",
+        "dispatcher"
+      ],
+      "entities": [
+        "reefer_truck"
+      ]
+    },
+    {
+      "moduleId": "mod-cold_waybill",
+      "moduleName": "冷链运单",
+      "route": "/cold-waybill",
+      "floorplan": "list",
+      "primaryEntity": "cold_waybill",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "fleet_director",
+        "dispatcher",
+        "cold_driver"
+      ],
+      "entities": [
+        "cold_waybill"
+      ]
+    },
+    {
+      "moduleId": "mod-temp_excursion",
+      "moduleName": "温控异常",
+      "route": "/temp-excursion",
+      "floorplan": "list",
+      "primaryEntity": "temp_excursion",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "fleet_director",
+        "dispatcher",
+        "cold_driver"
+      ],
+      "entities": [
+        "temp_excursion"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "冷链工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "fleet_director",
+        "dispatcher",
+        "cold_driver"
+      ],
+      "entities": [
+        "cold_waybill",
+        "temp_excursion"
+      ]
+    },
+    {
+      "moduleId": "m-cold_waybill",
+      "moduleName": "冷链运单",
+      "scenario": "list",
+      "route": "/cold-waybill",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "fleet_director",
+        "dispatcher",
+        "cold_driver"
+      ],
+      "entities": [
+        "cold_waybill"
+      ]
+    },
+    {
+      "moduleId": "m-temp_excursion",
+      "moduleName": "温控异常",
+      "scenario": "list",
+      "route": "/temp-excursion",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "fleet_director",
+        "dispatcher",
+        "cold_driver"
+      ],
+      "entities": [
+        "temp_excursion"
+      ]
+    },
+    {
+      "moduleId": "m-reefer_truck",
+      "moduleName": "冷藏车辆",
+      "scenario": "list",
+      "route": "/reefer-truck",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "fleet_director",
+        "dispatcher"
+      ],
+      "entities": [
+        "reefer_truck"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-reefer_truck",
+      "label": "冷藏车辆",
+      "group": "车队资产",
+      "roles": [
+        "fleet_director",
+        "dispatcher"
+      ],
+      "dutyType": "query",
+      "targetRoute": "/reefer-truck",
+      "targetEntity": "reefer_truck"
+    },
+    {
+      "tileId": "tile-cold_waybill",
+      "label": "冷链运单",
+      "group": "干线调度",
+      "roles": [
+        "fleet_director",
+        "dispatcher",
+        "cold_driver"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/cold-waybill",
+      "targetEntity": "cold_waybill"
+    },
+    {
+      "tileId": "tile-temp_excursion",
+      "label": "温控异常",
+      "group": "干线调度",
+      "roles": [
+        "fleet_director",
+        "dispatcher",
+        "cold_driver"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/temp-excursion",
+      "targetEntity": "temp_excursion"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "temp_excursion",
+      "to": "cold_waybill",
+      "type": "reference"
+    },
+    {
+      "from": "cold_waybill",
+      "to": "reefer_truck",
+      "type": "reference"
+    }
+  ],
+  "orchestrations": [],
+  "demoScripts": [
+    {
+      "id": "ds-cold-chain-fleet-01",
+      "title": "冷链车队调度核心单据全流程演示",
+      "role": "fleet_director",
+      "steps": [
+        {
+          "action": "查看冷链运单列表并新建单据",
+          "actorRole": "dispatcher",
+          "route": "/cold-waybill"
+        },
+        {
+          "action": "推进状态至干线运输中",
+          "actorRole": "fleet_director",
+          "route": "/cold-waybill"
+        }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "as-cold-chain-fleet-01",
+      "title": "温控异常单异常闭环验收",
+      "actorRole": "fleet_director",
+      "given": "存在待处理的温控异常单",
+      "when": "fleet_director完成复核处置",
+      "then": "单据状态流转至终态并留存记录"
+    }
+  ],
+  "businessRules": [
+    "所有超温异常须在触发后15分钟内完成远程排查响应",
+    "单号与车牌号使用等宽字体展示"
+  ],
+  "terminology": {
+    "core": "冷链TMS"
+  },
+  "forbiddenTerms": [
+    "TBD",
+    "Lorem ipsum"
+  ]
+}

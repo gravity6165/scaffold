@@ -1,0 +1,637 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "semiconductor-fab-mes",
+  "shortName": "晶圆厂MES",
+  "name": "半导体晶圆厂工单与良率监控系统",
+  "systemType": "晶圆MES",
+  "industry": "半导体制造与晶圆代工",
+  "complexity": "标准",
+  "domain": {
+    "id": "semiconductor-fab-mes",
+    "key": "semiconductor-fab-mes",
+    "name": "半导体晶圆厂工单与良率监控系统",
+    "requiresLedger": false,
+    "description": "面向12英寸晶圆代工厂的批次流转、光刻蚀刻机台点检保养与良率异常扣留放行平台。",
+    "roles": [
+      {
+        "id": "ye_lead",
+        "label": "良率工程师主管",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "fab_engineer",
+        "label": "制程工程师",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "tool_tech",
+        "label": "设备保养技师",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": [
+      "Fab1黄光区",
+      "Fab1蚀刻区",
+      "薄膜沉积科",
+      "良率分析中心"
+    ],
+    "people": [
+      "梁文杰",
+      "徐思远",
+      "陈嘉禾",
+      "吴佩珊"
+    ],
+    "titles": [
+      "28nm逻辑晶圆Lot-W2609流片追踪",
+      "EUV光刻机LTH-04周期性校准保养",
+      "铜互连CMP缺陷密度偏高扣留评审",
+      "65nm车规MCU批次终测良率放行"
+    ]
+  },
+  "entities": [
+    {
+      "id": "wafer_lot",
+      "name": "晶圆批次",
+      "shortName": "晶圆批次",
+      "createButtonLabel": "新建批次",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "lotId",
+          "label": "批次编号",
+          "type": "string"
+        },
+        {
+          "name": "techNode",
+          "label": "工艺节点",
+          "type": "string"
+        },
+        {
+          "name": "waferCount",
+          "label": "晶圆片数",
+          "type": "number"
+        },
+        {
+          "name": "yieldRatePct",
+          "label": "当前良率",
+          "type": "number"
+        },
+        {
+          "name": "dueDate",
+          "label": "交期时间",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "name": "fabBay",
+          "label": "所在洁净区",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "fab_tool_pm",
+      "name": "机台保养单",
+      "shortName": "机台保养",
+      "createButtonLabel": "创建保养",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "pmOrderNo",
+          "label": "保养单号",
+          "type": "string"
+        },
+        {
+          "name": "toolCode",
+          "label": "机台编码",
+          "type": "string"
+        },
+        {
+          "name": "pmType",
+          "label": "保养周期",
+          "type": "string"
+        },
+        {
+          "name": "downtimeHours",
+          "label": "停机小时",
+          "type": "number"
+        },
+        {
+          "name": "scheduledAt",
+          "label": "计划保养",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "name": "checklistNote",
+          "label": "点检摘要",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "yield_hold",
+      "name": "良率扣留单",
+      "shortName": "良率扣留",
+      "createButtonLabel": "发起扣留",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "holdNo",
+          "label": "扣留单号",
+          "type": "string"
+        },
+        {
+          "name": "lotId",
+          "label": "涉事批次",
+          "type": "string"
+        },
+        {
+          "name": "defectCode",
+          "label": "缺陷代码",
+          "type": "string"
+        },
+        {
+          "name": "affectedWafers",
+          "label": "受影响片数",
+          "type": "number"
+        },
+        {
+          "name": "heldAt",
+          "label": "扣留时间",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "name": "rootCause",
+          "label": "根因分析",
+          "type": "string",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "fab_tool_pm",
+      "initialState": "scheduled",
+      "states": [
+        {
+          "id": "scheduled",
+          "label": "待停机保养",
+          "category": "draft"
+        },
+        {
+          "id": "servicing",
+          "label": "腔体保养中",
+          "category": "in_progress"
+        },
+        {
+          "id": "qualified",
+          "label": "复机验收合格",
+          "category": "completed"
+        },
+        {
+          "id": "failed_qual",
+          "label": "颗粒度超标",
+          "category": "rejected"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "scheduled",
+          "to": "servicing",
+          "action": "lock_tool",
+          "allowedRoles": [
+            "tool_tech",
+            "ye_lead"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "servicing",
+          "to": "qualified",
+          "action": "pass_qual",
+          "allowedRoles": [
+            "fab_engineer",
+            "ye_lead"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "servicing",
+          "to": "failed_qual",
+          "action": "reject_qual",
+          "allowedRoles": [
+            "ye_lead"
+          ],
+          "guard": "",
+          "isException": true
+        }
+      ]
+    },
+    {
+      "entity": "yield_hold",
+      "initialState": "on_hold",
+      "states": [
+        {
+          "id": "on_hold",
+          "label": "批次扣留中",
+          "category": "draft"
+        },
+        {
+          "id": "failure_analysis",
+          "label": "失效分析中",
+          "category": "in_progress"
+        },
+        {
+          "id": "released_prod",
+          "label": "特采放行",
+          "category": "completed"
+        },
+        {
+          "id": "scrapped_lot",
+          "label": "报废处置",
+          "category": "rejected"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "on_hold",
+          "to": "failure_analysis",
+          "action": "start_fa",
+          "allowedRoles": [
+            "fab_engineer",
+            "ye_lead"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "failure_analysis",
+          "to": "released_prod",
+          "action": "waive_release",
+          "allowedRoles": [
+            "ye_lead"
+          ],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "failure_analysis",
+          "to": "scrapped_lot",
+          "action": "scrap_wafers",
+          "allowedRoles": [
+            "ye_lead"
+          ],
+          "guard": "",
+          "isException": true
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": {
+    "ye_lead": {
+      "label": "良率工程师主管",
+      "modules": [
+        "overview-dashboard",
+        "mod-wafer_lot",
+        "mod-fab_tool_pm",
+        "mod-yield_hold"
+      ],
+      "entities": {
+        "wafer_lot": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "fab_tool_pm": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ],
+        "yield_hold": [
+          "read",
+          "create",
+          "update",
+          "approve"
+        ]
+      }
+    },
+    "fab_engineer": {
+      "label": "制程工程师",
+      "modules": [
+        "overview-dashboard",
+        "mod-wafer_lot",
+        "mod-yield_hold"
+      ],
+      "entities": {
+        "wafer_lot": [
+          "read",
+          "create",
+          "update"
+        ],
+        "yield_hold": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    },
+    "tool_tech": {
+      "label": "设备保养技师",
+      "modules": [
+        "mod-fab_tool_pm"
+      ],
+      "entities": {
+        "fab_tool_pm": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    }
+  },
+  "workflows": [
+    {
+      "id": "wf-yield_hold-mrb",
+      "name": "MRB良率扣留放行评审流",
+      "entity": "yield_hold",
+      "trigger": "submit",
+      "steps": [
+        {
+          "id": "step-fa",
+          "label": "提交失效分析",
+          "role": "fab_engineer"
+        },
+        {
+          "id": "step-mrb",
+          "label": "良率主管拍板放行",
+          "role": "ye_lead"
+        }
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "良率总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "ye_lead",
+        "fab_engineer"
+      ],
+      "entities": [
+        "wafer_lot",
+        "fab_tool_pm",
+        "yield_hold"
+      ]
+    },
+    {
+      "moduleId": "mod-wafer_lot",
+      "moduleName": "晶圆批次",
+      "route": "/wafer-lot",
+      "floorplan": "list",
+      "primaryEntity": "wafer_lot",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "ye_lead",
+        "fab_engineer"
+      ],
+      "entities": [
+        "wafer_lot"
+      ]
+    },
+    {
+      "moduleId": "mod-fab_tool_pm",
+      "moduleName": "机台保养",
+      "route": "/fab-tool-pm",
+      "floorplan": "list",
+      "primaryEntity": "fab_tool_pm",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "ye_lead",
+        "tool_tech"
+      ],
+      "entities": [
+        "fab_tool_pm"
+      ]
+    },
+    {
+      "moduleId": "mod-yield_hold",
+      "moduleName": "良率扣留",
+      "route": "/yield-hold",
+      "floorplan": "list",
+      "primaryEntity": "yield_hold",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": [
+        "ye_lead",
+        "fab_engineer"
+      ],
+      "entities": [
+        "yield_hold"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "Fab工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "ye_lead",
+        "fab_engineer",
+        "tool_tech"
+      ],
+      "entities": [
+        "fab_tool_pm",
+        "yield_hold"
+      ]
+    },
+    {
+      "moduleId": "m-fab_tool_pm",
+      "moduleName": "机台保养",
+      "scenario": "list",
+      "route": "/fab-tool-pm",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "ye_lead",
+        "tool_tech"
+      ],
+      "entities": [
+        "fab_tool_pm"
+      ]
+    },
+    {
+      "moduleId": "m-yield_hold",
+      "moduleName": "良率扣留",
+      "scenario": "list",
+      "route": "/yield-hold",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "ye_lead",
+        "fab_engineer"
+      ],
+      "entities": [
+        "yield_hold"
+      ]
+    },
+    {
+      "moduleId": "m-wafer_lot",
+      "moduleName": "晶圆批次",
+      "scenario": "list",
+      "route": "/wafer-lot",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "ye_lead",
+        "fab_engineer"
+      ],
+      "entities": [
+        "wafer_lot"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-wafer_lot",
+      "label": "晶圆批次",
+      "group": "产线追踪",
+      "roles": [
+        "ye_lead",
+        "fab_engineer"
+      ],
+      "dutyType": "query",
+      "targetRoute": "/wafer-lot",
+      "targetEntity": "wafer_lot"
+    },
+    {
+      "tileId": "tile-fab_tool_pm",
+      "label": "机台保养",
+      "group": "设备保障",
+      "roles": [
+        "ye_lead",
+        "tool_tech"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/fab-tool-pm",
+      "targetEntity": "fab_tool_pm"
+    },
+    {
+      "tileId": "tile-yield_hold",
+      "label": "良率扣留",
+      "group": "良率管控",
+      "roles": [
+        "ye_lead",
+        "fab_engineer"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/yield-hold",
+      "targetEntity": "yield_hold"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "yield_hold",
+      "to": "wafer_lot",
+      "type": "reference"
+    }
+  ],
+  "orchestrations": [],
+  "demoScripts": [
+    {
+      "id": "ds-semiconductor-fab-mes-01",
+      "title": "晶圆厂MES核心单据全流程演示",
+      "role": "ye_lead",
+      "steps": [
+        {
+          "action": "查看机台保养单列表并新建单据",
+          "actorRole": "fab_engineer",
+          "route": "/fab-tool-pm"
+        },
+        {
+          "action": "推进状态至腔体保养中",
+          "actorRole": "ye_lead",
+          "route": "/fab-tool-pm"
+        }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "as-semiconductor-fab-mes-01",
+      "title": "良率扣留单异常闭环验收",
+      "actorRole": "ye_lead",
+      "given": "存在待处理的良率扣留单",
+      "when": "ye_lead完成复核处置",
+      "then": "单据状态流转至终态并留存记录"
+    }
+  ],
+  "businessRules": [
+    "批号与机台编码统一等宽字体显示",
+    "良率扣留单放行需良率主管复核签批"
+  ],
+  "terminology": {
+    "core": "晶圆MES"
+  },
+  "forbiddenTerms": [
+    "TBD",
+    "Lorem ipsum"
+  ]
+}

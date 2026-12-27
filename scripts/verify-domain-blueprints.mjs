@@ -504,6 +504,7 @@ function validateBlueprintV2(blueprint, label, options) {
   }
 
   const terminalFallbackNames = new Set(['completed', 'cancelled', 'closed', 'converted']);
+  const terminalCategories = new Set(['terminal', 'completed', 'rejected', 'cancelled', 'closed', 'archived']);
   const stateMachines = Array.isArray(blueprint.stateMachines) ? blueprint.stateMachines : [];
   const stateMachineStatesByEntity = new Map();
   const allTransitions = [];
@@ -633,7 +634,7 @@ function validateBlueprintV2(blueprint, label, options) {
     const seenStateForDeadEnd = new Set();
     for (const entry of stateEntries) {
       const isTerminal =
-        entry.category === 'terminal' ||
+        terminalCategories.has(entry.category) ||
         (!entry.category && terminalFallbackNames.has(entry.id));
       if (isTerminal) {
         terminalStates.add(entry.id);
@@ -1307,6 +1308,14 @@ if (isMainModule) {
     const resV2SmBadFromTo = validateBlueprint(v2SmBadFromToBlueprint, 'v2-sm-from-to', sampleArch, sampleCap, sampleV2Opts);
     const resV2SmBadRole = validateBlueprint(v2SmBadRoleBlueprint, 'v2-sm-role', sampleArch, sampleCap, sampleV2Opts);
     const resV2SmDeadEnd = validateBlueprint(v2SmDeadEndBlueprint, 'v2-sm-dead-end', sampleArch, sampleCap, sampleV2Opts);
+    const v2SmCompletedTerminalBlueprint = JSON.parse(JSON.stringify(goodV2Blueprint));
+    v2SmCompletedTerminalBlueprint.stateMachines = [{
+      ...v2SmCompletedTerminalBlueprint.stateMachines[0],
+      states: v2SmCompletedTerminalBlueprint.stateMachines[0].states.map((st, idx, arr) =>
+        idx === arr.length - 1 ? { ...st, category: 'completed' } : st
+      )
+    }];
+    const resV2SmCompletedTerminal = validateBlueprint(v2SmCompletedTerminalBlueprint, 'v2-sm-completed-terminal', sampleArch, sampleCap, sampleV2Opts);
     const resV2SmUnreachable = validateBlueprint(v2SmUnreachableIslandBlueprint, 'v2-sm-unreachable', sampleArch, sampleCap, sampleV2Opts);
     const resV2SmTrapCycle = validateBlueprint(v2SmTrapCycleBlueprint, 'v2-sm-trap-cycle', sampleArch, sampleCap, sampleV2Opts);
     const resV2SmEmptyRoles = validateBlueprint(v2SmEmptyAllowedRolesBlueprint, 'v2-sm-empty-roles', sampleArch, sampleCap, sampleV2Opts);
@@ -1344,6 +1353,7 @@ if (isMainModule) {
       resV2SmBadFromTo.some((v) => v.gate === 'B1-SM' && v.message.includes('ghost_to')) &&
       resV2SmBadRole.some((v) => v.gate === 'B1-SM' && v.message.includes('ghost_role')) &&
       resV2SmDeadEnd.some((v) => v.gate === 'B1-SM' && v.message.includes('stuck_active') && v.message.includes('outDegree=0')) &&
+      !resV2SmCompletedTerminal.some((v) => v.gate === 'B1-SM' && v.message.includes('outDegree=0')) &&
       resV2SmUnreachable.some((v) => v.gate === 'B1-SM' && v.message.includes('orphan_island') && v.message.includes('unreachable')) &&
       resV2SmTrapCycle.some((v) => v.gate === 'B1-SM' && v.message.includes('trap_a') && v.message.includes('cannot reach any terminal state')) &&
       resV2SmTrapCycle.some((v) => v.gate === 'B1-SM' && v.message.includes('trap_b') && v.message.includes('cannot reach any terminal state')) &&
