@@ -6,6 +6,7 @@ export interface MobileTabItem {
   id: string;
   label: string;
   icon: React.ReactNode;
+  activeIcon?: React.ReactNode;
   badge?: number;
   testId?: string;
 }
@@ -61,7 +62,7 @@ export function MobileTabBar({
                 )}
               >
                 <span className="relative inline-flex items-center justify-center">
-                  {tab.icon}
+                  {active && tab.activeIcon ? tab.activeIcon : tab.icon}
                   {typeof tab.badge === 'number' && tab.badge > 0 ? (
                     <span
                       data-tabbar-badge="true"

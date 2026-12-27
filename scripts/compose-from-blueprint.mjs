@@ -1333,6 +1333,43 @@ function shortEntityPrefix(entityId) {
   return clean.slice(0, 3) || 'DOC';
 }
 
+function buildUniqueEntityPrefixMap(entities) {
+  const prefixMap = new Map();
+  const used = new Set();
+  for (const entity of entities) {
+    const entityId = getEntityId(entity);
+    if (!entityId) continue;
+    const explicit = entity && typeof (entity.idPrefix || entity.prefix) === 'string'
+      ? String(entity.idPrefix || entity.prefix).trim().toUpperCase()
+      : '';
+    const base = explicit || shortEntityPrefix(entityId);
+    let candidate = base;
+    if (used.has(candidate)) {
+      const words = String(entityId).toLowerCase().split('_').filter(Boolean);
+      const tail = words[words.length - 1] || '';
+      const stem = words.length >= 2 ? words.slice(0, -1).map((w) => w.charAt(0)).join('').toUpperCase() : '';
+      const extras = [];
+      for (let len = 2; len <= Math.min(tail.length, 4); len += 1) {
+        extras.push(`${stem}${tail.slice(0, len)}`.toUpperCase().slice(0, 4));
+      }
+      extras.push(String(entityId).replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 4));
+      const found = extras.find((item) => item && !used.has(item));
+      if (found) {
+        candidate = found;
+      } else {
+        let seq = 2;
+        while (used.has(`${base}${seq}`)) {
+          seq += 1;
+        }
+        candidate = `${base}${seq}`;
+      }
+    }
+    used.add(candidate);
+    prefixMap.set(entityId, candidate);
+  }
+  return prefixMap;
+}
+
 function formatBusinessCode(prefix, rowIndex, withDate = true) {
   const seq = String(rowIndex + 1).padStart(2, '0');
   return withDate ? `${prefix}-20261225-${seq}` : `${prefix}-${String(rowIndex + 1).padStart(3, '0')}`;
@@ -1515,7 +1552,7 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   const h = deterministicHash(`${entityId}:${name}:${rowIndex}`);
   const domainKind = (seedContext && seedContext.domainKind) || 'general';
   const isDietaryDomain = domainKind === 'dietary';
-  const prefix = shortEntityPrefix(entityId);
+  const prefix = (seedContext && seedContext.entityPrefixMap && seedContext.entityPrefixMap.get(entityId)) || shortEntityPrefix(entityId);
 
   if (name === 'id' || norm.primaryKey) {
     return formatBusinessCode(prefix, rowIndex, true);
@@ -2234,9 +2271,11 @@ function generateSeedData(blueprint) {
   const entities = Array.isArray(blueprint.entities) ? blueprint.entities : [];
   const stateMachines = Array.isArray(blueprint.stateMachines) ? blueprint.stateMachines : [];
   const relations = Array.isArray(blueprint.mockRelations) ? blueprint.mockRelations : [];
+  const entityPrefixMap = buildUniqueEntityPrefixMap(entities);
   const seedContext = {
     domainKind: detectDomainKind(blueprint),
-    seedDictionary: blueprint && typeof blueprint.seedDictionary === 'object' ? blueprint.seedDictionary : null
+    seedDictionary: blueprint && typeof blueprint.seedDictionary === 'object' ? blueprint.seedDictionary : null,
+    entityPrefixMap
   };
 
   const smStateMap = new Map();
@@ -2261,7 +2300,7 @@ function generateSeedData(blueprint) {
 
   for (const entity of entities) {
     const entityId = getEntityId(entity);
-    const entityPrefix = shortEntityPrefix(entityId);
+    const entityPrefix = entityPrefixMap.get(entityId) || shortEntityPrefix(entityId);
     const fields = entity && Array.isArray(entity.fields) ? entity.fields : [];
     const smStates = smStateMap.get(entityId) || null;
     const topology = entity && typeof entity.topology === 'string' ? entity.topology.trim() : '';

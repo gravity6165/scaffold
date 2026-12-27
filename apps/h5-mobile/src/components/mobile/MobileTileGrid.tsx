@@ -42,7 +42,7 @@ export function MobileTileGrid({ items, className = '' }: MobileTileGridProps) {
               {badgeCount > 0 ? <span className={badgeClass}>{badgeCount}</span> : null}
               <span className="flex h-5 w-5 items-center justify-center">{item.icon}</span>
             </span>
-            <span className="w-full truncate text-center text-xs font-medium leading-4 text-[var(--m-text-primary)]">
+            <span className="line-clamp-2 w-full whitespace-normal break-words text-center text-[11px] font-medium leading-[15px] text-[var(--m-text-primary)]">
               {item.label}
             </span>
           </MobileButton>

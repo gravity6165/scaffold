@@ -64,7 +64,10 @@ export function MobileEmpty({
         className
       )}
     >
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-m-inset text-m-tertiary">
+      <div className={cn(
+        'flex items-center justify-center',
+        fullPage ? 'mb-4 h-16 w-16 bg-transparent' : 'mb-3 h-10 w-10 rounded-full bg-m-inset text-m-tertiary'
+      )}>
         {icon || meta.icon}
       </div>
       <div className="text-md font-semibold text-m-primary">

@@ -1511,10 +1511,32 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
   const activeRoleObj = roles.find((r) => r.id === snapshot.activeRole) ?? roles[0];
 
   const tabs: BottomTabItem[] = [
-    { id: 'workspace', label: '工作台', icon: <LayoutGrid className="h-5 w-5" /> },
-    { id: 'messages', label: '消息', icon: <MessageSquare className="h-5 w-5" />, badge: snapshot.auditLogs.length },
-    { id: 'todo', label: '待办', icon: <CheckSquare className="h-5 w-5" />, badge: pendingApprovals.length },
-    { id: 'profile', label: '我的', icon: <UserCircle className="h-5 w-5" /> }
+    {
+      id: 'workspace',
+      label: '工作台',
+      icon: <LayoutGrid className="h-5 w-5" />,
+      activeIcon: <LayoutGrid className="h-5 w-5" fill="currentColor" strokeWidth={1.75} />
+    },
+    {
+      id: 'messages',
+      label: '消息',
+      icon: <MessageSquare className="h-5 w-5" />,
+      activeIcon: <MessageSquare className="h-5 w-5" fill="currentColor" strokeWidth={1.75} />,
+      badge: snapshot.auditLogs.length
+    },
+    {
+      id: 'todo',
+      label: '待办',
+      icon: <CheckSquare className="h-5 w-5" />,
+      activeIcon: <CheckSquare className="h-5 w-5" fill="currentColor" strokeWidth={1.75} />,
+      badge: pendingApprovals.length
+    },
+    {
+      id: 'profile',
+      label: '我的',
+      icon: <UserCircle className="h-5 w-5" />,
+      activeIcon: <UserCircle className="h-5 w-5" fill="currentColor" strokeWidth={1.75} />
+    }
   ];
 
   const cycleClock = () => {
@@ -1732,8 +1754,24 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
           <MobileNavBar title="消息" className="shrink-0" />
           <main className="scrollbar-none min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-3">
             {logs.length === 0 ? (
-              <div className="rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] py-8">
-                <MobileEmpty status="default" title="暂无新消息" description="业务流转与签批动态会实时展示在此" />
+              <div className="flex min-h-full flex-col items-center justify-center pb-14">
+                <MobileEmpty
+                  fullPage={true}
+                  status="empty"
+                  className="bg-transparent"
+                  icon={
+                    <svg viewBox="0 0 64 64" className="h-14 w-14" fill="none" aria-hidden="true">
+                      <rect x="8" y="14" width="36" height="26" rx="6" fill="#EFF6FF" stroke="#94A3B8" strokeWidth="2" />
+                      <path d="M16 40v8l9-8" fill="#EFF6FF" stroke="#94A3B8" strokeWidth="2" strokeLinejoin="round" />
+                      <line x1="16" y1="24" x2="34" y2="24" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
+                      <line x1="16" y1="31" x2="28" y2="31" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
+                      <circle cx="46" cy="20" r="10" fill="#DBEAFE" stroke="#2563EB" strokeWidth="2" />
+                      <path d="M46 15.5a3.5 3.5 0 0 0-3.5 3.5v2.2l-1 1.3h9l-1-1.3V19a3.5 3.5 0 0 0-3.5-3.5Z" stroke="#2563EB" strokeWidth="1.6" strokeLinejoin="round" />
+                    </svg>
+                  }
+                  title="暂无新消息"
+                  description="业务流转与签批动态会实时展示在此"
+                />
               </div>
             ) : (
               logs.map((log) => {
@@ -1777,8 +1815,25 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
           <MobileNavBar title="待办" className="shrink-0" />
           <main className="scrollbar-none min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-3">
             {pendingApprovals.length === 0 ? (
-              <div className="rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] py-8">
-                <MobileEmpty status="default" title="暂无待办审批" description="所有待审批单据已处理完成" />
+              <div className="flex min-h-full flex-col items-center justify-center pb-14">
+                <MobileEmpty
+                  fullPage={true}
+                  status="empty"
+                  className="bg-transparent"
+                  icon={
+                    <svg viewBox="0 0 64 64" className="h-14 w-14" fill="none" aria-hidden="true">
+                      <rect x="12" y="10" width="32" height="40" rx="5" fill="#F0FDF4" stroke="#94A3B8" strokeWidth="2" />
+                      <rect x="21" y="7" width="14" height="6" rx="2" fill="#FFFFFF" stroke="#94A3B8" strokeWidth="2" />
+                      <line x1="20" y1="22" x2="36" y2="22" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
+                      <line x1="20" y1="30" x2="32" y2="30" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
+                      <line x1="20" y1="38" x2="28" y2="38" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
+                      <circle cx="44" cy="40" r="11" fill="#DCFCE7" stroke="var(--h5-success)" strokeWidth="2" />
+                      <path d="M39.5 40.5l3 3 6-6.5" stroke="var(--h5-success)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  }
+                  title="暂无待办审批"
+                  description="所有待审批单据已处理完成"
+                />
               </div>
             ) : (
               pendingApprovals.map((item: PendingApprovalItem) => {
@@ -1967,7 +2022,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
                       <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--m-border)] bg-[var(--m-surface-inset)] text-[var(--brand-primary)]">
                         <Icon className="h-5 w-5" />
                       </div>
-                      <span className="line-clamp-1 w-full truncate text-center text-xs font-medium leading-[16px] text-[var(--m-text-primary)]">
+                      <span className="line-clamp-2 w-full whitespace-normal break-words text-center text-[11px] font-medium leading-[15px] text-[var(--m-text-primary)]">
                         {tile.label}
                       </span>
                     </Button>
