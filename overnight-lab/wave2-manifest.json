@@ -1,0 +1,134 @@
+{
+  "wave": 2,
+  "title": "Leak-Free Blind-Test RSI Closed Loop (3->3->4)",
+  "baselineCommit": "a7e3c14",
+  "frozenAt": "2026-12-26T19:02:00-08:00",
+  "splitSummary": {
+    "totalNewIndustries": 10,
+    "visibleProbes": 4,
+    "regressionProbes": 3,
+    "frozenHoldoutVaults": 3,
+    "batches": [3, 3, 4]
+  },
+  "existingDisjointCount": 13,
+  "existingIds": [
+    "insurance-claims",
+    "inventory-erp",
+    "postpartum-dietary",
+    "agri-supply-trace",
+    "construction-bidding",
+    "food-testing-lims",
+    "hotel-revenue-pms",
+    "law-firm-cases",
+    "news-cms",
+    "online-exam-lms",
+    "pet-hospital-emr",
+    "property-maintenance-billing",
+    "university-scheduling"
+  ],
+  "instances": [
+    {
+      "order": 1,
+      "batch": 1,
+      "role": "visible_probe",
+      "id": "cold-chain-fleet",
+      "name": "冷链物流车队调度与温控监控平台",
+      "industry": "冷链物流与温控运输",
+      "blueprintPath": "overnight-lab/wave2-probes/cold-chain-fleet.blueprint.json",
+      "entities": ["reefer_truck", "cold_waybill", "temp_excursion"]
+    },
+    {
+      "order": 2,
+      "batch": 1,
+      "role": "visible_probe",
+      "id": "maritime-port-tos",
+      "name": "港口集装箱码头作业与泊位调度系统",
+      "industry": "航运港口与集装箱码头",
+      "blueprintPath": "overnight-lab/wave2-probes/maritime-port-tos.blueprint.json",
+      "entities": ["berth_bay", "vessel_call", "container_gate"]
+    },
+    {
+      "order": 3,
+      "batch": 1,
+      "role": "visible_probe",
+      "id": "semiconductor-fab-mes",
+      "name": "半导体晶圆厂工单与良率监控系统",
+      "industry": "半导体制造与晶圆代工",
+      "blueprintPath": "overnight-lab/wave2-probes/semiconductor-fab-mes.blueprint.json",
+      "entities": ["wafer_lot", "fab_tool_pm", "yield_hold"]
+    },
+    {
+      "order": 4,
+      "batch": 2,
+      "role": "visible_probe",
+      "id": "ev-charging-cpo",
+      "name": "新能源充电桩运营与场站巡检平台",
+      "industry": "新能源汽车补能运营",
+      "blueprintPath": "overnight-lab/wave2-probes/ev-charging-cpo.blueprint.json",
+      "entities": ["charger_pile", "charge_session", "grid_fault_ticket"]
+    },
+    {
+      "order": 5,
+      "batch": 2,
+      "role": "regression_probe",
+      "id": "aviation-mro-hangar",
+      "name": "航空器定检维修与航材适航管理系统",
+      "industry": "民航维修与适航工程",
+      "blueprintPath": "overnight-lab/wave2-probes/aviation-mro-hangar.blueprint.json",
+      "entities": ["aircraft_tail", "mro_workcard", "aog_part_req"]
+    },
+    {
+      "order": 6,
+      "batch": 2,
+      "role": "regression_probe",
+      "id": "blood-bank-biologics",
+      "name": "血站采供血质检与冷储溯源系统",
+      "industry": "血液制品与生物样本库",
+      "blueprintPath": "overnight-lab/wave2-probes/blood-bank-biologics.blueprint.json",
+      "entities": ["donor_profile", "blood_unit", "transfusion_issue"]
+    },
+    {
+      "order": 7,
+      "batch": 3,
+      "role": "regression_probe",
+      "id": "museum-artifact-curatorial",
+      "name": "博物馆藏品保护与特展借展管理系统",
+      "industry": "文博馆藏与文物保护",
+      "blueprintPath": "overnight-lab/wave2-probes/museum-artifact-curatorial.blueprint.json",
+      "entities": ["artifact_item", "conservation_log", "loan_agreement"]
+    },
+    {
+      "order": 8,
+      "batch": 3,
+      "role": "frozen_holdout_vault",
+      "id": "solar-wind-scada",
+      "name": "风光储新能源电站发电调度与缺陷单系统",
+      "industry": "新能源电力调度与运维",
+      "blueprintPath": "overnight-lab/wave2-vault/solar-wind-scada.blueprint.json",
+      "entities": ["turbine_unit", "dispatch_plan", "inverter_defect"],
+      "antiLeakagePolicy": "DO NOT author, inspect, or tune against during Batch 1 or Batch 2. Evaluate strictly one-shot in Batch 3."
+    },
+    {
+      "order": 9,
+      "batch": 3,
+      "role": "frozen_holdout_vault",
+      "id": "film-studio-postprod",
+      "name": "影视剧组制片统筹与后期审片交付平台",
+      "industry": "影视制作与后期视效",
+      "blueprintPath": "overnight-lab/wave2-vault/film-studio-postprod.blueprint.json",
+      "entities": ["shoot_scene", "crew_callsheet", "vfx_review_shot"],
+      "antiLeakagePolicy": "DO NOT author, inspect, or tune against during Batch 1 or Batch 2. Evaluate strictly one-shot in Batch 3."
+    },
+    {
+      "order": 10,
+      "batch": 3,
+      "role": "frozen_holdout_vault",
+      "id": "waste-hazmat-disposal",
+      "name": "工业危废转移联单与焚烧处置合规系统",
+      "industry": "环保危废处置与合规监管",
+      "blueprintPath": "overnight-lab/wave2-vault/waste-hazmat-disposal.blueprint.json",
+      "entities": ["hazmat_waste", "transfer_manifest", "incineration_batch"],
+      "antiLeakagePolicy": "DO NOT author, inspect, or tune against during Batch 1 or Batch 2. Evaluate strictly one-shot in Batch 3."
+    }
+  ]
+}
