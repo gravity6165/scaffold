@@ -105,7 +105,7 @@ export function ToolCallCard({
       >
         <div className="flex min-w-0 items-center gap-2">
           <Wrench className="h-3.5 w-3.5 shrink-0 text-[var(--brand-primary)]" />
-          <span className="truncate font-mono text-[13px] font-medium text-[var(--text-primary)]">{toolName}</span>
+          <span className="truncate font-mono text-[12px] font-medium text-[var(--text-primary)]">{toolName}</span>
           {summary && (
             <span className="hidden truncate text-[12px] text-[var(--text-secondary)] sm:inline">{summary}</span>
           )}

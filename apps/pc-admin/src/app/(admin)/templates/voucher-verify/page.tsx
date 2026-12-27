@@ -427,7 +427,7 @@ export default function VoucherVerifyPage() {
             {logs.map((entry) => (
               <div key={entry.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate font-mono text-[13px] font-medium text-[var(--text-primary)]">
+                  <span className="truncate font-mono text-[12px] font-medium text-[var(--text-primary)]">
                     {entry.code}
                   </span>
                   <StatusBadge status={entry.statusLabel} />

@@ -841,7 +841,7 @@ function generateSubTableRows(entityId, parentRowId, subTable, subIndex, parentS
   const parentSubRows = parentSubKey ? parentSubRowsMap.get(parentSubKey) || [] : [];
   const childCount = 3;
   const children = [];
-  const subPrefix = shortEntityPrefix(subKey);
+  const subPrefix = (seedContext && seedContext.entityPrefixMap && seedContext.entityPrefixMap.get(subKey)) || shortEntityPrefix(subKey);
   for (let j = 0; j < childCount; j += 1) {
     const childId = `${parentRowId}-${subPrefix}${String(j + 1).padStart(2, '0')}`;
     const child = { id: childId };

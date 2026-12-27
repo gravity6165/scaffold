@@ -818,40 +818,6 @@
       }
     },
     {
-      "id": "inbox-messages",
-      "name": "消息收件箱视图",
-      "shellComponent": "InboxMessagesPage",
-      "containerRule": "独立全页，左消息列表加右正文与已读未读筛选",
-      "maxDrawerFields": 6,
-      "requiresFullPage": true,
-      "blueprintRoute": "/templates/helpdesk-inbox",
-      "h5ParityMode": "M02 筛选搜索卡片列表",
-      "requiredDataSlots": [],
-      "matchKeywords": [
-        "消息",
-        "收件箱",
-        "通知",
-        "站内信",
-        "未读",
-        "已读"
-      ],
-      "bestFor": "左侧消息列表联动右侧正文阅读的通知中心",
-      "templateCapability": "inbox-messages",
-      "whenToUse": [
-        "System notifications, internal announcements, and alert centers with read/unread filtering and split message reading.",
-        "One-to-many broadcast or system-generated event messages without multi-turn live chat."
-      ],
-      "whenNotToUse": [
-        "Multi-channel customer support ticket queues with internal notes and agent reply composer (use helpdesk-inbox instead).",
-        "Multi-turn AI assistant conversations with tool calls (use agent-chat instead)."
-      ],
-      "selectionCriteria": {
-        "isNotificationInbox": true,
-        "hasReadUnreadFilter": true,
-        "rule": "isSystemNotification || isInternalAnnouncementInbox"
-      }
-    },
-    {
       "id": "voucher-verify",
       "name": "扫码凭证核验视图",
       "shellComponent": "VoucherVerifyPage",
@@ -1481,10 +1447,6 @@
     "detail-drawer-preview": {
       "archetypeId": "detail-drawer-preview",
       "name": "抽屉详情速览视图"
-    },
-    "inbox-messages": {
-      "archetypeId": "inbox-messages",
-      "name": "消息收件箱视图"
     },
     "voucher-verify": {
       "archetypeId": "voucher-verify",

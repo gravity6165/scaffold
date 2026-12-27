@@ -7,8 +7,8 @@ const isSelfTest = process.argv.includes('--self-test');
 function validatePcRegistry(pc) {
   const errors = [];
   const archs = Array.isArray(pc?.archetypes) ? pc.archetypes : [];
-  if (archs.length !== 38) {
-    errors.push(`PC archetype count expected 38, got ${archs.length}`);
+  if (archs.length !== 37) {
+    errors.push(`PC archetype count expected 37, got ${archs.length}`);
   }
   const byId = new Map(archs.map((a) => [a.id, a]));
   const adv = byId.get('advanced-detail');
@@ -183,4 +183,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`PASS verify-batch1-contracts (38 PC archetypes, 44 H5 templates, 6 generic domains, cross-center ownership, ${bpChecked} blueprints uniqueness clean)`);
+console.log(`PASS verify-batch1-contracts (37 PC archetypes, 44 H5 templates, 6 generic domains, cross-center ownership, ${bpChecked} blueprints uniqueness clean)`);

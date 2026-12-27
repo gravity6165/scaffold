@@ -29,6 +29,7 @@ import {
   normalizeAttachmentsFromRecord
 } from './surfaceHelpers';
 import { lookupPcArchetypeDispatch, PC_ARCHETYPE_DISPATCH } from './archetypeDispatch';
+import { CHART_SELECTION_GUIDE, selectChartTypeFromGuide } from '@/components/charts/registry';
 
 
 import React, { useMemo, useState } from 'react';
@@ -2476,6 +2477,66 @@ function BlueprintEntityPageInner({
       );
     }
 
+    if (formArchetype === 'modal' && sections.length >= 1) {
+      return (
+        <div
+          data-form-archetype="modal"
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/35 p-4"
+        >
+          <div className="flex max-h-[88vh] w-full max-w-[680px] flex-col overflow-hidden rounded-[8px] border border-[var(--border-color)] bg-[var(--surface-card)] shadow-xl">
+            <div className="flex items-center justify-between border-b border-[var(--border-split)] px-5 py-3">
+              <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">{formTitle}</h2>
+              <Button onClick={backToList}>关闭</Button>
+            </div>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+              {errorBannerNode}
+              {sections.map((sec) => (
+                <div key={sec.id}>{sec.content}</div>
+              ))}
+            </div>
+            <div className="flex items-center justify-end gap-2 border-t border-[var(--border-split)] px-5 py-3">
+              <Button onClick={backToList}>取消</Button>
+              <Button variant="primary" onClick={handleSaveForm}>
+                保存提交
+              </Button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (formArchetype === 'drawer' && sections.length >= 1) {
+      return (
+        <div
+          data-form-archetype="drawer"
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-40 flex justify-end bg-black/30"
+        >
+          <div className="flex h-full w-full max-w-[560px] flex-col border-l border-[var(--border-color)] bg-[var(--surface-card)] shadow-xl">
+            <div className="flex items-center justify-between border-b border-[var(--border-split)] px-5 py-3">
+              <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">{formTitle}</h2>
+              <Button onClick={backToList}>关闭</Button>
+            </div>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+              {errorBannerNode}
+              {sections.map((sec) => (
+                <div key={sec.id}>{sec.content}</div>
+              ))}
+            </div>
+            <div className="flex items-center justify-end gap-2 border-t border-[var(--border-split)] px-5 py-3">
+              <Button onClick={backToList}>取消</Button>
+              <Button variant="primary" onClick={handleSaveForm}>
+                保存提交
+              </Button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     if (formArchetype === 'settings' && sections.length >= 1) {
       const activeSection = sections.find((sec) => sec.id === settingsTab) ?? sections[0];
       const settingsSections: FormSectionSpec[] = [
@@ -3372,13 +3433,22 @@ function BlueprintOverviewPageInner({
   }, [visibleRecordEntries, bundle]);
 
   const volumeChartType = useMemo<'bar' | 'horizontalBar'>(() => {
-    return entityVolumeData.length >= 5 ? 'horizontalBar' : 'bar';
+    return selectChartTypeFromGuide({
+      category: 'comparison',
+      pointCount: entityVolumeData.length
+    }) as 'bar' | 'horizontalBar';
   }, [entityVolumeData.length]);
 
   const statusChartType = useMemo<'donut' | 'funnel'>(() => {
     const hasWorkflow = Object.keys(bundle.stateMachines || {}).length > 0;
-    return hasWorkflow && statusDistributionData.length >= 3 ? 'funnel' : 'donut';
+    return selectChartTypeFromGuide({
+      category: 'composition',
+      pointCount: statusDistributionData.length,
+      hasWorkflow
+    }) as 'donut' | 'funnel';
   }, [bundle.stateMachines, statusDistributionData.length]);
+  const volumeChartGuideHint = CHART_SELECTION_GUIDE.comparison.whenToUse;
+  void volumeChartGuideHint;
 
   const volumeChartSpec = useMemo<ChartSpec>(
     () => ({

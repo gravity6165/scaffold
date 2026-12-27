@@ -313,3 +313,19 @@ export const CHART_CAPABILITY_REGISTRY: Record<ChartType, ChartCapability> = {
 };
 
 export { echarts };
+
+export function selectChartTypeFromGuide(params: {
+  category: 'comparison' | 'composition';
+  pointCount: number;
+  hasWorkflow?: boolean;
+}): 'bar' | 'horizontalBar' | 'donut' | 'funnel' {
+  const guide = CHART_SELECTION_GUIDE[params.category];
+  if (params.category === 'comparison') {
+    return guide && params.pointCount >= 5 ? 'horizontalBar' : 'bar';
+  }
+  const flowGuide = CHART_SELECTION_GUIDE.flow;
+  if (flowGuide && params.hasWorkflow && params.pointCount >= 3) {
+    return 'funnel';
+  }
+  return 'donut';
+}

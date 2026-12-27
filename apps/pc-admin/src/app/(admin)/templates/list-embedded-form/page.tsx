@@ -217,7 +217,7 @@ export default function ListEmbeddedFormPage() {
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[13px] font-medium text-[var(--text-primary)]">
+                      <span className="font-mono text-[12px] font-medium text-[var(--text-primary)]">
                         {ord.orderNo}
                       </span>
                       <StatusBadge status={ord.status} />

@@ -166,7 +166,7 @@ export default function DetailTabsPage() {
     {
       key: 'sku',
       title: '物料编码',
-      render: (row) => <span className="font-mono text-[13px] text-[var(--text-secondary)]">{row.sku}</span>
+      render: (row) => <span className="font-mono text-[12px] text-[var(--text-secondary)]">{row.sku}</span>
     },
     {
       key: 'productName',
@@ -204,7 +204,7 @@ export default function DetailTabsPage() {
     {
       key: 'docNo',
       title: '单据编号',
-      render: (row) => <span className="font-mono text-[13px] text-[var(--brand-primary)]">{row.docNo}</span>
+      render: (row) => <span className="font-mono text-[12px] text-[var(--brand-primary)]">{row.docNo}</span>
     },
     { key: 'docType', title: '单据类型', render: (row) => row.docType },
     { key: 'owner', title: '经办人', render: (row) => row.owner },

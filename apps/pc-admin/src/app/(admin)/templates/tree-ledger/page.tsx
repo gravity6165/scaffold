@@ -193,7 +193,7 @@ export default function TreeLedgerTemplatePage() {
       key: 'code',
       title: '编号',
       sortable: true,
-      render: (row) => <span className="font-mono text-[13px] text-[#1677FF]">{row.code}</span>
+      render: (row) => <span className="font-mono text-[12px] text-[#1677FF]">{row.code}</span>
     },
     {
       key: 'name',

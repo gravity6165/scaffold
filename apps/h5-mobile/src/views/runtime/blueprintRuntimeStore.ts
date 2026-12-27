@@ -1170,7 +1170,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
                 : '';
           const resolvedUpdatedAt = rawUpdated
             ? formatTimestamp(rawUpdated)
-            : '2026-12-25 10:30';
+            : new Date().toISOString().slice(0, 16).replace('T', ' ');
 
           items.push({
             entityKey,

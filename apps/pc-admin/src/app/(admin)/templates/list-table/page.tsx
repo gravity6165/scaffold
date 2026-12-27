@@ -287,7 +287,7 @@ export default function ListTableTemplatePage() {
         <button
           type="button"
           onClick={() => openView(row)}
-          className="font-mono text-[13px] text-[var(--brand-primary)] hover:underline cursor-pointer"
+          className="font-mono text-[12px] text-[var(--brand-primary)] hover:underline cursor-pointer"
         >
           {row.code}
         </button>

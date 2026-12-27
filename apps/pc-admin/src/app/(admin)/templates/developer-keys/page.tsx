@@ -182,7 +182,7 @@ export default function DeveloperKeysPage() {
       key: 'maskedKey',
       title: '密钥标识',
       render: (r) => (
-        <span className="inline-flex items-center gap-2 font-mono text-[13px]">
+        <span className="inline-flex items-center gap-2 font-mono text-[12px]">
           <span>{r.maskedKey}</span>
           <button
             type="button"

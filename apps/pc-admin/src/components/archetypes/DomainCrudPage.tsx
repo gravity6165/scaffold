@@ -360,7 +360,7 @@ export function DomainCrudPage({
           return (
             <Link
               href={`${detailBaseHref}?id=${encodeURIComponent(row.id)}`}
-              className="font-mono text-[13px] text-[#1677FF] hover:underline"
+              className="font-mono text-[12px] text-[#1677FF] hover:underline"
             >
               {row.code}
             </Link>

@@ -439,7 +439,8 @@ try {
   } else {
     const results = await runLiveTargets(browser, pcOutArg, h5DistArg);
     if (results.length === 0) {
-      await runSelfTest(browser);
+      console.error(`FAIL verify-interaction-keyframes: no built PC/H5 targets found (${pcOutArg}, ${h5DistArg}); pass --self-test for fixture-only mode`);
+      process.exit(1);
     } else {
       const failed = results.filter((r) => r.issues.length > 0);
       for (const r of results) {

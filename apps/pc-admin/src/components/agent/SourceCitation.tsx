@@ -42,7 +42,7 @@ export function SourceCitation({ items, className }: SourceCitationProps) {
                   : 'border-[var(--border-split)] bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:border-[var(--brand-primary-border)] hover:text-[var(--brand-primary)]'
               )}
             >
-              <span className="font-mono text-[11px]">{idx + 1}</span>
+              <span className="font-mono text-[12px]">{idx + 1}</span>
               <span>{item.title}</span>
             </button>
           );

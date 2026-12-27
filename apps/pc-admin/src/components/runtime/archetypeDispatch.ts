@@ -42,7 +42,6 @@ export const PC_ARCHETYPE_DISPATCH: Record<string, PcArchetypeDispatchEntry> = {
   'form-grouped-anchor': { kind: 'standard', tier: 'alias', renderer: 'FormPageShell' },
   'auth-login': { kind: 'result', tier: 'alias', renderer: 'ResultStatusShell' },
   'detail-drawer-preview': { kind: 'drawer', tier: 'canonical', renderer: 'Drawer' },
-  'inbox-messages': { kind: 'approvals', tier: 'alias', renderer: 'BlueprintOverviewPage' },
   'voucher-verify': { kind: 'detail', tier: 'alias', renderer: 'AdvancedDetailShell' },
   'list-inline-edit': { kind: 'table', tier: 'alias', renderer: 'DataTable' },
   'file-manager': { kind: 'card-grid', tier: 'alias', renderer: 'CardGrid' },

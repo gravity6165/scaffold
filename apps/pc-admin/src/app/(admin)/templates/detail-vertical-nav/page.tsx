@@ -196,7 +196,7 @@ export default function DetailVerticalNavPage() {
                   </div>
                   <div className="space-y-2.5">
                     {renderField('单位名称', '云端智联商业运营有限公司')}
-                    {renderField('统一信用代码', <span className="font-mono text-[13px]">91310115MA1K40881X</span>)}
+                    {renderField('统一信用代码', <span className="font-mono text-[12px]">91310115MA1K40881X</span>)}
                     {renderField('签约代表', '陈明远')}
                     {renderField('联系地址', '上海市浦东新区张江高科园区 88 号')}
                   </div>
@@ -207,7 +207,7 @@ export default function DetailVerticalNavPage() {
                   </div>
                   <div className="space-y-2.5">
                     {renderField('单位名称', '上海华信智能设备有限公司')}
-                    {renderField('统一信用代码', <span className="font-mono text-[13px]">91310104MA1FR9026P</span>)}
+                    {renderField('统一信用代码', <span className="font-mono text-[12px]">91310104MA1FR9026P</span>)}
                     {renderField('签约代表', '吴志强')}
                     {renderField('联系地址', '上海市徐汇区漕河泾开发区 12 栋')}
                   </div>
