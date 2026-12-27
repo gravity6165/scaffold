@@ -8,7 +8,7 @@ Resident execution contract for `demo-factory-scaffold`. Detailed review standar
 - **Subagents / workers**: operate only on assigned files, obey task constraints, run the required verification command before returning a compact summary with exit code.
 - **Isolated worktree**: feature work and autonomous loops run on dedicated isolated worktrees/branches. Never commit to `master`/`main`, never push, never touch `.github/workflows/`.
 - **Explicit staging**: never run `git add -A` or `git add .`; always stage exact paths (`git add -- <paths>`).
-- **Local issue queue**: no GitHub MCP write calls during unattended runs; record updates in `overnight-lab/issue-sync-queue.md`.
+- **Wave-end auto issue filing**: at the end of every autonomous swarm/audit wave, shared P0/P1 defects are automatically deduped and filed into GitHub Issues (`bug`, `Core`, `v3`), falling back to `overnight-lab/issue-sync-queue.md` only on write failure or confirmation pause.
 - **Scaffold-only rule**: business instances are probes only; never hand-patch individual instances to hide scaffold gaps.
 - **Strict Generator / Evaluator separation**: the worker that writes code or builds an instance MUST NEVER run its own final E2E sign-off. An independent read-only Evaluator runs dynamic stateful browser checks + visual PNG inspection via `npm run eval:e2e` and issues binary `PASS/FAIL` (see `docs/real-e2e-verification-protocol.md`).
 - **Immediate doc sync**: whenever the operator adjusts a workflow rule in chat, update `AGENTS.md`, `REVIEW.md`, or `docs/` in the same round.
