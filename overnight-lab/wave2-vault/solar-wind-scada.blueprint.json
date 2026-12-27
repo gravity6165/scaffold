@@ -1,0 +1,283 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "solar-wind-scada",
+  "shortName": "风光储调度",
+  "name": "风光储新能源电站发电调度与缺陷单系统",
+  "systemType": "风光储SCADA",
+  "industry": "新能源电力调度与运维",
+  "complexity": "标准",
+  "domain": {
+    "id": "solar-wind-scada",
+    "key": "solar-wind-scada",
+    "name": "风光储新能源电站发电调度与缺陷单系统",
+    "requiresLedger": false,
+    "description": "面向风光储一体化新能源基地的机组台账、发电功率计划与逆变器缺陷闭环运维平台。",
+    "roles": [
+      { "id": "grid_chief", "label": "集控值长", "surfaces": ["PC", "H5"] },
+      { "id": "dispatch_eng", "label": "调度计划员", "surfaces": ["PC", "H5"] },
+      { "id": "field_om", "label": "场站检修员", "surfaces": ["PC", "H5"] }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": ["酒泉一风电场", "敦煌光伏阵列区", "磷酸铁锂储能站", "区域集控调度中心"],
+    "people": ["马志强", "苏明月", "丁浩然", "高婧怡"],
+    "titles": [
+      "T12号6.25MW风机变桨轴承高温预警",
+      "明日午间光伏限电储能削峰计划单",
+      "B区3号集中式逆变器直流拉弧缺陷",
+      "储能舱液冷机组季度预防性消缺"
+    ]
+  },
+  "entities": [
+    {
+      "id": "turbine_unit",
+      "name": "风电光伏机组",
+      "shortName": "发电单元",
+      "createButtonLabel": "录入机组",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        { "name": "unitCode", "label": "机组编号", "type": "string" },
+        { "name": "stationZone", "label": "场站分区", "type": "string" },
+        { "name": "assetType", "label": "能源类型", "type": "string" },
+        { "name": "capacityMw", "label": "装机容量", "type": "number" },
+        { "name": "gridDate", "label": "并网日期", "type": "datetime", "required": false },
+        { "name": "scadaNode", "label": "测控节点", "type": "string", "required": false }
+      ]
+    },
+    {
+      "id": "dispatch_plan",
+      "name": "发电计划单",
+      "shortName": "发电计划",
+      "createButtonLabel": "制定计划",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        { "name": "planNo", "label": "计划编号", "type": "string" },
+        { "name": "targetZone", "label": "执行分区", "type": "string" },
+        { "name": "plannedMwh", "label": "计划发电量", "type": "number" },
+        { "name": "curtailLimitMw", "label": "限电上限", "type": "number" },
+        { "name": "windowStart", "label": "生效时间", "type": "datetime", "required": false },
+        { "name": "storageMode", "label": "储能策略", "type": "string", "required": false }
+      ]
+    },
+    {
+      "id": "inverter_defect",
+      "name": "逆变缺陷单",
+      "shortName": "逆变缺陷",
+      "createButtonLabel": "提报缺陷",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        { "name": "defectNo", "label": "缺陷编号", "type": "string" },
+        { "name": "unitCode", "label": "涉事机组", "type": "string" },
+        { "name": "alarmClass", "label": "缺陷等级", "type": "string" },
+        { "name": "lossKw", "label": "损失出力", "type": "number" },
+        { "name": "foundAt", "label": "发现时间", "type": "datetime", "required": false },
+        { "name": "remedyNote", "label": "消缺措施", "type": "string", "required": false }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "dispatch_plan",
+      "initialState": "forecast_draft",
+      "states": [
+        { "id": "forecast_draft", "label": "预测编制中", "category": "draft" },
+        { "id": "grid_active", "label": "并网执行中", "category": "in_progress" },
+        { "id": "settled_mwh", "label": "电量已核结", "category": "completed" },
+        { "id": "curtailed_abort", "label": "紧急限电中止", "category": "rejected" }
+      ],
+      "transitions": [
+        { "from": "forecast_draft", "to": "grid_active", "action": "issue_plan", "allowedRoles": ["dispatch_eng", "grid_chief"], "guard": "", "isException": false },
+        { "from": "grid_active", "to": "settled_mwh", "action": "close_plan", "allowedRoles": ["grid_chief"], "guard": "", "isException": false },
+        { "from": "grid_active", "to": "curtailed_abort", "action": "abort_curtail", "allowedRoles": ["grid_chief"], "guard": "", "isException": true }
+      ]
+    },
+    {
+      "entity": "inverter_defect",
+      "initialState": "tripped",
+      "states": [
+        { "id": "tripped", "label": "跳闸告警待派", "category": "draft" },
+        { "id": "clearing_defect", "label": "消缺检修中", "category": "in_progress" },
+        { "id": "grid_synced", "label": "并网消缺完成", "category": "completed" },
+        { "id": "isolated_out", "label": "停运隔离", "category": "rejected" }
+      ],
+      "transitions": [
+        { "from": "tripped", "to": "clearing_defect", "action": "assign_om", "allowedRoles": ["field_om", "grid_chief"], "guard": "", "isException": false },
+        { "from": "clearing_defect", "to": "grid_synced", "action": "sync_unit", "allowedRoles": ["grid_chief"], "guard": "", "isException": false },
+        { "from": "clearing_defect", "to": "isolated_out", "action": "isolate_unit", "allowedRoles": ["grid_chief"], "guard": "", "isException": true }
+      ]
+    }
+  ],
+  "rolesPermissions": {
+    "grid_chief": {
+      "label": "集控值长",
+      "modules": ["overview-dashboard", "mod-turbine_unit", "mod-dispatch_plan", "mod-inverter_defect"],
+      "entities": {
+        "turbine_unit": ["read", "create", "update", "approve"],
+        "dispatch_plan": ["read", "create", "update", "approve"],
+        "inverter_defect": ["read", "create", "update", "approve"]
+      }
+    },
+    "dispatch_eng": {
+      "label": "调度计划员",
+      "modules": ["overview-dashboard", "mod-turbine_unit", "mod-dispatch_plan"],
+      "entities": {
+        "turbine_unit": ["read"],
+        "dispatch_plan": ["read", "create", "update"]
+      }
+    },
+    "field_om": {
+      "label": "场站检修员",
+      "modules": ["mod-inverter_defect"],
+      "entities": {
+        "inverter_defect": ["read", "create", "update"]
+      }
+    }
+  },
+  "workflows": [
+    {
+      "id": "wf-inverter_defect-sync",
+      "name": "逆变缺陷并网复核流",
+      "entity": "inverter_defect",
+      "trigger": "submit",
+      "steps": [
+        { "id": "step-om", "label": "场站消缺自检", "role": "field_om" },
+        { "id": "step-sync", "label": "值长批准并网", "role": "grid_chief" }
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "发电总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": ["grid_chief", "dispatch_eng"],
+      "entities": ["turbine_unit", "dispatch_plan", "inverter_defect"]
+    },
+    {
+      "moduleId": "mod-turbine_unit",
+      "moduleName": "发电单元",
+      "route": "/turbine-unit",
+      "floorplan": "list",
+      "primaryEntity": "turbine_unit",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": ["grid_chief", "dispatch_eng"],
+      "entities": ["turbine_unit"]
+    },
+    {
+      "moduleId": "mod-dispatch_plan",
+      "moduleName": "发电计划",
+      "route": "/dispatch-plan",
+      "floorplan": "list",
+      "primaryEntity": "dispatch_plan",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": ["grid_chief", "dispatch_eng"],
+      "entities": ["dispatch_plan"]
+    },
+    {
+      "moduleId": "mod-inverter_defect",
+      "moduleName": "逆变缺陷",
+      "route": "/inverter-defect",
+      "floorplan": "list",
+      "primaryEntity": "inverter_defect",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": ["grid_chief", "field_om"],
+      "entities": ["inverter_defect"]
+    }
+  ],
+  "mobileBottomTabs": [
+    { "id": "tab-workbench", "label": "工作台", "route": "/" },
+    { "id": "tab-inbox", "label": "待办", "route": "/inbox" },
+    { "id": "tab-notifications", "label": "消息", "route": "/notifications" },
+    { "id": "tab-profile", "label": "我的", "route": "/profile" }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "集控工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": ["grid_chief", "dispatch_eng", "field_om"],
+      "entities": ["dispatch_plan", "inverter_defect"]
+    },
+    {
+      "moduleId": "m-turbine_unit",
+      "moduleName": "发电单元",
+      "scenario": "list",
+      "route": "/turbine-unit",
+      "templateCapability": "todo-task-list",
+      "roles": ["grid_chief", "dispatch_eng"],
+      "entities": ["turbine_unit"]
+    },
+    {
+      "moduleId": "m-dispatch_plan",
+      "moduleName": "发电计划",
+      "scenario": "list",
+      "route": "/dispatch-plan",
+      "templateCapability": "todo-task-list",
+      "roles": ["grid_chief", "dispatch_eng"],
+      "entities": ["dispatch_plan"]
+    },
+    {
+      "moduleId": "m-inverter_defect",
+      "moduleName": "逆变缺陷",
+      "scenario": "list",
+      "route": "/inverter-defect",
+      "templateCapability": "todo-task-list",
+      "roles": ["grid_chief", "field_om"],
+      "entities": ["inverter_defect"]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    { "tileId": "tile-turbine_unit", "label": "发电单元", "group": "场站资产", "roles": ["grid_chief", "dispatch_eng"], "dutyType": "query", "targetRoute": "/turbine-unit", "targetEntity": "turbine_unit" },
+    { "tileId": "tile-dispatch_plan", "label": "发电计划", "group": "功率调度", "roles": ["grid_chief", "dispatch_eng"], "dutyType": "create_document", "targetRoute": "/dispatch-plan", "targetEntity": "dispatch_plan" },
+    { "tileId": "tile-inverter_defect", "label": "逆变缺陷", "group": "消缺运维", "roles": ["grid_chief", "field_om"], "dutyType": "create_document", "targetRoute": "/inverter-defect", "targetEntity": "inverter_defect" }
+  ],
+  "mockRelations": [
+    { "from": "inverter_defect", "to": "turbine_unit", "type": "reference" }
+  ],
+  "orchestrations": [],
+  "demoScripts": [
+    {
+      "id": "ds-solar-wind-01",
+      "title": "风光储发电计划与缺陷闭环演示",
+      "role": "grid_chief",
+      "steps": [
+        { "action": "调度员下发发电计划单", "actorRole": "dispatch_eng", "route": "/dispatch-plan" },
+        { "action": "值长复核消缺后并网", "actorRole": "grid_chief", "route": "/inverter-defect" }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "as-solar-wind-01",
+      "title": "严重逆变缺陷停运隔离验收",
+      "actorRole": "grid_chief",
+      "given": "存在消缺检修中的逆变缺陷单",
+      "when": "集控值长判定需停运隔离",
+      "then": "缺陷单进入停运隔离终态"
+    }
+  ],
+  "businessRules": [
+    "机组编号与计划编号使用等宽字体展示",
+    "停运隔离操作需集控值长批准"
+  ],
+  "terminology": { "core": "风光储SCADA" },
+  "forbiddenTerms": ["TBD", "Lorem ipsum"]
+}

@@ -195,3 +195,20 @@
   - `aviation-mro-hangar`: instantiated in `100ms`, `pcPagesGenerated: 5`, `zone0LockedFiles: 26`, `formal errors: 0`
   - `blood-bank-biologics`: instantiated in `102ms`, `pcPagesGenerated: 5`, `zone0LockedFiles: 26`, `formal errors: 0`
 - Note: **W2-RC1** fix from Batch 1 eliminated the false-positive `completed`/`rejected` terminal-category gate error completely across all Batch 2 probes. All 3 Frozen Holdout Vaults remain untouched and uninspected for Batch 3.
+
+### Entry 17 — Wave 2 Batch 3 (Regression Probe 3 + 3 Frozen Holdout Vaults — Zero Tuning)
+- Action: `verify` (local queue only; zero GitHub MCP write calls; zero scaffold modifications)
+- Batch 3 Instances:
+  - Regression Probe 3: `museum-artifact-curatorial` (`77ms`, `pcPagesGenerated: 5`, `zone0LockedFiles: 26`, `formal errors: 0`)
+  - Frozen Holdout Vault 1: `solar-wind-scada` (`69ms`, `pcPagesGenerated: 5`, `zone0LockedFiles: 26`, `formal errors: 0`, PC+H5 `tsc --noEmit` PASS)
+  - Frozen Holdout Vault 2: `film-studio-postprod` (`76ms`, `pcPagesGenerated: 5`, `zone0LockedFiles: 26`, `formal errors: 0`)
+  - Frozen Holdout Vault 3: `waste-hazmat-disposal` (`71ms`, `pcPagesGenerated: 5`, `zone0LockedFiles: 26`, `formal errors: 0`)
+- Raw One-Shot Yield (Batch 3): **4/4 (100%)**; **Frozen Holdout Vaults: 3/3 (100%)** with zero tuning.
+- Final Scaffold Verification:
+  - `npm run verify`: **ALL 26 GATES PASSED** (`verify-interaction-keyframes` 3/3 live flows clean; `CRITIC BASELINE PASS: static=14/14, liveDom=5/5`)
+  - `npm run verify:self-test`: **ALL 26 GATES PASSED (SELF-TEST MODE)** (`CRITIC BENCHMARK PASS: recall=10/10 (100%), syntheticFalsePositives=0/3 (0%)`; `keyframes 3/3 red caught, 3/3 green passed`)
+  - `verify-no-comments.mjs`: **314 files clean**
+- Honest Residual Caveats (for user review):
+  1. The 10 older Wave 1 `overnight-lab/blind-tests/*.blueprint.json` still fail `instantiate-demo.mjs` due to empty `allowedRoles: []` in their `stateMachines[].transitions` (e.g., `pet-hospital-emr.blueprint.json` still fails `B1-SM` after W2-RC1 removes the `completed`/`rejected` false positive).
+  2. `verify-formal-invariants.mjs` and `run-autonomous-critic.mjs` currently auto-scan `blueprints/` and `overnight-lab/blind-tests/`, not `overnight-lab/wave2-probes/` or `overnight-lab/wave2-vault/` (kept isolated during Wave 2 for anti-leakage).
+  3. Only `solar-wind-scada` received full generated-instance PC+H5 `tsc --noEmit` verification in Batch 3; the other 9 temp instances were validated through `instantiate-demo.mjs` + `verify-formal-invariants.mjs`.

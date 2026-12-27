@@ -1,0 +1,283 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "film-studio-postprod",
+  "shortName": "影视制片后期",
+  "name": "影视剧组制片统筹与后期审片交付平台",
+  "systemType": "制片PMC",
+  "industry": "影视制作与后期视效",
+  "complexity": "标准",
+  "domain": {
+    "id": "film-studio-postprod",
+    "key": "film-studio-postprod",
+    "name": "影视剧组制片统筹与后期审片交付平台",
+    "requiresLedger": false,
+    "description": "面向影视剧组与后期制作基地的拍摄场次规划、每日通告派工与VFX特效镜头审片交付平台。",
+    "roles": [
+      { "id": "line_producer", "label": "执行制片人", "surfaces": ["PC", "H5"] },
+      { "id": "first_ad", "label": "第一副导演", "surfaces": ["PC", "H5"] },
+      { "id": "vfx_supervisor", "label": "视效总监", "surfaces": ["PC", "H5"] }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": ["一号虚拟影棚", "外景统筹组", "后期DI调色间", "VFX视效合成部"],
+    "people": ["白俊杰", "姜云舒", "孟泽楷", "田语嫣"],
+    "titles": [
+      "S14夜戏雨中追车外景拍摄通告",
+      "EP03太空站爆破镜头CG合成终审",
+      "横店明清宫廷内景置景转场排期",
+      "母带HDR杜比视界成片交付复核"
+    ]
+  },
+  "entities": [
+    {
+      "id": "shoot_scene",
+      "name": "拍摄场次",
+      "shortName": "拍摄场次",
+      "createButtonLabel": "录入场次",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        { "name": "sceneCode", "label": "场次编号", "type": "string" },
+        { "name": "episodeNo", "label": "集数", "type": "string" },
+        { "name": "locationType", "label": "内外景", "type": "string" },
+        { "name": "estMinutes", "label": "预计时长", "type": "number" },
+        { "name": "shootDate", "label": "计划拍期", "type": "datetime", "required": false },
+        { "name": "propSummary", "label": "核心服化道", "type": "string", "required": false }
+      ]
+    },
+    {
+      "id": "crew_callsheet",
+      "name": "通告派工单",
+      "shortName": "通告派工",
+      "createButtonLabel": "签发通告",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        { "name": "callsheetNo", "label": "通告单号", "type": "string" },
+        { "name": "shootDay", "label": "拍摄天数", "type": "number" },
+        { "name": "unitTeam", "label": "摄制分组", "type": "string" },
+        { "name": "crewHeadcount", "label": "出勤人数", "type": "number" },
+        { "name": "callTime", "label": "集合时间", "type": "datetime", "required": false },
+        { "name": "weatherNote", "label": "天气预案", "type": "string", "required": false }
+      ]
+    },
+    {
+      "id": "vfx_review_shot",
+      "name": "特效审片单",
+      "shortName": "特效审片",
+      "createButtonLabel": "提交审片",
+      "entityKind": "transaction",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        { "name": "shotCode", "label": "镜头编码", "type": "string" },
+        { "name": "sceneCode", "label": "所属场次", "type": "string" },
+        { "name": "vendorStudio", "label": "承制视效厂", "type": "string" },
+        { "name": "versionTag", "label": "版本号", "type": "string" },
+        { "name": "frameCount", "label": "总帧数", "type": "number" },
+        { "name": "submittedAt", "label": "送审时间", "type": "datetime", "required": false }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "crew_callsheet",
+      "initialState": "call_draft",
+      "states": [
+        { "id": "call_draft", "label": "通告排班中", "category": "draft" },
+        { "id": "on_set_roll", "label": "片场开机中", "category": "in_progress" },
+        { "id": "wrapped", "label": "杀青收工归档", "category": "completed" },
+        { "id": "rained_out", "label": "因雨取消顺延", "category": "rejected" }
+      ],
+      "transitions": [
+        { "from": "call_draft", "to": "on_set_roll", "action": "roll_camera", "allowedRoles": ["first_ad", "line_producer"], "guard": "", "isException": false },
+        { "from": "on_set_roll", "to": "wrapped", "action": "wrap_day", "allowedRoles": ["first_ad", "line_producer"], "guard": "", "isException": false },
+        { "from": "call_draft", "to": "rained_out", "action": "cancel_weather", "allowedRoles": ["line_producer"], "guard": "", "isException": true }
+      ]
+    },
+    {
+      "entity": "vfx_review_shot",
+      "initialState": "wip_render",
+      "states": [
+        { "id": "wip_render", "label": "渲染待初审", "category": "draft" },
+        { "id": "dailies_review", "label": "Dailies审片中", "category": "in_progress" },
+        { "id": "final_locked", "label": "Final定版锁帧", "category": "completed" },
+        { "id": "kickback_rev", "label": "打回重做", "category": "rejected" }
+      ],
+      "transitions": [
+        { "from": "wip_render", "to": "dailies_review", "action": "queue_dailies", "allowedRoles": ["vfx_supervisor", "line_producer"], "guard": "", "isException": false },
+        { "from": "dailies_review", "to": "final_locked", "action": "approve_final", "allowedRoles": ["vfx_supervisor", "line_producer"], "guard": "", "isException": false },
+        { "from": "dailies_review", "to": "kickback_rev", "action": "kickback_shot", "allowedRoles": ["vfx_supervisor"], "guard": "", "isException": true }
+      ]
+    }
+  ],
+  "rolesPermissions": {
+    "line_producer": {
+      "label": "执行制片人",
+      "modules": ["overview-dashboard", "mod-shoot_scene", "mod-crew_callsheet", "mod-vfx_review_shot"],
+      "entities": {
+        "shoot_scene": ["read", "create", "update", "approve"],
+        "crew_callsheet": ["read", "create", "update", "approve"],
+        "vfx_review_shot": ["read", "create", "update", "approve"]
+      }
+    },
+    "first_ad": {
+      "label": "第一副导演",
+      "modules": ["overview-dashboard", "mod-shoot_scene", "mod-crew_callsheet"],
+      "entities": {
+        "shoot_scene": ["read", "update"],
+        "crew_callsheet": ["read", "create", "update"]
+      }
+    },
+    "vfx_supervisor": {
+      "label": "视效总监",
+      "modules": ["mod-vfx_review_shot"],
+      "entities": {
+        "vfx_review_shot": ["read", "create", "update", "approve"]
+      }
+    }
+  },
+  "workflows": [
+    {
+      "id": "wf-vfx_review_shot-final",
+      "name": "视效镜头Final锁帧审批流",
+      "entity": "vfx_review_shot",
+      "trigger": "submit",
+      "steps": [
+        { "id": "step-dailies", "label": "视效总监初审", "role": "vfx_supervisor" },
+        { "id": "step-lock", "label": "制片人确认交付", "role": "line_producer" }
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "制片总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": ["line_producer", "first_ad"],
+      "entities": ["shoot_scene", "crew_callsheet", "vfx_review_shot"]
+    },
+    {
+      "moduleId": "mod-shoot_scene",
+      "moduleName": "拍摄场次",
+      "route": "/shoot-scene",
+      "floorplan": "list",
+      "primaryEntity": "shoot_scene",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": ["line_producer", "first_ad"],
+      "entities": ["shoot_scene"]
+    },
+    {
+      "moduleId": "mod-crew_callsheet",
+      "moduleName": "通告派工",
+      "route": "/crew-callsheet",
+      "floorplan": "list",
+      "primaryEntity": "crew_callsheet",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": ["line_producer", "first_ad"],
+      "entities": ["crew_callsheet"]
+    },
+    {
+      "moduleId": "mod-vfx_review_shot",
+      "moduleName": "特效审片",
+      "route": "/vfx-review-shot",
+      "floorplan": "list",
+      "primaryEntity": "vfx_review_shot",
+      "mutationScope": "entity",
+      "templateCapability": "list-crud",
+      "roles": ["line_producer", "vfx_supervisor"],
+      "entities": ["vfx_review_shot"]
+    }
+  ],
+  "mobileBottomTabs": [
+    { "id": "tab-workbench", "label": "工作台", "route": "/" },
+    { "id": "tab-inbox", "label": "待办", "route": "/inbox" },
+    { "id": "tab-notifications", "label": "消息", "route": "/notifications" },
+    { "id": "tab-profile", "label": "我的", "route": "/profile" }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "剧组工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": ["line_producer", "first_ad", "vfx_supervisor"],
+      "entities": ["crew_callsheet", "vfx_review_shot"]
+    },
+    {
+      "moduleId": "m-shoot_scene",
+      "moduleName": "拍摄场次",
+      "scenario": "list",
+      "route": "/shoot-scene",
+      "templateCapability": "todo-task-list",
+      "roles": ["line_producer", "first_ad"],
+      "entities": ["shoot_scene"]
+    },
+    {
+      "moduleId": "m-crew_callsheet",
+      "moduleName": "通告派工",
+      "scenario": "list",
+      "route": "/crew-callsheet",
+      "templateCapability": "todo-task-list",
+      "roles": ["line_producer", "first_ad"],
+      "entities": ["crew_callsheet"]
+    },
+    {
+      "moduleId": "m-vfx_review_shot",
+      "moduleName": "特效审片",
+      "scenario": "list",
+      "route": "/vfx-review-shot",
+      "templateCapability": "todo-task-list",
+      "roles": ["line_producer", "vfx_supervisor"],
+      "entities": ["vfx_review_shot"]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    { "tileId": "tile-shoot_scene", "label": "拍摄场次", "group": "剧组统筹", "roles": ["line_producer", "first_ad"], "dutyType": "query", "targetRoute": "/shoot-scene", "targetEntity": "shoot_scene" },
+    { "tileId": "tile-crew_callsheet", "label": "通告派工", "group": "现场摄制", "roles": ["line_producer", "first_ad"], "dutyType": "create_document", "targetRoute": "/crew-callsheet", "targetEntity": "crew_callsheet" },
+    { "tileId": "tile-vfx_review_shot", "label": "特效审片", "group": "后期交付", "roles": ["line_producer", "vfx_supervisor"], "dutyType": "create_document", "targetRoute": "/vfx-review-shot", "targetEntity": "vfx_review_shot" }
+  ],
+  "mockRelations": [
+    { "from": "vfx_review_shot", "to": "shoot_scene", "type": "reference" }
+  ],
+  "orchestrations": [],
+  "demoScripts": [
+    {
+      "id": "ds-film-studio-01",
+      "title": "通告派工与特效锁帧全流程演示",
+      "role": "line_producer",
+      "steps": [
+        { "action": "副导演签发外景通告", "actorRole": "first_ad", "route": "/crew-callsheet" },
+        { "action": "视效总监审定镜头并锁帧", "actorRole": "vfx_supervisor", "route": "/vfx-review-shot" }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "as-film-studio-01",
+      "title": "镜头打回重做闭环验收",
+      "actorRole": "vfx_supervisor",
+      "given": "存在Dailies审片中的特效镜头",
+      "when": "视效总监判定合成穿帮打回",
+      "then": "镜头状态更新为打回重做"
+    }
+  ],
+  "businessRules": [
+    "场次编号与镜头编码使用等宽字体展示",
+    "通告因天气取消须由执行制片人批准"
+  ],
+  "terminology": { "core": "制片PMC" },
+  "forbiddenTerms": ["TBD", "Lorem ipsum"]
+}
