@@ -102,3 +102,51 @@
 - `node scripts/verify-interaction-keyframes.mjs` -> `PASS (3/3 live flows clean)`
 - `node scripts/verify-no-comments.mjs` -> `PASS (307 files clean)`
 - Deferred (untouched): `#34`, `#32`, `#48`, `#17`; `.github/` untouched; no push to GitHub `main`.
+
+## 2026-12-26T17:58-08:00 | Branch: `master` | Batch 1 Commit: `e2205bd`
+
+### Entry 8 — [#22] Entity modeling depth & `shortName` clarify gate
+- Action: `close` (proposed Issue closure — verified locally, not pushed via GitHub MCP)
+- Commit SHA: `e2205bd`
+- Files: `scripts/compose-from-blueprint.mjs`, `scripts/verify-formal-invariants.mjs`, `blueprints/*.blueprint.json`, `overnight-lab/blind-tests/*.blueprint.json`
+- Scope: Added exported `validateEntityDepth(blueprint, label)` in `compose-from-blueprint.mjs` (wired into `compileBlueprintV2`) and `checkEntityDepth(bp, label)` in `verify-formal-invariants.mjs`, enforcing `>=5` meaningful fields (excluding bare `id`) and `shortName` present with length `<=8` chars, emitting clear clarify/remediation errors on shallow stubs. Populated crisp `shortName` across all 13 blueprints.
+- Gate Evidence: `verify-formal-invariants` OK (13 blueprints), `--self-test` 5/5 negative fixtures caught (including `<5`-field stub + `>8`-char `shortName`).
+
+### Entry 9 — [#35] Domain-specific state machines & H5 `mobileWorkbenchTiles ↔ mobileBindings` parity
+- Action: `close` (proposed Issue closure — verified locally, not pushed via GitHub MCP)
+- Commit SHA: `e2205bd`
+- Files: `scripts/compose-from-blueprint.mjs`, `scripts/verify-formal-invariants.mjs`, `overnight-lab/blind-tests/*.blueprint.json`
+- Scope: Replaced generic cloned `draft->pending_approval->approved->rejected` state machines in all 10 blind-test blueprints with domain-specific Chinese states/transitions; added cloned-SM rejection in `checkStateMachineReachability`. Fixed `checkGlobalUniqueness` and added `validateMobileTileParity` in `compose-from-blueprint.mjs` to check `tile.targetRoute` (caught and closed orphaned routes across all 10 blind-test blueprints).
+- Gate Evidence: `npm run verify` 23/23 PASS, `npm run verify:self-test` 23/23 PASS, `verify-no-comments` 307 files clean.
+
+## 2026-12-26T18:00-08:00 | Branch: `master` | Batch 2 Commit: `b96d886`
+
+### Entry 10 — [#32] Spec↔Runtime archetype completeness (38 PC archetypes / 44 H5 templates)
+- Action: `close` (proposed Issue closure — verified locally, not pushed via GitHub MCP)
+- Commit SHA: `b96d886`
+- Files: `apps/pc-admin/src/components/runtime/archetypeDispatch.ts`, `apps/h5-mobile/src/views/runtime/templateDispatch.ts`, `apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx`, `apps/h5-mobile/src/views/runtime/UniversalMobileEngine.tsx`, `scripts/verify-archetype-runtime-parity.mjs`
+- Scope: Created declarative dispatch maps covering 38/38 PC archetypes (honestly tagged `canonical` vs `alias` to existing shared renderers) and 44/44 H5 `TPL-01..TPL-44` templates; wired both into `UniversalSurfaceEngine.tsx` (`resolveListArchetype` / `resolveFormArchetype`) and `UniversalMobileEngine.tsx`; fixed 2 pre-existing `ArchetypeMeta` TS props on `CalendarMonthDayView` and `ResultStatusShell`.
+- Gate Evidence: `verify-archetype-runtime-parity` PASS (PC 38/38, H5 44/44), `--self-test` 2/2 red caught + 1/1 green passed, `npm run verify` 23/23 PASS, `npm run verify:self-test` 23/23 PASS, `verify-interaction-keyframes` 3/3 red+green + 3/3 live PASS, PC & H5 `npx tsc --noEmit` exit 0.
+
+## 2026-12-26T18:03-08:00 | Branch: `master` | Batch 3 Commit: `ae5bd1a`
+
+### Entry 11 — [#34] Safe monolith refactoring (zero behavior change)
+- Action: `close` (proposed Issue closure — verified locally, not pushed via GitHub MCP)
+- Commit SHA: `ae5bd1a`
+- Files: `scripts/compose-from-blueprint.mjs`, `scripts/lib/compose-field-labels.mjs`, `scripts/lib/compose-seed-compiler.mjs`, `apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx`, `apps/pc-admin/src/components/runtime/surfaceHelpers.ts`, `scripts/verify-p2-polish-gates.mjs`, `scripts/verify-round-a-rsi.mjs`
+- Before→After Line Counts:
+  - `scripts/compose-from-blueprint.mjs`: `3,605 -> 1,630` lines (`-1,975` / `-54.8%`)
+    - Extracted `scripts/lib/compose-field-labels.mjs` (`710` lines) + `scripts/lib/compose-seed-compiler.mjs` (`1,268` lines)
+  - `apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx`: `4,540 -> 3,760` lines (`-780` / `-17.2%`)
+    - Extracted `apps/pc-admin/src/components/runtime/surfaceHelpers.ts` (`887` lines, 24 pure helpers + label maps)
+- Gate Evidence: `npm run verify` 23/23 PASS, `npm run verify:self-test` 23/23 PASS, `verify-archetype-runtime-parity` PASS (PC 38/38, H5 44/44), `verify-interaction-keyframes` 3/3 live PASS, `verify-no-comments` 313 files clean, PC & H5 `npx tsc --noEmit` exit 0.
+
+## 2026-12-26T18:04-08:00 | Branch: `master` | Batch 4 Commit: `a3eae6b`
+
+### Entry 12 — [#48] Tiered Autonomous Critic v1 Foundation
+- Action: `close` (proposed Issue closure — verified locally, not pushed via GitHub MCP)
+- Commit SHA: `a3eae6b`
+- Files: `scripts/run-autonomous-critic.mjs`, `scripts/verify-formal-invariants.mjs`
+- Scope: Built zero-external-API-key Tier 1 Autonomous Critic outputting binary `PASS/FAIL` scorecards per target with `route`/`selector`/`reason` proof and optional JSON `--out` report, plus a 10-class seeded mutation benchmark (`nested-double-border`, `mono-size-drift`, `missing-required-asterisk`, `empty-meta-bullet`, `h5-horizontal-overflow`, `prefix-collision`, `shallow-entity-stub`, `rbac-fail-open`, `cloned-state-machine`, `orphaned-h5-tile`). Guarded `verify-formal-invariants.mjs` CLI entry with `isMainModule` so importing its pure checks has zero side effects.
+- Gate Evidence: `run-autonomous-critic.mjs --self-test` -> `PASS: recall=10/10 (100%), falsePositives=0/2 (0%)`; baseline -> `PASS: 13/13 targets PASS`; `verify-formal-invariants --self-test` `5/5` caught; `npm run verify` 23/23 PASS; `npm run verify:self-test` 23/23 PASS; `verify-no-comments` 314 files clean.
+- Residual Deferred Item: `#17` (remote push to GitHub `main`) + `.github/` untouched; GitHub Issue closures queued locally awaiting user sync confirmation.
