@@ -84,6 +84,36 @@
           "type": "number"
         },
         {
+          "name": "bedConfig",
+          "label": "床型配置",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "areaSqm",
+          "label": "房间面积(㎡)",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "maxGuests",
+          "label": "最大入住人数",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "totalRooms",
+          "label": "客房总数",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "string",
+          "required": true
+        },
+        {
           "name": "ownerName",
           "label": "负责人",
           "type": "string",

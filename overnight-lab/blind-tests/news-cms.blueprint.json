@@ -84,6 +84,36 @@
           "type": "string"
         },
         {
+          "name": "channelType",
+          "label": "栏目类型",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "parentChannel",
+          "label": "上级频道",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "publishFreq",
+          "label": "更新频率",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "sortOrder",
+          "label": "排序权重",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "string",
+          "required": true
+        },
+        {
           "name": "ownerName",
           "label": "负责人",
           "type": "string",
@@ -121,6 +151,36 @@
           "name": "editorName",
           "label": "策划编辑",
           "type": "string"
+        },
+        {
+          "name": "topicCategory",
+          "label": "选题分类",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "targetChannel",
+          "label": "归属频道",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "priorityLevel",
+          "label": "优先级",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "plannedAt",
+          "label": "计划刊发时间",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "string",
+          "required": true
         },
         {
           "name": "ownerName",

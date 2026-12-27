@@ -84,6 +84,42 @@
           "type": "string"
         },
         {
+          "name": "clientType",
+          "label": "客户类型",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "contactPhone",
+          "label": "联系电话",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "creditCode",
+          "label": "证件/信用代码",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "industry",
+          "label": "所属行业",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "address",
+          "label": "通讯地址",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "string",
+          "required": true
+        },
+        {
           "name": "ownerName",
           "label": "负责人",
           "type": "string",

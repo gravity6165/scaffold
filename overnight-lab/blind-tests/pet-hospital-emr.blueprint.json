@@ -79,6 +79,48 @@
           "type": "string"
         },
         {
+          "name": "ownerPhone",
+          "label": "宠主电话",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "species",
+          "label": "物种",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "breed",
+          "label": "品种",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "gender",
+          "label": "性别",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "weightKg",
+          "label": "体重(kg)",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "allergyHistory",
+          "label": "过敏/既往史",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "string",
+          "required": true
+        },
+        {
           "name": "ownerName",
           "label": "宠主姓名",
           "type": "string"

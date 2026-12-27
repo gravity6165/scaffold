@@ -84,6 +84,36 @@
           "type": "string"
         },
         {
+          "name": "category",
+          "label": "产品品类",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "regCertNo",
+          "label": "登记证号",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "manufacturer",
+          "label": "生产企业",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "unitPrice",
+          "label": "指导单价",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "string",
+          "required": true
+        },
+        {
           "name": "ownerName",
           "label": "负责人",
           "type": "string",

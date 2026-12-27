@@ -84,6 +84,36 @@
           "type": "integer"
         },
         {
+          "name": "buildingName",
+          "label": "所在教学楼",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "roomType",
+          "label": "教室类型",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "floorNo",
+          "label": "楼层",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "equipmentSummary",
+          "label": "多媒体配置",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "string",
+          "required": true
+        },
+        {
           "name": "ownerName",
           "label": "负责人",
           "type": "string",
@@ -121,6 +151,36 @@
           "name": "credits",
           "label": "学分",
           "type": "number"
+        },
+        {
+          "name": "departmentName",
+          "label": "开课院系",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "courseType",
+          "label": "课程性质",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "totalHours",
+          "label": "总学时",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "assessmentMode",
+          "label": "考核方式",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "string",
+          "required": true
         },
         {
           "name": "ownerName",

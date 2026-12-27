@@ -84,6 +84,36 @@
           "type": "string"
         },
         {
+          "name": "standardNo",
+          "label": "标准编号",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "testCategory",
+          "label": "检测类别",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "detectionLimit",
+          "label": "检出限",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "cycleHours",
+          "label": "标准周期(小时)",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "string",
+          "required": true
+        },
+        {
           "name": "ownerName",
           "label": "负责人",
           "type": "string",

@@ -84,6 +84,36 @@
           "type": "string"
         },
         {
+          "name": "creditCode",
+          "label": "信用代码",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "specialtyScope",
+          "label": "主营专业",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "contactName",
+          "label": "联系人",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "contactPhone",
+          "label": "联系电话",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "string",
+          "required": true
+        },
+        {
           "name": "ownerName",
           "label": "负责人",
           "type": "string",

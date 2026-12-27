@@ -84,6 +84,36 @@
           "type": "number"
         },
         {
+          "name": "subjectName",
+          "label": "所属科目",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "questionType",
+          "label": "题型",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "knowledgePoint",
+          "label": "核心知识点",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "scoreValue",
+          "label": "默认分值",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "string",
+          "required": true
+        },
+        {
           "name": "ownerName",
           "label": "负责人",
           "type": "string",

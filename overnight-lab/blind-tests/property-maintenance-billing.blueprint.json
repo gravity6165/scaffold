@@ -84,6 +84,36 @@
           "type": "number"
         },
         {
+          "name": "buildingNo",
+          "label": "楼栋号",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "unitType",
+          "label": "房屋用途",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "residentName",
+          "label": "业主姓名",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "residentPhone",
+          "label": "联系电话",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "string",
+          "required": true
+        },
+        {
           "name": "ownerName",
           "label": "负责人",
           "type": "string",
@@ -121,6 +151,36 @@
           "name": "unitPrice",
           "label": "单价",
           "type": "number"
+        },
+        {
+          "name": "feeCategory",
+          "label": "费用类别",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "billingUnit",
+          "label": "计费单位",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "billingCycle",
+          "label": "计费周期",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "effectiveAt",
+          "label": "生效时间",
+          "type": "datetime",
+          "required": false
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "string",
+          "required": true
         },
         {
           "name": "ownerName",

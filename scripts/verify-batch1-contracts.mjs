@@ -205,6 +205,32 @@ export function validateStateMachineDomainDiversity(bp) {
   return errors;
 }
 
+const GENERIC_FILLER_FIELDS = new Set(['ownerName', 'updatedAt', 'createdAt', 'remark', 'note', 'description', 'status']);
+const MIN_MASTER_TOTAL_FIELDS = 5;
+const MIN_MASTER_SUBSTANTIVE_FIELDS = 4;
+
+export function validateMasterEntityFieldDepth(bp) {
+  const errors = [];
+  const entities = Array.isArray(bp?.entities) ? bp.entities : [];
+  for (const ent of entities) {
+    if (ent?.entityKind !== 'master') continue;
+    const rawFields = Array.isArray(ent?.fields) ? ent.fields : [];
+    const uniqueNames = new Set();
+    for (const f of rawFields) {
+      const name = String(typeof f === 'string' ? f : f?.name || f?.key || '').trim();
+      if (name) uniqueNames.add(name);
+    }
+    const allNames = [...uniqueNames];
+    const substantive = allNames.filter((n) => !GENERIC_FILLER_FIELDS.has(n));
+    if (allNames.length < MIN_MASTER_TOTAL_FIELDS || substantive.length < MIN_MASTER_SUBSTANTIVE_FIELDS) {
+      errors.push(
+        `Master entity "${ent.id || ent.name || 'unknown'}" is too thin (total=${allNames.length} < ${MIN_MASTER_TOTAL_FIELDS} or substantive=${substantive.length} < ${MIN_MASTER_SUBSTANTIVE_FIELDS}); clarify required domain fields before generation`
+      );
+    }
+  }
+  return errors;
+}
+
 if (isSelfTest) {
   const badPc = {
     archetypes: [
@@ -239,6 +265,16 @@ if (isSelfTest) {
       { entity: 'asset', states: ['草稿', '待审批', '已通过', '已驳回'] }
     ]
   };
+  const badThinMasterBp = {
+    entities: [
+      { id: 'legal_client', entityKind: 'master', fields: [{ name: 'clientCode' }, { name: 'clientName' }, { name: 'contactName' }] }
+    ]
+  };
+  const badPaddedMasterBp = {
+    entities: [
+      { id: 'pet_profile', entityKind: 'master', fields: [{ name: 'petCode' }, { name: 'petName' }, { name: 'ownerName' }, { name: 'updatedAt' }, { name: 'remark' }] }
+    ]
+  };
 
   if (validatePcRegistry(badPc).length === 0) process.exit(1);
   if (validateH5Registry(badH5).length === 0) process.exit(1);
@@ -246,6 +282,8 @@ if (isSelfTest) {
   if (validateMobileWorkbenchBindingParity(badTileToBindingBp).length === 0) process.exit(1);
   if (validateMobileWorkbenchBindingParity(badBindingToTileBp).length === 0) process.exit(1);
   if (validateStateMachineDomainDiversity(badGenericSmBp).length === 0) process.exit(1);
+  if (validateMasterEntityFieldDepth(badThinMasterBp).length === 0) process.exit(1);
+  if (validateMasterEntityFieldDepth(badPaddedMasterBp).length === 0) process.exit(1);
 
   const realPc = JSON.parse(fs.readFileSync(path.join(root, 'contracts/archetype-registry.json'), 'utf8'));
   const realH5 = JSON.parse(fs.readFileSync(path.join(root, 'contracts/mobile-ui-registry.json'), 'utf8'));
@@ -265,6 +303,20 @@ if (isSelfTest) {
     stateMachines: [
       { entity: 'repair_workorder', states: ['已报修待派', '维修处理中', '已验收完工', '已关闭无效'] },
       { entity: 'property_bill', states: ['已出账待缴', '部分已缴', '已结清', '已冲红作废'] }
+    ],
+    entities: [
+      {
+        id: 'legal_client',
+        entityKind: 'master',
+        fields: [
+          { name: 'clientCode' },
+          { name: 'clientName' },
+          { name: 'clientType' },
+          { name: 'contactName' },
+          { name: 'contactPhone' },
+          { name: 'status' }
+        ]
+      }
     ]
   };
   const greenErrs = [
@@ -272,13 +324,14 @@ if (isSelfTest) {
     ...validateH5Registry(realH5),
     ...validateBlueprintPageUniqueness(goodBp),
     ...validateMobileWorkbenchBindingParity(goodBp),
-    ...validateStateMachineDomainDiversity(goodBp)
+    ...validateStateMachineDomainDiversity(goodBp),
+    ...validateMasterEntityFieldDepth(goodBp)
   ];
   if (greenErrs.length > 0) {
     console.error('SELF-TEST GREEN FAILED:', greenErrs.join('; '));
     process.exit(1);
   }
-  console.log('PASS verify-batch1-contracts (self-test: 6 red caught, 5 green passed)');
+  console.log('PASS verify-batch1-contracts (self-test: 8 red caught, 6 green passed)');
   process.exit(0);
 }
 
@@ -310,6 +363,9 @@ for (const dir of bpDirs) {
     for (const e of validateStateMachineDomainDiversity(bp)) {
       errors.push(`${path.relative(root, dir)}/${file}: ${e}`);
     }
+    for (const e of validateMasterEntityFieldDepth(bp)) {
+      errors.push(`${path.relative(root, dir)}/${file}: ${e}`);
+    }
   }
 }
 
@@ -320,4 +376,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`PASS verify-batch1-contracts (37 PC archetypes, 44 H5 templates, 6 generic domains, cross-center ownership, ${bpChecked} blueprints uniqueness + H5 bidirectional parity + SM diversity clean)`);
+console.log(`PASS verify-batch1-contracts (37 PC archetypes, 44 H5 templates, 6 generic domains, cross-center ownership, ${bpChecked} blueprints uniqueness + H5 bidirectional parity + SM diversity + master field depth clean)`);
