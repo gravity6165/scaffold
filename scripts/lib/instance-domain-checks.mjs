@@ -4,6 +4,7 @@ import path from 'node:path';
 export const DIETARY_LEAK_TOKENS = ['早餐', '早加餐', '午餐', '午加餐', '晚餐', '晚加餐', '顺产', '剖宫产', '排露期', '营养膳食部', '产后护理部'];
 export const ERP_LEAK_TOKENS = ['不锈钢深沟球轴承', '工业级润滑脂', '镀锌六角螺栓', '气动快速接头', '防静电周转箱', '核心财务核算系统', '集团ERP业务中台'];
 export const INDUSTRIAL_SUPPLIER_TOKENS = ['恒达精密工业供应', '博瑞材料科技', '精工标准件直供', '新锐设备服务商'];
+export const INSURANCE_LEAK_TOKENS = ['属免责条款范围不予赔付', '未过等待期暂不符合理赔条件', '超出年度保额上限', '免责条款', '不予赔付', '保额上限', '理赔'];
 export const REMARK_KEY_RE = /(?:remark|note|notes|memo|comment|备注)/i;
 export const REMARK_SENTENCE_TOKENS = [
   '已与产妇及家属确认无误', '后厨按分桶标签独立制作', '冷链温控全程达标已签收',
@@ -22,12 +23,18 @@ export function detectInstanceDomain(hintText) {
   if (/(?:postpartum|dietary|diet|meal|maternal|月子|膳食)/.test(probe)) return 'dietary';
   if (/(?:retail|supermarket|grocery|store|pos|mart|shop|超市|零售|门店|便利店|商超)/.test(probe)) return 'retail';
   if (/(?:agri|agricultur|farm|crop|seed|fertiliz|pesticide|农资|农业|种植|产地|粮油|果蔬)/.test(probe)) return 'agri';
+  if (/(?:insur|claim|policy|保险|理赔|保单)/.test(probe)) return 'insurance';
+  if (/(?:manufacturing|\bmes\b|takt|andon|workstation|离散制造|节拍|安灯|工位|报工|产线)/.test(probe)) return 'manufacturing';
+  if (/(?:\bwms\b|logistics|wave.?pick|cross.?dock|cycle.?count|putaway|波次|拣货|越库|盘点|仓储|物流|库位)/.test(probe)) return 'wms';
+  if (/(?:engineering|\boa\b|\bbpm\b|progress.?billing|\bwbs\b|工程|总包|进度款|会签|审批)/.test(probe)) return 'engineering';
   if (/(?:erp|inventory|warehouse|supply)/.test(probe)) return 'erp';
-  if (/(?:insur|claim|policy)/.test(probe)) return 'insurance';
   return 'general';
 }
 
-export function checkSeedInvariants(seedObj, domainKind = 'general') {
+export function checkSeedInvariants(seedObj, domainKind = 'general', options = {}) {
+  const forbiddenTerms = Array.isArray(options && options.forbiddenTerms)
+    ? options.forbiddenTerms.map((t) => String(t || '').trim()).filter(Boolean)
+    : [];
   const errors = [];
   if (!seedObj || typeof seedObj !== 'object') return errors;
   for (const [entityId, rows] of Object.entries(seedObj)) {
@@ -96,6 +103,18 @@ export function checkSeedInvariants(seedObj, domainKind = 'general') {
           if (serialized.includes(tok)) {
             errors.push(`cross_domain_leak:${entityId}[${i}]:erp_token=${tok}`);
           }
+        }
+      }
+      if (domainKind !== 'insurance') {
+        for (const tok of INSURANCE_LEAK_TOKENS) {
+          if (serialized.includes(tok)) {
+            errors.push(`cross_domain_leak:${entityId}[${i}]:insurance_token=${tok}`);
+          }
+        }
+      }
+      for (const term of forbiddenTerms) {
+        if (serialized.includes(term)) {
+          errors.push(`forbidden_term_leak:${entityId}[${i}]:${term}`);
         }
       }
     }

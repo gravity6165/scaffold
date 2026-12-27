@@ -21,6 +21,9 @@ export function inferFieldTypeFromName(name) {
   if (lower.endsWith('date') || lower === 'effectivefrom' || lower === 'effectiveto') {
     return 'date';
   }
+  if (lower === 'id' || lower.endsWith('id') || lower.endsWith('code') || lower.endsWith('no') || lower.endsWith('name')) {
+    return 'string';
+  }
   if (lower.includes('qty') || lower.includes('count') || lower.includes('amount') || lower.includes('price') || lower.includes('rate') || lower.includes('hours') || lower.includes('grams') || lower.includes('weight') || lower.includes('kcal') || lower.includes('rating') || lower.includes('versionno') || lower.includes('level') || lower.includes('order') || lower.includes('days') || lower.includes('temp') || lower.includes('offset') || lower.includes('deductible') || lower.includes('threshold') || lower.includes('percent') || lower.includes('score') || lower.includes('sizekb') || lower.includes('age')) {
     return 'number';
   }
@@ -301,7 +304,7 @@ const DEFAULT_SEED_POOLS = {
   mealSlots: ['早餐', '早加餐', '午餐', '午加餐', '晚餐', '晚加餐'],
   mealSlotCodes: ['B', 'BM', 'L', 'PM', 'D', 'DN'],
   actionTypes: ['换菜', '加菜', '减量', '改口味', '暂缓配送', '提前配送'],
-  rolesZh: ['营养师', '产后管家', '后厨主厨', '采购专员', '质检员', '仓管员', '理赔查勘员', '核赔主管'],
+  rolesZh: ['营养师', '产后管家', '后厨主厨', '采购专员', '质检员', '仓管员', '配餐员', '营养助理'],
   reasons: ['产妇反馈偏咸需减盐', '今日产妇胃口不佳改清淡粥品', '因食材到货延迟临时换菜', '家属要求增加一份滋补汤品', '产妇体温略高需调整为清淡饮食', '根据复诊评估结果优化蛋白配比'],
   notes: ['已与产妇及家属确认无误', '后厨按分桶标签独立制作', '冷链温控全程达标已签收', '经主管复核同意按新方案执行', '现场拍照留存已归档备查', '系统自动同步至下游执行单据'],
   substitutionNotes: ['替换为同价位低敏当季蔬菜', '改用清蒸鱼片替代海鲜汤品', '已调整为少油少盐替代菜品', '以菌菇清汤替换高嘌呤浓汤', '更换为软烂易消化主食搭配', '按产妇口味替换为温和滋补菜'],
@@ -319,7 +322,8 @@ const DEFAULT_SEED_POOLS = {
   dietaryDefectReasons: ['外包装轻微破损', '实测温度略高', '批次效期不足三分之二', '外观色泽不符合一级标准', '数量短缺待补发'],
   defectReasons: ['性能指标偏离标准阈值', '结构装配公差超标', '功能稳定性测试未通过', '关键参数校验异常', '可靠性老化测试不达标', '接口兼容性异常'],
   returnReasons: ['质量抽检不合格退回', '送货规格与订单不符', '保质期临近按约拒收', '多发数量原路退回'],
-  rejectReasons: ['属免责条款范围不予赔付', '未过等待期暂不符合理赔条件', '票据资料不全请补充后重提', '超出年度保额上限'],
+  insuranceRejectReasons: ['属免责条款范围不予赔付', '未过等待期暂不符合理赔条件', '票据资料不全请补充后重提', '超出年度保额上限'],
+  rejectReasons: ['支撑材料不完整请补充后重提', '申报金额与核验口径不一致', '关键参数校验未通过需修正', '审批意见要求重新核实明细'],
   stations: ['1号药膳灶', '2号小炒灶', '3号清蒸柜', '4号炖汤炉'],
   fridges: ['LY-01留样柜', 'LY-02留样柜', 'LY-03留样柜'],
   relations: ['本人', '配偶', '子女', '父母'],
@@ -500,7 +504,14 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return statusEnumVals[rowIndex % statusEnumVals.length];
   }
   if (type === 'enum') {
-    const vals = Array.isArray(norm.values) ? norm.values : [];
+    const rawVals = Array.isArray(norm.values) && norm.values.length > 0
+      ? norm.values
+      : (Array.isArray(norm.options) && norm.options.length > 0
+        ? norm.options
+        : (Array.isArray(norm.enum) && norm.enum.length > 0 ? norm.enum : []));
+    const vals = rawVals
+      .map((v) => (typeof v === 'string' ? v : (v && typeof v === 'object' ? (v.value ?? v.label ?? '') : '')))
+      .filter((v) => v !== '');
     return vals.length > 0 ? vals[rowIndex % vals.length] : '标准';
   }
   if (norm && norm.seedHint !== undefined) {
@@ -923,7 +934,8 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return pickFromPool(DEFAULT_SEED_POOLS.returnReasons, rowIndex, '质量抽检不合格退回');
   }
   if (lower.includes('rejectreason')) {
-    return pickFromPool(DEFAULT_SEED_POOLS.rejectReasons, rowIndex, '票据资料不全请补充后重提');
+    const rejectPool = domainKind === 'insurance' ? DEFAULT_SEED_POOLS.insuranceRejectReasons : DEFAULT_SEED_POOLS.rejectReasons;
+    return pickFromPool(rejectPool, rowIndex, rejectPool[0]);
   }
   if (lower.includes('station')) {
     return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.stations : DEFAULT_SEED_POOLS.neutralStations, rowIndex, isDietaryDomain ? '1号药膳灶' : '一号作业工位');
@@ -1602,6 +1614,41 @@ export function generateSeedData(blueprint) {
       }
       reconcileSeedRecordInvariants(row, fields, i);
 
+      const statusLower = String(row.status || '').toLowerCase();
+      const isRejectedState = /(?:reject|return|denied|驳回|退回|拒绝)/.test(statusLower);
+      const isReversedState = /(?:revers|void|cancel|冲销|作废|撤销|红冲)/.test(statusLower);
+      if (Object.prototype.hasOwnProperty.call(row, 'rejectReason') && !isRejectedState) {
+        row.rejectReason = '';
+      }
+      if (Object.prototype.hasOwnProperty.call(row, 'reversalReason') && !isReversedState) {
+        row.reversalReason = '';
+      }
+      if (typeof row.floorValue === 'number' && typeof row.targetValue === 'number' && typeof row.stretchValue === 'number') {
+        const sorted = [row.floorValue, row.targetValue, row.stretchValue].sort((a, b) => a - b);
+        row.floorValue = sorted[0];
+        row.targetValue = sorted[1];
+        row.stretchValue = sorted[2];
+      }
+      if (typeof row.loggedHours === 'number') {
+        row.loggedHours = Math.max(1, Math.min(24, row.loggedHours));
+      }
+      if (typeof row.damagedBoxes === 'number' && typeof row.receivedBoxes === 'number') {
+        row.damagedBoxes = Math.max(0, Math.min(row.receivedBoxes, row.damagedBoxes));
+      }
+      if (Object.prototype.hasOwnProperty.call(row, 'isLocked')) {
+        if (/(?:draft|planned|pending|under_review|open)/.test(statusLower)) {
+          row.isLocked = false;
+        } else if (statusLower === 'locked') {
+          row.isLocked = true;
+        }
+      }
+      if (typeof row.specMinPct === 'number' && typeof row.specMaxPct === 'number' && row.specMinPct >= row.specMaxPct) {
+        row.specMaxPct = Number((row.specMinPct + 10).toFixed(1));
+      }
+      if (Object.prototype.hasOwnProperty.call(row, 'oosFlag') && typeof row.potencyPct === 'number' && typeof row.specMinPct === 'number' && typeof row.specMaxPct === 'number') {
+        row.oosFlag = row.potencyPct < row.specMinPct || row.potencyPct > row.specMaxPct;
+      }
+
       rows.push(row);
     }
     seed[entityId] = rows;
@@ -1634,6 +1681,45 @@ export function generateSeedData(blueprint) {
         const targetId = fromRows[i % fromRows.length].id || `${fromId}-001`;
         if (Object.prototype.hasOwnProperty.call(toRows[i], fk)) {
           toRows[i][fk] = targetId;
+        }
+      }
+    }
+  }
+
+  const entityKeys = Object.keys(seed).filter((k) => Array.isArray(seed[k]) && seed[k].length > 0);
+  const normKey = (str) => String(str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const resolveTargetEntity = (sourceEntityId, fieldName) => {
+    const stem = fieldName.replace(/Id$/i, '');
+    const stemNorm = normKey(stem);
+    if (!stemNorm) return null;
+    let exact = null;
+    let suffix = null;
+    for (const candidate of entityKeys) {
+      if (candidate === sourceEntityId) continue;
+      const candNorm = normKey(candidate);
+      if (candNorm === stemNorm) {
+        exact = candidate;
+        break;
+      }
+      if (!suffix && candNorm.endsWith(stemNorm)) {
+        suffix = candidate;
+      }
+    }
+    return exact || suffix;
+  };
+  for (const sourceEntityId of entityKeys) {
+    const rows = seed[sourceEntityId];
+    for (let i = 0; i < rows.length; i += 1) {
+      const row = rows[i];
+      if (!row || typeof row !== 'object') continue;
+      for (const fk of Object.keys(row)) {
+        if (fk === 'id' || fk === 'parentId' || !/^[a-zA-Z][a-zA-Z0-9_]*Id$/.test(fk)) continue;
+        const targetEntity = resolveTargetEntity(sourceEntityId, fk);
+        if (!targetEntity) continue;
+        const targetRows = seed[targetEntity];
+        const targetIds = new Set(targetRows.map((r) => r && r.id).filter(Boolean));
+        if (row[fk] === row.id || !targetIds.has(row[fk])) {
+          row[fk] = targetRows[i % targetRows.length].id;
         }
       }
     }

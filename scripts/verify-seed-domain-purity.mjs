@@ -50,7 +50,8 @@ export function runAllBlueprintsSweep(dirs = [
     const blueprint = JSON.parse(fs.readFileSync(file, 'utf8'));
     const domainKind = detectInstanceDomain(getBlueprintHint(blueprint, file));
     const seedObj = generateSeedData(blueprint);
-    const errors = checkSeedInvariants(seedObj, domainKind);
+    const forbiddenTerms = Array.isArray(blueprint && blueprint.forbiddenTerms) ? blueprint.forbiddenTerms : [];
+    const errors = checkSeedInvariants(seedObj, domainKind, { forbiddenTerms });
     results.push({ file: rel, domainKind, errorCount: errors.length, errors });
     if (errors.length > 0) {
       failures.push({ file: rel, domainKind, errors });
@@ -77,9 +78,23 @@ function runSelfTest() {
   };
   const greenErrors = checkSeedInvariants(greenSeed, 'agri');
   const greenOk = greenErrors.length === 0;
-  const domainOk = detectInstanceDomain('agri-supply-trace 农资供应链采购与产地溯源平台') === 'agri';
-  const passed = redOk && greenOk && domainOk;
-  console.log(`${passed ? 'PASS' : 'FAIL'} seed-domain-purity self-test (red=${redOk} green=${greenOk} domain=${domainOk})`);
+  const erpForbiddenErrs = checkSeedInvariants(
+    { trade_sku: [{ skuName: '不锈钢深沟球轴承' }] },
+    'erp',
+    { forbiddenTerms: ['不锈钢深沟球轴承'] }
+  );
+  const forbiddenOk = erpForbiddenErrs.some((e) => e.includes('forbidden_term_leak') && e.includes('不锈钢深沟球轴承'));
+  const insLeakErrs = checkSeedInvariants(
+    { progress_billing_request: [{ rejectReason: '属免责条款范围不予赔付' }] },
+    'engineering'
+  );
+  const insOk = insLeakErrs.some((e) => e.includes('insurance_token='));
+  const domainOk = detectInstanceDomain('agri-supply-trace 农资供应链采购与产地溯源平台') === 'agri'
+    && detectInstanceDomain('engineering-progress-billing-oa 工程总包进度款审批') === 'engineering'
+    && detectInstanceDomain('auto-parts-mes-takt 汽车零部件离散制造报工') === 'manufacturing'
+    && detectInstanceDomain('wms-wave-picking-cycle 波次拣货与动态盘点') === 'wms';
+  const passed = redOk && greenOk && forbiddenOk && insOk && domainOk;
+  console.log(`${passed ? 'PASS' : 'FAIL'} seed-domain-purity self-test (red=${redOk} green=${greenOk} forbidden=${forbiddenOk} ins=${insOk} domain=${domainOk})`);
   process.exit(passed ? 0 : 1);
 }
 
