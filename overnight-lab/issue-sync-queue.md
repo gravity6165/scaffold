@@ -135,10 +135,10 @@
 - Commit SHA: `ae5bd1a`
 - Files: `scripts/compose-from-blueprint.mjs`, `scripts/lib/compose-field-labels.mjs`, `scripts/lib/compose-seed-compiler.mjs`, `apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx`, `apps/pc-admin/src/components/runtime/surfaceHelpers.ts`, `scripts/verify-p2-polish-gates.mjs`, `scripts/verify-round-a-rsi.mjs`
 - Before→After Line Counts:
-  - `scripts/compose-from-blueprint.mjs`: `3,605 -> 1,630` lines (`-1,975` / `-54.8%`)
-    - Extracted `scripts/lib/compose-field-labels.mjs` (`710` lines) + `scripts/lib/compose-seed-compiler.mjs` (`1,268` lines)
-  - `apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx`: `4,540 -> 3,760` lines (`-780` / `-17.2%`)
-    - Extracted `apps/pc-admin/src/components/runtime/surfaceHelpers.ts` (`887` lines, 24 pure helpers + label maps)
+  - `scripts/compose-from-blueprint.mjs`: `3,605 -> 1,580` lines (`-2,025` / `-56.2%`, after `69c137f` helper dedupe)
+    - Extracted `scripts/lib/compose-field-labels.mjs` (`743` lines, single source of truth for 5 shared helpers) + `scripts/lib/compose-seed-compiler.mjs` (`1,268` lines)
+  - `apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx`: `4,540 -> 3,771` lines (`-769` / `-16.9%`, after `69c137f` dispatch wiring)
+    - Extracted `apps/pc-admin/src/components/runtime/surfaceHelpers.ts` (`844` lines, exact `wc -l`)
 - Gate Evidence: `npm run verify` 23/23 PASS, `npm run verify:self-test` 23/23 PASS, `verify-archetype-runtime-parity` PASS (PC 38/38, H5 44/44), `verify-interaction-keyframes` 3/3 live PASS, `verify-no-comments` 313 files clean, PC & H5 `npx tsc --noEmit` exit 0.
 
 ## 2026-12-26T18:04-08:00 | Branch: `master` | Batch 4 Commit: `a3eae6b`
@@ -150,3 +150,15 @@
 - Scope: Built zero-external-API-key Tier 1 Autonomous Critic outputting binary `PASS/FAIL` scorecards per target with `route`/`selector`/`reason` proof and optional JSON `--out` report, plus a 10-class seeded mutation benchmark (`nested-double-border`, `mono-size-drift`, `missing-required-asterisk`, `empty-meta-bullet`, `h5-horizontal-overflow`, `prefix-collision`, `shallow-entity-stub`, `rbac-fail-open`, `cloned-state-machine`, `orphaned-h5-tile`). Guarded `verify-formal-invariants.mjs` CLI entry with `isMainModule` so importing its pure checks has zero side effects.
 - Gate Evidence: `run-autonomous-critic.mjs --self-test` -> `PASS: recall=10/10 (100%), falsePositives=0/2 (0%)`; baseline -> `PASS: 13/13 targets PASS`; `verify-formal-invariants --self-test` `5/5` caught; `npm run verify` 23/23 PASS; `npm run verify:self-test` 23/23 PASS; `verify-no-comments` 314 files clean.
 - Residual Deferred Item: `#17` (remote push to GitHub `main`) + `.github/` untouched; GitHub Issue closures queued locally awaiting user sync confirmation.
+
+## 2026-12-26T18:11-08:00 | Branch: `master` | Review Remediation Commit: `69c137f`
+
+### Entry 13 — Peer-Review Remediation (P0-1 `#32`, P0-2 `#48`, P1-3 gate wiring, P1-4 `#34` dedupe/counts)
+- Action: `update` (supersedes unverified claims in Entries 10–12; all fixes now verified locally on `master`)
+- Commit SHA: `69c137f`
+- P0-1 (`#32`): Wired real runtime calls to `lookupH5TemplateDispatch` (`UniversalMobileEngine.tsx` lines 1621, 1769) and `resolveH5ModeByCapability` (lines 1622, 1769) in `renderL2`/`renderL1`, plus `lookupPcArchetypeDispatch` (4 call sites across `resolveListArchetype`, `resolveFormArchetype`, `isDashboardRoute`, `isApprovalsRoute`). Upgraded `verify-archetype-runtime-parity.mjs` to strip imports/re-exports and assert real call expressions (`--self-test` 3/3 red caught including dead import-only engine).
+- P0-2 (`#48`): Deleted `__simulateFailOpen` completely. Replaced tautology with real mutated fail-open RBAC source check (`checkRuntimeRbacSource` on temp `.tsx`). Added live Playwright DOM audit over freshly rebuilt `apps/pc-admin/out` and `apps/h5-mobile/dist` across 5 routes (`dom:pc:/`, `dom:pc:/users/`, `dom:pc:/templates/list-table/`, `dom:pc:/templates/wizard/`, `dom:h5:/`). Initial stale Dec 25 build caught real React hydration `#418`; after `npm run build:pc` + `npm run build:h5`, live DOM passed `5/5` cleanly.
+- P1-3 (Gate runner): Wired `verify-archetype-runtime-parity.mjs`, `verify-interaction-keyframes.mjs`, and `run-autonomous-critic.mjs` into `scripts/run-verify-gate.mjs` (`23 -> 26` gates).
+- P1-4 (`#34`): Deduplicated 5 helpers (`getEntityId`, `getStateId`, `hasCjk`, `tokenizeAndTranslateFieldKey`, `resolveFieldLabel`) into `scripts/lib/compose-field-labels.mjs`; corrected exact `wc -l` in Entry 11 (`compose-from-blueprint.mjs` 1,580L, `compose-field-labels.mjs` 743L, `compose-seed-compiler.mjs` 1,268L, `UniversalSurfaceEngine.tsx` 3,771L, `surfaceHelpers.ts` 844L).
+- Gate Evidence: `npm run verify` **ALL 26 GATES PASSED**; `npm run verify:self-test` **ALL 26 GATES PASSED (SELF-TEST MODE)**; `CRITIC BENCHMARK PASS: recall=10/10 (100%), syntheticFalsePositives=0/3 (0%)`; `CRITIC BASELINE PASS: static=14/14, liveDom=5/5`; `verify-no-comments` 314 files clean; PC & H5 `npx tsc --noEmit` exit 0.
+- Residual Deferred: `#17` (remote push to GitHub `main`), `.github/` untouched, GitHub Issue sync awaiting user confirmation.
