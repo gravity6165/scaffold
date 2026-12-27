@@ -1,0 +1,126 @@
+name: PR CI Gate (Node 22)
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      require_proofshot:
+        description: Fail if ProofShot + agent-browser is not ready (hard mode)
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-ci-gate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  arch-mechanical-checks:
+    name: Architecture & Mechanical Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Run mechanical gate checks
+        run: |
+          set -euo pipefail
+          node scripts/verify-workflow-lock.mjs --self-test
+          node scripts/verify-archetype-runtime-parity.mjs --self-test
+          node scripts/verify-archetype-runtime-parity.mjs
+          node scripts/verify-no-comments.mjs
+          node scripts/verify-copy-wall.mjs
+          npm run eval:e2e:self-test
+
+      - name: Typecheck and build PC + H5
+        run: |
+          set -euo pipefail
+          npx --workspace=apps/pc-admin tsc --noEmit
+          npm run build:pc
+          npm run build:h5
+
+  runtime-e2e-node22:
+    name: Dynamic E2E & Evidence (Node 22)
+    runs-on: ubuntu-latest
+    needs: arch-mechanical-checks
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-
+
+      - name: Install @playwright/cli, ProofShot, agent-browser & Chromium
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ci-e2e-tools
+          npm --prefix /tmp/ci-e2e-tools install --no-save @playwright/cli proofshot agent-browser
+          echo "/tmp/ci-e2e-tools/node_modules/.bin" >> "$GITHUB_PATH"
+          npx playwright-core install chromium
+          npx playwright-core install-deps chromium
+
+      - name: Generate and build probe instance
+        run: |
+          set -euo pipefail
+          node scripts/instantiate-demo.mjs \
+            --blueprint overnight-lab/blind-tests/agri-supply-trace.blueprint.json \
+            --out /tmp/e2e-inst-agri
+          npm --prefix /tmp/e2e-inst-agri/apps/pc-admin run build
+          if [ -f /tmp/e2e-inst-agri/apps/h5-mobile/package.json ]; then
+            npm --prefix /tmp/e2e-inst-agri/apps/h5-mobile run build
+          fi
+
+      - name: Run dynamic E2E evaluation
+        env:
+          REQUIRE_PROOFSHOT: ${{ inputs.require_proofshot || 'false' }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/e2e-shots/after
+          PROOFSHOT_FLAG=""
+          if [ "$REQUIRE_PROOFSHOT" = "true" ]; then
+            PROOFSHOT_FLAG="--proofshot"
+          fi
+          node scripts/run-pwcli-proofshot-eval.mjs \
+            --instance /tmp/e2e-inst-agri \
+            --out /tmp/e2e-shots/after \
+            --label agri \
+            --pwcli /tmp/ci-e2e-tools/node_modules/.bin/playwright-cli \
+            --video \
+            $PROOFSHOT_FLAG
+
+      - name: Upload E2E screenshots, report, and video
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-e2e-evidence-node22
+          path: /tmp/e2e-shots/after
+          retention-days: 14
+          if-no-files-found: warn

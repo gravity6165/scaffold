@@ -38,6 +38,7 @@ Resident execution contract for `demo-factory-scaffold`. Detailed review standar
 - Gate self-tests: `npm run verify:self-test`
 - Real generated-instance E2E (Evaluator only): `npm run eval:e2e -- --instance <dir> --out <shots> --label <name>` (baseline: `--capture-only`; self-test: `npm run eval:e2e:self-test`)
 - Workflow lock receipt gate: `node scripts/verify-workflow-lock.mjs --receipt <path>` (self-test: `--self-test`)
+- PR CI gate (Node 22, auto-merge ready): `.github/workflows/pr-ci-gate.yml` (fast mechanical checks + dynamic E2E + ProofShot evidence artifacts)
 - Immutable base-ref evaluator: `node scripts/verify-from-base-ref.mjs`
 - 0-token handoff snapshot: `node scripts/build-handoff.mjs`
 - Blueprint / business invariants: `node scripts/verify-blueprint-model.mjs --blueprint blueprints/<slug>.blueprint.json` / `node scripts/verify-business-invariants.mjs --blueprint blueprints/<slug>.blueprint.json`

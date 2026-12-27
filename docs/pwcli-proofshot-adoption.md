@@ -11,7 +11,7 @@ This document describes the transition from hand-rolled Playwright browser-launc
 | Session video/evidence wrapper | **Optional / Auto-detected** | `proofshot` (when `agent-browser` is available) or `@playwright/cli video-start/stop` |
 | Pure Node seed invariants, cross-domain leak checks, calendar distribution, route discovery | **Kept & Extracted** | `scripts/lib/instance-domain-checks.mjs` |
 | Independent Generator vs Evaluator receipt lock (`generatorId !== evaluatorId`, `passed > 0`, `failed === 0`, screenshots `> 1024B`) | **Kept unchanged** | `scripts/verify-workflow-lock.mjs` |
-| Legacy monolithic runner | **Kept temporarily** | `scripts/verify-instance-e2e.mjs` (unchanged until branch merge & alignment) |
+| Legacy monolithic runner | **Removed (Phase 3)** | `scripts/verify-instance-e2e.mjs` (superseded by `scripts/run-pwcli-proofshot-eval.mjs` + `scripts/lib/instance-domain-checks.mjs`) |
 
 ## Exact Runtime Findings in This Linux VM (Honest Status)
 

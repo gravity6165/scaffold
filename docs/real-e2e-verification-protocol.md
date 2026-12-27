@@ -56,6 +56,13 @@ Every full evaluation records `dynamicActions` in `report.json`:
    The receipt JSON must include distinct non-empty `generatorId` and `evaluatorId`, a valid `e2eReportPath` (`passed > 0`, `failed === 0`, and `dynamicActions` with boolean `filter`, `formSubmit`, `workflowTransition` plus `reloadPersistence` in `PERSISTED` / `RESET_IN_MEMORY`), non-empty `screenshots[]` where every file exists and is `> 1024` bytes, and `visualReviewed: true`.
 8. **Sync docs immediately** if any workflow rule changed during the round, then report outcomes and visual verification results to the user in plain everyday language.
 
-## 4. Reusable Independent Evaluator Prompt
+## 4. Automated PR CI Gate (Node 22)
+
+Every pull request targeting `main` runs **`.github/workflows/pr-ci-gate.yml`** on **`ubuntu-latest`** with **Node.js 22**:
+- **Job 1 (`arch-mechanical-checks`)**: `verify-workflow-lock.mjs --self-test`, `verify-archetype-runtime-parity.mjs --self-test` and live check, `verify-no-comments.mjs`, `verify-copy-wall.mjs`, `npm run eval:e2e:self-test`, plus PC/H5 `tsc --noEmit` and builds.
+- **Job 2 (`runtime-e2e-node22`)**: installs `@playwright/cli`, `proofshot`, and `agent-browser` on Node 22 with cached Chromium, runs `scripts/run-pwcli-proofshot-eval.mjs --video` (soft auto mode by default on PRs; hard `--proofshot` mode via `workflow_dispatch` input `require_proofshot: true`), and uploads screenshots/report/video as the `pr-e2e-evidence-node22` artifact for 14 days.
+- The existing Cloudflare Pages deploy workflow (`.github/workflows/deploy-cloudflare-pages.yml`) remains untouched.
+
+## 5. Reusable Independent Evaluator Prompt
 
 > You are a brand-new independent read-only Evaluator. You did NOT write the code or build these instances. NEVER run a screenshot-only audit. Run `npm run eval:e2e -- --instance <dir> --out /tmp/e2e-shots/after --label <name>` (`scripts/run-pwcli-proofshot-eval.mjs`), verify all dynamic actions (`filter`, `formSubmit`, `overlayLayout`, `workflowTransition`, and honest `reloadPersistence`: `PERSISTED` vs `RESET_IN_MEMORY`), zero 404s, zero console errors, and distinct H5 deep links. Cross-check every rendered screen against the locked UI rules in `REVIEW.md` and `contracts/form-container-thresholds.json`. Open and visually inspect EVERY generated AFTER PNG screenshot, verify `scripts/verify-workflow-lock.mjs --receipt <path>`, and return binary `PASS` or `FAIL` with plain-language observations.
