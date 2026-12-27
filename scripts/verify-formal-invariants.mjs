@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const root = process.cwd();
 const selfTest = process.argv.includes('--self-test');
@@ -357,27 +358,29 @@ function runSelfTest() {
   console.log('verify-formal-invariants SELF-TEST OK (5/5 negative fixtures caught)');
 }
 
-if (selfTest) {
-  runSelfTest();
-  process.exit(0);
+const isMainModule = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+if (isMainModule) {
+  if (selfTest) {
+    runSelfTest();
+    process.exit(0);
+  }
+  const errors = [];
+  const enginePath = path.join(root, 'apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx');
+  errors.push(...checkRuntimeRbacSource(enginePath));
+  errors.push(...checkSpecRuntimeDeadRoutes(root));
+
+  const blueprints = loadBlueprints();
+  for (const { label, bp } of blueprints) {
+    errors.push(...checkEntityDepth(bp, label));
+    errors.push(...checkRbacInvariant(bp, label));
+    errors.push(...checkStateMachineReachability(bp, label));
+    errors.push(...checkGlobalUniqueness(bp, label));
+  }
+
+  if (errors.length > 0) {
+    console.error(`verify-formal-invariants FAILED (${errors.length}):\n- ${errors.join('\n- ')}`);
+    process.exit(1);
+  }
+
+  console.log(`verify-formal-invariants OK (${blueprints.length} blueprints, depth + RBAC fail-closed + SM reachability/domain + tile parity + uniqueness)`);
 }
-
-const errors = [];
-const enginePath = path.join(root, 'apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx');
-errors.push(...checkRuntimeRbacSource(enginePath));
-errors.push(...checkSpecRuntimeDeadRoutes(root));
-
-const blueprints = loadBlueprints();
-for (const { label, bp } of blueprints) {
-  errors.push(...checkEntityDepth(bp, label));
-  errors.push(...checkRbacInvariant(bp, label));
-  errors.push(...checkStateMachineReachability(bp, label));
-  errors.push(...checkGlobalUniqueness(bp, label));
-}
-
-if (errors.length > 0) {
-  console.error(`verify-formal-invariants FAILED (${errors.length}):\n- ${errors.join('\n- ')}`);
-  process.exit(1);
-}
-
-console.log(`verify-formal-invariants OK (${blueprints.length} blueprints, depth + RBAC fail-closed + SM reachability/domain + tile parity + uniqueness)`);
