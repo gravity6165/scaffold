@@ -74,7 +74,8 @@
         "maxCoverageAmount",
         "waitingPeriodDays",
         "status"
-      ]
+      ],
+      "shortName": "险种分类目录"
     },
     {
       "id": "policy_contract",
@@ -135,7 +136,8 @@
         "effectiveTo",
         "endorsementNote",
         "status"
-      ]
+      ],
+      "shortName": "保单合同主档"
     },
     {
       "id": "hospital_repair_network",
@@ -154,7 +156,8 @@
         "directBillingEnabled",
         "settlementTier",
         "status"
-      ]
+      ],
+      "shortName": "定点医院网络"
     },
     {
       "id": "claim_rule_config",
@@ -175,7 +178,8 @@
         "updatedBy",
         "updatedAt",
         "status"
-      ]
+      ],
+      "shortName": "理赔规则配置"
     },
     {
       "id": "fnol_report",
@@ -277,7 +281,8 @@
             "message": "车险报案须填写车牌号并上传事故定损现场照片。"
           }
         }
-      ]
+      ],
+      "shortName": "报案登记"
     },
     {
       "id": "loss_assessment",
@@ -347,7 +352,8 @@
             "message": "查勘定损单提交前必须上传至少1张现场实拍图。"
           }
         }
-      ]
+      ],
+      "shortName": "定损评估单"
     },
     {
       "id": "claim_adjudication",
@@ -414,7 +420,8 @@
             "message": "理赔金额在标准授权内，核赔审核员可直接核定提交。"
           }
         }
-      ]
+      ],
+      "shortName": "理赔核赔单"
     },
     {
       "id": "claim_payout_notice",
@@ -446,7 +453,8 @@
           "payeeAccountMasked"
         ]
       },
-      "conditionalRules": []
+      "conditionalRules": [],
+      "shortName": "理赔打款通知"
     }
   ],
   "stateMachines": [

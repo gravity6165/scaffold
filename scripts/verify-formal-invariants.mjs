@@ -100,6 +100,30 @@ export function checkRbacInvariant(bp, label) {
   return errors;
 }
 
+export function checkEntityDepth(bp, label) {
+  const errors = [];
+  for (const e of bp.entities || []) {
+    const eid = e.id || 'unknown';
+    const fields = Array.isArray(e.fields) ? e.fields : [];
+    const meaningful = fields.filter((f) => {
+      const fid = typeof f === 'string' ? f : (f && (f.name || f.id || f.key));
+      return fid && fid !== 'id';
+    });
+    if (meaningful.length < 5) {
+      errors.push(
+        `${label}: entity "${eid}" has only ${meaningful.length} meaningful field(s) (<5 required; clarify domain attributes before compiling)`
+      );
+    }
+    const shortName = typeof e.shortName === 'string' ? e.shortName.trim() : '';
+    if (!shortName) {
+      errors.push(`${label}: entity "${eid}" missing shortName (must be 1..8 chars)`);
+    } else if ([...shortName].length > 8) {
+      errors.push(`${label}: entity "${eid}" shortName "${shortName}" exceeds 8 chars (${[...shortName].length})`);
+    }
+  }
+  return errors;
+}
+
 export function checkStateMachineReachability(bp, label) {
   const errors = [];
   const sms = Array.isArray(bp.stateMachines)
@@ -120,6 +144,9 @@ export function checkStateMachineReachability(bp, label) {
     if (!stateSet.has(initial)) {
       errors.push(`${label}: stateMachine ${smName} initial "${initial}" not in states`);
       continue;
+    }
+    if (states.join(',') === 'draft,pending_approval,approved,rejected') {
+      errors.push(`${label}: stateMachine ${smName} uses generic cloned draft->pending_approval->approved->rejected states`);
     }
     const adj = new Map(states.map((s) => [s, []]));
     for (const tr of sm.transitions || []) {
@@ -179,14 +206,16 @@ export function checkGlobalUniqueness(bp, label) {
     }
   }
 
-  const bindings = new Set(
-    (bp.mobileBindings || []).map((b) => b.id || b.key || b.route || b.path).filter(Boolean)
-  );
-  const bindingValues = [...bindings];
+  const bindingSet = new Set();
+  for (const b of bp.mobileBindings || []) {
+    for (const k of [b.route, b.path, b.moduleId, b.id, b.key]) {
+      if (k) bindingSet.add(String(k).trim());
+    }
+  }
   for (const tile of bp.mobileWorkbenchTiles || []) {
-    const target = tile.bindingId || tile.target || tile.route || tile.path;
-    if (target && !bindings.has(target) && !bindingValues.some((b) => b.includes(target))) {
-      errors.push(`${label}: H5 tile "${tile.label || tile.id}" targets unbound "${target}"`);
+    const target = tile.targetRoute || tile.bindingId || tile.target || tile.route || tile.path;
+    if (target && !bindingSet.has(String(target).trim())) {
+      errors.push(`${label}: H5 tile "${tile.label || tile.tileId || tile.id}" targets unbound "${target}"`);
     }
   }
   return errors;
@@ -218,13 +247,12 @@ export function checkSpecRuntimeDeadRoutes(repoRoot) {
       errors.push(`UniversalSurfaceEngine.tsx missing ${marker}`);
     }
   }
-  const overviewPaths = [];
   const adminShell = fs.readFileSync(
     path.join(repoRoot, 'apps/pc-admin/src/components/AdminShell.tsx'),
     'utf8'
   );
   if (adminShell.includes("name: '总览'") && !adminShell.includes('hasDashboard')) {
-    overviewPaths.push('AdminShell.tsx still emits static 总览 without checking dashboard deduplication');
+    errors.push('AdminShell.tsx still emits static 总览 without checking dashboard deduplication');
   }
   return errors;
 }
@@ -275,24 +303,58 @@ function runSelfTest() {
     failures.push('State-machine reachability negative fixture was NOT caught');
   }
 
+  const clonedSmBp = {
+    stateMachines: [
+      {
+        entity: 'order_doc',
+        initialState: 'draft',
+        states: ['draft', 'pending_approval', 'approved', 'rejected'],
+        transitions: [
+          { from: 'draft', to: 'pending_approval' },
+          { from: 'pending_approval', to: 'approved' },
+          { from: 'pending_approval', to: 'rejected' }
+        ]
+      }
+    ]
+  };
+  if (checkStateMachineReachability(clonedSmBp, 'fixture').length === 0) {
+    failures.push('Generic cloned state-machine negative fixture was NOT caught');
+  }
+
   const brokenUniqBp = {
     entities: [
       { id: 'item_a', idPrefix: 'ITM' },
       { id: 'item_b', idPrefix: 'ITM' }
     ],
-    mobileBindings: [{ id: 'home' }],
-    mobileWorkbenchTiles: [{ id: 't1', label: 'Ghost', bindingId: 'missing_route' }]
+    mobileBindings: [{ id: 'home', route: '/' }],
+    mobileWorkbenchTiles: [
+      { tileId: 't1', label: 'Ghost', targetRoute: '/missing-route' }
+    ]
   };
   const uniqErrs = checkGlobalUniqueness(brokenUniqBp, 'fixture');
   if (uniqErrs.length < 2) {
-    failures.push(`Global uniqueness negative fixture expected >=2 errors, got ${uniqErrs.length}`);
+    failures.push(`Global uniqueness + H5 tile targetRoute negative fixture expected >=2 errors, got ${uniqErrs.length}`);
+  }
+
+  const shallowBp = {
+    entities: [
+      {
+        id: 'stub_entity',
+        shortName: '超长实体简称超过八个字',
+        fields: [{ name: 'id' }, { name: 'code' }, { name: 'title' }]
+      }
+    ]
+  };
+  const depthErrs = checkEntityDepth(shallowBp, 'fixture');
+  if (depthErrs.length < 2) {
+    failures.push(`Entity depth negative fixture expected >=2 errors, got ${depthErrs.length}`);
   }
 
   if (failures.length > 0) {
     console.error(`verify-formal-invariants SELF-TEST FAILED:\n- ${failures.join('\n- ')}`);
     process.exit(1);
   }
-  console.log('verify-formal-invariants SELF-TEST OK (3/3 negative fixtures caught)');
+  console.log('verify-formal-invariants SELF-TEST OK (5/5 negative fixtures caught)');
 }
 
 if (selfTest) {
@@ -307,6 +369,7 @@ errors.push(...checkSpecRuntimeDeadRoutes(root));
 
 const blueprints = loadBlueprints();
 for (const { label, bp } of blueprints) {
+  errors.push(...checkEntityDepth(bp, label));
   errors.push(...checkRbacInvariant(bp, label));
   errors.push(...checkStateMachineReachability(bp, label));
   errors.push(...checkGlobalUniqueness(bp, label));
@@ -317,4 +380,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`verify-formal-invariants OK (${blueprints.length} blueprints, RBAC fail-closed + SM reachability + spec-runtime + uniqueness)`);
+console.log(`verify-formal-invariants OK (${blueprints.length} blueprints, depth + RBAC fail-closed + SM reachability/domain + tile parity + uniqueness)`);

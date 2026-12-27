@@ -95,7 +95,8 @@
           "type": "datetime",
           "required": false
         }
-      ]
+      ],
+      "shortName": "栏目频道"
     },
     {
       "id": "news_topic",
@@ -133,7 +134,8 @@
           "type": "datetime",
           "required": false
         }
-      ]
+      ],
+      "shortName": "选题库"
     },
     {
       "id": "news_article",
@@ -169,7 +171,8 @@
           "label": "摘要说明",
           "type": "string"
         }
-      ]
+      ],
+      "shortName": "稿件"
     },
     {
       "id": "publish_schedule",
@@ -207,121 +210,112 @@
           "type": "datetime",
           "required": false
         }
-      ]
+      ],
+      "shortName": "排期发布"
     }
   ],
   "stateMachines": [
     {
       "entity": "news_article",
-      "initialState": "draft",
+      "initialState": "drafting",
       "states": [
         {
-          "id": "draft",
-          "category": "initial",
-          "label": "草稿"
+          "id": "drafting",
+          "label": "采编草稿",
+          "category": "draft"
         },
         {
-          "id": "pending_approval",
-          "category": "active",
-          "label": "待审批"
+          "id": "editing",
+          "label": "三审三校中",
+          "category": "in_progress"
         },
         {
-          "id": "approved",
-          "category": "terminal",
-          "label": "已通过"
+          "id": "published",
+          "label": "已刊发",
+          "category": "completed"
         },
         {
-          "id": "rejected",
-          "category": "terminal",
-          "label": "已驳回"
+          "id": "retracted",
+          "label": "已退稿",
+          "category": "rejected"
         }
       ],
       "transitions": [
         {
-          "id": "submit",
-          "from": "draft",
-          "to": "pending_approval",
-          "label": "提交审批",
-          "allowedRoles": [
-            "chief_editor",
-            "reporter",
-            "channel_ops"
-          ]
+          "from": "drafting",
+          "to": "editing",
+          "action": "submit_edit",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "approve",
-          "from": "pending_approval",
-          "to": "approved",
-          "label": "同意通过",
-          "allowedRoles": [
-            "chief_editor"
-          ]
+          "from": "editing",
+          "to": "published",
+          "action": "publish_article",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "reject",
-          "from": "pending_approval",
-          "to": "rejected",
-          "label": "驳回修改",
-          "allowedRoles": [
-            "chief_editor"
-          ]
+          "from": "editing",
+          "to": "retracted",
+          "action": "retract_article",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": true
         }
       ]
     },
     {
       "entity": "publish_schedule",
-      "initialState": "draft",
+      "initialState": "queued",
       "states": [
         {
-          "id": "draft",
-          "category": "initial",
-          "label": "草稿"
+          "id": "queued",
+          "label": "待排期",
+          "category": "draft"
         },
         {
-          "id": "pending_approval",
-          "category": "active",
-          "label": "待审批"
+          "id": "scheduled",
+          "label": "已锁定版面",
+          "category": "in_progress"
         },
         {
-          "id": "approved",
-          "category": "terminal",
-          "label": "已通过"
+          "id": "released",
+          "label": "已上线发布",
+          "category": "completed"
         },
         {
-          "id": "rejected",
-          "category": "terminal",
-          "label": "已驳回"
+          "id": "paused",
+          "label": "已暂停撤下",
+          "category": "rejected"
         }
       ],
       "transitions": [
         {
-          "id": "submit",
-          "from": "draft",
-          "to": "pending_approval",
-          "label": "提交审批",
-          "allowedRoles": [
-            "chief_editor",
-            "reporter",
-            "channel_ops"
-          ]
+          "from": "queued",
+          "to": "scheduled",
+          "action": "lock_slot",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "approve",
-          "from": "pending_approval",
-          "to": "approved",
-          "label": "同意通过",
-          "allowedRoles": [
-            "chief_editor"
-          ]
+          "from": "scheduled",
+          "to": "released",
+          "action": "release_slot",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "reject",
-          "from": "pending_approval",
-          "to": "rejected",
-          "label": "驳回修改",
-          "allowedRoles": [
-            "chief_editor"
-          ]
+          "from": "scheduled",
+          "to": "paused",
+          "action": "pause_slot",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": true
         }
       ]
     }
@@ -605,6 +599,36 @@
       ],
       "entities": [
         "publish_schedule"
+      ]
+    },
+    {
+      "moduleId": "m-news_channel",
+      "moduleName": "栏目频道",
+      "scenario": "query",
+      "route": "/news-channel",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "chief_editor",
+        "reporter",
+        "channel_ops"
+      ],
+      "entities": [
+        "news_channel"
+      ]
+    },
+    {
+      "moduleId": "m-news_topic",
+      "moduleName": "选题库",
+      "scenario": "query",
+      "route": "/news-topic",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "chief_editor",
+        "reporter",
+        "channel_ops"
+      ],
+      "entities": [
+        "news_topic"
       ]
     }
   ],

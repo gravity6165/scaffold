@@ -95,7 +95,8 @@
           "type": "datetime",
           "required": false
         }
-      ]
+      ],
+      "shortName": "楼宇房产"
     },
     {
       "id": "fee_standard",
@@ -133,7 +134,8 @@
           "type": "datetime",
           "required": false
         }
-      ]
+      ],
+      "shortName": "收费标准"
     },
     {
       "id": "repair_workorder",
@@ -170,7 +172,8 @@
           "type": "string",
           "required": true
         }
-      ]
+      ],
+      "shortName": "报修工"
     },
     {
       "id": "property_bill",
@@ -208,121 +211,120 @@
           "type": "datetime",
           "required": false
         }
-      ]
+      ],
+      "shortName": "物业收费"
     }
   ],
   "stateMachines": [
     {
       "entity": "repair_workorder",
-      "initialState": "draft",
+      "initialState": "reported",
       "states": [
         {
-          "id": "draft",
-          "category": "initial",
-          "label": "草稿"
+          "id": "reported",
+          "label": "已报修待派",
+          "category": "draft"
         },
         {
-          "id": "pending_approval",
-          "category": "active",
-          "label": "待审批"
+          "id": "repairing",
+          "label": "维修处理中",
+          "category": "in_progress"
         },
         {
-          "id": "approved",
-          "category": "terminal",
-          "label": "已通过"
+          "id": "completed",
+          "label": "已验收完工",
+          "category": "completed"
         },
         {
           "id": "rejected",
-          "category": "terminal",
-          "label": "已驳回"
+          "label": "已关闭无效",
+          "category": "rejected"
         }
       ],
       "transitions": [
         {
-          "id": "submit",
-          "from": "draft",
-          "to": "pending_approval",
-          "label": "提交审批",
-          "allowedRoles": [
-            "property_mgr",
-            "maintenance_staff",
-            "billing_clerk"
-          ]
+          "from": "reported",
+          "to": "repairing",
+          "action": "dispatch_repair",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "approve",
-          "from": "pending_approval",
-          "to": "approved",
-          "label": "同意通过",
-          "allowedRoles": [
-            "property_mgr"
-          ]
+          "from": "repairing",
+          "to": "completed",
+          "action": "complete_repair",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "reject",
-          "from": "pending_approval",
+          "from": "reported",
           "to": "rejected",
-          "label": "驳回修改",
-          "allowedRoles": [
-            "property_mgr"
-          ]
+          "action": "close_invalid",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": true
         }
       ]
     },
     {
       "entity": "property_bill",
-      "initialState": "draft",
+      "initialState": "generated",
       "states": [
         {
-          "id": "draft",
-          "category": "initial",
-          "label": "草稿"
+          "id": "generated",
+          "label": "已出账待缴",
+          "category": "draft"
         },
         {
-          "id": "pending_approval",
-          "category": "active",
-          "label": "待审批"
+          "id": "partially_paid",
+          "label": "部分已缴",
+          "category": "in_progress"
         },
         {
-          "id": "approved",
-          "category": "terminal",
-          "label": "已通过"
+          "id": "paid",
+          "label": "已结清",
+          "category": "completed"
         },
         {
-          "id": "rejected",
-          "category": "terminal",
-          "label": "已驳回"
+          "id": "voided",
+          "label": "已冲红作废",
+          "category": "rejected"
         }
       ],
       "transitions": [
         {
-          "id": "submit",
-          "from": "draft",
-          "to": "pending_approval",
-          "label": "提交审批",
-          "allowedRoles": [
-            "property_mgr",
-            "maintenance_staff",
-            "billing_clerk"
-          ]
+          "from": "generated",
+          "to": "partially_paid",
+          "action": "record_partial",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "approve",
-          "from": "pending_approval",
-          "to": "approved",
-          "label": "同意通过",
-          "allowedRoles": [
-            "property_mgr"
-          ]
+          "from": "partially_paid",
+          "to": "paid",
+          "action": "settle_bill",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "reject",
-          "from": "pending_approval",
-          "to": "rejected",
-          "label": "驳回修改",
-          "allowedRoles": [
-            "property_mgr"
-          ]
+          "from": "generated",
+          "to": "paid",
+          "action": "settle_bill",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "generated",
+          "to": "voided",
+          "action": "void_bill",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": true
         }
       ]
     }
@@ -606,6 +608,36 @@
       ],
       "entities": [
         "property_bill"
+      ]
+    },
+    {
+      "moduleId": "m-building_unit",
+      "moduleName": "楼宇房产",
+      "scenario": "query",
+      "route": "/building-unit",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "property_mgr",
+        "maintenance_staff",
+        "billing_clerk"
+      ],
+      "entities": [
+        "building_unit"
+      ]
+    },
+    {
+      "moduleId": "m-fee_standard",
+      "moduleName": "收费标准",
+      "scenario": "query",
+      "route": "/fee-standard",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "property_mgr",
+        "maintenance_staff",
+        "billing_clerk"
+      ],
+      "entities": [
+        "fee_standard"
       ]
     }
   ],

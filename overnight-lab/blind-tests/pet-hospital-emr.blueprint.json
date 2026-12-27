@@ -95,7 +95,8 @@
           "type": "string",
           "required": false
         }
-      ]
+      ],
+      "shortName": "宠物"
     },
     {
       "id": "vet_visit",
@@ -132,7 +133,8 @@
           "type": "string",
           "required": true
         }
-      ]
+      ],
+      "shortName": "诊疗记录"
     },
     {
       "id": "inpatient_stay",
@@ -170,121 +172,112 @@
           "type": "datetime",
           "required": false
         }
-      ]
+      ],
+      "shortName": "住院监护"
     }
   ],
   "stateMachines": [
     {
       "entity": "vet_visit",
-      "initialState": "draft",
+      "initialState": "triaged",
       "states": [
         {
-          "id": "draft",
-          "category": "initial",
-          "label": "草稿"
+          "id": "triaged",
+          "label": "已分诊挂号",
+          "category": "draft"
         },
         {
-          "id": "pending_approval",
-          "category": "active",
-          "label": "待审批"
+          "id": "diagnosing",
+          "label": "接诊治疗中",
+          "category": "in_progress"
         },
         {
-          "id": "approved",
-          "category": "terminal",
-          "label": "已通过"
+          "id": "discharged",
+          "label": "已完成就诊",
+          "category": "completed"
         },
         {
-          "id": "rejected",
-          "category": "terminal",
-          "label": "已驳回"
+          "id": "cancelled",
+          "label": "已退号",
+          "category": "rejected"
         }
       ],
       "transitions": [
         {
-          "id": "submit",
-          "from": "draft",
-          "to": "pending_approval",
-          "label": "提交审批",
-          "allowedRoles": [
-            "chief_vet",
-            "vet_doctor",
-            "nurse"
-          ]
+          "from": "triaged",
+          "to": "diagnosing",
+          "action": "start_visit",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "approve",
-          "from": "pending_approval",
-          "to": "approved",
-          "label": "同意通过",
-          "allowedRoles": [
-            "chief_vet"
-          ]
+          "from": "diagnosing",
+          "to": "discharged",
+          "action": "finish_visit",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "reject",
-          "from": "pending_approval",
-          "to": "rejected",
-          "label": "驳回修改",
-          "allowedRoles": [
-            "chief_vet"
-          ]
+          "from": "triaged",
+          "to": "cancelled",
+          "action": "cancel_visit",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": true
         }
       ]
     },
     {
       "entity": "inpatient_stay",
-      "initialState": "draft",
+      "initialState": "admitted",
       "states": [
         {
-          "id": "draft",
-          "category": "initial",
-          "label": "草稿"
+          "id": "admitted",
+          "label": "已办理住院",
+          "category": "draft"
         },
         {
-          "id": "pending_approval",
-          "category": "active",
-          "label": "待审批"
+          "id": "monitoring",
+          "label": "住院监护中",
+          "category": "in_progress"
         },
         {
-          "id": "approved",
-          "category": "terminal",
-          "label": "已通过"
+          "id": "discharged",
+          "label": "已出院结算",
+          "category": "completed"
         },
         {
-          "id": "rejected",
-          "category": "terminal",
-          "label": "已驳回"
+          "id": "transferred",
+          "label": "已转院",
+          "category": "rejected"
         }
       ],
       "transitions": [
         {
-          "id": "submit",
-          "from": "draft",
-          "to": "pending_approval",
-          "label": "提交审批",
-          "allowedRoles": [
-            "chief_vet",
-            "vet_doctor",
-            "nurse"
-          ]
+          "from": "admitted",
+          "to": "monitoring",
+          "action": "start_care",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "approve",
-          "from": "pending_approval",
-          "to": "approved",
-          "label": "同意通过",
-          "allowedRoles": [
-            "chief_vet"
-          ]
+          "from": "monitoring",
+          "to": "discharged",
+          "action": "discharge_pet",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "reject",
-          "from": "pending_approval",
-          "to": "rejected",
-          "label": "驳回修改",
-          "allowedRoles": [
-            "chief_vet"
-          ]
+          "from": "monitoring",
+          "to": "transferred",
+          "action": "transfer_pet",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": true
         }
       ]
     }
@@ -531,6 +524,21 @@
       ],
       "entities": [
         "inpatient_stay"
+      ]
+    },
+    {
+      "moduleId": "m-pet_profile",
+      "moduleName": "宠物档案",
+      "scenario": "query",
+      "route": "/pet-profile",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "chief_vet",
+        "vet_doctor",
+        "nurse"
+      ],
+      "entities": [
+        "pet_profile"
       ]
     }
   ],

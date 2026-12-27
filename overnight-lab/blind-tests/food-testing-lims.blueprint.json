@@ -95,7 +95,8 @@
           "type": "datetime",
           "required": false
         }
-      ]
+      ],
+      "shortName": "检测标准库"
     },
     {
       "id": "sample_intake",
@@ -132,7 +133,8 @@
           "type": "string",
           "required": true
         }
-      ]
+      ],
+      "shortName": "样品受理"
     },
     {
       "id": "lab_report",
@@ -170,121 +172,120 @@
           "type": "datetime",
           "required": false
         }
-      ]
+      ],
+      "shortName": "检测报告签发"
     }
   ],
   "stateMachines": [
     {
       "entity": "sample_intake",
-      "initialState": "draft",
+      "initialState": "registered",
       "states": [
         {
-          "id": "draft",
-          "category": "initial",
-          "label": "草稿"
+          "id": "registered",
+          "label": "已收样登记",
+          "category": "draft"
         },
         {
-          "id": "pending_approval",
-          "category": "active",
-          "label": "待审批"
+          "id": "testing",
+          "label": "检测中",
+          "category": "in_progress"
         },
         {
-          "id": "approved",
-          "category": "terminal",
-          "label": "已通过"
+          "id": "completed",
+          "label": "检测完成",
+          "category": "completed"
         },
         {
-          "id": "rejected",
-          "category": "terminal",
-          "label": "已驳回"
+          "id": "invalid_sample",
+          "label": "样品作废",
+          "category": "rejected"
         }
       ],
       "transitions": [
         {
-          "id": "submit",
-          "from": "draft",
-          "to": "pending_approval",
-          "label": "提交审批",
-          "allowedRoles": [
-            "lab_director",
-            "sample_receiver",
-            "chemist"
-          ]
+          "from": "registered",
+          "to": "testing",
+          "action": "start_test",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "approve",
-          "from": "pending_approval",
-          "to": "approved",
-          "label": "同意通过",
-          "allowedRoles": [
-            "lab_director"
-          ]
+          "from": "testing",
+          "to": "completed",
+          "action": "complete_test",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "reject",
-          "from": "pending_approval",
-          "to": "rejected",
-          "label": "驳回修改",
-          "allowedRoles": [
-            "lab_director"
-          ]
+          "from": "registered",
+          "to": "invalid_sample",
+          "action": "void_sample",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": true
         }
       ]
     },
     {
       "entity": "lab_report",
-      "initialState": "draft",
+      "initialState": "compiling",
       "states": [
         {
-          "id": "draft",
-          "category": "initial",
-          "label": "草稿"
+          "id": "compiling",
+          "label": "报告编制中",
+          "category": "draft"
         },
         {
-          "id": "pending_approval",
-          "category": "active",
-          "label": "待审批"
+          "id": "reviewing",
+          "label": "质量复核中",
+          "category": "in_progress"
         },
         {
-          "id": "approved",
-          "category": "terminal",
-          "label": "已通过"
+          "id": "issued",
+          "label": "已签发",
+          "category": "completed"
         },
         {
-          "id": "rejected",
-          "category": "terminal",
-          "label": "已驳回"
+          "id": "rework",
+          "label": "退回重检",
+          "category": "rejected"
         }
       ],
       "transitions": [
         {
-          "id": "submit",
-          "from": "draft",
-          "to": "pending_approval",
-          "label": "提交审批",
-          "allowedRoles": [
-            "lab_director",
-            "sample_receiver",
-            "chemist"
-          ]
+          "from": "compiling",
+          "to": "reviewing",
+          "action": "submit_review",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "approve",
-          "from": "pending_approval",
-          "to": "approved",
-          "label": "同意通过",
-          "allowedRoles": [
-            "lab_director"
-          ]
+          "from": "reviewing",
+          "to": "issued",
+          "action": "issue_report",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "reject",
-          "from": "pending_approval",
-          "to": "rejected",
-          "label": "驳回修改",
-          "allowedRoles": [
-            "lab_director"
-          ]
+          "from": "reviewing",
+          "to": "rework",
+          "action": "request_rework",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": true
+        },
+        {
+          "from": "rework",
+          "to": "compiling",
+          "action": "restart_compile",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         }
       ]
     }
@@ -531,6 +532,21 @@
       ],
       "entities": [
         "lab_report"
+      ]
+    },
+    {
+      "moduleId": "m-test_method",
+      "moduleName": "检测标准",
+      "scenario": "query",
+      "route": "/test-method",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "lab_director",
+        "sample_receiver",
+        "chemist"
+      ],
+      "entities": [
+        "test_method"
       ]
     }
   ],

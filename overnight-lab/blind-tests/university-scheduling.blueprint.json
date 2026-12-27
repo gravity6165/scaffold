@@ -95,7 +95,8 @@
           "type": "datetime",
           "required": false
         }
-      ]
+      ],
+      "shortName": "教室资源"
     },
     {
       "id": "course_catalog",
@@ -133,7 +134,8 @@
           "type": "datetime",
           "required": false
         }
-      ]
+      ],
+      "shortName": "课程目录"
     },
     {
       "id": "schedule_plan",
@@ -170,7 +172,8 @@
           "type": "string",
           "required": true
         }
-      ]
+      ],
+      "shortName": "学期排课表"
     },
     {
       "id": "class_change_req",
@@ -208,121 +211,112 @@
           "type": "datetime",
           "required": false
         }
-      ]
+      ],
+      "shortName": "调停课申请"
     }
   ],
   "stateMachines": [
     {
       "entity": "schedule_plan",
-      "initialState": "draft",
+      "initialState": "drafting",
       "states": [
         {
-          "id": "draft",
-          "category": "initial",
-          "label": "草稿"
+          "id": "drafting",
+          "label": "课表编排中",
+          "category": "draft"
         },
         {
-          "id": "pending_approval",
-          "category": "active",
-          "label": "待审批"
+          "id": "checking",
+          "label": "冲突校验中",
+          "category": "in_progress"
         },
         {
-          "id": "approved",
-          "category": "terminal",
-          "label": "已通过"
+          "id": "published",
+          "label": "已发布课表",
+          "category": "completed"
         },
         {
-          "id": "rejected",
-          "category": "terminal",
-          "label": "已驳回"
+          "id": "returned",
+          "label": "已退回修改",
+          "category": "rejected"
         }
       ],
       "transitions": [
         {
-          "id": "submit",
-          "from": "draft",
-          "to": "pending_approval",
-          "label": "提交审批",
-          "allowedRoles": [
-            "dean",
-            "scheduler",
-            "teacher"
-          ]
+          "from": "drafting",
+          "to": "checking",
+          "action": "submit_check",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "approve",
-          "from": "pending_approval",
-          "to": "approved",
-          "label": "同意通过",
-          "allowedRoles": [
-            "dean"
-          ]
+          "from": "checking",
+          "to": "published",
+          "action": "publish_schedule",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "reject",
-          "from": "pending_approval",
-          "to": "rejected",
-          "label": "驳回修改",
-          "allowedRoles": [
-            "dean"
-          ]
+          "from": "checking",
+          "to": "returned",
+          "action": "return_schedule",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": true
         }
       ]
     },
     {
       "entity": "class_change_req",
-      "initialState": "draft",
+      "initialState": "submitted",
       "states": [
         {
-          "id": "draft",
-          "category": "initial",
-          "label": "草稿"
+          "id": "submitted",
+          "label": "调停课待审",
+          "category": "draft"
         },
         {
-          "id": "pending_approval",
-          "category": "active",
-          "label": "待审批"
+          "id": "reviewing",
+          "label": "教务审核中",
+          "category": "in_progress"
         },
         {
           "id": "approved",
-          "category": "terminal",
-          "label": "已通过"
+          "label": "已生效调课",
+          "category": "completed"
         },
         {
           "id": "rejected",
-          "category": "terminal",
-          "label": "已驳回"
+          "label": "已驳回申请",
+          "category": "rejected"
         }
       ],
       "transitions": [
         {
-          "id": "submit",
-          "from": "draft",
-          "to": "pending_approval",
-          "label": "提交审批",
-          "allowedRoles": [
-            "dean",
-            "scheduler",
-            "teacher"
-          ]
+          "from": "submitted",
+          "to": "reviewing",
+          "action": "start_review",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "approve",
-          "from": "pending_approval",
+          "from": "reviewing",
           "to": "approved",
-          "label": "同意通过",
-          "allowedRoles": [
-            "dean"
-          ]
+          "action": "approve_change",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "reject",
-          "from": "pending_approval",
+          "from": "reviewing",
           "to": "rejected",
-          "label": "驳回修改",
-          "allowedRoles": [
-            "dean"
-          ]
+          "action": "reject_change",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": true
         }
       ]
     }
@@ -606,6 +600,36 @@
       ],
       "entities": [
         "class_change_req"
+      ]
+    },
+    {
+      "moduleId": "m-campus_classroom",
+      "moduleName": "教室资源",
+      "scenario": "query",
+      "route": "/campus-classroom",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "dean",
+        "scheduler",
+        "teacher"
+      ],
+      "entities": [
+        "campus_classroom"
+      ]
+    },
+    {
+      "moduleId": "m-course_catalog",
+      "moduleName": "课程目录",
+      "scenario": "query",
+      "route": "/course-catalog",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "dean",
+        "scheduler",
+        "teacher"
+      ],
+      "entities": [
+        "course_catalog"
       ]
     }
   ],

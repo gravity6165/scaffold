@@ -95,7 +95,8 @@
           "type": "datetime",
           "required": false
         }
-      ]
+      ],
+      "shortName": "精品题库"
     },
     {
       "id": "exam_session",
@@ -132,7 +133,8 @@
           "type": "string",
           "required": true
         }
-      ]
+      ],
+      "shortName": "考试场次"
     },
     {
       "id": "proctor_incident",
@@ -170,121 +172,112 @@
           "type": "datetime",
           "required": false
         }
-      ]
+      ],
+      "shortName": "违纪复核"
     }
   ],
   "stateMachines": [
     {
       "entity": "exam_session",
-      "initialState": "draft",
+      "initialState": "draft_exam",
       "states": [
         {
-          "id": "draft",
-          "category": "initial",
-          "label": "草稿"
+          "id": "draft_exam",
+          "label": "排考筹备中",
+          "category": "draft"
         },
         {
-          "id": "pending_approval",
-          "category": "active",
-          "label": "待审批"
+          "id": "in_exam",
+          "label": "考试进行中",
+          "category": "in_progress"
         },
         {
-          "id": "approved",
-          "category": "terminal",
-          "label": "已通过"
+          "id": "graded",
+          "label": "已完成阅卷",
+          "category": "completed"
         },
         {
-          "id": "rejected",
-          "category": "terminal",
-          "label": "已驳回"
+          "id": "cancelled",
+          "label": "已取消场次",
+          "category": "rejected"
         }
       ],
       "transitions": [
         {
-          "id": "submit",
-          "from": "draft",
-          "to": "pending_approval",
-          "label": "提交审批",
-          "allowedRoles": [
-            "academic_lead",
-            "item_author",
-            "proctor"
-          ]
+          "from": "draft_exam",
+          "to": "in_exam",
+          "action": "open_exam",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "approve",
-          "from": "pending_approval",
-          "to": "approved",
-          "label": "同意通过",
-          "allowedRoles": [
-            "academic_lead"
-          ]
+          "from": "in_exam",
+          "to": "graded",
+          "action": "finalize_grades",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "reject",
-          "from": "pending_approval",
-          "to": "rejected",
-          "label": "驳回修改",
-          "allowedRoles": [
-            "academic_lead"
-          ]
+          "from": "draft_exam",
+          "to": "cancelled",
+          "action": "cancel_exam",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": true
         }
       ]
     },
     {
       "entity": "proctor_incident",
-      "initialState": "draft",
+      "initialState": "reported",
       "states": [
         {
-          "id": "draft",
-          "category": "initial",
-          "label": "草稿"
+          "id": "reported",
+          "label": "异常已上报",
+          "category": "draft"
         },
         {
-          "id": "pending_approval",
-          "category": "active",
-          "label": "待审批"
+          "id": "investigating",
+          "label": "考务核查中",
+          "category": "in_progress"
         },
         {
-          "id": "approved",
-          "category": "terminal",
-          "label": "已通过"
+          "id": "resolved",
+          "label": "已裁定结案",
+          "category": "completed"
         },
         {
-          "id": "rejected",
-          "category": "terminal",
-          "label": "已驳回"
+          "id": "dismissed",
+          "label": "已撤回记录",
+          "category": "rejected"
         }
       ],
       "transitions": [
         {
-          "id": "submit",
-          "from": "draft",
-          "to": "pending_approval",
-          "label": "提交审批",
-          "allowedRoles": [
-            "academic_lead",
-            "item_author",
-            "proctor"
-          ]
+          "from": "reported",
+          "to": "investigating",
+          "action": "assign_review",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "approve",
-          "from": "pending_approval",
-          "to": "approved",
-          "label": "同意通过",
-          "allowedRoles": [
-            "academic_lead"
-          ]
+          "from": "investigating",
+          "to": "resolved",
+          "action": "resolve_incident",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "reject",
-          "from": "pending_approval",
-          "to": "rejected",
-          "label": "驳回修改",
-          "allowedRoles": [
-            "academic_lead"
-          ]
+          "from": "investigating",
+          "to": "dismissed",
+          "action": "dismiss_incident",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": true
         }
       ]
     }
@@ -531,6 +524,21 @@
       ],
       "entities": [
         "proctor_incident"
+      ]
+    },
+    {
+      "moduleId": "m-question_bank",
+      "moduleName": "精品题库",
+      "scenario": "query",
+      "route": "/question-bank",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "academic_lead",
+        "item_author",
+        "proctor"
+      ],
+      "entities": [
+        "question_bank"
       ]
     }
   ],

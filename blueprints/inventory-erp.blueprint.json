@@ -84,7 +84,8 @@
         "batchManaged",
         "expiryManaged",
         "status"
-      ]
+      ],
+      "shortName": "商品主档"
     },
     {
       "id": "supplier",
@@ -101,7 +102,8 @@
         "bankAccount",
         "qualificationStatus",
         "status"
-      ]
+      ],
+      "shortName": "供应商"
     },
     {
       "id": "supplier_price_list",
@@ -119,7 +121,8 @@
         "effectiveFrom",
         "effectiveTo",
         "status"
-      ]
+      ],
+      "shortName": "供应商价目表"
     },
     {
       "id": "warehouse",
@@ -134,7 +137,8 @@
         "defaultBinCode",
         "keeperId",
         "status"
-      ]
+      ],
+      "shortName": "仓库"
     },
     {
       "id": "department",
@@ -148,7 +152,8 @@
         "managerId",
         "costCenterCode",
         "status"
-      ]
+      ],
+      "shortName": "领用部门"
     },
     {
       "id": "employee",
@@ -163,7 +168,8 @@
         "roleId",
         "phone",
         "status"
-      ]
+      ],
+      "shortName": "经办人"
     },
     {
       "id": "accounting_period",
@@ -181,7 +187,8 @@
         "closedBy",
         "closedAt",
         "status"
-      ]
+      ],
+      "shortName": "会计期间"
     },
     {
       "id": "purchase_plan",
@@ -226,7 +233,8 @@
           "rule": "仅记录内部需求，零库存零财务影响"
         }
       ],
-      "botpConversions": []
+      "botpConversions": [],
+      "shortName": "采购计划"
     },
     {
       "id": "purchase_contract",
@@ -289,7 +297,8 @@
           },
           "excessPolicy": "forbid_over_plan_qty"
         }
-      ]
+      ],
+      "shortName": "采购合同"
     },
     {
       "id": "goods_receipt",
@@ -347,7 +356,8 @@
           },
           "excessPolicy": "forbid_over_105_pct"
         }
-      ]
+      ],
+      "shortName": "收货登记"
     },
     {
       "id": "incoming_inspection",
@@ -414,7 +424,8 @@
           },
           "excessPolicy": "forbid_over_arrived_qty"
         }
-      ]
+      ],
+      "shortName": "来料检验单"
     },
     {
       "id": "stock_in",
@@ -487,7 +498,8 @@
           },
           "excessPolicy": "forbid_over_qualified_qty"
         }
-      ]
+      ],
+      "shortName": "采购入库"
     },
     {
       "id": "purchase_return",
@@ -570,7 +582,8 @@
           },
           "excessPolicy": "forbid_over_returnable_qty"
         }
-      ]
+      ],
+      "shortName": "采购退货"
     },
     {
       "id": "purchase_invoice",
@@ -638,7 +651,8 @@
           },
           "excessPolicy": "forbid_over_stocked_qty"
         }
-      ]
+      ],
+      "shortName": "采购发票"
     },
     {
       "id": "payment_order",
@@ -706,7 +720,8 @@
           },
           "excessPolicy": "forbid_over_contract_amount"
         }
-      ]
+      ],
+      "shortName": "采购付款"
     },
     {
       "id": "material_issue",
@@ -753,7 +768,8 @@
           "rule": "审批通过预占可用库存，发料过账前强校验 availableQty >= issueQty 并按 FEFO 扣减批次"
         }
       ],
-      "botpConversions": []
+      "botpConversions": [],
+      "shortName": "物资领用"
     },
     {
       "id": "material_return",
@@ -813,7 +829,8 @@
           },
           "excessPolicy": "forbid_over_issued_qty"
         }
-      ]
+      ],
+      "shortName": "领用退料"
     },
     {
       "id": "stock_transfer",
@@ -858,7 +875,8 @@
           "rule": "跨仓移库同步生成调出减少与调入增加的双边平衡流水"
         }
       ],
-      "botpConversions": []
+      "botpConversions": [],
+      "shortName": "库存调拨"
     },
     {
       "id": "stock_count",
@@ -903,7 +921,8 @@
           "rule": "盘点单仅记录账实对比快照，不直接改账；差异须下推盘盈入库或盘亏出库"
         }
       ],
-      "botpConversions": []
+      "botpConversions": [],
+      "shortName": "库存盘点"
     },
     {
       "id": "inventory_gain_in",
@@ -959,7 +978,8 @@
           },
           "excessPolicy": "exact_variance_match"
         }
-      ]
+      ],
+      "shortName": "盘盈入库单"
     },
     {
       "id": "inventory_loss_out",
@@ -1015,7 +1035,8 @@
           },
           "excessPolicy": "exact_variance_match"
         }
-      ]
+      ],
+      "shortName": "盘亏出库单"
     },
     {
       "id": "stock_writeoff",
@@ -1058,7 +1079,8 @@
           "rule": "破损过期报废库存须附现场照片证据，过账追加库存减少流水"
         }
       ],
-      "botpConversions": []
+      "botpConversions": [],
+      "shortName": "库存报损"
     },
     {
       "id": "stock_balance",
@@ -1079,7 +1101,8 @@
         "movingAvgCost",
         "totalValue",
         "lastPostingDate"
-      ]
+      ],
+      "shortName": "实时库存"
     },
     {
       "id": "stock_ledger_entry",
@@ -1106,7 +1129,8 @@
         "movingAvgCost",
         "sourceDocType",
         "sourceDocNo"
-      ]
+      ],
+      "shortName": "库存流水明细"
     },
     {
       "id": "payable_ledger_entry",
@@ -1127,7 +1151,8 @@
         "balanceAfter",
         "sourceDocType",
         "sourceDocNo"
-      ]
+      ],
+      "shortName": "应付账款明细"
     }
   ],
   "stateMachines": [

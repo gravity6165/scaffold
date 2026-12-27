@@ -86,7 +86,8 @@
         "shelfLifeHours",
         "defaultSupplierId",
         "status"
-      ]
+      ],
+      "shortName": "食材主档"
     },
     {
       "id": "supplier",
@@ -135,7 +136,8 @@
         "effectiveTo",
         "licenseExpiryDate",
         "status"
-      ]
+      ],
+      "shortName": "食材供应商"
     },
     {
       "id": "dish_recipe",
@@ -182,7 +184,8 @@
         "defaultPortionGrams",
         "isBatchSplittable",
         "status"
-      ]
+      ],
+      "shortName": "菜品BOM食谱"
     },
     {
       "id": "allergen_taste_dict",
@@ -202,7 +205,8 @@
         "kitchenLabelShort",
         "sortOrder",
         "status"
-      ]
+      ],
+      "shortName": "忌口口味字典"
     },
     {
       "id": "dietary_sop_template",
@@ -248,7 +252,8 @@
         "nutritionGoal",
         "versionNo",
         "status"
-      ]
+      ],
+      "shortName": "6餐SOP模板"
     },
     {
       "id": "room_master",
@@ -274,7 +279,8 @@
         "roomQrCode",
         "occupancyStatus",
         "status"
-      ]
+      ],
+      "shortName": "楼层与月子房"
     },
     {
       "id": "mother_stay_profile",
@@ -326,7 +332,8 @@
         "effectiveTo",
         "feedingPreference",
         "status"
-      ]
+      ],
+      "shortName": "产妇口味画像"
     },
     {
       "id": "dietary_rule_config",
@@ -351,7 +358,8 @@
         "updatedBy",
         "updatedAt",
         "status"
-      ]
+      ],
+      "shortName": "膳食运营规则配置"
     },
     {
       "id": "intake_questionnaire",
@@ -411,7 +419,8 @@
           "answerRows.mappedTermIds"
         ]
       },
-      "conditionalRules": []
+      "conditionalRules": [],
+      "shortName": "膳食评估问卷"
     },
     {
       "id": "personalized_dietary_plan",
@@ -478,7 +487,8 @@
           "mealDishItems.dishId"
         ]
       },
-      "conditionalRules": []
+      "conditionalRules": [],
+      "shortName": "6餐膳食方案"
     },
     {
       "id": "meal_adjustment_request",
@@ -548,7 +558,8 @@
             "message": "17:00截单前提交，调餐直接生效并自动写入个性化6餐方案版本。"
           }
         }
-      ]
+      ],
+      "shortName": "产妇调餐"
     },
     {
       "id": "daily_lock_snapshot",
@@ -609,7 +620,8 @@
             "message": "存在未处理的超17:00调餐审批单，须全部批准或驳回后方可锁单。"
           }
         }
-      ]
+      ],
+      "shortName": "锁单汇总快照"
     },
     {
       "id": "supplier_purchase_order",
@@ -673,7 +685,8 @@
           "poLines.yieldRateSnapshot"
         ]
       },
-      "conditionalRules": []
+      "conditionalRules": [],
+      "shortName": "食材聚合采购"
     },
     {
       "id": "ingredient_receiving_qc",
@@ -756,7 +769,8 @@
             "message": "07:00送货验收必须上传新鲜度实拍图与冷链测温枪照片各至少1张。"
           }
         }
-      ]
+      ],
+      "shortName": "送货验收质检"
     },
     {
       "id": "cooking_batch",
@@ -830,7 +844,8 @@
             "message": "荷台各口味分桶盘数之和必须等于当餐锁单总盘数（例：地三鲜 标准15盘 + 不要茄子2盘 + 少油3盘 + 少盐4盘 = 24盘）。"
           }
         }
-      ]
+      ],
+      "shortName": "炒制批次单"
     },
     {
       "id": "food_sample_retention",
@@ -889,7 +904,8 @@
             "message": "48小时留样必须附密封盒照片且单样留样重量不低于125克。"
           }
         }
-      ]
+      ],
+      "shortName": "食品留样台账"
     },
     {
       "id": "portioning_tray_delivery",
@@ -963,7 +979,8 @@
             "message": "1月子房整盘必须满足≥4菜1汤且扫码无过敏原冲突，方可封盘发车。"
           }
         }
-      ]
+      ],
+      "shortName": "分餐配送单"
     },
     {
       "id": "tray_collection_feedback",
@@ -1034,7 +1051,8 @@
             "message": "满意度评分≤2分时，必须拍摄上传异常或剩余餐盘照片作为复盘凭证。"
           }
         }
-      ]
+      ],
+      "shortName": "收盘进食反馈"
     }
   ],
   "stateMachines": [

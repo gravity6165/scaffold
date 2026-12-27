@@ -95,7 +95,8 @@
           "type": "datetime",
           "required": false
         }
-      ]
+      ],
+      "shortName": "农资产品库"
     },
     {
       "id": "trace_batch",
@@ -132,7 +133,8 @@
           "type": "string",
           "required": true
         }
-      ]
+      ],
+      "shortName": "溯源"
     },
     {
       "id": "agri_purchase",
@@ -170,64 +172,68 @@
           "type": "datetime",
           "required": false
         }
-      ]
+      ],
+      "shortName": "农资采购"
     }
   ],
   "stateMachines": [
     {
       "entity": "trace_batch",
-      "initialState": "draft",
+      "initialState": "harvested",
       "states": [
         {
-          "id": "draft",
-          "category": "initial",
-          "label": "草稿"
+          "id": "harvested",
+          "label": "已采收",
+          "category": "draft"
         },
         {
-          "id": "pending_approval",
-          "category": "active",
-          "label": "待审批"
+          "id": "inspecting",
+          "label": "溯源质检中",
+          "category": "in_progress"
         },
         {
-          "id": "approved",
-          "category": "terminal",
-          "label": "已通过"
+          "id": "certified",
+          "label": "已认证",
+          "category": "active"
         },
         {
-          "id": "rejected",
-          "category": "terminal",
-          "label": "已驳回"
+          "id": "recalled",
+          "label": "已召回",
+          "category": "rejected"
         }
       ],
       "transitions": [
         {
-          "id": "submit",
-          "from": "draft",
-          "to": "pending_approval",
-          "label": "提交审批",
-          "allowedRoles": [
-            "supply_director",
-            "buyer",
-            "trace_qc"
-          ]
+          "from": "harvested",
+          "to": "inspecting",
+          "action": "submit_inspection",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "approve",
-          "from": "pending_approval",
-          "to": "approved",
-          "label": "同意通过",
-          "allowedRoles": [
-            "supply_director"
-          ]
+          "from": "inspecting",
+          "to": "certified",
+          "action": "certify_batch",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "reject",
-          "from": "pending_approval",
-          "to": "rejected",
-          "label": "驳回修改",
-          "allowedRoles": [
-            "supply_director"
-          ]
+          "from": "inspecting",
+          "to": "recalled",
+          "action": "recall_batch",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": true
+        },
+        {
+          "from": "certified",
+          "to": "recalled",
+          "action": "recall_batch",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": true
         }
       ]
     },
@@ -237,54 +243,62 @@
       "states": [
         {
           "id": "draft",
-          "category": "initial",
-          "label": "草稿"
+          "label": "采购拟单",
+          "category": "draft"
         },
         {
-          "id": "pending_approval",
-          "category": "active",
-          "label": "待审批"
+          "id": "quoting",
+          "label": "核价中",
+          "category": "in_progress"
         },
         {
-          "id": "approved",
-          "category": "terminal",
-          "label": "已通过"
+          "id": "confirmed",
+          "label": "已下单",
+          "category": "active"
         },
         {
-          "id": "rejected",
-          "category": "terminal",
-          "label": "已驳回"
+          "id": "received",
+          "label": "已验收",
+          "category": "completed"
+        },
+        {
+          "id": "cancelled",
+          "label": "已作废",
+          "category": "rejected"
         }
       ],
       "transitions": [
         {
-          "id": "submit",
           "from": "draft",
-          "to": "pending_approval",
-          "label": "提交审批",
-          "allowedRoles": [
-            "supply_director",
-            "buyer",
-            "trace_qc"
-          ]
+          "to": "quoting",
+          "action": "submit_quote",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "approve",
-          "from": "pending_approval",
-          "to": "approved",
-          "label": "同意通过",
-          "allowedRoles": [
-            "supply_director"
-          ]
+          "from": "quoting",
+          "to": "confirmed",
+          "action": "confirm_order",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "reject",
-          "from": "pending_approval",
-          "to": "rejected",
-          "label": "驳回修改",
-          "allowedRoles": [
-            "supply_director"
-          ]
+          "from": "confirmed",
+          "to": "received",
+          "action": "confirm_receipt",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
+        },
+        {
+          "from": "quoting",
+          "to": "cancelled",
+          "action": "cancel_order",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": true
         }
       ]
     }
@@ -531,6 +545,21 @@
       ],
       "entities": [
         "agri_purchase"
+      ]
+    },
+    {
+      "moduleId": "m-agri_product",
+      "moduleName": "农资产品",
+      "scenario": "query",
+      "route": "/agri-product",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "supply_director",
+        "buyer",
+        "trace_qc"
+      ],
+      "entities": [
+        "agri_product"
       ]
     }
   ],

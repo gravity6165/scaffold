@@ -3132,6 +3132,45 @@ function listFilesRecursive(dir, baseDir = dir) {
   return results.sort();
 }
 
+export function validateEntityDepth(blueprint, label = 'blueprint') {
+  const errors = [];
+  for (const entity of Array.isArray(blueprint.entities) ? blueprint.entities : []) {
+    const eid = getEntityId(entity) || 'unknown';
+    const fields = Array.isArray(entity.fields) ? entity.fields : [];
+    const meaningful = fields.filter((f) => {
+      const fid = typeof f === 'string' ? f : (f && (f.name || f.id || f.key));
+      return fid && fid !== 'id';
+    });
+    if (meaningful.length < 5) {
+      errors.push(`${label}: clarify required — entity "${eid}" has ${meaningful.length} meaningful field(s) (<5 required)`);
+    }
+    const shortName = typeof entity.shortName === 'string' ? entity.shortName.trim() : '';
+    if (!shortName) {
+      errors.push(`${label}: clarify required — entity "${eid}" missing shortName (1..8 chars)`);
+    } else if ([...shortName].length > 8) {
+      errors.push(`${label}: clarify required — entity "${eid}" shortName "${shortName}" exceeds 8 chars`);
+    }
+  }
+  return errors;
+}
+
+export function validateMobileTileParity(blueprint, label = 'blueprint') {
+  const errors = [];
+  const bindingRoutes = new Set();
+  for (const b of Array.isArray(blueprint.mobileBindings) ? blueprint.mobileBindings : []) {
+    for (const k of [b.route, b.path, b.moduleId, b.id]) {
+      if (k) bindingRoutes.add(String(k).trim());
+    }
+  }
+  for (const tile of Array.isArray(blueprint.mobileWorkbenchTiles) ? blueprint.mobileWorkbenchTiles : []) {
+    const target = String(tile && (tile.targetRoute || tile.bindingId || tile.target || tile.route || tile.path) || '').trim();
+    if (target && !bindingRoutes.has(target)) {
+      errors.push(`${label}: H5 tile "${tile.label || tile.tileId || tile.id}" targets orphaned route "${target}"`);
+    }
+  }
+  return errors;
+}
+
 export function compileBlueprintV2({ root, blueprintPath, outDir, checkOnly = false }) {
   const resolvedRoot = path.resolve(root);
   const resolvedBlueprintPath = path.isAbsolute(blueprintPath)
@@ -3165,6 +3204,8 @@ export function compileBlueprintV2({ root, blueprintPath, outDir, checkOnly = fa
     }
   );
 
+  violations.push(...validateEntityDepth(blueprint, path.basename(resolvedBlueprintPath)));
+  violations.push(...validateMobileTileParity(blueprint, path.basename(resolvedBlueprintPath)));
   if (violations.length > 0) {
     const err = new Error(`Blueprint validation failed with ${violations.length} violation(s)`);
     err.violations = violations;

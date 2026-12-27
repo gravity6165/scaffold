@@ -95,7 +95,8 @@
           "type": "datetime",
           "required": false
         }
-      ]
+      ],
+      "shortName": "分包商名录"
     },
     {
       "id": "bid_package",
@@ -132,7 +133,8 @@
           "type": "string",
           "required": true
         }
-      ]
+      ],
+      "shortName": "招标标段"
     },
     {
       "id": "site_visa",
@@ -170,121 +172,112 @@
           "type": "datetime",
           "required": false
         }
-      ]
+      ],
+      "shortName": "工程变更签证"
     }
   ],
   "stateMachines": [
     {
       "entity": "bid_package",
-      "initialState": "draft",
+      "initialState": "preparing",
       "states": [
         {
-          "id": "draft",
-          "category": "initial",
-          "label": "草稿"
+          "id": "preparing",
+          "label": "标书编制中",
+          "category": "draft"
         },
         {
-          "id": "pending_approval",
-          "category": "active",
-          "label": "待审批"
+          "id": "tendering",
+          "label": "开标评审中",
+          "category": "in_progress"
         },
         {
-          "id": "approved",
-          "category": "terminal",
-          "label": "已通过"
+          "id": "awarded",
+          "label": "已定标",
+          "category": "completed"
         },
         {
-          "id": "rejected",
-          "category": "terminal",
-          "label": "已驳回"
+          "id": "aborted",
+          "label": "已流标",
+          "category": "rejected"
         }
       ],
       "transitions": [
         {
-          "id": "submit",
-          "from": "draft",
-          "to": "pending_approval",
-          "label": "提交审批",
-          "allowedRoles": [
-            "cost_director",
-            "bid_specialist",
-            "site_engineer"
-          ]
+          "from": "preparing",
+          "to": "tendering",
+          "action": "publish_bid",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "approve",
-          "from": "pending_approval",
-          "to": "approved",
-          "label": "同意通过",
-          "allowedRoles": [
-            "cost_director"
-          ]
+          "from": "tendering",
+          "to": "awarded",
+          "action": "award_bid",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "reject",
-          "from": "pending_approval",
-          "to": "rejected",
-          "label": "驳回修改",
-          "allowedRoles": [
-            "cost_director"
-          ]
+          "from": "tendering",
+          "to": "aborted",
+          "action": "abort_bid",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": true
         }
       ]
     },
     {
       "entity": "site_visa",
-      "initialState": "draft",
+      "initialState": "submitted",
       "states": [
         {
-          "id": "draft",
-          "category": "initial",
-          "label": "草稿"
+          "id": "submitted",
+          "label": "待现场核签",
+          "category": "draft"
         },
         {
-          "id": "pending_approval",
-          "category": "active",
-          "label": "待审批"
+          "id": "verifying",
+          "label": "造价复核中",
+          "category": "in_progress"
         },
         {
-          "id": "approved",
-          "category": "terminal",
-          "label": "已通过"
+          "id": "settled",
+          "label": "已确认签证",
+          "category": "completed"
         },
         {
           "id": "rejected",
-          "category": "terminal",
-          "label": "已驳回"
+          "label": "已驳回",
+          "category": "rejected"
         }
       ],
       "transitions": [
         {
-          "id": "submit",
-          "from": "draft",
-          "to": "pending_approval",
-          "label": "提交审批",
-          "allowedRoles": [
-            "cost_director",
-            "bid_specialist",
-            "site_engineer"
-          ]
+          "from": "submitted",
+          "to": "verifying",
+          "action": "verify_visa",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "approve",
-          "from": "pending_approval",
-          "to": "approved",
-          "label": "同意通过",
-          "allowedRoles": [
-            "cost_director"
-          ]
+          "from": "verifying",
+          "to": "settled",
+          "action": "settle_visa",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": false
         },
         {
-          "id": "reject",
-          "from": "pending_approval",
+          "from": "verifying",
           "to": "rejected",
-          "label": "驳回修改",
-          "allowedRoles": [
-            "cost_director"
-          ]
+          "action": "reject_visa",
+          "allowedRoles": [],
+          "guard": "",
+          "isException": true
         }
       ]
     }
@@ -531,6 +524,21 @@
       ],
       "entities": [
         "site_visa"
+      ]
+    },
+    {
+      "moduleId": "m-contractor_vendor",
+      "moduleName": "分包商名",
+      "scenario": "query",
+      "route": "/contractor-vendor",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "cost_director",
+        "bid_specialist",
+        "site_engineer"
+      ],
+      "entities": [
+        "contractor_vendor"
       ]
     }
   ],
