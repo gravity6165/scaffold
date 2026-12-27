@@ -34,7 +34,14 @@ function toPascalCase(raw) {
 function mapFieldTypeToTs(field) {
   const rawType = String(field && field.type ? field.type : 'string').trim().toLowerCase();
   if (rawType === 'enum') {
-    const vals = Array.isArray(field.values) ? field.values.filter((v) => typeof v === 'string') : [];
+    const rawVals = Array.isArray(field.values) && field.values.length > 0
+      ? field.values
+      : (Array.isArray(field.options) && field.options.length > 0
+        ? field.options
+        : (Array.isArray(field.enum) && field.enum.length > 0 ? field.enum : []));
+    const vals = rawVals
+      .map((v) => (typeof v === 'string' ? v : (v && typeof v === 'object' ? String(v.value ?? v.label ?? '').trim() : '')))
+      .filter(Boolean);
     if (vals.length > 0) {
       return vals.map((v) => JSON.stringify(v)).join(' | ');
     }
@@ -238,7 +245,7 @@ function generateTypesTs(blueprint) {
     lines.push(`export interface ${ifaceName} {`);
     const fields = entity && Array.isArray(entity.fields) ? entity.fields : [];
     const emittedKeys = new Set();
-    const hasIdField = fields.some((f) => String(f && f.name ? f.name : '').trim() === 'id');
+    const hasIdField = fields.some((f) => normalizeFieldDef(f).name === 'id');
     if (!hasIdField) {
       lines.push('  id: string;');
       emittedKeys.add('id');
@@ -251,16 +258,17 @@ function generateTypesTs(blueprint) {
       ? entity.treeConfig.parentField.trim()
       : '';
     for (const field of fields) {
-      const fName = String(field.name || '').trim();
+      const norm = normalizeFieldDef(field);
+      const fName = norm.name;
       if (!fName) {
         continue;
       }
       emittedKeys.add(fName);
-      const isNullable = field.nullable === true
+      const isNullable = norm.nullable === true
         || /^parent.*Id$/i.test(fName)
         || (isTree && (fName === 'parentId' || fName === treeParentField));
-      const optional = (field.required === false || isNullable) ? '?' : '';
-      let tsType = mapFieldTypeToTs(field);
+      const optional = (norm.required === false || isNullable) ? '?' : '';
+      let tsType = mapFieldTypeToTs(norm);
       if (fName === 'status' && smStatusMap.has(entityId)) {
         tsType = smStatusMap.get(entityId).typeName;
       }
@@ -528,11 +536,138 @@ function generateStateMachineTs(blueprint) {
     '  return sm.transitions.filter((tr) => tr.from === from && tr.allowedRoles.includes(role));',
     '}',
     '',
+    'function resolveGuardOperand(raw: string, context: Record<string, unknown>): unknown {',
+    '  const token = raw.trim();',
+    '  if (!token) return undefined;',
+    `  if ((token.startsWith("'") && token.endsWith("'")) || (token.startsWith('\\"') && token.endsWith('\\"'))) {`,
+    '    return token.slice(1, -1);',
+    '  }',
+    '  if (token === "true") return true;',
+    '  if (token === "false") return false;',
+    '  if (token === "null") return null;',
+    '  if (/^-?\\d+(?:\\.\\d+)?$/.test(token)) return Number(token);',
+    '  const lenMatch = /^([A-Za-z_][A-Za-z0-9_]*)\\.length$/.exec(token);',
+    '  if (lenMatch) {',
+    '    const v = context[lenMatch[1]];',
+    '    if (typeof v === "string") return v.trim().length;',
+    '    if (Array.isArray(v)) return v.length;',
+    '    return 0;',
+    '  }',
+    '  if (token.includes("+")) {',
+    '    const parts = token.split("+").map((p) => resolveGuardOperand(p, context));',
+    '    if (parts.every((p) => typeof p === "number" && Number.isFinite(p))) {',
+    '      return (parts as number[]).reduce((sum, n) => sum + n, 0);',
+    '    }',
+    '    return NaN;',
+    '  }',
+    '  return Object.prototype.hasOwnProperty.call(context, token) ? context[token] : undefined;',
+    '}',
+    '',
+    'export function evaluateGuardExpression(',
+    '  guard: string,',
+    '  context?: Record<string, unknown>',
+    '): { ok: true } | { ok: false; reason: string } {',
+    '  const expr = String(guard || "").trim();',
+    '  if (!expr || !context) {',
+    '    return { ok: true };',
+    '  }',
+    '  const orGroups = expr.split("||").map((g) => g.trim()).filter(Boolean);',
+    '  let lastFailure = `Guard failed: ${expr}`;',
+    '  for (const group of orGroups) {',
+    '    const clauses = group.split("&&").map((c) => c.trim()).filter(Boolean);',
+    '    let groupPassed = true;',
+    '    for (const clause of clauses) {',
+    '      const cmp = /^(.+?)\\s*(===|!==|==|!=|<=|>=|<|>)\\s*(.+)$/.exec(clause);',
+    '      if (!cmp) {',
+    '        const val = resolveGuardOperand(clause, context);',
+    '        if (val !== undefined && !val) {',
+    '          groupPassed = false;',
+    '          lastFailure = `Guard failed (${clause})`;',
+    '          break;',
+    '        }',
+    '        continue;',
+    '      }',
+    '      const lhs = resolveGuardOperand(cmp[1], context);',
+    '      const op = cmp[2];',
+    '      const rhs = resolveGuardOperand(cmp[3], context);',
+    '      if (lhs === undefined || rhs === undefined) {',
+    '        groupPassed = false;',
+    '        lastFailure = `Guard failed (missing operand in ${clause}): lhs=${String(lhs)}, rhs=${String(rhs)}`;',
+    '        break;',
+    '      }',
+    '      const cmpLhs = (typeof lhs === "string" && rhs === "") ? lhs.trim() : lhs;',
+    '      const cmpRhs = (typeof rhs === "string" && lhs === "") ? rhs.trim() : rhs;',
+    '      let ok = true;',
+    '      if (op === "===" || op === "==") ok = cmpLhs === cmpRhs;',
+    '      else if (op === "!==" || op === "!=") ok = cmpLhs !== cmpRhs;',
+    '      else if (op === "<=") ok = Number(lhs) <= Number(rhs);',
+    '      else if (op === ">=") ok = Number(lhs) >= Number(rhs);',
+    '      else if (op === "<") ok = Number(lhs) < Number(rhs);',
+    '      else if (op === ">") ok = Number(lhs) > Number(rhs);',
+    '      if (!ok) {',
+    '        groupPassed = false;',
+    '        lastFailure = `Guard failed (${clause}): got ${String(lhs)} ${op} ${String(rhs)}`;',
+    '        break;',
+    '      }',
+    '    }',
+    '    if (groupPassed) return { ok: true };',
+    '  }',
+    '  return { ok: false, reason: lastFailure };',
+    '}',
+    '',
+    'function evaluateBuiltInPayloadGuards(',
+    '  entity: string,',
+    '  action: string,',
+    '  context?: Record<string, unknown>',
+    '): { ok: true } | { ok: false; reason: string } {',
+    '  if (!context) return { ok: true };',
+    '  const lowerEntity = String(entity || "").toLowerCase();',
+    '  const lowerAction = String(action || "").toLowerCase();',
+    '  if (/(?:reject|return|deny)/.test(lowerAction) && Object.prototype.hasOwnProperty.call(context, "rejectReason")) {',
+    '    if (!String(context.rejectReason ?? "").trim()) {',
+    '      return { ok: false, reason: "Guard failed (rejectReason required): rejectReason must be non-empty" };',
+    '    }',
+    '  }',
+    '  if (/(?:dismiss|resolve|close|reverse)/.test(lowerAction)) {',
+    '    for (const textKey of ["reversalReason", "handlingNote", "rootCause", "correctiveAction"]) {',
+    '      if (Object.prototype.hasOwnProperty.call(context, textKey) && !String(context[textKey] ?? "").trim()) {',
+    '        return { ok: false, reason: `Guard failed (${textKey} required): ${textKey} must be non-empty` };',
+    '      }',
+    '    }',
+    '  }',
+    '  for (const key of ["amount", "requestedAmount", "applyAmount", "reportedQty", "pickQty", "pickedQty"]) {',
+    '    if (Object.prototype.hasOwnProperty.call(context, key) && typeof context[key] === "number") {',
+    '      if (!Number.isFinite(context[key] as number) || (context[key] as number) <= 0) {',
+    '        return { ok: false, reason: `Guard failed (${key} > 0): got ${String(context[key])}` };',
+    '      }',
+    '    }',
+    '  }',
+    '  if (typeof context.pickQty === "number" && typeof context.availableQty === "number" && context.pickQty > context.availableQty) {',
+    '    return { ok: false, reason: `Guard failed (pickQty <= availableQty): got ${context.pickQty} > ${context.availableQty}` };',
+    '  }',
+    '  if (typeof context.pickedQty === "number" && typeof context.availableQtyAtLock === "number" && context.pickedQty > context.availableQtyAtLock) {',
+    '    return { ok: false, reason: `Guard failed (pickedQty <= availableQtyAtLock): got ${context.pickedQty} > ${context.availableQtyAtLock}` };',
+    '  }',
+    '  const isVarianceEntity = /(?:variance|change_order|supplement)/.test(lowerEntity);',
+    '  if (!isVarianceEntity && typeof context.requestedAmount === "number" && typeof context.remainingBudgetAmount === "number" && context.requestedAmount > context.remainingBudgetAmount) {',
+    '    return { ok: false, reason: `Guard failed (requestedAmount <= remainingBudgetAmount): got ${context.requestedAmount} > ${context.remainingBudgetAmount}` };',
+    '  }',
+    '  for (const attKey of ["siteAcceptancePhotos", "attachments", "proofAttachments"]) {',
+    '    if (Object.prototype.hasOwnProperty.call(context, attKey) && Array.isArray(context[attKey]) && (context[attKey] as unknown[]).length === 0) {',
+    '      if (/(?:submit|post|confirm)/.test(lowerAction)) {',
+    '        return { ok: false, reason: `Guard failed (${attKey}.length > 0): at least one attachment is required` };',
+    '      }',
+    '    }',
+    '  }',
+    '  return { ok: true };',
+    '}',
+    '',
     'export function applyTransition(',
     '  entity: string,',
     '  from: string,',
     '  action: TransitionAction | string,',
-    '  role: RoleId | string',
+    '  role: RoleId | string,',
+    '  context?: Record<string, unknown>',
     '): { ok: true; nextState: string; transition: TransitionDefinition } | { ok: false; reason: string } {',
     '  const sm = findStateMachine(entity);',
     '  if (!sm) {',
@@ -542,6 +677,14 @@ function generateStateMachineTs(blueprint) {
     '  if (!match) {',
     '    return { ok: false, reason: `Transition denied: ${entity} ${from} --(${action})--> by ${role}` };',
     '  }',
+    '  const builtinGuard = evaluateBuiltInPayloadGuards(String(entity), String(action), context);',
+    '  if (!builtinGuard.ok) {',
+    '    return builtinGuard;',
+    '  }',
+    '  const guardResult = evaluateGuardExpression(match.guard, context);',
+    '  if (!guardResult.ok) {',
+    '    return guardResult;',
+    '  }',
     '  return { ok: true, nextState: match.to, transition: match };',
     '}',
     ''
@@ -549,25 +692,183 @@ function generateStateMachineTs(blueprint) {
   return lines.join('\n');
 }
 
-function generateStoreTs() {
+function collectEntityUniqueFields(blueprint) {
+  const result = {};
+  const entities = Array.isArray(blueprint && blueprint.entities) ? blueprint.entities : [];
+  for (const entity of entities) {
+    const eid = getEntityId(entity);
+    if (!eid) continue;
+    const keys = new Set();
+    for (const prop of ['uniqueFields', 'uniqueKeys', 'dedupeBy']) {
+      if (Array.isArray(entity[prop])) {
+        for (const k of entity[prop]) {
+          if (typeof k === 'string' && k.trim()) keys.add(k.trim());
+        }
+      }
+    }
+    if (typeof entity.dedupeKey === 'string' && entity.dedupeKey.trim()) {
+      keys.add(entity.dedupeKey.trim());
+    }
+    const fields = Array.isArray(entity.fields) ? entity.fields : [];
+    for (const f of fields) {
+      const norm = normalizeFieldDef(f);
+      if (!norm.name) continue;
+      if (norm.unique === true || norm.dedupe === true || norm.name === 'dedupeKey') {
+        keys.add(norm.name);
+      }
+    }
+    if (keys.size > 0) {
+      result[eid] = Array.from(keys);
+    }
+  }
+  return result;
+}
+
+function compileDeclarativeOrchestrations(blueprint) {
+  const raw = Array.isArray(blueprint && blueprint.orchestrations) ? blueprint.orchestrations : [];
+  const compiled = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    let sourceEntity = String(item.sourceEntity || '').trim();
+    let triggerEvent = String(item.trigger || '').trim();
+    if (!sourceEntity && triggerEvent.includes('.')) {
+      const [se, ev] = triggerEvent.split('.');
+      sourceEntity = se.trim();
+      triggerEvent = (ev || '').trim();
+    }
+    triggerEvent = triggerEvent.replace(/^on_/, '');
+    let targetEntity = String(item.targetEntity || '').trim();
+    const targetStr = String(item.target || item.targetAction || '').trim();
+    if (!targetEntity && targetStr) {
+      const dotMatch = /^([a-zA-Z0-9_]+)\.(?:create|update|transition)/.exec(targetStr);
+      const wordMatch = /^(?:create|transition|decrement|increment|update)\s+([a-zA-Z0-9_]+)/i.exec(targetStr);
+      if (dotMatch) targetEntity = dotMatch[1];
+      else if (wordMatch) targetEntity = wordMatch[1];
+    }
+    const modeRaw = String(item.mode || item.kind || targetStr || '').toLowerCase();
+    let kind = 'noop';
+    if (/(?:deduct|decrement)/.test(modeRaw)) kind = 'deduct_field';
+    else if (/(?:increase|increment|add)/.test(modeRaw)) kind = 'increase_field';
+    else if (/(?:sync_release|sync_status|writeback|status)/.test(modeRaw)) kind = 'sync_status';
+    else if (/(?:create|botp_pull)/.test(modeRaw)) kind = 'create_entity';
+    if (!sourceEntity || !triggerEvent || !targetEntity || kind === 'noop') continue;
+    compiled.push({
+      id: String(item.id || `${sourceEntity}_${triggerEvent}_${targetEntity}`),
+      sourceEntity,
+      triggerEvent,
+      targetEntity,
+      kind,
+      sourceField: typeof item.sourceField === 'string' ? item.sourceField.trim() : '',
+      targetField: typeof item.targetField === 'string' ? item.targetField.trim() : '',
+      targetStatus: typeof item.targetStatus === 'string' ? item.targetStatus.trim() : '',
+      targetValue: item.targetValue !== undefined ? item.targetValue : null,
+      fkField: typeof item.fkField === 'string' ? item.fkField.trim() : ''
+    });
+  }
+  return compiled;
+}
+
+function generateStoreTs(blueprint) {
+  const rawKey = String((blueprint && (blueprint.slug || blueprint.id)) || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const storageKey = `demo_blueprint_store_v1:${rawKey}`;
+  const uniqueFieldsMap = collectEntityUniqueFields(blueprint);
+  const compiledOrchs = compileDeclarativeOrchestrations(blueprint);
   const lines = [
     `import { createInitialSeed } from './mockSeed.gen';`,
     `import { applyTransition } from './stateMachine.gen';`,
     `import type { BlueprintSeedState, EntityId, RoleId, TransitionAction } from './types.gen';`,
+    '',
+    `export const DEFAULT_STORE_STORAGE_KEY = ${JSON.stringify(storageKey)};`,
+    `export const ENTITY_UNIQUE_FIELDS: Record<string, string[]> = ${JSON.stringify(uniqueFieldsMap, null, 2)};`,
+    `export interface CompiledOrchestration {`,
+    `  id: string;`,
+    `  sourceEntity: string;`,
+    `  triggerEvent: string;`,
+    `  targetEntity: string;`,
+    `  kind: 'deduct_field' | 'increase_field' | 'sync_status' | 'create_entity';`,
+    `  sourceField: string;`,
+    `  targetField: string;`,
+    `  targetStatus: string;`,
+    `  targetValue: unknown;`,
+    `  fkField: string;`,
+    `}`,
+    `export const COMPILED_ORCHESTRATIONS: CompiledOrchestration[] = ${JSON.stringify(compiledOrchs, null, 2)};`,
     '',
     'export interface StoreSnapshot {',
     '  revision: number;',
     '  entities: BlueprintSeedState;',
     '}',
     '',
-    'export function createBlueprintStore(initial?: BlueprintSeedState) {',
-    '  let state: StoreSnapshot = {',
+    'export interface CreateStoreOptions {',
+    '  storageKey?: string;',
+    '  persist?: boolean;',
+    '}',
+    '',
+    'function isRecordLocked(record: Record<string, unknown>): boolean {',
+    '  return record.isLocked === true || String(record.status || "").toLowerCase() === "locked";',
+    '}',
+    '',
+    'function readPersistedSnapshot(storageKey: string): StoreSnapshot | null {',
+    '  if (typeof window === "undefined" || !window.localStorage) {',
+    '    return null;',
+    '  }',
+    '  try {',
+    '    const raw = window.localStorage.getItem(storageKey);',
+    '    if (!raw) return null;',
+    '    const parsed = JSON.parse(raw) as StoreSnapshot;',
+    '    if (!parsed || typeof parsed !== "object" || typeof parsed.revision !== "number" || !parsed.entities) {',
+    '      return null;',
+    '    }',
+    '    return parsed;',
+    '  } catch {',
+    '    return null;',
+    '  }',
+    '}',
+    '',
+    'function writePersistedSnapshot(storageKey: string, snapshot: StoreSnapshot): void {',
+    '  if (typeof window === "undefined" || !window.localStorage) {',
+    '    return;',
+    '  }',
+    '  try {',
+    '    window.localStorage.setItem(storageKey, JSON.stringify(snapshot));',
+    '  } catch {',
+    '    // ignore quota or restricted storage errors',
+    '  }',
+    '}',
+    '',
+    'export function clearPersistedStore(storageKey: string = DEFAULT_STORE_STORAGE_KEY): void {',
+    '  if (typeof window === "undefined" || !window.localStorage) {',
+    '    return;',
+    '  }',
+    '  try {',
+    '    window.localStorage.removeItem(storageKey);',
+    '  } catch {',
+    '    // ignore restricted storage errors',
+    '  }',
+    '}',
+    '',
+    'export function createBlueprintStore(initial?: BlueprintSeedState, options?: CreateStoreOptions) {',
+    '  const storageKey = options?.storageKey || DEFAULT_STORE_STORAGE_KEY;',
+    '  const shouldPersist = options?.persist !== false;',
+    '  const hydrated = (!initial && shouldPersist) ? readPersistedSnapshot(storageKey) : null;',
+    '  let lastError: string | null = null;',
+    '  let state: StoreSnapshot = hydrated || {',
     '    revision: 1,',
     '    entities: initial ? (JSON.parse(JSON.stringify(initial)) as BlueprintSeedState) : createInitialSeed()',
     '  };',
     '',
+    '  function commit(): void {',
+    '    if (shouldPersist) {',
+    '      writePersistedSnapshot(storageKey, state);',
+    '    }',
+    '  }',
+    '',
     '  function getState(): StoreSnapshot {',
     '    return JSON.parse(JSON.stringify(state)) as StoreSnapshot;',
+    '  }',
+    '',
+    '  function getLastError(): string | null {',
+    '    return lastError;',
     '  }',
     '',
     '  function listEntities(entity: EntityId): Record<string, unknown>[] {',
@@ -576,48 +877,143 @@ function generateStoreTs() {
     '  }',
     '',
     '  function createEntity(entity: EntityId, record: Record<string, unknown>): Record<string, unknown> {',
+    '    lastError = null;',
     '    const rows = state.entities[entity] as unknown as Record<string, unknown>[];',
     '    const nextRecord = JSON.parse(JSON.stringify(record)) as Record<string, unknown>;',
+    '    const rawId = typeof nextRecord.id === "string" ? nextRecord.id.trim() : (nextRecord.id != null ? String(nextRecord.id) : "");',
+    '    if (!rawId) {',
+    '      const prefix = String(entity || "REC").replace(/[^a-zA-Z0-9]/g, "").slice(0, 4).toUpperCase() || "REC";',
+    '      let seq = rows.length + 1;',
+    '      let candidate = `${prefix}-${Date.now()}-${seq}`;',
+    '      while (rows.some((r) => String(r.id) === candidate)) {',
+    '        seq += 1;',
+    '        candidate = `${prefix}-${Date.now()}-${seq}`;',
+    '      }',
+    '      nextRecord.id = candidate;',
+    '    }',
+    '    const uniqueKeys = ENTITY_UNIQUE_FIELDS[entity] || [];',
+    '    for (const uKey of uniqueKeys) {',
+    '      const val = nextRecord[uKey];',
+    '      if (val === undefined || val === null || String(val).trim() === "") continue;',
+    '      if (rows.some((r) => r && String(r[uKey]) === String(val))) {',
+    '        lastError = `Duplicate ${entity}.${uKey}: ${String(val)}`;',
+    '        throw new Error(lastError);',
+    '      }',
+    '    }',
     '    rows.push(nextRecord);',
     '    state.revision += 1;',
+    '    commit();',
     '    return JSON.parse(JSON.stringify(nextRecord)) as Record<string, unknown>;',
     '  }',
     '',
     '  function updateEntity(entity: EntityId, id: string, patch: Record<string, unknown>): Record<string, unknown> | null {',
+    '    lastError = null;',
     '    const rows = state.entities[entity] as unknown as Record<string, unknown>[];',
     '    const idx = rows.findIndex((row) => String(row.id) === id);',
     '    if (idx < 0) {',
+    '      lastError = `Entity not found: ${entity}:${id}`;',
+    '      return null;',
+    '    }',
+    '    if (isRecordLocked(rows[idx])) {',
+    '      lastError = `Record is locked and cannot be edited: ${entity}:${id}`;',
     '      return null;',
     '    }',
     '    const merged = { ...rows[idx], ...patch };',
     '    rows[idx] = merged;',
     '    state.revision += 1;',
+    '    commit();',
     '    return JSON.parse(JSON.stringify(merged)) as Record<string, unknown>;',
+    '  }',
+    '',
+    '  function findTargetRow(targetRows: Record<string, unknown>[], sourceRecord: Record<string, unknown>, fkField: string): Record<string, unknown> | undefined {',
+    '    if (fkField && sourceRecord[fkField] !== undefined) {',
+    '      const direct = targetRows.find((r) => String(r.id) === String(sourceRecord[fkField]));',
+    '      if (direct) return direct;',
+    '    }',
+    '    const targetIds = new Set(targetRows.map((r) => String(r.id)));',
+    '    for (const [k, v] of Object.entries(sourceRecord)) {',
+    '      if (k !== "id" && k.endsWith("Id") && typeof v === "string" && targetIds.has(v)) {',
+    '        return targetRows.find((r) => String(r.id) === v);',
+    '      }',
+    '    }',
+    '    return undefined;',
+    '  }',
+    '',
+    '  function runOrchestrations(sourceEntity: string, action: string, nextState: string, sourceRecord: Record<string, unknown>): void {',
+    '    for (const orch of COMPILED_ORCHESTRATIONS) {',
+    '      if (orch.sourceEntity !== sourceEntity) continue;',
+    '      if (orch.triggerEvent !== action && orch.triggerEvent !== nextState) continue;',
+    '      const targetRows = (state.entities as unknown as Record<string, Record<string, unknown>[]>)[orch.targetEntity];',
+    '      if (!Array.isArray(targetRows)) continue;',
+    '      if (orch.kind === "deduct_field" || orch.kind === "increase_field") {',
+    '        const target = findTargetRow(targetRows, sourceRecord, orch.fkField);',
+    '        if (!target) continue;',
+    '        const amountKeys = orch.sourceField ? [orch.sourceField] : ["laborCostAmount", "requestedAmount", "varianceAmount", "deltaAmount", "amount"];',
+    '        const amountKey = amountKeys.find((k) => typeof sourceRecord[k] === "number" && Number.isFinite(sourceRecord[k] as number));',
+    '        if (!amountKey) continue;',
+    '        const delta = Number(sourceRecord[amountKey]);',
+    '        const destKey = orch.targetField || (typeof target.remainingBudgetAmount === "number" ? "remainingBudgetAmount" : "");',
+    '        if (!destKey) continue;',
+    '        const currentVal = typeof target[destKey] === "number" ? Number(target[destKey]) : 0;',
+    '        target[destKey] = orch.kind === "deduct_field" ? Math.max(0, currentVal - delta) : currentVal + delta;',
+    '      } else if (orch.kind === "sync_status") {',
+    '        const target = findTargetRow(targetRows, sourceRecord, orch.fkField);',
+    '        if (!target) continue;',
+    '        if (orch.targetField) {',
+    '          target[orch.targetField] = orch.targetValue !== null ? orch.targetValue : true;',
+    '        } else if (Object.prototype.hasOwnProperty.call(target, "settledFlag") && action === "settle") {',
+    '          target.settledFlag = true;',
+    '        } else {',
+    '          target.status = orch.targetStatus || nextState;',
+    '        }',
+    '      } else if (orch.kind === "create_entity") {',
+    '        const draft: Record<string, unknown> = {',
+    '          status: orch.targetStatus || "draft",',
+    '          sourceId: sourceRecord.id,',
+    '          createdAt: new Date().toISOString()',
+    '        };',
+    '        if (typeof sourceRecord.dedupeKey === "string") draft.dedupeKey = sourceRecord.dedupeKey;',
+    '        if (typeof sourceRecord.waybillId === "string") draft.waybillId = sourceRecord.waybillId;',
+    '        if (typeof sourceRecord.batchId === "string") draft.batchId = sourceRecord.batchId;',
+    '        try {',
+    '          createEntity(orch.targetEntity as EntityId, draft);',
+    '        } catch {',
+    '          // ignore duplicate/dedupe collision during orchestration',
+    '        }',
+    '      }',
+    '    }',
     '  }',
     '',
     '  function transitionEntity(',
     '    entity: EntityId,',
     '    id: string,',
     '    action: TransitionAction | string,',
-    '    role: RoleId | string',
+    '    role: RoleId | string,',
+    '    payload?: Record<string, unknown>',
     '  ): { ok: true; revision: number; nextState: string; record: Record<string, unknown> } | { ok: false; reason: string } {',
+    '    lastError = null;',
     '    const rows = state.entities[entity] as unknown as Record<string, unknown>[];',
     '    const idx = rows.findIndex((row) => String(row.id) === id);',
     '    if (idx < 0) {',
-    '      return { ok: false, reason: `Entity not found: ${entity}:${id}` };',
+    '      lastError = `Entity not found: ${entity}:${id}`;',
+    '      return { ok: false, reason: lastError };',
     '    }',
     '    const current = rows[idx];',
     '    const fromState = String(current.status || "");',
-    '    const result = applyTransition(entity, fromState, action, role);',
+    '    const guardContext = payload ? { ...current, ...payload } : current;',
+    '    const result = applyTransition(entity, fromState, action, role, guardContext);',
     '    if (!result.ok) {',
+    '      lastError = result.reason;',
     '      return result;',
     '    }',
-    '    const nextRecord: Record<string, unknown> = { ...current, status: result.nextState };',
+    '    const nextRecord: Record<string, unknown> = { ...current, ...(payload || {}), status: result.nextState };',
     '    if (typeof current.revision === "number") {',
     '      nextRecord.revision = current.revision + 1;',
     '    }',
     '    rows[idx] = nextRecord;',
+    '    runOrchestrations(String(entity), String(action), result.nextState, nextRecord);',
     '    state.revision += 1;',
+    '    commit();',
     '    return {',
     '      ok: true,',
     '      revision: state.revision,',
@@ -627,6 +1023,10 @@ function generateStoreTs() {
     '  }',
     '',
     '  function resetData(): StoreSnapshot {',
+    '    lastError = null;',
+    '    if (shouldPersist) {',
+    '      clearPersistedStore(storageKey);',
+    '    }',
     '    state = {',
     '      revision: 1,',
     '      entities: createInitialSeed()',
@@ -635,6 +1035,8 @@ function generateStoreTs() {
     '  }',
     '',
     '  return {',
+    '    storageKey,',
+    '    getLastError,',
     '    getState,',
     '    listEntities,',
     '    createEntity,',
@@ -647,6 +1049,7 @@ function generateStoreTs() {
   ];
   return lines.join('\n');
 }
+
 
 const VERBOSE_ENTITY_SUFFIX_RE = /(审批箱|评估单|申请单|通知单|汇总快照|登记单|质检单|批次单|配送单|反馈单|计划单|合同单|入库单|出库单|退货单|发票单|付款单|领用单|退料单|调拨单|盘点单|报损单|定损单|核赔单|采购单|工作单|预警单|整改单|评审单|异常单|督办单|工单|记录|档案|台账|主档|目录|配置|快照|食谱|字典|模板|画像|单|表)$/;
 
@@ -1329,7 +1732,7 @@ export function compileBlueprintV2({ root, blueprintPath, outDir, checkOnly = fa
     { relPath: 'src/generated/enums.gen.ts', zone: 'zone1', content: generateEnumsTs(blueprint) },
     { relPath: 'src/generated/mockSeed.gen.ts', zone: 'zone1', content: generateMockSeedTs(blueprint) },
     { relPath: 'src/generated/stateMachine.gen.ts', zone: 'zone1', content: generateStateMachineTs(blueprint) },
-    { relPath: 'src/generated/store.gen.ts', zone: 'zone1', content: generateStoreTs() },
+    { relPath: 'src/generated/store.gen.ts', zone: 'zone1', content: generateStoreTs(blueprint) },
     { relPath: 'src/generated/pcRoutes.gen.ts', zone: 'zone1', content: generatePcRoutesTs(blueprint, archData) },
     { relPath: 'src/generated/h5Routes.gen.ts', zone: 'zone1', content: generateH5RoutesTs(blueprint, mobileData) },
     { relPath: 'src/generated/mobileWorkbenchTiles.gen.ts', zone: 'zone1', content: generateMobileWorkbenchTilesTs(blueprint) },
