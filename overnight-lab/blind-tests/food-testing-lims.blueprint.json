@@ -82,6 +82,18 @@
           "name": "unitText",
           "label": "检出单位",
           "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "负责人",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "updatedAt",
+          "label": "更新时间",
+          "type": "datetime",
+          "required": false
         }
       ]
     },
@@ -113,6 +125,12 @@
           "name": "summary",
           "label": "保存条件",
           "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "负责人",
+          "type": "string",
+          "required": true
         }
       ]
     },
@@ -139,6 +157,18 @@
           "name": "conclusion",
           "label": "综合结论",
           "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "负责人",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "updatedAt",
+          "label": "更新时间",
+          "type": "datetime",
+          "required": false
         }
       ]
     }
@@ -595,5 +625,6 @@
   "forbiddenTerms": [
     "TBD",
     "Lorem ipsum"
-  ]
+  ],
+  "shortName": "食检LIMS"
 }

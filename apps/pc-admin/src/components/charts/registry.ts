@@ -52,9 +52,22 @@ export interface ChartCapability {
   category: ChartCategory;
   categoryLabel: string;
   label: string;
+  description?: string;
+  whenToUse?: string;
+  selectionCriteria?: string;
   defaultRenderer: ChartRenderer;
   requiredFields: string[];
 }
+
+export const CHART_SELECTION_GUIDE: Record<string, { whenToUse: string; selectionCriteria: string }> = {
+  trend: { whenToUse: '时间序列或周期变化分析', selectionCriteria: 'x轴为时间/月份/日期且点数 >= 3' },
+  comparison: { whenToUse: '多类别体量对比或排行', selectionCriteria: '分类数 3~12 且需横向比较数值' },
+  composition: { whenToUse: '整体占比与状态分布', selectionCriteria: '分类数 2~6 且总和有占比意义' },
+  relation: { whenToUse: '双变量相关性或分布聚集', selectionCriteria: '具备两个连续数值维度' },
+  flow: { whenToUse: '转化漏斗或流转路径', selectionCriteria: '存在阶段递进或状态流转' },
+  kpi: { whenToUse: '目标达成率或健康度评分', selectionCriteria: '单指标存在明确上限或阈值' },
+  specialized: { whenToUse: '金融/统计/多维矩阵分析', selectionCriteria: '需要热力、箱线或蜡烛图语义' }
+};
 
 export const CHART_CAPABILITY_REGISTRY: Record<ChartType, ChartCapability> = {
   line: {

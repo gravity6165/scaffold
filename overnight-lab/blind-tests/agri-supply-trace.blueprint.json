@@ -82,6 +82,18 @@
           "name": "specText",
           "label": "包装规格",
           "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "负责人",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "updatedAt",
+          "label": "更新时间",
+          "type": "datetime",
+          "required": false
         }
       ]
     },
@@ -113,6 +125,12 @@
           "name": "summary",
           "label": "质检结论",
           "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "负责人",
+          "type": "string",
+          "required": true
         }
       ]
     },
@@ -139,6 +157,18 @@
           "name": "totalAmount",
           "label": "采购总额",
           "type": "number"
+        },
+        {
+          "name": "ownerName",
+          "label": "负责人",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "updatedAt",
+          "label": "更新时间",
+          "type": "datetime",
+          "required": false
         }
       ]
     }
@@ -595,5 +625,6 @@
   "forbiddenTerms": [
     "TBD",
     "Lorem ipsum"
-  ]
+  ],
+  "shortName": "农品溯源"
 }

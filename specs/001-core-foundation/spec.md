@@ -98,7 +98,7 @@ As an agent or engineer instantiating new business modules in this scaffold, I h
 | US-12H | PC Admin | /templates/form-grouped-anchor | PC-08 |
 | US-12I | PC Admin | /templates/auth-login | PC-08 |
 | US-12K | PC Admin | /templates/detail-drawer-preview | PC-08 |
-| US-12L | PC Admin | /templates/inbox-messages | PC-08 |
+| US-12L | PC Admin | /templates/helpdesk-inbox | PC-08 |
 | US-12M | PC Admin | /templates/voucher-verify | PC-08 |
 | US-13I | PC Admin | /templates/list-inline-edit | PC-08 |
 | US-13J | PC Admin | /templates/file-manager | PC-08 |

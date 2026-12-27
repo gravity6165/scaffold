@@ -292,6 +292,26 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const allAllowedMenus = useMemo(() => {
     if (blueprintBundle) {
+      const isOverviewPath = (rawPath: string, title = '', cap = '') => {
+        const normalized = (rawPath.startsWith('/') ? rawPath : `/${rawPath}`).replace(/\/+$/, '') || '/';
+        if (normalized === '/' || normalized === '/dashboard' || normalized === '/overview' || normalized === '/workbench') {
+          return true;
+        }
+        const hay = `${title} ${cap}`.toLowerCase();
+        return hay.includes('经营总览') || hay.includes('工作台总览');
+      };
+      const filteredRoutes = blueprintBundle.pcRoutes.filter((route) => {
+        if (!Array.isArray(route.roles) || route.roles.length === 0) {
+          return true;
+        }
+        if (!blueprintActiveRole) {
+          return true;
+        }
+        return route.roles.includes(blueprintActiveRole);
+      });
+      const hasDashboardRoute = filteredRoutes.some((route) =>
+        isOverviewPath(route.route || '', route.title || '', route.templateCapability || route.archetypeId || '')
+      );
       const overviewItem = {
         id: '__bp_overview',
         name: '总览',
@@ -302,27 +322,40 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         visible: true,
         status: '启用'
       };
-      const routeItems = blueprintBundle.pcRoutes
-        .filter((route) => {
-          if (!Array.isArray(route.roles) || route.roles.length === 0) {
-            return true;
-          }
-          if (!blueprintActiveRole) {
-            return true;
-          }
-          return route.roles.includes(blueprintActiveRole);
-        })
-        .map((route, idx) => ({
-          id: route.id || `bp-route-${idx + 1}`,
-          name: route.title || route.route,
-          group: route.group || route.module || '业务模块',
-          path: route.route.startsWith('/') ? route.route : `/${route.route}`,
-          icon: route.icon || 'FileText',
-          sort: idx + 1,
-          visible: true,
-          status: '启用'
-        }));
-      return [overviewItem, ...routeItems];
+      const routeItems = filteredRoutes.map((route, idx) => ({
+        id: route.id || `bp-route-${idx + 1}`,
+        name: route.title || route.route,
+        group: route.group || route.module || '业务模块',
+        path: route.route.startsWith('/') ? route.route : `/${route.route}`,
+        icon: route.icon || 'FileText',
+        sort: idx + 1,
+        visible: true,
+        status: '启用'
+      }));
+      const hasApprovalsRoute = routeItems.some(
+        (item) => item.path.replace(/\/+$/, '') === '/approvals'
+      );
+      const hasWorkflows =
+        Boolean((blueprintBundle as unknown as { workflows?: unknown[] }).workflows?.length) ||
+        Object.keys(blueprintBundle.stateMachines || {}).length > 0;
+      const approvalEntry =
+        !hasApprovalsRoute && hasWorkflows
+          ? [
+              {
+                id: '__bp_approvals',
+                name: '审批中心',
+                group: '概览入口',
+                path: '/approvals',
+                icon: 'CheckSquare',
+                sort: 1,
+                visible: true,
+                status: '启用'
+              }
+            ]
+          : [];
+      return hasDashboardRoute
+        ? [...routeItems, ...approvalEntry]
+        : [overviewItem, ...approvalEntry, ...routeItems];
     }
     return state.menus
       .filter((m) => m.path !== '/requisitions' && m.path !== '/wallboard')

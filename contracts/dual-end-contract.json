@@ -747,18 +747,6 @@
       "status": "启用"
     },
     {
-      "id": "menu-tpl-inbox-messages",
-      "code": "tpl.inbox-messages",
-      "name": "消息管理",
-      "group": "基础组件",
-      "path": "/templates/inbox-messages",
-      "terminal": "PC",
-      "icon": "Inbox",
-      "sort": 1008,
-      "visible": true,
-      "status": "启用"
-    },
-    {
       "id": "menu-tpl-perm-matrix",
       "code": "tpl.permission-matrix",
       "name": "权限矩阵",
@@ -899,7 +887,6 @@
         "menu-tpl-comp-richtext",
         "menu-tpl-comp-loading",
         "menu-profile",
-        "menu-tpl-inbox-messages",
         "menu-tpl-perm-matrix",
         "menu-menu",
         "menu-role",

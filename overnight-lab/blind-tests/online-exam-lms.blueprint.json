@@ -82,6 +82,18 @@
           "name": "difficulty",
           "label": "难度系数",
           "type": "number"
+        },
+        {
+          "name": "ownerName",
+          "label": "负责人",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "updatedAt",
+          "label": "更新时间",
+          "type": "datetime",
+          "required": false
         }
       ]
     },
@@ -113,6 +125,12 @@
           "name": "summary",
           "label": "组卷规则",
           "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "负责人",
+          "type": "string",
+          "required": true
         }
       ]
     },
@@ -139,6 +157,18 @@
           "name": "studentName",
           "label": "考生姓名",
           "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "负责人",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "updatedAt",
+          "label": "更新时间",
+          "type": "datetime",
+          "required": false
         }
       ]
     }
@@ -595,5 +625,6 @@
   "forbiddenTerms": [
     "TBD",
     "Lorem ipsum"
-  ]
+  ],
+  "shortName": "在线考培"
 }

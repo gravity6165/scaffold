@@ -7,13 +7,61 @@
     "name": "企业进销存全链路管理",
     "description": "对齐 SAP MM、金蝶云星空与 ERPNext 行业基准的企业级三层双端 ERP 模型（7主档 + 15单据 + 3不可变台账）",
     "roles": [
-      { "id": "planner", "label": "计划员", "surfaces": ["PC", "H5"] },
-      { "id": "buyer", "label": "采购员", "surfaces": ["PC", "H5"] },
-      { "id": "finance", "label": "财务出纳", "surfaces": ["PC"] },
-      { "id": "warehouse_keeper", "label": "仓管员", "surfaces": ["PC", "H5"] },
-      { "id": "qc_inspector", "label": "质检员", "surfaces": ["PC", "H5"] },
-      { "id": "requester", "label": "领用申请人", "surfaces": ["H5", "PC"] },
-      { "id": "dept_manager", "label": "审批主管", "surfaces": ["PC", "H5"] }
+      {
+        "id": "planner",
+        "label": "计划员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "buyer",
+        "label": "采购员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "finance",
+        "label": "财务出纳",
+        "surfaces": [
+          "PC"
+        ]
+      },
+      {
+        "id": "warehouse_keeper",
+        "label": "仓管员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "qc_inspector",
+        "label": "质检员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "requester",
+        "label": "领用申请人",
+        "surfaces": [
+          "H5",
+          "PC"
+        ]
+      },
+      {
+        "id": "dept_manager",
+        "label": "审批主管",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
     ]
   },
   "entities": [
@@ -23,7 +71,20 @@
       "entityKind": "master",
       "aggregateRoot": true,
       "hasLineItems": false,
-      "fields": ["skuCode", "skuName", "category", "baseUnit", "purchaseUnit", "unitConversionRate", "spec", "referencePrice", "safetyStockQty", "batchManaged", "expiryManaged", "status"]
+      "fields": [
+        "skuCode",
+        "skuName",
+        "category",
+        "baseUnit",
+        "purchaseUnit",
+        "unitConversionRate",
+        "spec",
+        "referencePrice",
+        "safetyStockQty",
+        "batchManaged",
+        "expiryManaged",
+        "status"
+      ]
     },
     {
       "id": "supplier",
@@ -31,7 +92,16 @@
       "entityKind": "master",
       "aggregateRoot": true,
       "hasLineItems": false,
-      "fields": ["supplierCode", "supplierName", "contactName", "phone", "settlementTerm", "bankAccount", "qualificationStatus", "status"]
+      "fields": [
+        "supplierCode",
+        "supplierName",
+        "contactName",
+        "phone",
+        "settlementTerm",
+        "bankAccount",
+        "qualificationStatus",
+        "status"
+      ]
     },
     {
       "id": "supplier_price_list",
@@ -39,7 +109,17 @@
       "entityKind": "master",
       "aggregateRoot": true,
       "hasLineItems": false,
-      "fields": ["priceCode", "supplierId", "skuId", "purchaseUnit", "taxIncludedPrice", "taxRate", "effectiveFrom", "effectiveTo", "status"]
+      "fields": [
+        "priceCode",
+        "supplierId",
+        "skuId",
+        "purchaseUnit",
+        "taxIncludedPrice",
+        "taxRate",
+        "effectiveFrom",
+        "effectiveTo",
+        "status"
+      ]
     },
     {
       "id": "warehouse",
@@ -47,7 +127,14 @@
       "entityKind": "master",
       "aggregateRoot": true,
       "hasLineItems": false,
-      "fields": ["warehouseCode", "warehouseName", "location", "defaultBinCode", "keeperId", "status"]
+      "fields": [
+        "warehouseCode",
+        "warehouseName",
+        "location",
+        "defaultBinCode",
+        "keeperId",
+        "status"
+      ]
     },
     {
       "id": "department",
@@ -55,7 +142,13 @@
       "entityKind": "master",
       "aggregateRoot": true,
       "hasLineItems": false,
-      "fields": ["deptCode", "deptName", "managerId", "costCenterCode", "status"]
+      "fields": [
+        "deptCode",
+        "deptName",
+        "managerId",
+        "costCenterCode",
+        "status"
+      ]
     },
     {
       "id": "employee",
@@ -63,7 +156,14 @@
       "entityKind": "master",
       "aggregateRoot": true,
       "hasLineItems": false,
-      "fields": ["empCode", "empName", "deptId", "roleId", "phone", "status"]
+      "fields": [
+        "empCode",
+        "empName",
+        "deptId",
+        "roleId",
+        "phone",
+        "status"
+      ]
     },
     {
       "id": "accounting_period",
@@ -71,7 +171,17 @@
       "entityKind": "master",
       "aggregateRoot": true,
       "hasLineItems": false,
-      "fields": ["periodCode", "fiscalYear", "periodMonth", "startDate", "endDate", "periodStatus", "closedBy", "closedAt", "status"]
+      "fields": [
+        "periodCode",
+        "fiscalYear",
+        "periodMonth",
+        "startDate",
+        "endDate",
+        "periodStatus",
+        "closedBy",
+        "closedAt",
+        "status"
+      ]
     },
     {
       "id": "purchase_plan",
@@ -79,13 +189,35 @@
       "entityKind": "document",
       "aggregateRoot": true,
       "hasLineItems": true,
-      "fields": ["docNo", "planDate", "deptId", "plannerId", "warehouseId", "totalQty", "estimatedAmount", "orderedQty", "postingDate", "periodCode", "status", "remark"],
+      "fields": [
+        "docNo",
+        "planDate",
+        "deptId",
+        "plannerId",
+        "warehouseId",
+        "totalQty",
+        "estimatedAmount",
+        "orderedQty",
+        "postingDate",
+        "periodCode",
+        "status",
+        "remark"
+      ],
       "docLifecycle": {
         "draftState": "draft",
         "submittedState": "submitted",
         "cancelledState": "cancelled",
         "amendable": true,
-        "lockedFieldsOnSubmit": ["totalQty", "estimatedAmount", "orderedQty", "warehouseId", "postingDate", "lines.skuId", "lines.qty", "lines.unitPrice"]
+        "lockedFieldsOnSubmit": [
+          "totalQty",
+          "estimatedAmount",
+          "orderedQty",
+          "warehouseId",
+          "postingDate",
+          "lines.skuId",
+          "lines.qty",
+          "lines.unitPrice"
+        ]
       },
       "ledgerPostings": [
         {
@@ -102,13 +234,40 @@
       "entityKind": "document",
       "aggregateRoot": true,
       "hasLineItems": true,
-      "fields": ["docNo", "contractDate", "supplierId", "buyerId", "warehouseId", "sourcePlanId", "totalQty", "totalAmount", "paidAmount", "receivedQty", "stockedQty", "postingDate", "periodCode", "status"],
+      "fields": [
+        "docNo",
+        "contractDate",
+        "supplierId",
+        "buyerId",
+        "warehouseId",
+        "sourcePlanId",
+        "totalQty",
+        "totalAmount",
+        "paidAmount",
+        "receivedQty",
+        "stockedQty",
+        "postingDate",
+        "periodCode",
+        "status"
+      ],
       "docLifecycle": {
         "draftState": "draft",
         "submittedState": "submitted",
         "cancelledState": "cancelled",
         "amendable": true,
-        "lockedFieldsOnSubmit": ["supplierId", "totalQty", "totalAmount", "paidAmount", "receivedQty", "stockedQty", "warehouseId", "postingDate", "lines.skuId", "lines.qty", "lines.unitPrice"]
+        "lockedFieldsOnSubmit": [
+          "supplierId",
+          "totalQty",
+          "totalAmount",
+          "paidAmount",
+          "receivedQty",
+          "stockedQty",
+          "warehouseId",
+          "postingDate",
+          "lines.skuId",
+          "lines.qty",
+          "lines.unitPrice"
+        ]
       },
       "ledgerPostings": [
         {
@@ -138,13 +297,34 @@
       "entityKind": "document",
       "aggregateRoot": true,
       "hasLineItems": true,
-      "fields": ["docNo", "receiptDate", "contractId", "supplierId", "warehouseId", "keeperId", "totalArrivedQty", "inspectedQty", "batchNo", "postingDate", "periodCode", "status"],
+      "fields": [
+        "docNo",
+        "receiptDate",
+        "contractId",
+        "supplierId",
+        "warehouseId",
+        "keeperId",
+        "totalArrivedQty",
+        "inspectedQty",
+        "batchNo",
+        "postingDate",
+        "periodCode",
+        "status"
+      ],
       "docLifecycle": {
         "draftState": "draft",
         "submittedState": "submitted",
         "cancelledState": "cancelled",
         "amendable": true,
-        "lockedFieldsOnSubmit": ["contractId", "warehouseId", "totalArrivedQty", "inspectedQty", "postingDate", "lines.arrivedQty", "lines.batchNo"]
+        "lockedFieldsOnSubmit": [
+          "contractId",
+          "warehouseId",
+          "totalArrivedQty",
+          "inspectedQty",
+          "postingDate",
+          "lines.arrivedQty",
+          "lines.batchNo"
+        ]
       },
       "ledgerPostings": [
         {
@@ -175,13 +355,42 @@
       "entityKind": "document",
       "aggregateRoot": true,
       "hasLineItems": true,
-      "fields": ["docNo", "inspectionDate", "receiptId", "contractId", "supplierId", "warehouseId", "inspectorId", "totalInspectedQty", "qualifiedQty", "rejectedQty", "stockedQty", "returnedQty", "defectReason", "postingDate", "periodCode", "status"],
+      "fields": [
+        "docNo",
+        "inspectionDate",
+        "receiptId",
+        "contractId",
+        "supplierId",
+        "warehouseId",
+        "inspectorId",
+        "totalInspectedQty",
+        "qualifiedQty",
+        "rejectedQty",
+        "stockedQty",
+        "returnedQty",
+        "defectReason",
+        "postingDate",
+        "periodCode",
+        "status"
+      ],
       "docLifecycle": {
         "draftState": "draft",
         "submittedState": "submitted",
         "cancelledState": "cancelled",
         "amendable": true,
-        "lockedFieldsOnSubmit": ["receiptId", "warehouseId", "totalInspectedQty", "qualifiedQty", "rejectedQty", "stockedQty", "returnedQty", "postingDate", "lines.qualifiedQty", "lines.rejectedQty", "lines.returnedQty"]
+        "lockedFieldsOnSubmit": [
+          "receiptId",
+          "warehouseId",
+          "totalInspectedQty",
+          "qualifiedQty",
+          "rejectedQty",
+          "stockedQty",
+          "returnedQty",
+          "postingDate",
+          "lines.qualifiedQty",
+          "lines.rejectedQty",
+          "lines.returnedQty"
+        ]
       },
       "ledgerPostings": [
         {
@@ -213,13 +422,42 @@
       "entityKind": "document",
       "aggregateRoot": true,
       "hasLineItems": true,
-      "fields": ["docNo", "stockInDate", "inspectionId", "receiptId", "contractId", "supplierId", "warehouseId", "binCode", "keeperId", "totalQty", "totalAmount", "returnedQty", "invoicedQty", "postingDate", "periodCode", "status"],
+      "fields": [
+        "docNo",
+        "stockInDate",
+        "inspectionId",
+        "receiptId",
+        "contractId",
+        "supplierId",
+        "warehouseId",
+        "binCode",
+        "keeperId",
+        "totalQty",
+        "totalAmount",
+        "returnedQty",
+        "invoicedQty",
+        "postingDate",
+        "periodCode",
+        "status"
+      ],
       "docLifecycle": {
         "draftState": "draft",
         "submittedState": "submitted",
         "cancelledState": "cancelled",
         "amendable": true,
-        "lockedFieldsOnSubmit": ["inspectionId", "warehouseId", "binCode", "totalQty", "totalAmount", "returnedQty", "invoicedQty", "postingDate", "lines.qty", "lines.unitPriceSnapshot", "lines.batchNo"]
+        "lockedFieldsOnSubmit": [
+          "inspectionId",
+          "warehouseId",
+          "binCode",
+          "totalQty",
+          "totalAmount",
+          "returnedQty",
+          "invoicedQty",
+          "postingDate",
+          "lines.qty",
+          "lines.unitPriceSnapshot",
+          "lines.batchNo"
+        ]
       },
       "ledgerPostings": [
         {
@@ -257,13 +495,39 @@
       "entityKind": "document",
       "aggregateRoot": true,
       "hasLineItems": true,
-      "fields": ["docNo", "returnDate", "sourceType", "inspectionId", "stockInId", "supplierId", "warehouseId", "binCode", "keeperId", "totalQty", "totalAmount", "returnReason", "postingDate", "periodCode", "status"],
+      "fields": [
+        "docNo",
+        "returnDate",
+        "sourceType",
+        "inspectionId",
+        "stockInId",
+        "supplierId",
+        "warehouseId",
+        "binCode",
+        "keeperId",
+        "totalQty",
+        "totalAmount",
+        "returnReason",
+        "postingDate",
+        "periodCode",
+        "status"
+      ],
       "docLifecycle": {
         "draftState": "draft",
         "submittedState": "submitted",
         "cancelledState": "cancelled",
         "amendable": true,
-        "lockedFieldsOnSubmit": ["supplierId", "warehouseId", "totalQty", "totalAmount", "returnReason", "postingDate", "lines.skuId", "lines.qty", "lines.batchNo"]
+        "lockedFieldsOnSubmit": [
+          "supplierId",
+          "warehouseId",
+          "totalQty",
+          "totalAmount",
+          "returnReason",
+          "postingDate",
+          "lines.skuId",
+          "lines.qty",
+          "lines.batchNo"
+        ]
       },
       "ledgerPostings": [
         {
@@ -314,13 +578,44 @@
       "entityKind": "document",
       "aggregateRoot": true,
       "hasLineItems": true,
-      "fields": ["docNo", "invoiceDate", "invoiceNo", "stockInId", "contractId", "supplierId", "financeId", "totalQty", "taxExclusiveAmount", "taxAmount", "totalAmount", "allocatedPrepaymentAmount", "paidAmount", "matchStatus", "postingDate", "periodCode", "status"],
+      "fields": [
+        "docNo",
+        "invoiceDate",
+        "invoiceNo",
+        "stockInId",
+        "contractId",
+        "supplierId",
+        "financeId",
+        "totalQty",
+        "taxExclusiveAmount",
+        "taxAmount",
+        "totalAmount",
+        "allocatedPrepaymentAmount",
+        "paidAmount",
+        "matchStatus",
+        "postingDate",
+        "periodCode",
+        "status"
+      ],
       "docLifecycle": {
         "draftState": "draft",
         "submittedState": "submitted",
         "cancelledState": "cancelled",
         "amendable": true,
-        "lockedFieldsOnSubmit": ["invoiceNo", "stockInId", "supplierId", "totalQty", "taxExclusiveAmount", "taxAmount", "totalAmount", "allocatedPrepaymentAmount", "paidAmount", "postingDate", "lines.qty", "lines.unitPrice"]
+        "lockedFieldsOnSubmit": [
+          "invoiceNo",
+          "stockInId",
+          "supplierId",
+          "totalQty",
+          "taxExclusiveAmount",
+          "taxAmount",
+          "totalAmount",
+          "allocatedPrepaymentAmount",
+          "paidAmount",
+          "postingDate",
+          "lines.qty",
+          "lines.unitPrice"
+        ]
       },
       "ledgerPostings": [
         {
@@ -351,13 +646,32 @@
       "entityKind": "document",
       "aggregateRoot": true,
       "hasLineItems": true,
-      "fields": ["docNo", "paymentDate", "invoiceId", "contractId", "supplierId", "cashierId", "totalAmount", "paymentMethod", "bankRefNo", "postingDate", "periodCode", "status"],
+      "fields": [
+        "docNo",
+        "paymentDate",
+        "invoiceId",
+        "contractId",
+        "supplierId",
+        "cashierId",
+        "totalAmount",
+        "paymentMethod",
+        "bankRefNo",
+        "postingDate",
+        "periodCode",
+        "status"
+      ],
       "docLifecycle": {
         "draftState": "draft",
         "submittedState": "submitted",
         "cancelledState": "cancelled",
         "amendable": true,
-        "lockedFieldsOnSubmit": ["contractId", "supplierId", "totalAmount", "postingDate", "lines.amount"]
+        "lockedFieldsOnSubmit": [
+          "contractId",
+          "supplierId",
+          "totalAmount",
+          "postingDate",
+          "lines.amount"
+        ]
       },
       "ledgerPostings": [
         {
@@ -400,13 +714,37 @@
       "entityKind": "document",
       "aggregateRoot": true,
       "hasLineItems": true,
-      "fields": ["docNo", "issueDate", "deptId", "requesterId", "warehouseId", "keeperId", "totalQty", "returnedQty", "totalAmount", "purpose", "postingDate", "periodCode", "status"],
+      "fields": [
+        "docNo",
+        "issueDate",
+        "deptId",
+        "requesterId",
+        "warehouseId",
+        "keeperId",
+        "totalQty",
+        "returnedQty",
+        "totalAmount",
+        "purpose",
+        "postingDate",
+        "periodCode",
+        "status"
+      ],
       "docLifecycle": {
         "draftState": "draft",
         "submittedState": "submitted",
         "cancelledState": "cancelled",
         "amendable": true,
-        "lockedFieldsOnSubmit": ["deptId", "warehouseId", "totalQty", "returnedQty", "totalAmount", "postingDate", "lines.skuId", "lines.qty", "lines.batchNo"]
+        "lockedFieldsOnSubmit": [
+          "deptId",
+          "warehouseId",
+          "totalQty",
+          "returnedQty",
+          "totalAmount",
+          "postingDate",
+          "lines.skuId",
+          "lines.qty",
+          "lines.batchNo"
+        ]
       },
       "ledgerPostings": [
         {
@@ -423,13 +761,36 @@
       "entityKind": "document",
       "aggregateRoot": true,
       "hasLineItems": true,
-      "fields": ["docNo", "returnDate", "issueId", "deptId", "requesterId", "warehouseId", "binCode", "keeperId", "totalQty", "returnReason", "postingDate", "periodCode", "status"],
+      "fields": [
+        "docNo",
+        "returnDate",
+        "issueId",
+        "deptId",
+        "requesterId",
+        "warehouseId",
+        "binCode",
+        "keeperId",
+        "totalQty",
+        "returnReason",
+        "postingDate",
+        "periodCode",
+        "status"
+      ],
       "docLifecycle": {
         "draftState": "draft",
         "submittedState": "submitted",
         "cancelledState": "cancelled",
         "amendable": true,
-        "lockedFieldsOnSubmit": ["issueId", "deptId", "warehouseId", "totalQty", "postingDate", "lines.skuId", "lines.qty", "lines.batchNo"]
+        "lockedFieldsOnSubmit": [
+          "issueId",
+          "deptId",
+          "warehouseId",
+          "totalQty",
+          "postingDate",
+          "lines.skuId",
+          "lines.qty",
+          "lines.batchNo"
+        ]
       },
       "ledgerPostings": [
         {
@@ -460,13 +821,35 @@
       "entityKind": "document",
       "aggregateRoot": true,
       "hasLineItems": true,
-      "fields": ["docNo", "transferDate", "fromWarehouseId", "fromBinCode", "toWarehouseId", "toBinCode", "keeperId", "totalQty", "totalAmount", "postingDate", "periodCode", "status"],
+      "fields": [
+        "docNo",
+        "transferDate",
+        "fromWarehouseId",
+        "fromBinCode",
+        "toWarehouseId",
+        "toBinCode",
+        "keeperId",
+        "totalQty",
+        "totalAmount",
+        "postingDate",
+        "periodCode",
+        "status"
+      ],
       "docLifecycle": {
         "draftState": "draft",
         "submittedState": "submitted",
         "cancelledState": "cancelled",
         "amendable": true,
-        "lockedFieldsOnSubmit": ["fromWarehouseId", "toWarehouseId", "totalQty", "totalAmount", "postingDate", "lines.skuId", "lines.qty", "lines.batchNo"]
+        "lockedFieldsOnSubmit": [
+          "fromWarehouseId",
+          "toWarehouseId",
+          "totalQty",
+          "totalAmount",
+          "postingDate",
+          "lines.skuId",
+          "lines.qty",
+          "lines.batchNo"
+        ]
       },
       "ledgerPostings": [
         {
@@ -483,13 +866,35 @@
       "entityKind": "document",
       "aggregateRoot": true,
       "hasLineItems": true,
-      "fields": ["docNo", "countDate", "warehouseId", "keeperId", "totalBookQty", "totalCountedQty", "totalVarianceQty", "adjustedGainQty", "adjustedLossQty", "postingDate", "periodCode", "status"],
+      "fields": [
+        "docNo",
+        "countDate",
+        "warehouseId",
+        "keeperId",
+        "totalBookQty",
+        "totalCountedQty",
+        "totalVarianceQty",
+        "adjustedGainQty",
+        "adjustedLossQty",
+        "postingDate",
+        "periodCode",
+        "status"
+      ],
       "docLifecycle": {
         "draftState": "draft",
         "submittedState": "submitted",
         "cancelledState": "cancelled",
         "amendable": true,
-        "lockedFieldsOnSubmit": ["warehouseId", "totalBookQty", "totalCountedQty", "totalVarianceQty", "adjustedGainQty", "adjustedLossQty", "postingDate", "lines.countedQty"]
+        "lockedFieldsOnSubmit": [
+          "warehouseId",
+          "totalBookQty",
+          "totalCountedQty",
+          "totalVarianceQty",
+          "adjustedGainQty",
+          "adjustedLossQty",
+          "postingDate",
+          "lines.countedQty"
+        ]
       },
       "ledgerPostings": [
         {
@@ -506,13 +911,33 @@
       "entityKind": "document",
       "aggregateRoot": true,
       "hasLineItems": true,
-      "fields": ["docNo", "gainDate", "countId", "warehouseId", "binCode", "keeperId", "totalQty", "totalAmount", "postingDate", "periodCode", "status"],
+      "fields": [
+        "docNo",
+        "gainDate",
+        "countId",
+        "warehouseId",
+        "binCode",
+        "keeperId",
+        "totalQty",
+        "totalAmount",
+        "postingDate",
+        "periodCode",
+        "status"
+      ],
       "docLifecycle": {
         "draftState": "draft",
         "submittedState": "submitted",
         "cancelledState": "cancelled",
         "amendable": true,
-        "lockedFieldsOnSubmit": ["countId", "warehouseId", "totalQty", "totalAmount", "postingDate", "lines.skuId", "lines.qty"]
+        "lockedFieldsOnSubmit": [
+          "countId",
+          "warehouseId",
+          "totalQty",
+          "totalAmount",
+          "postingDate",
+          "lines.skuId",
+          "lines.qty"
+        ]
       },
       "ledgerPostings": [
         {
@@ -542,13 +967,33 @@
       "entityKind": "document",
       "aggregateRoot": true,
       "hasLineItems": true,
-      "fields": ["docNo", "lossDate", "countId", "warehouseId", "binCode", "keeperId", "totalQty", "totalLossAmount", "postingDate", "periodCode", "status"],
+      "fields": [
+        "docNo",
+        "lossDate",
+        "countId",
+        "warehouseId",
+        "binCode",
+        "keeperId",
+        "totalQty",
+        "totalLossAmount",
+        "postingDate",
+        "periodCode",
+        "status"
+      ],
       "docLifecycle": {
         "draftState": "draft",
         "submittedState": "submitted",
         "cancelledState": "cancelled",
         "amendable": true,
-        "lockedFieldsOnSubmit": ["countId", "warehouseId", "totalQty", "totalLossAmount", "postingDate", "lines.skuId", "lines.qty"]
+        "lockedFieldsOnSubmit": [
+          "countId",
+          "warehouseId",
+          "totalQty",
+          "totalLossAmount",
+          "postingDate",
+          "lines.skuId",
+          "lines.qty"
+        ]
       },
       "ledgerPostings": [
         {
@@ -578,13 +1023,33 @@
       "entityKind": "document",
       "aggregateRoot": true,
       "hasLineItems": true,
-      "fields": ["docNo", "writeoffDate", "warehouseId", "binCode", "keeperId", "reasonType", "evidencePhotoUrls", "totalQty", "totalLossAmount", "postingDate", "periodCode", "status"],
+      "fields": [
+        "docNo",
+        "writeoffDate",
+        "warehouseId",
+        "binCode",
+        "keeperId",
+        "reasonType",
+        "evidencePhotoUrls",
+        "totalQty",
+        "totalLossAmount",
+        "postingDate",
+        "periodCode",
+        "status"
+      ],
       "docLifecycle": {
         "draftState": "draft",
         "submittedState": "submitted",
         "cancelledState": "cancelled",
         "amendable": true,
-        "lockedFieldsOnSubmit": ["warehouseId", "reasonType", "totalQty", "totalLossAmount", "postingDate", "lines.qty"]
+        "lockedFieldsOnSubmit": [
+          "warehouseId",
+          "reasonType",
+          "totalQty",
+          "totalLossAmount",
+          "postingDate",
+          "lines.qty"
+        ]
       },
       "ledgerPostings": [
         {
@@ -601,7 +1066,20 @@
       "entityKind": "ledger",
       "immutable": true,
       "writeMode": "append_only",
-      "fields": ["warehouseId", "binCode", "skuId", "batchNo", "expiryDate", "stockStatus", "onHandQty", "reservedQty", "availableQty", "movingAvgCost", "totalValue", "lastPostingDate"]
+      "fields": [
+        "warehouseId",
+        "binCode",
+        "skuId",
+        "batchNo",
+        "expiryDate",
+        "stockStatus",
+        "onHandQty",
+        "reservedQty",
+        "availableQty",
+        "movingAvgCost",
+        "totalValue",
+        "lastPostingDate"
+      ]
     },
     {
       "id": "stock_ledger_entry",
@@ -609,7 +1087,26 @@
       "entityKind": "ledger",
       "immutable": true,
       "writeMode": "append_only",
-      "fields": ["entryId", "postingTimestamp", "periodCode", "warehouseId", "binCode", "skuId", "batchNo", "expiryDate", "stockStatus", "effectType", "qtyDelta", "balanceAfter", "availableQty", "reservedQty", "unitCost", "movingAvgCost", "sourceDocType", "sourceDocNo"]
+      "fields": [
+        "entryId",
+        "postingTimestamp",
+        "periodCode",
+        "warehouseId",
+        "binCode",
+        "skuId",
+        "batchNo",
+        "expiryDate",
+        "stockStatus",
+        "effectType",
+        "qtyDelta",
+        "balanceAfter",
+        "availableQty",
+        "reservedQty",
+        "unitCost",
+        "movingAvgCost",
+        "sourceDocType",
+        "sourceDocNo"
+      ]
     },
     {
       "id": "payable_ledger_entry",
@@ -617,7 +1114,20 @@
       "entityKind": "ledger",
       "immutable": true,
       "writeMode": "append_only",
-      "fields": ["entryId", "postingTimestamp", "periodCode", "supplierId", "contractId", "invoiceId", "payableStage", "effectType", "amountDelta", "balanceAfter", "sourceDocType", "sourceDocNo"]
+      "fields": [
+        "entryId",
+        "postingTimestamp",
+        "periodCode",
+        "supplierId",
+        "contractId",
+        "invoiceId",
+        "payableStage",
+        "effectType",
+        "amountDelta",
+        "balanceAfter",
+        "sourceDocType",
+        "sourceDocNo"
+      ]
     }
   ],
   "stateMachines": [
@@ -625,330 +1135,1576 @@
       "entity": "purchase_plan",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "草稿" },
-        { "id": "pending_approval", "category": "active", "label": "待审批" },
-        { "id": "approved", "category": "active", "label": "已批准" },
-        { "id": "submitted", "category": "active", "label": "已过账" },
-        { "id": "cancelled", "category": "terminal", "label": "已作废" },
-        { "id": "amended", "category": "terminal", "label": "已修订" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "已批准"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已过账"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已修订"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_approval", "action": "submit_for_approval", "allowedRoles": ["planner"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["planner", "dept_manager"] },
-        { "from": "pending_approval", "to": "approved", "action": "approve", "allowedRoles": ["dept_manager"] },
-        { "from": "pending_approval", "to": "draft", "action": "reject", "allowedRoles": ["dept_manager"] },
-        { "from": "approved", "to": "submitted", "action": "post", "allowedRoles": ["planner", "dept_manager"] },
-        { "from": "approved", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "amended", "action": "amend", "allowedRoles": ["planner", "dept_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "allowedRoles": [
+            "planner"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "planner",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "draft",
+          "action": "reject",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "planner",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "planner",
+            "dept_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "purchase_contract",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "草稿" },
-        { "id": "pending_approval", "category": "active", "label": "待审批" },
-        { "id": "approved", "category": "active", "label": "已批准" },
-        { "id": "submitted", "category": "active", "label": "已签署" },
-        { "id": "cancelled", "category": "terminal", "label": "已作废" },
-        { "id": "amended", "category": "terminal", "label": "已修订" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "已批准"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已签署"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已修订"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_approval", "action": "submit_for_approval", "allowedRoles": ["buyer"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["buyer", "dept_manager"] },
-        { "from": "pending_approval", "to": "approved", "action": "approve", "allowedRoles": ["dept_manager"] },
-        { "from": "pending_approval", "to": "draft", "action": "reject", "allowedRoles": ["dept_manager"] },
-        { "from": "approved", "to": "submitted", "action": "post", "allowedRoles": ["buyer", "dept_manager"] },
-        { "from": "approved", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "amended", "action": "amend", "allowedRoles": ["buyer", "dept_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "allowedRoles": [
+            "buyer"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "buyer",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "draft",
+          "action": "reject",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "buyer",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "buyer",
+            "dept_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "goods_receipt",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "草稿" },
-        { "id": "pending_approval", "category": "active", "label": "待确认" },
-        { "id": "approved", "category": "active", "label": "已复核" },
-        { "id": "submitted", "category": "active", "label": "已收货" },
-        { "id": "cancelled", "category": "terminal", "label": "已作废" },
-        { "id": "amended", "category": "terminal", "label": "已修订" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待确认"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "已复核"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已收货"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已修订"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_approval", "action": "submit_for_approval", "allowedRoles": ["warehouse_keeper"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["warehouse_keeper", "dept_manager"] },
-        { "from": "pending_approval", "to": "approved", "action": "approve", "allowedRoles": ["dept_manager"] },
-        { "from": "pending_approval", "to": "draft", "action": "reject", "allowedRoles": ["dept_manager"] },
-        { "from": "approved", "to": "submitted", "action": "post", "allowedRoles": ["warehouse_keeper"] },
-        { "from": "approved", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "amended", "action": "amend", "allowedRoles": ["warehouse_keeper", "dept_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "allowedRoles": [
+            "warehouse_keeper"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "draft",
+          "action": "reject",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "warehouse_keeper"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "incoming_inspection",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "待检" },
-        { "id": "pending_approval", "category": "active", "label": "待审批" },
-        { "id": "approved", "category": "active", "label": "已判定" },
-        { "id": "submitted", "category": "active", "label": "已过账" },
-        { "id": "cancelled", "category": "terminal", "label": "已作废" },
-        { "id": "amended", "category": "terminal", "label": "已修订" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "待检"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "已判定"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已过账"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已修订"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_approval", "action": "submit_for_approval", "allowedRoles": ["qc_inspector"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["qc_inspector", "dept_manager"] },
-        { "from": "pending_approval", "to": "approved", "action": "approve", "allowedRoles": ["dept_manager"] },
-        { "from": "pending_approval", "to": "draft", "action": "reject", "allowedRoles": ["dept_manager"] },
-        { "from": "approved", "to": "submitted", "action": "post", "allowedRoles": ["qc_inspector", "dept_manager"] },
-        { "from": "approved", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "amended", "action": "amend", "allowedRoles": ["qc_inspector", "dept_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "allowedRoles": [
+            "qc_inspector"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "qc_inspector",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "draft",
+          "action": "reject",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "qc_inspector",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "qc_inspector",
+            "dept_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "stock_in",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "草稿" },
-        { "id": "pending_approval", "category": "active", "label": "待审批" },
-        { "id": "approved", "category": "active", "label": "已批准" },
-        { "id": "submitted", "category": "active", "label": "已入库" },
-        { "id": "cancelled", "category": "terminal", "label": "已作废" },
-        { "id": "amended", "category": "terminal", "label": "已修订" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "已批准"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已入库"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已修订"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_approval", "action": "submit_for_approval", "allowedRoles": ["warehouse_keeper"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["warehouse_keeper", "dept_manager"] },
-        { "from": "pending_approval", "to": "approved", "action": "approve", "allowedRoles": ["dept_manager"] },
-        { "from": "pending_approval", "to": "draft", "action": "reject", "allowedRoles": ["dept_manager"] },
-        { "from": "approved", "to": "submitted", "action": "post", "allowedRoles": ["warehouse_keeper"] },
-        { "from": "approved", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "amended", "action": "amend", "allowedRoles": ["warehouse_keeper", "dept_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "allowedRoles": [
+            "warehouse_keeper"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "draft",
+          "action": "reject",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "warehouse_keeper"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "purchase_return",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "草稿" },
-        { "id": "pending_approval", "category": "active", "label": "待审批" },
-        { "id": "approved", "category": "active", "label": "已批准" },
-        { "id": "submitted", "category": "active", "label": "已退货" },
-        { "id": "cancelled", "category": "terminal", "label": "已作废" },
-        { "id": "amended", "category": "terminal", "label": "已修订" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "已批准"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已退货"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已修订"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_approval", "action": "submit_for_approval", "allowedRoles": ["buyer", "warehouse_keeper"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["buyer", "dept_manager"] },
-        { "from": "pending_approval", "to": "approved", "action": "approve", "allowedRoles": ["dept_manager"] },
-        { "from": "pending_approval", "to": "draft", "action": "reject", "allowedRoles": ["dept_manager"] },
-        { "from": "approved", "to": "submitted", "action": "post", "allowedRoles": ["warehouse_keeper", "dept_manager"] },
-        { "from": "approved", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "amended", "action": "amend", "allowedRoles": ["warehouse_keeper", "dept_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "allowedRoles": [
+            "buyer",
+            "warehouse_keeper"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "buyer",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "draft",
+          "action": "reject",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "purchase_invoice",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "草稿" },
-        { "id": "pending_approval", "category": "active", "label": "待复核" },
-        { "id": "approved", "category": "active", "label": "已匹配" },
-        { "id": "submitted", "category": "active", "label": "已过账" },
-        { "id": "cancelled", "category": "terminal", "label": "已作废" },
-        { "id": "amended", "category": "terminal", "label": "已修订" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待复核"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "已匹配"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已过账"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已修订"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_approval", "action": "submit_for_approval", "allowedRoles": ["buyer", "finance"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["finance", "dept_manager"] },
-        { "from": "pending_approval", "to": "approved", "action": "approve", "allowedRoles": ["dept_manager"] },
-        { "from": "pending_approval", "to": "draft", "action": "reject", "allowedRoles": ["dept_manager"] },
-        { "from": "approved", "to": "submitted", "action": "post", "allowedRoles": ["finance"] },
-        { "from": "approved", "to": "cancelled", "action": "cancel", "allowedRoles": ["finance", "dept_manager"] },
-        { "from": "submitted", "to": "cancelled", "action": "cancel", "allowedRoles": ["finance", "dept_manager"] },
-        { "from": "submitted", "to": "amended", "action": "amend", "allowedRoles": ["finance", "dept_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "allowedRoles": [
+            "buyer",
+            "finance"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "finance",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "draft",
+          "action": "reject",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "finance"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "finance",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "finance",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "finance",
+            "dept_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "payment_order",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "草稿" },
-        { "id": "pending_approval", "category": "active", "label": "待审批" },
-        { "id": "approved", "category": "active", "label": "已批准" },
-        { "id": "submitted", "category": "active", "label": "已付款" },
-        { "id": "cancelled", "category": "terminal", "label": "已作废" },
-        { "id": "amended", "category": "terminal", "label": "已修订" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "已批准"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已付款"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已修订"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_approval", "action": "submit_for_approval", "allowedRoles": ["buyer", "finance"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["buyer", "finance", "dept_manager"] },
-        { "from": "pending_approval", "to": "approved", "action": "approve", "allowedRoles": ["dept_manager"] },
-        { "from": "pending_approval", "to": "draft", "action": "reject", "allowedRoles": ["dept_manager"] },
-        { "from": "approved", "to": "submitted", "action": "post", "allowedRoles": ["finance"] },
-        { "from": "approved", "to": "cancelled", "action": "cancel", "allowedRoles": ["finance", "dept_manager"] },
-        { "from": "submitted", "to": "cancelled", "action": "cancel", "allowedRoles": ["finance", "dept_manager"] },
-        { "from": "submitted", "to": "amended", "action": "amend", "allowedRoles": ["finance", "dept_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "allowedRoles": [
+            "buyer",
+            "finance"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "buyer",
+            "finance",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "draft",
+          "action": "reject",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "finance"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "finance",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "finance",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "finance",
+            "dept_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "material_issue",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "草稿" },
-        { "id": "pending_approval", "category": "active", "label": "待审批" },
-        { "id": "approved", "category": "active", "label": "待发料" },
-        { "id": "submitted", "category": "active", "label": "已领用" },
-        { "id": "cancelled", "category": "terminal", "label": "已作废" },
-        { "id": "amended", "category": "terminal", "label": "已修订" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "待发料"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已领用"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已修订"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_approval", "action": "submit_for_approval", "allowedRoles": ["requester"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["requester", "dept_manager"] },
-        { "from": "pending_approval", "to": "approved", "action": "approve", "allowedRoles": ["dept_manager"] },
-        { "from": "pending_approval", "to": "draft", "action": "reject", "allowedRoles": ["dept_manager"] },
-        { "from": "approved", "to": "submitted", "action": "post", "allowedRoles": ["warehouse_keeper"] },
-        { "from": "approved", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "amended", "action": "amend", "allowedRoles": ["warehouse_keeper", "dept_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "allowedRoles": [
+            "requester"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "requester",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "draft",
+          "action": "reject",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "warehouse_keeper"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "material_return",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "草稿" },
-        { "id": "pending_approval", "category": "active", "label": "待审批" },
-        { "id": "approved", "category": "active", "label": "待回仓" },
-        { "id": "submitted", "category": "active", "label": "已退料" },
-        { "id": "cancelled", "category": "terminal", "label": "已作废" },
-        { "id": "amended", "category": "terminal", "label": "已修订" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "待回仓"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已退料"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已修订"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_approval", "action": "submit_for_approval", "allowedRoles": ["requester"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["requester", "dept_manager"] },
-        { "from": "pending_approval", "to": "approved", "action": "approve", "allowedRoles": ["dept_manager"] },
-        { "from": "pending_approval", "to": "draft", "action": "reject", "allowedRoles": ["dept_manager"] },
-        { "from": "approved", "to": "submitted", "action": "post", "allowedRoles": ["warehouse_keeper"] },
-        { "from": "approved", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "amended", "action": "amend", "allowedRoles": ["warehouse_keeper", "dept_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "allowedRoles": [
+            "requester"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "requester",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "draft",
+          "action": "reject",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "warehouse_keeper"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "stock_transfer",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "草稿" },
-        { "id": "pending_approval", "category": "active", "label": "待审批" },
-        { "id": "approved", "category": "active", "label": "待调拨" },
-        { "id": "submitted", "category": "active", "label": "已调拨" },
-        { "id": "cancelled", "category": "terminal", "label": "已作废" },
-        { "id": "amended", "category": "terminal", "label": "已修订" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "待调拨"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已调拨"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已修订"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_approval", "action": "submit_for_approval", "allowedRoles": ["warehouse_keeper"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["warehouse_keeper", "dept_manager"] },
-        { "from": "pending_approval", "to": "approved", "action": "approve", "allowedRoles": ["dept_manager"] },
-        { "from": "pending_approval", "to": "draft", "action": "reject", "allowedRoles": ["dept_manager"] },
-        { "from": "approved", "to": "submitted", "action": "post", "allowedRoles": ["warehouse_keeper"] },
-        { "from": "approved", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "amended", "action": "amend", "allowedRoles": ["warehouse_keeper", "dept_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "allowedRoles": [
+            "warehouse_keeper"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "draft",
+          "action": "reject",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "warehouse_keeper"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "stock_count",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "盘点中" },
-        { "id": "pending_approval", "category": "active", "label": "待审批" },
-        { "id": "approved", "category": "active", "label": "已批准" },
-        { "id": "submitted", "category": "active", "label": "已确认" },
-        { "id": "cancelled", "category": "terminal", "label": "已作废" },
-        { "id": "amended", "category": "terminal", "label": "已修订" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "盘点中"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "已批准"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已确认"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已修订"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_approval", "action": "submit_for_approval", "allowedRoles": ["warehouse_keeper"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["warehouse_keeper", "dept_manager"] },
-        { "from": "pending_approval", "to": "approved", "action": "approve", "allowedRoles": ["dept_manager"] },
-        { "from": "pending_approval", "to": "draft", "action": "reject", "allowedRoles": ["dept_manager"] },
-        { "from": "approved", "to": "submitted", "action": "post", "allowedRoles": ["warehouse_keeper", "dept_manager"] },
-        { "from": "approved", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "amended", "action": "amend", "allowedRoles": ["warehouse_keeper", "dept_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "allowedRoles": [
+            "warehouse_keeper"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "draft",
+          "action": "reject",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "inventory_gain_in",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "草稿" },
-        { "id": "pending_approval", "category": "active", "label": "待审批" },
-        { "id": "approved", "category": "active", "label": "已批准" },
-        { "id": "submitted", "category": "active", "label": "已盘盈" },
-        { "id": "cancelled", "category": "terminal", "label": "已作废" },
-        { "id": "amended", "category": "terminal", "label": "已修订" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "已批准"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已盘盈"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已修订"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_approval", "action": "submit_for_approval", "allowedRoles": ["warehouse_keeper"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["warehouse_keeper", "dept_manager"] },
-        { "from": "pending_approval", "to": "approved", "action": "approve", "allowedRoles": ["dept_manager"] },
-        { "from": "pending_approval", "to": "draft", "action": "reject", "allowedRoles": ["dept_manager"] },
-        { "from": "approved", "to": "submitted", "action": "post", "allowedRoles": ["warehouse_keeper", "dept_manager"] },
-        { "from": "approved", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "amended", "action": "amend", "allowedRoles": ["warehouse_keeper", "dept_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "allowedRoles": [
+            "warehouse_keeper"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "draft",
+          "action": "reject",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "inventory_loss_out",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "草稿" },
-        { "id": "pending_approval", "category": "active", "label": "待审批" },
-        { "id": "approved", "category": "active", "label": "已批准" },
-        { "id": "submitted", "category": "active", "label": "已盘亏" },
-        { "id": "cancelled", "category": "terminal", "label": "已作废" },
-        { "id": "amended", "category": "terminal", "label": "已修订" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "已批准"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已盘亏"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已修订"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_approval", "action": "submit_for_approval", "allowedRoles": ["warehouse_keeper"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["warehouse_keeper", "dept_manager"] },
-        { "from": "pending_approval", "to": "approved", "action": "approve", "allowedRoles": ["dept_manager"] },
-        { "from": "pending_approval", "to": "draft", "action": "reject", "allowedRoles": ["dept_manager"] },
-        { "from": "approved", "to": "submitted", "action": "post", "allowedRoles": ["warehouse_keeper", "dept_manager"] },
-        { "from": "approved", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "amended", "action": "amend", "allowedRoles": ["warehouse_keeper", "dept_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "allowedRoles": [
+            "warehouse_keeper"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "draft",
+          "action": "reject",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "stock_writeoff",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "草稿" },
-        { "id": "pending_approval", "category": "active", "label": "待审批" },
-        { "id": "approved", "category": "active", "label": "已批准" },
-        { "id": "submitted", "category": "active", "label": "已报损" },
-        { "id": "cancelled", "category": "terminal", "label": "已作废" },
-        { "id": "amended", "category": "terminal", "label": "已修订" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "已批准"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已报损"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已修订"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_approval", "action": "submit_for_approval", "allowedRoles": ["warehouse_keeper"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["warehouse_keeper", "dept_manager"] },
-        { "from": "pending_approval", "to": "approved", "action": "approve", "allowedRoles": ["dept_manager"] },
-        { "from": "pending_approval", "to": "draft", "action": "reject", "allowedRoles": ["dept_manager"] },
-        { "from": "approved", "to": "submitted", "action": "post", "allowedRoles": ["warehouse_keeper", "dept_manager"] },
-        { "from": "approved", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "cancelled", "action": "cancel", "allowedRoles": ["dept_manager"] },
-        { "from": "submitted", "to": "amended", "action": "amend", "allowedRoles": ["warehouse_keeper", "dept_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "allowedRoles": [
+            "warehouse_keeper"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "draft",
+          "action": "reject",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "dept_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "warehouse_keeper",
+            "dept_manager"
+          ]
+        }
       ]
     }
   ],
@@ -956,118 +2712,714 @@
     {
       "role": "planner",
       "permissions": [
-        { "entity": "sku", "actions": ["read"] },
-        { "entity": "warehouse", "actions": ["read"] },
-        { "entity": "purchase_plan", "actions": ["create", "read", "update", "submit_for_approval", "post", "cancel", "amend"] },
-        { "entity": "purchase_contract", "actions": ["read"] },
-        { "entity": "stock_balance", "actions": ["read"] },
-        { "entity": "stock_ledger_entry", "actions": ["read"] }
+        {
+          "entity": "sku",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "warehouse",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "purchase_plan",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "purchase_contract",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "stock_balance",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "stock_ledger_entry",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     },
     {
       "role": "buyer",
       "permissions": [
-        { "entity": "sku", "actions": ["read", "create", "update"] },
-        { "entity": "supplier", "actions": ["read", "create", "update"] },
-        { "entity": "supplier_price_list", "actions": ["read", "create", "update"] },
-        { "entity": "purchase_plan", "actions": ["read"] },
-        { "entity": "purchase_contract", "actions": ["create", "read", "update", "submit_for_approval", "post", "cancel", "amend"] },
-        { "entity": "goods_receipt", "actions": ["read"] },
-        { "entity": "incoming_inspection", "actions": ["read"] },
-        { "entity": "stock_in", "actions": ["read"] },
-        { "entity": "purchase_return", "actions": ["create", "read", "update", "submit_for_approval", "cancel"] },
-        { "entity": "purchase_invoice", "actions": ["read", "create", "submit_for_approval"] },
-        { "entity": "payment_order", "actions": ["create", "read", "update", "submit_for_approval", "cancel"] },
-        { "entity": "stock_balance", "actions": ["read"] }
+        {
+          "entity": "sku",
+          "actions": [
+            "read",
+            "create",
+            "update"
+          ]
+        },
+        {
+          "entity": "supplier",
+          "actions": [
+            "read",
+            "create",
+            "update"
+          ]
+        },
+        {
+          "entity": "supplier_price_list",
+          "actions": [
+            "read",
+            "create",
+            "update"
+          ]
+        },
+        {
+          "entity": "purchase_plan",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "purchase_contract",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "goods_receipt",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "incoming_inspection",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "stock_in",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "purchase_return",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "cancel"
+          ]
+        },
+        {
+          "entity": "purchase_invoice",
+          "actions": [
+            "read",
+            "create",
+            "submit_for_approval"
+          ]
+        },
+        {
+          "entity": "payment_order",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "cancel"
+          ]
+        },
+        {
+          "entity": "stock_balance",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     },
     {
       "role": "qc_inspector",
       "permissions": [
-        { "entity": "sku", "actions": ["read"] },
-        { "entity": "supplier", "actions": ["read"] },
-        { "entity": "goods_receipt", "actions": ["read"] },
-        { "entity": "incoming_inspection", "actions": ["create", "read", "update", "submit_for_approval", "post", "cancel", "amend"] },
-        { "entity": "purchase_return", "actions": ["read"] },
-        { "entity": "stock_balance", "actions": ["read"] }
+        {
+          "entity": "sku",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "supplier",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "goods_receipt",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "incoming_inspection",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "purchase_return",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "stock_balance",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     },
     {
       "role": "finance",
       "permissions": [
-        { "entity": "supplier", "actions": ["read"] },
-        { "entity": "supplier_price_list", "actions": ["read"] },
-        { "entity": "accounting_period", "actions": ["read", "update"] },
-        { "entity": "purchase_contract", "actions": ["read"] },
-        { "entity": "stock_in", "actions": ["read"] },
-        { "entity": "purchase_return", "actions": ["read"] },
-        { "entity": "purchase_invoice", "actions": ["create", "read", "update", "submit_for_approval", "post", "cancel", "amend"] },
-        { "entity": "payment_order", "actions": ["read", "update", "submit_for_approval", "post", "cancel", "amend"] },
-        { "entity": "payable_ledger_entry", "actions": ["read"] },
-        { "entity": "stock_ledger_entry", "actions": ["read"] },
-        { "entity": "stock_balance", "actions": ["read"] }
+        {
+          "entity": "supplier",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "supplier_price_list",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "accounting_period",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "purchase_contract",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "stock_in",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "purchase_return",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "purchase_invoice",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "payment_order",
+          "actions": [
+            "read",
+            "update",
+            "submit_for_approval",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "payable_ledger_entry",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "stock_ledger_entry",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "stock_balance",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     },
     {
       "role": "warehouse_keeper",
       "permissions": [
-        { "entity": "sku", "actions": ["read"] },
-        { "entity": "warehouse", "actions": ["read"] },
-        { "entity": "purchase_contract", "actions": ["read"] },
-        { "entity": "goods_receipt", "actions": ["create", "read", "update", "submit_for_approval", "post", "cancel", "amend"] },
-        { "entity": "incoming_inspection", "actions": ["read"] },
-        { "entity": "stock_in", "actions": ["create", "read", "update", "submit_for_approval", "post", "cancel", "amend"] },
-        { "entity": "purchase_return", "actions": ["create", "read", "update", "submit_for_approval", "post", "amend"] },
-        { "entity": "material_issue", "actions": ["read", "post", "amend"] },
-        { "entity": "material_return", "actions": ["read", "post", "amend"] },
-        { "entity": "stock_transfer", "actions": ["create", "read", "update", "submit_for_approval", "post", "cancel", "amend"] },
-        { "entity": "stock_count", "actions": ["create", "read", "update", "submit_for_approval", "post", "cancel", "amend"] },
-        { "entity": "inventory_gain_in", "actions": ["create", "read", "update", "submit_for_approval", "post", "cancel", "amend"] },
-        { "entity": "inventory_loss_out", "actions": ["create", "read", "update", "submit_for_approval", "post", "cancel", "amend"] },
-        { "entity": "stock_writeoff", "actions": ["create", "read", "update", "submit_for_approval", "post", "cancel", "amend"] },
-        { "entity": "stock_balance", "actions": ["read"] },
-        { "entity": "stock_ledger_entry", "actions": ["read"] }
+        {
+          "entity": "sku",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "warehouse",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "purchase_contract",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "goods_receipt",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "incoming_inspection",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "stock_in",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "purchase_return",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "post",
+            "amend"
+          ]
+        },
+        {
+          "entity": "material_issue",
+          "actions": [
+            "read",
+            "post",
+            "amend"
+          ]
+        },
+        {
+          "entity": "material_return",
+          "actions": [
+            "read",
+            "post",
+            "amend"
+          ]
+        },
+        {
+          "entity": "stock_transfer",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "stock_count",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "inventory_gain_in",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "inventory_loss_out",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "stock_writeoff",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "stock_balance",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "stock_ledger_entry",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     },
     {
       "role": "requester",
       "permissions": [
-        { "entity": "sku", "actions": ["read"] },
-        { "entity": "warehouse", "actions": ["read"] },
-        { "entity": "department", "actions": ["read"] },
-        { "entity": "material_issue", "actions": ["create", "read", "update", "submit_for_approval", "cancel"] },
-        { "entity": "material_return", "actions": ["create", "read", "update", "submit_for_approval", "cancel"] },
-        { "entity": "stock_balance", "actions": ["read"] }
+        {
+          "entity": "sku",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "warehouse",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "department",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "material_issue",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "cancel"
+          ]
+        },
+        {
+          "entity": "material_return",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "cancel"
+          ]
+        },
+        {
+          "entity": "stock_balance",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     },
     {
       "role": "dept_manager",
       "permissions": [
-        { "entity": "sku", "actions": ["read", "create", "update"] },
-        { "entity": "supplier", "actions": ["read", "create", "update"] },
-        { "entity": "supplier_price_list", "actions": ["read", "create", "update"] },
-        { "entity": "warehouse", "actions": ["read", "create", "update"] },
-        { "entity": "department", "actions": ["read", "create", "update"] },
-        { "entity": "employee", "actions": ["read", "create", "update"] },
-        { "entity": "accounting_period", "actions": ["read", "update"] },
-        { "entity": "purchase_plan", "actions": ["read", "approve", "reject", "post", "cancel", "amend"] },
-        { "entity": "purchase_contract", "actions": ["read", "approve", "reject", "post", "cancel", "amend"] },
-        { "entity": "goods_receipt", "actions": ["read", "approve", "reject", "cancel", "amend"] },
-        { "entity": "incoming_inspection", "actions": ["read", "approve", "reject", "post", "cancel", "amend"] },
-        { "entity": "stock_in", "actions": ["read", "approve", "reject", "cancel", "amend"] },
-        { "entity": "purchase_return", "actions": ["read", "approve", "reject", "post", "cancel", "amend"] },
-        { "entity": "purchase_invoice", "actions": ["read", "approve", "reject", "cancel", "amend"] },
-        { "entity": "payment_order", "actions": ["read", "approve", "reject", "cancel", "amend"] },
-        { "entity": "material_issue", "actions": ["read", "approve", "reject", "cancel", "amend"] },
-        { "entity": "material_return", "actions": ["read", "approve", "reject", "cancel", "amend"] },
-        { "entity": "stock_transfer", "actions": ["read", "approve", "reject", "cancel", "amend"] },
-        { "entity": "stock_count", "actions": ["read", "approve", "reject", "post", "cancel", "amend"] },
-        { "entity": "inventory_gain_in", "actions": ["read", "approve", "reject", "post", "cancel", "amend"] },
-        { "entity": "inventory_loss_out", "actions": ["read", "approve", "reject", "post", "cancel", "amend"] },
-        { "entity": "stock_writeoff", "actions": ["read", "approve", "reject", "post", "cancel", "amend"] },
-        { "entity": "stock_balance", "actions": ["read"] },
-        { "entity": "stock_ledger_entry", "actions": ["read"] },
-        { "entity": "payable_ledger_entry", "actions": ["read"] }
+        {
+          "entity": "sku",
+          "actions": [
+            "read",
+            "create",
+            "update"
+          ]
+        },
+        {
+          "entity": "supplier",
+          "actions": [
+            "read",
+            "create",
+            "update"
+          ]
+        },
+        {
+          "entity": "supplier_price_list",
+          "actions": [
+            "read",
+            "create",
+            "update"
+          ]
+        },
+        {
+          "entity": "warehouse",
+          "actions": [
+            "read",
+            "create",
+            "update"
+          ]
+        },
+        {
+          "entity": "department",
+          "actions": [
+            "read",
+            "create",
+            "update"
+          ]
+        },
+        {
+          "entity": "employee",
+          "actions": [
+            "read",
+            "create",
+            "update"
+          ]
+        },
+        {
+          "entity": "accounting_period",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "purchase_plan",
+          "actions": [
+            "read",
+            "approve",
+            "reject",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "purchase_contract",
+          "actions": [
+            "read",
+            "approve",
+            "reject",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "goods_receipt",
+          "actions": [
+            "read",
+            "approve",
+            "reject",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "incoming_inspection",
+          "actions": [
+            "read",
+            "approve",
+            "reject",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "stock_in",
+          "actions": [
+            "read",
+            "approve",
+            "reject",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "purchase_return",
+          "actions": [
+            "read",
+            "approve",
+            "reject",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "purchase_invoice",
+          "actions": [
+            "read",
+            "approve",
+            "reject",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "payment_order",
+          "actions": [
+            "read",
+            "approve",
+            "reject",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "material_issue",
+          "actions": [
+            "read",
+            "approve",
+            "reject",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "material_return",
+          "actions": [
+            "read",
+            "approve",
+            "reject",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "stock_transfer",
+          "actions": [
+            "read",
+            "approve",
+            "reject",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "stock_count",
+          "actions": [
+            "read",
+            "approve",
+            "reject",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "inventory_gain_in",
+          "actions": [
+            "read",
+            "approve",
+            "reject",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "inventory_loss_out",
+          "actions": [
+            "read",
+            "approve",
+            "reject",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "stock_writeoff",
+          "actions": [
+            "read",
+            "approve",
+            "reject",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "stock_balance",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "stock_ledger_entry",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "payable_ledger_entry",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     }
   ],
@@ -1075,8 +3427,15 @@
     {
       "id": "WF-01",
       "name": "采购计划审批",
-      "actors": ["planner", "dept_manager"],
-      "entities": ["purchase_plan", "sku", "warehouse"],
+      "actors": [
+        "planner",
+        "dept_manager"
+      ],
+      "entities": [
+        "purchase_plan",
+        "sku",
+        "warehouse"
+      ],
       "sourceState": "pending_approval",
       "targetState": "approved",
       "transitionAction": "approve"
@@ -1084,8 +3443,16 @@
     {
       "id": "WF-02",
       "name": "采购合同签署",
-      "actors": ["buyer", "dept_manager"],
-      "entities": ["purchase_plan", "purchase_contract", "supplier", "supplier_price_list"],
+      "actors": [
+        "buyer",
+        "dept_manager"
+      ],
+      "entities": [
+        "purchase_plan",
+        "purchase_contract",
+        "supplier",
+        "supplier_price_list"
+      ],
       "sourceState": "approved",
       "targetState": "submitted",
       "transitionAction": "post"
@@ -1093,8 +3460,14 @@
     {
       "id": "WF-03",
       "name": "到货收货登记",
-      "actors": ["warehouse_keeper"],
-      "entities": ["purchase_contract", "goods_receipt", "warehouse"],
+      "actors": [
+        "warehouse_keeper"
+      ],
+      "entities": [
+        "purchase_contract",
+        "goods_receipt",
+        "warehouse"
+      ],
       "sourceState": "approved",
       "targetState": "submitted",
       "transitionAction": "post"
@@ -1102,8 +3475,15 @@
     {
       "id": "WF-04",
       "name": "来料质检判定",
-      "actors": ["qc_inspector", "dept_manager"],
-      "entities": ["goods_receipt", "incoming_inspection", "sku"],
+      "actors": [
+        "qc_inspector",
+        "dept_manager"
+      ],
+      "entities": [
+        "goods_receipt",
+        "incoming_inspection",
+        "sku"
+      ],
       "sourceState": "approved",
       "targetState": "submitted",
       "transitionAction": "post"
@@ -1111,8 +3491,17 @@
     {
       "id": "WF-05",
       "name": "采购上架入库",
-      "actors": ["warehouse_keeper", "dept_manager"],
-      "entities": ["incoming_inspection", "stock_in", "stock_ledger_entry", "stock_balance", "payable_ledger_entry"],
+      "actors": [
+        "warehouse_keeper",
+        "dept_manager"
+      ],
+      "entities": [
+        "incoming_inspection",
+        "stock_in",
+        "stock_ledger_entry",
+        "stock_balance",
+        "payable_ledger_entry"
+      ],
       "sourceState": "approved",
       "targetState": "submitted",
       "transitionAction": "post"
@@ -1120,8 +3509,18 @@
     {
       "id": "WF-06",
       "name": "采购退货闭环",
-      "actors": ["buyer", "warehouse_keeper", "dept_manager"],
-      "entities": ["incoming_inspection", "stock_in", "purchase_return", "stock_ledger_entry", "payable_ledger_entry"],
+      "actors": [
+        "buyer",
+        "warehouse_keeper",
+        "dept_manager"
+      ],
+      "entities": [
+        "incoming_inspection",
+        "stock_in",
+        "purchase_return",
+        "stock_ledger_entry",
+        "payable_ledger_entry"
+      ],
       "sourceState": "approved",
       "targetState": "submitted",
       "transitionAction": "post"
@@ -1129,8 +3528,17 @@
     {
       "id": "WF-07",
       "name": "采购发票三单匹配",
-      "actors": ["buyer", "finance", "dept_manager"],
-      "entities": ["purchase_contract", "stock_in", "purchase_invoice", "payable_ledger_entry"],
+      "actors": [
+        "buyer",
+        "finance",
+        "dept_manager"
+      ],
+      "entities": [
+        "purchase_contract",
+        "stock_in",
+        "purchase_invoice",
+        "payable_ledger_entry"
+      ],
       "sourceState": "approved",
       "targetState": "submitted",
       "transitionAction": "post"
@@ -1138,8 +3546,17 @@
     {
       "id": "WF-08",
       "name": "采购付款核销",
-      "actors": ["buyer", "finance", "dept_manager"],
-      "entities": ["purchase_invoice", "purchase_contract", "payment_order", "payable_ledger_entry"],
+      "actors": [
+        "buyer",
+        "finance",
+        "dept_manager"
+      ],
+      "entities": [
+        "purchase_invoice",
+        "purchase_contract",
+        "payment_order",
+        "payable_ledger_entry"
+      ],
       "sourceState": "approved",
       "targetState": "submitted",
       "transitionAction": "post"
@@ -1147,8 +3564,17 @@
     {
       "id": "WF-09",
       "name": "物资领用发料",
-      "actors": ["requester", "dept_manager", "warehouse_keeper"],
-      "entities": ["material_issue", "stock_balance", "stock_ledger_entry", "department"],
+      "actors": [
+        "requester",
+        "dept_manager",
+        "warehouse_keeper"
+      ],
+      "entities": [
+        "material_issue",
+        "stock_balance",
+        "stock_ledger_entry",
+        "department"
+      ],
       "sourceState": "approved",
       "targetState": "submitted",
       "transitionAction": "post"
@@ -1156,8 +3582,17 @@
     {
       "id": "WF-10",
       "name": "物资领用退料",
-      "actors": ["requester", "dept_manager", "warehouse_keeper"],
-      "entities": ["material_issue", "material_return", "stock_balance", "stock_ledger_entry"],
+      "actors": [
+        "requester",
+        "dept_manager",
+        "warehouse_keeper"
+      ],
+      "entities": [
+        "material_issue",
+        "material_return",
+        "stock_balance",
+        "stock_ledger_entry"
+      ],
       "sourceState": "approved",
       "targetState": "submitted",
       "transitionAction": "post"
@@ -1165,8 +3600,15 @@
     {
       "id": "WF-11",
       "name": "跨仓库存调拨",
-      "actors": ["warehouse_keeper", "dept_manager"],
-      "entities": ["stock_transfer", "stock_balance", "stock_ledger_entry"],
+      "actors": [
+        "warehouse_keeper",
+        "dept_manager"
+      ],
+      "entities": [
+        "stock_transfer",
+        "stock_balance",
+        "stock_ledger_entry"
+      ],
       "sourceState": "approved",
       "targetState": "submitted",
       "transitionAction": "post"
@@ -1174,8 +3616,14 @@
     {
       "id": "WF-12",
       "name": "现场库存盘点",
-      "actors": ["warehouse_keeper", "dept_manager"],
-      "entities": ["stock_count", "stock_balance"],
+      "actors": [
+        "warehouse_keeper",
+        "dept_manager"
+      ],
+      "entities": [
+        "stock_count",
+        "stock_balance"
+      ],
       "sourceState": "approved",
       "targetState": "submitted",
       "transitionAction": "post"
@@ -1183,8 +3631,16 @@
     {
       "id": "WF-13",
       "name": "盘盈入库过账",
-      "actors": ["warehouse_keeper", "dept_manager"],
-      "entities": ["stock_count", "inventory_gain_in", "stock_balance", "stock_ledger_entry"],
+      "actors": [
+        "warehouse_keeper",
+        "dept_manager"
+      ],
+      "entities": [
+        "stock_count",
+        "inventory_gain_in",
+        "stock_balance",
+        "stock_ledger_entry"
+      ],
       "sourceState": "approved",
       "targetState": "submitted",
       "transitionAction": "post"
@@ -1192,8 +3648,16 @@
     {
       "id": "WF-14",
       "name": "盘亏出库过账",
-      "actors": ["warehouse_keeper", "dept_manager"],
-      "entities": ["stock_count", "inventory_loss_out", "stock_balance", "stock_ledger_entry"],
+      "actors": [
+        "warehouse_keeper",
+        "dept_manager"
+      ],
+      "entities": [
+        "stock_count",
+        "inventory_loss_out",
+        "stock_balance",
+        "stock_ledger_entry"
+      ],
       "sourceState": "approved",
       "targetState": "submitted",
       "transitionAction": "post"
@@ -1201,8 +3665,15 @@
     {
       "id": "WF-15",
       "name": "异常库存报损",
-      "actors": ["warehouse_keeper", "dept_manager"],
-      "entities": ["stock_writeoff", "stock_balance", "stock_ledger_entry"],
+      "actors": [
+        "warehouse_keeper",
+        "dept_manager"
+      ],
+      "entities": [
+        "stock_writeoff",
+        "stock_balance",
+        "stock_ledger_entry"
+      ],
       "sourceState": "approved",
       "targetState": "submitted",
       "transitionAction": "post"
@@ -1217,8 +3688,19 @@
       "primaryEntity": "*",
       "mutationScope": "none",
       "templateCapability": "dashboard-analytics",
-      "roles": ["dept_manager", "planner", "buyer", "finance", "warehouse_keeper", "qc_inspector"],
-      "entities": ["stock_balance", "purchase_contract", "payable_ledger_entry"]
+      "roles": [
+        "dept_manager",
+        "planner",
+        "buyer",
+        "finance",
+        "warehouse_keeper",
+        "qc_inspector"
+      ],
+      "entities": [
+        "stock_balance",
+        "purchase_contract",
+        "payable_ledger_entry"
+      ]
     },
     {
       "moduleId": "approval-center",
@@ -1228,7 +3710,10 @@
       "primaryEntity": "*",
       "mutationScope": "approve_only",
       "templateCapability": "agent-approvals",
-      "roles": ["dept_manager", "finance"],
+      "roles": [
+        "dept_manager",
+        "finance"
+      ],
       "entities": [
         "purchase_plan",
         "purchase_contract",
@@ -1255,8 +3740,16 @@
       "primaryEntity": "purchase_plan",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["planner", "buyer", "dept_manager"],
-      "entities": ["purchase_plan", "sku", "warehouse"]
+      "roles": [
+        "planner",
+        "buyer",
+        "dept_manager"
+      ],
+      "entities": [
+        "purchase_plan",
+        "sku",
+        "warehouse"
+      ]
     },
     {
       "moduleId": "doc-purchase-contract",
@@ -1266,8 +3759,18 @@
       "primaryEntity": "purchase_contract",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["buyer", "planner", "finance", "warehouse_keeper", "dept_manager"],
-      "entities": ["purchase_contract", "supplier", "sku"]
+      "roles": [
+        "buyer",
+        "planner",
+        "finance",
+        "warehouse_keeper",
+        "dept_manager"
+      ],
+      "entities": [
+        "purchase_contract",
+        "supplier",
+        "sku"
+      ]
     },
     {
       "moduleId": "doc-goods-receipt",
@@ -1277,8 +3780,17 @@
       "primaryEntity": "goods_receipt",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["warehouse_keeper", "qc_inspector", "buyer", "dept_manager"],
-      "entities": ["goods_receipt", "purchase_contract", "warehouse"]
+      "roles": [
+        "warehouse_keeper",
+        "qc_inspector",
+        "buyer",
+        "dept_manager"
+      ],
+      "entities": [
+        "goods_receipt",
+        "purchase_contract",
+        "warehouse"
+      ]
     },
     {
       "moduleId": "doc-incoming-inspection",
@@ -1288,8 +3800,17 @@
       "primaryEntity": "incoming_inspection",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["qc_inspector", "warehouse_keeper", "buyer", "dept_manager"],
-      "entities": ["incoming_inspection", "goods_receipt", "sku"]
+      "roles": [
+        "qc_inspector",
+        "warehouse_keeper",
+        "buyer",
+        "dept_manager"
+      ],
+      "entities": [
+        "incoming_inspection",
+        "goods_receipt",
+        "sku"
+      ]
     },
     {
       "moduleId": "doc-stock-in",
@@ -1299,8 +3820,17 @@
       "primaryEntity": "stock_in",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["warehouse_keeper", "buyer", "finance", "dept_manager"],
-      "entities": ["stock_in", "incoming_inspection", "warehouse"]
+      "roles": [
+        "warehouse_keeper",
+        "buyer",
+        "finance",
+        "dept_manager"
+      ],
+      "entities": [
+        "stock_in",
+        "incoming_inspection",
+        "warehouse"
+      ]
     },
     {
       "moduleId": "doc-purchase-return",
@@ -1310,8 +3840,18 @@
       "primaryEntity": "purchase_return",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["warehouse_keeper", "buyer", "qc_inspector", "finance", "dept_manager"],
-      "entities": ["purchase_return", "stock_in", "supplier"]
+      "roles": [
+        "warehouse_keeper",
+        "buyer",
+        "qc_inspector",
+        "finance",
+        "dept_manager"
+      ],
+      "entities": [
+        "purchase_return",
+        "stock_in",
+        "supplier"
+      ]
     },
     {
       "moduleId": "doc-purchase-invoice",
@@ -1321,8 +3861,16 @@
       "primaryEntity": "purchase_invoice",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["finance", "buyer", "dept_manager"],
-      "entities": ["purchase_invoice", "stock_in", "supplier"]
+      "roles": [
+        "finance",
+        "buyer",
+        "dept_manager"
+      ],
+      "entities": [
+        "purchase_invoice",
+        "stock_in",
+        "supplier"
+      ]
     },
     {
       "moduleId": "doc-payment-order",
@@ -1332,8 +3880,17 @@
       "primaryEntity": "payment_order",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["buyer", "finance", "dept_manager"],
-      "entities": ["payment_order", "purchase_invoice", "purchase_contract", "supplier"]
+      "roles": [
+        "buyer",
+        "finance",
+        "dept_manager"
+      ],
+      "entities": [
+        "payment_order",
+        "purchase_invoice",
+        "purchase_contract",
+        "supplier"
+      ]
     },
     {
       "moduleId": "doc-material-issue",
@@ -1343,8 +3900,16 @@
       "primaryEntity": "material_issue",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["requester", "warehouse_keeper", "dept_manager"],
-      "entities": ["material_issue", "department", "warehouse"]
+      "roles": [
+        "requester",
+        "warehouse_keeper",
+        "dept_manager"
+      ],
+      "entities": [
+        "material_issue",
+        "department",
+        "warehouse"
+      ]
     },
     {
       "moduleId": "doc-material-return",
@@ -1354,8 +3919,16 @@
       "primaryEntity": "material_return",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["requester", "warehouse_keeper", "dept_manager"],
-      "entities": ["material_return", "material_issue", "warehouse"]
+      "roles": [
+        "requester",
+        "warehouse_keeper",
+        "dept_manager"
+      ],
+      "entities": [
+        "material_return",
+        "material_issue",
+        "warehouse"
+      ]
     },
     {
       "moduleId": "doc-stock-transfer",
@@ -1365,8 +3938,15 @@
       "primaryEntity": "stock_transfer",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["warehouse_keeper", "dept_manager"],
-      "entities": ["stock_transfer", "warehouse", "sku"]
+      "roles": [
+        "warehouse_keeper",
+        "dept_manager"
+      ],
+      "entities": [
+        "stock_transfer",
+        "warehouse",
+        "sku"
+      ]
     },
     {
       "moduleId": "doc-stock-count",
@@ -1376,8 +3956,15 @@
       "primaryEntity": "stock_count",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["warehouse_keeper", "dept_manager"],
-      "entities": ["stock_count", "warehouse", "stock_balance"]
+      "roles": [
+        "warehouse_keeper",
+        "dept_manager"
+      ],
+      "entities": [
+        "stock_count",
+        "warehouse",
+        "stock_balance"
+      ]
     },
     {
       "moduleId": "doc-inventory-gain-in",
@@ -1387,8 +3974,15 @@
       "primaryEntity": "inventory_gain_in",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["warehouse_keeper", "dept_manager"],
-      "entities": ["inventory_gain_in", "stock_count", "warehouse"]
+      "roles": [
+        "warehouse_keeper",
+        "dept_manager"
+      ],
+      "entities": [
+        "inventory_gain_in",
+        "stock_count",
+        "warehouse"
+      ]
     },
     {
       "moduleId": "doc-inventory-loss-out",
@@ -1398,8 +3992,15 @@
       "primaryEntity": "inventory_loss_out",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["warehouse_keeper", "dept_manager"],
-      "entities": ["inventory_loss_out", "stock_count", "warehouse"]
+      "roles": [
+        "warehouse_keeper",
+        "dept_manager"
+      ],
+      "entities": [
+        "inventory_loss_out",
+        "stock_count",
+        "warehouse"
+      ]
     },
     {
       "moduleId": "doc-stock-writeoff",
@@ -1409,8 +4010,15 @@
       "primaryEntity": "stock_writeoff",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["warehouse_keeper", "dept_manager"],
-      "entities": ["stock_writeoff", "warehouse", "sku"]
+      "roles": [
+        "warehouse_keeper",
+        "dept_manager"
+      ],
+      "entities": [
+        "stock_writeoff",
+        "warehouse",
+        "sku"
+      ]
     },
     {
       "moduleId": "ledger-stock-balance",
@@ -1420,8 +4028,20 @@
       "primaryEntity": "stock_balance",
       "mutationScope": "none",
       "templateCapability": "list-crud",
-      "roles": ["planner", "buyer", "finance", "warehouse_keeper", "qc_inspector", "requester", "dept_manager"],
-      "entities": ["stock_balance", "sku", "warehouse"]
+      "roles": [
+        "planner",
+        "buyer",
+        "finance",
+        "warehouse_keeper",
+        "qc_inspector",
+        "requester",
+        "dept_manager"
+      ],
+      "entities": [
+        "stock_balance",
+        "sku",
+        "warehouse"
+      ]
     },
     {
       "moduleId": "ledger-stock-entry",
@@ -1431,8 +4051,17 @@
       "primaryEntity": "stock_ledger_entry",
       "mutationScope": "none",
       "templateCapability": "list-crud",
-      "roles": ["planner", "finance", "warehouse_keeper", "dept_manager"],
-      "entities": ["stock_ledger_entry", "sku", "warehouse"]
+      "roles": [
+        "planner",
+        "finance",
+        "warehouse_keeper",
+        "dept_manager"
+      ],
+      "entities": [
+        "stock_ledger_entry",
+        "sku",
+        "warehouse"
+      ]
     },
     {
       "moduleId": "ledger-payable-entry",
@@ -1442,8 +4071,14 @@
       "primaryEntity": "payable_ledger_entry",
       "mutationScope": "none",
       "templateCapability": "list-crud",
-      "roles": ["finance", "dept_manager"],
-      "entities": ["payable_ledger_entry", "supplier"]
+      "roles": [
+        "finance",
+        "dept_manager"
+      ],
+      "entities": [
+        "payable_ledger_entry",
+        "supplier"
+      ]
     },
     {
       "moduleId": "master-sku",
@@ -1453,8 +4088,15 @@
       "primaryEntity": "sku",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["buyer", "planner", "qc_inspector", "dept_manager"],
-      "entities": ["sku"]
+      "roles": [
+        "buyer",
+        "planner",
+        "qc_inspector",
+        "dept_manager"
+      ],
+      "entities": [
+        "sku"
+      ]
     },
     {
       "moduleId": "master-supplier",
@@ -1464,8 +4106,14 @@
       "primaryEntity": "supplier",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["buyer", "finance", "dept_manager"],
-      "entities": ["supplier"]
+      "roles": [
+        "buyer",
+        "finance",
+        "dept_manager"
+      ],
+      "entities": [
+        "supplier"
+      ]
     },
     {
       "moduleId": "master-supplier-price-list",
@@ -1475,8 +4123,16 @@
       "primaryEntity": "supplier_price_list",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["buyer", "finance", "dept_manager"],
-      "entities": ["supplier_price_list", "supplier", "sku"]
+      "roles": [
+        "buyer",
+        "finance",
+        "dept_manager"
+      ],
+      "entities": [
+        "supplier_price_list",
+        "supplier",
+        "sku"
+      ]
     },
     {
       "moduleId": "master-warehouse",
@@ -1486,8 +4142,14 @@
       "primaryEntity": "warehouse",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["warehouse_keeper", "dept_manager"],
-      "entities": ["warehouse", "employee"]
+      "roles": [
+        "warehouse_keeper",
+        "dept_manager"
+      ],
+      "entities": [
+        "warehouse",
+        "employee"
+      ]
     },
     {
       "moduleId": "master-department",
@@ -1497,8 +4159,12 @@
       "primaryEntity": "department",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["dept_manager"],
-      "entities": ["department"]
+      "roles": [
+        "dept_manager"
+      ],
+      "entities": [
+        "department"
+      ]
     },
     {
       "moduleId": "master-employee",
@@ -1508,8 +4174,13 @@
       "primaryEntity": "employee",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["dept_manager"],
-      "entities": ["employee", "department"]
+      "roles": [
+        "dept_manager"
+      ],
+      "entities": [
+        "employee",
+        "department"
+      ]
     },
     {
       "moduleId": "master-accounting-period",
@@ -1519,15 +4190,36 @@
       "primaryEntity": "accounting_period",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["finance", "dept_manager"],
-      "entities": ["accounting_period"]
+      "roles": [
+        "finance",
+        "dept_manager"
+      ],
+      "entities": [
+        "accounting_period"
+      ]
     }
   ],
   "mobileBottomTabs": [
-    { "id": "tab-workbench", "label": "工作台", "route": "/" },
-    { "id": "tab-inbox", "label": "待办", "route": "/inbox" },
-    { "id": "tab-notifications", "label": "消息", "route": "/notifications" },
-    { "id": "tab-profile", "label": "我的", "route": "/profile" }
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
   ],
   "mobileBindings": [
     {
@@ -1536,8 +4228,17 @@
       "scenario": "workbench",
       "route": "/",
       "templateCapability": "ops-portal",
-      "roles": ["planner", "buyer", "warehouse_keeper", "qc_inspector", "requester", "dept_manager"],
-      "entities": ["stock_balance"]
+      "roles": [
+        "planner",
+        "buyer",
+        "warehouse_keeper",
+        "qc_inspector",
+        "requester",
+        "dept_manager"
+      ],
+      "entities": [
+        "stock_balance"
+      ]
     },
     {
       "moduleId": "m-inbox",
@@ -1545,7 +4246,14 @@
       "scenario": "todo-inbox",
       "route": "/inbox",
       "templateCapability": "todo-task-list",
-      "roles": ["planner", "buyer", "warehouse_keeper", "qc_inspector", "requester", "dept_manager"],
+      "roles": [
+        "planner",
+        "buyer",
+        "warehouse_keeper",
+        "qc_inspector",
+        "requester",
+        "dept_manager"
+      ],
       "entities": [
         "purchase_plan",
         "purchase_contract",
@@ -1570,8 +4278,21 @@
       "scenario": "notifications",
       "route": "/notifications",
       "templateCapability": "notification-center",
-      "roles": ["planner", "buyer", "warehouse_keeper", "qc_inspector", "requester", "dept_manager"],
-      "entities": ["purchase_plan", "purchase_contract", "incoming_inspection", "stock_in", "material_issue"]
+      "roles": [
+        "planner",
+        "buyer",
+        "warehouse_keeper",
+        "qc_inspector",
+        "requester",
+        "dept_manager"
+      ],
+      "entities": [
+        "purchase_plan",
+        "purchase_contract",
+        "incoming_inspection",
+        "stock_in",
+        "material_issue"
+      ]
     },
     {
       "moduleId": "m-profile",
@@ -1579,8 +4300,17 @@
       "scenario": "profile",
       "route": "/profile",
       "templateCapability": "profile-center",
-      "roles": ["planner", "buyer", "warehouse_keeper", "qc_inspector", "requester", "dept_manager"],
-      "entities": ["employee"]
+      "roles": [
+        "planner",
+        "buyer",
+        "warehouse_keeper",
+        "qc_inspector",
+        "requester",
+        "dept_manager"
+      ],
+      "entities": [
+        "employee"
+      ]
     },
     {
       "moduleId": "m-plan-new",
@@ -1588,8 +4318,14 @@
       "scenario": "create-purchase-plan",
       "route": "/purchase-plans/new",
       "templateCapability": "line-item-subtable-form",
-      "roles": ["planner"],
-      "entities": ["purchase_plan", "sku", "warehouse"]
+      "roles": [
+        "planner"
+      ],
+      "entities": [
+        "purchase_plan",
+        "sku",
+        "warehouse"
+      ]
     },
     {
       "moduleId": "m-contract-new",
@@ -1597,8 +4333,14 @@
       "scenario": "create-purchase-contract",
       "route": "/contracts/new",
       "templateCapability": "line-item-subtable-form",
-      "roles": ["buyer"],
-      "entities": ["purchase_contract", "supplier", "sku"]
+      "roles": [
+        "buyer"
+      ],
+      "entities": [
+        "purchase_contract",
+        "supplier",
+        "sku"
+      ]
     },
     {
       "moduleId": "m-payment-new",
@@ -1606,8 +4348,14 @@
       "scenario": "create-payment-order",
       "route": "/payments/new",
       "templateCapability": "basic-entry-form",
-      "roles": ["buyer"],
-      "entities": ["payment_order", "purchase_contract", "supplier"]
+      "roles": [
+        "buyer"
+      ],
+      "entities": [
+        "payment_order",
+        "purchase_contract",
+        "supplier"
+      ]
     },
     {
       "moduleId": "m-receipt-scan",
@@ -1615,8 +4363,14 @@
       "scenario": "scan-goods-receipt",
       "route": "/receipts/scan",
       "templateCapability": "batch-scan-split",
-      "roles": ["warehouse_keeper"],
-      "entities": ["goods_receipt", "purchase_contract", "warehouse"]
+      "roles": [
+        "warehouse_keeper"
+      ],
+      "entities": [
+        "goods_receipt",
+        "purchase_contract",
+        "warehouse"
+      ]
     },
     {
       "moduleId": "m-inspection-new",
@@ -1624,8 +4378,14 @@
       "scenario": "create-incoming-inspection",
       "route": "/inspections/new",
       "templateCapability": "line-item-subtable-form",
-      "roles": ["qc_inspector"],
-      "entities": ["incoming_inspection", "goods_receipt", "sku"]
+      "roles": [
+        "qc_inspector"
+      ],
+      "entities": [
+        "incoming_inspection",
+        "goods_receipt",
+        "sku"
+      ]
     },
     {
       "moduleId": "m-stock-in-scan",
@@ -1633,8 +4393,14 @@
       "scenario": "scan-stock-in",
       "route": "/stock-in/scan",
       "templateCapability": "batch-scan-split",
-      "roles": ["warehouse_keeper"],
-      "entities": ["stock_in", "incoming_inspection", "stock_balance"]
+      "roles": [
+        "warehouse_keeper"
+      ],
+      "entities": [
+        "stock_in",
+        "incoming_inspection",
+        "stock_balance"
+      ]
     },
     {
       "moduleId": "m-purchase-return-scan",
@@ -1642,8 +4408,14 @@
       "scenario": "scan-purchase-return",
       "route": "/purchase-returns/scan",
       "templateCapability": "device-scan",
-      "roles": ["warehouse_keeper"],
-      "entities": ["purchase_return", "stock_in", "stock_balance"]
+      "roles": [
+        "warehouse_keeper"
+      ],
+      "entities": [
+        "purchase_return",
+        "stock_in",
+        "stock_balance"
+      ]
     },
     {
       "moduleId": "m-transfer-scan",
@@ -1651,8 +4423,14 @@
       "scenario": "scan-stock-transfer",
       "route": "/transfers/scan",
       "templateCapability": "device-scan",
-      "roles": ["warehouse_keeper"],
-      "entities": ["stock_transfer", "stock_balance", "stock_ledger_entry"]
+      "roles": [
+        "warehouse_keeper"
+      ],
+      "entities": [
+        "stock_transfer",
+        "stock_balance",
+        "stock_ledger_entry"
+      ]
     },
     {
       "moduleId": "m-issue-new",
@@ -1660,8 +4438,15 @@
       "scenario": "create-material-issue",
       "route": "/issues/new",
       "templateCapability": "line-item-subtable-form",
-      "roles": ["requester"],
-      "entities": ["material_issue", "sku", "warehouse", "department"]
+      "roles": [
+        "requester"
+      ],
+      "entities": [
+        "material_issue",
+        "sku",
+        "warehouse",
+        "department"
+      ]
     },
     {
       "moduleId": "m-material-return-new",
@@ -1669,8 +4454,14 @@
       "scenario": "create-material-return",
       "route": "/material-returns/new",
       "templateCapability": "line-item-subtable-form",
-      "roles": ["requester"],
-      "entities": ["material_return", "material_issue", "warehouse"]
+      "roles": [
+        "requester"
+      ],
+      "entities": [
+        "material_return",
+        "material_issue",
+        "warehouse"
+      ]
     },
     {
       "moduleId": "m-issue-pick",
@@ -1678,8 +4469,14 @@
       "scenario": "scan-material-issue",
       "route": "/issues/pick",
       "templateCapability": "device-scan",
-      "roles": ["warehouse_keeper"],
-      "entities": ["material_issue", "stock_balance", "stock_ledger_entry"]
+      "roles": [
+        "warehouse_keeper"
+      ],
+      "entities": [
+        "material_issue",
+        "stock_balance",
+        "stock_ledger_entry"
+      ]
     },
     {
       "moduleId": "m-stock-count-scan",
@@ -1687,8 +4484,13 @@
       "scenario": "scan-stock-count",
       "route": "/stock-counts/scan",
       "templateCapability": "device-scan",
-      "roles": ["warehouse_keeper"],
-      "entities": ["stock_count", "stock_balance"]
+      "roles": [
+        "warehouse_keeper"
+      ],
+      "entities": [
+        "stock_count",
+        "stock_balance"
+      ]
     },
     {
       "moduleId": "m-writeoff-new",
@@ -1696,8 +4498,14 @@
       "scenario": "create-stock-writeoff",
       "route": "/writeoffs/new",
       "templateCapability": "photo-evidence",
-      "roles": ["warehouse_keeper"],
-      "entities": ["stock_writeoff", "sku", "warehouse"]
+      "roles": [
+        "warehouse_keeper"
+      ],
+      "entities": [
+        "stock_writeoff",
+        "sku",
+        "warehouse"
+      ]
     },
     {
       "moduleId": "m-stock-balance",
@@ -1705,8 +4513,17 @@
       "scenario": "query-stock-balance",
       "route": "/stock-balance",
       "templateCapability": "frozen-column-table",
-      "roles": ["warehouse_keeper", "buyer", "planner", "qc_inspector"],
-      "entities": ["stock_balance", "sku", "warehouse"]
+      "roles": [
+        "warehouse_keeper",
+        "buyer",
+        "planner",
+        "qc_inspector"
+      ],
+      "entities": [
+        "stock_balance",
+        "sku",
+        "warehouse"
+      ]
     },
     {
       "moduleId": "m-approvals-queue",
@@ -1714,7 +4531,9 @@
       "scenario": "urgent-approvals",
       "route": "/approvals/queue",
       "templateCapability": "approval-decision",
-      "roles": ["dept_manager"],
+      "roles": [
+        "dept_manager"
+      ],
       "entities": [
         "purchase_plan",
         "purchase_contract",
@@ -1739,7 +4558,14 @@
       "scenario": "document-detail",
       "route": "/documents/detail",
       "templateCapability": "document-flow-detail",
-      "roles": ["planner", "buyer", "warehouse_keeper", "qc_inspector", "requester", "dept_manager"],
+      "roles": [
+        "planner",
+        "buyer",
+        "warehouse_keeper",
+        "qc_inspector",
+        "requester",
+        "dept_manager"
+      ],
       "entities": [
         "purchase_plan",
         "purchase_contract",
@@ -1764,8 +4590,20 @@
       "scenario": "operation-result",
       "route": "/result",
       "templateCapability": "operation-result",
-      "roles": ["planner", "buyer", "warehouse_keeper", "qc_inspector", "requester", "dept_manager"],
-      "entities": ["purchase_plan", "incoming_inspection", "stock_in", "material_issue"]
+      "roles": [
+        "planner",
+        "buyer",
+        "warehouse_keeper",
+        "qc_inspector",
+        "requester",
+        "dept_manager"
+      ],
+      "entities": [
+        "purchase_plan",
+        "incoming_inspection",
+        "stock_in",
+        "material_issue"
+      ]
     }
   ],
   "mobileWorkbenchTiles": [
@@ -1773,7 +4611,9 @@
       "tileId": "tile-plan-new",
       "label": "发起采购计划",
       "group": "采购协同",
-      "roles": ["planner"],
+      "roles": [
+        "planner"
+      ],
       "dutyType": "create_document",
       "targetRoute": "/purchase-plans/new",
       "targetEntity": "purchase_plan"
@@ -1782,7 +4622,9 @@
       "tileId": "tile-contract-new",
       "label": "起草采购合同",
       "group": "采购协同",
-      "roles": ["buyer"],
+      "roles": [
+        "buyer"
+      ],
       "dutyType": "create_document",
       "targetRoute": "/contracts/new",
       "targetEntity": "purchase_contract"
@@ -1791,7 +4633,9 @@
       "tileId": "tile-payment-new",
       "label": "发起采购付款",
       "group": "采购协同",
-      "roles": ["buyer"],
+      "roles": [
+        "buyer"
+      ],
       "dutyType": "create_document",
       "targetRoute": "/payments/new",
       "targetEntity": "payment_order"
@@ -1800,7 +4644,9 @@
       "tileId": "tile-inspection-new",
       "label": "来料质检登记",
       "group": "质量检验",
-      "roles": ["qc_inspector"],
+      "roles": [
+        "qc_inspector"
+      ],
       "dutyType": "create_document",
       "targetRoute": "/inspections/new",
       "targetEntity": "incoming_inspection"
@@ -1809,7 +4655,9 @@
       "tileId": "tile-receipt-scan",
       "label": "扫码收货登记",
       "group": "仓储作业",
-      "roles": ["warehouse_keeper"],
+      "roles": [
+        "warehouse_keeper"
+      ],
       "dutyType": "scan_execute",
       "targetRoute": "/receipts/scan",
       "targetEntity": "goods_receipt"
@@ -1818,7 +4666,9 @@
       "tileId": "tile-stock-in-scan",
       "label": "扫码采购入库",
       "group": "仓储作业",
-      "roles": ["warehouse_keeper"],
+      "roles": [
+        "warehouse_keeper"
+      ],
       "dutyType": "scan_execute",
       "targetRoute": "/stock-in/scan",
       "targetEntity": "stock_in"
@@ -1827,7 +4677,9 @@
       "tileId": "tile-purchase-return-scan",
       "label": "扫码采购退货",
       "group": "仓储作业",
-      "roles": ["warehouse_keeper"],
+      "roles": [
+        "warehouse_keeper"
+      ],
       "dutyType": "scan_execute",
       "targetRoute": "/purchase-returns/scan",
       "targetEntity": "purchase_return"
@@ -1836,7 +4688,9 @@
       "tileId": "tile-transfer-scan",
       "label": "扫码库存调拨",
       "group": "仓储作业",
-      "roles": ["warehouse_keeper"],
+      "roles": [
+        "warehouse_keeper"
+      ],
       "dutyType": "scan_execute",
       "targetRoute": "/transfers/scan",
       "targetEntity": "stock_transfer"
@@ -1845,7 +4699,9 @@
       "tileId": "tile-issue-pick",
       "label": "扫码领用发料",
       "group": "仓储作业",
-      "roles": ["warehouse_keeper"],
+      "roles": [
+        "warehouse_keeper"
+      ],
       "dutyType": "scan_execute",
       "targetRoute": "/issues/pick",
       "targetEntity": "material_issue"
@@ -1854,7 +4710,9 @@
       "tileId": "tile-count-scan",
       "label": "现场库存盘点",
       "group": "仓储作业",
-      "roles": ["warehouse_keeper"],
+      "roles": [
+        "warehouse_keeper"
+      ],
       "dutyType": "scan_execute",
       "targetRoute": "/stock-counts/scan",
       "targetEntity": "stock_count"
@@ -1863,7 +4721,9 @@
       "tileId": "tile-writeoff-new",
       "label": "登记库存报损",
       "group": "仓储作业",
-      "roles": ["warehouse_keeper"],
+      "roles": [
+        "warehouse_keeper"
+      ],
       "dutyType": "scan_execute",
       "targetRoute": "/writeoffs/new",
       "targetEntity": "stock_writeoff"
@@ -1872,7 +4732,9 @@
       "tileId": "tile-issue-new",
       "label": "申请物资领用",
       "group": "日常申领",
-      "roles": ["requester"],
+      "roles": [
+        "requester"
+      ],
       "dutyType": "create_document",
       "targetRoute": "/issues/new",
       "targetEntity": "material_issue"
@@ -1881,7 +4743,9 @@
       "tileId": "tile-material-return-new",
       "label": "发起领用退料",
       "group": "日常申领",
-      "roles": ["requester"],
+      "roles": [
+        "requester"
+      ],
       "dutyType": "create_document",
       "targetRoute": "/material-returns/new",
       "targetEntity": "material_return"
@@ -1890,7 +4754,12 @@
       "tileId": "tile-stock-balance",
       "label": "查询实时库存",
       "group": "库存查询",
-      "roles": ["warehouse_keeper", "buyer", "planner", "qc_inspector"],
+      "roles": [
+        "warehouse_keeper",
+        "buyer",
+        "planner",
+        "qc_inspector"
+      ],
       "dutyType": "query_insight",
       "targetRoute": "/stock-balance",
       "targetEntity": "stock_balance"
@@ -1899,72 +4768,290 @@
       "tileId": "tile-approval-queue",
       "label": "紧急单据审批",
       "group": "审批协同",
-      "roles": ["dept_manager"],
+      "roles": [
+        "dept_manager"
+      ],
       "dutyType": "approve",
       "targetRoute": "/approvals/queue",
       "targetEntity": "purchase_contract"
     }
   ],
   "mockRelations": [
-    { "from": "purchase_plan", "to": "purchase_contract", "type": "1:N" },
-    { "from": "purchase_contract", "to": "goods_receipt", "type": "1:N" },
-    { "from": "goods_receipt", "to": "incoming_inspection", "type": "1:N" },
-    { "from": "incoming_inspection", "to": "stock_in", "type": "1:N" },
-    { "from": "incoming_inspection", "to": "purchase_return", "type": "1:N" },
-    { "from": "stock_in", "to": "purchase_return", "type": "1:N" },
-    { "from": "stock_in", "to": "purchase_invoice", "type": "1:N" },
-    { "from": "purchase_invoice", "to": "payment_order", "type": "1:N" },
-    { "from": "purchase_contract", "to": "payment_order", "type": "1:N" },
-    { "from": "material_issue", "to": "material_return", "type": "1:N" },
-    { "from": "stock_count", "to": "inventory_gain_in", "type": "1:N" },
-    { "from": "stock_count", "to": "inventory_loss_out", "type": "1:N" },
-    { "from": "stock_in", "to": "stock_ledger_entry", "type": "1:N" },
-    { "from": "stock_in", "to": "payable_ledger_entry", "type": "1:N" },
-    { "from": "purchase_return", "to": "stock_ledger_entry", "type": "1:N" },
-    { "from": "purchase_return", "to": "payable_ledger_entry", "type": "1:N" },
-    { "from": "purchase_invoice", "to": "payable_ledger_entry", "type": "1:N" },
-    { "from": "payment_order", "to": "payable_ledger_entry", "type": "1:N" },
-    { "from": "material_issue", "to": "stock_ledger_entry", "type": "1:N" },
-    { "from": "material_return", "to": "stock_ledger_entry", "type": "1:N" },
-    { "from": "stock_transfer", "to": "stock_ledger_entry", "type": "1:N" },
-    { "from": "inventory_gain_in", "to": "stock_ledger_entry", "type": "1:N" },
-    { "from": "inventory_loss_out", "to": "stock_ledger_entry", "type": "1:N" },
-    { "from": "stock_writeoff", "to": "stock_ledger_entry", "type": "1:N" },
-    { "from": "stock_ledger_entry", "to": "stock_balance", "type": "N:1" },
-    { "from": "supplier", "to": "supplier_price_list", "type": "1:N" },
-    { "from": "sku", "to": "supplier_price_list", "type": "1:N" },
-    { "from": "supplier", "to": "purchase_contract", "type": "1:N" },
-    { "from": "warehouse", "to": "stock_balance", "type": "1:N" },
-    { "from": "sku", "to": "stock_balance", "type": "1:N" },
-    { "from": "department", "to": "material_issue", "type": "1:N" },
-    { "from": "employee", "to": "purchase_plan", "type": "1:N" },
-    { "from": "accounting_period", "to": "stock_ledger_entry", "type": "1:N" }
+    {
+      "from": "purchase_plan",
+      "to": "purchase_contract",
+      "type": "1:N"
+    },
+    {
+      "from": "purchase_contract",
+      "to": "goods_receipt",
+      "type": "1:N"
+    },
+    {
+      "from": "goods_receipt",
+      "to": "incoming_inspection",
+      "type": "1:N"
+    },
+    {
+      "from": "incoming_inspection",
+      "to": "stock_in",
+      "type": "1:N"
+    },
+    {
+      "from": "incoming_inspection",
+      "to": "purchase_return",
+      "type": "1:N"
+    },
+    {
+      "from": "stock_in",
+      "to": "purchase_return",
+      "type": "1:N"
+    },
+    {
+      "from": "stock_in",
+      "to": "purchase_invoice",
+      "type": "1:N"
+    },
+    {
+      "from": "purchase_invoice",
+      "to": "payment_order",
+      "type": "1:N"
+    },
+    {
+      "from": "purchase_contract",
+      "to": "payment_order",
+      "type": "1:N"
+    },
+    {
+      "from": "material_issue",
+      "to": "material_return",
+      "type": "1:N"
+    },
+    {
+      "from": "stock_count",
+      "to": "inventory_gain_in",
+      "type": "1:N"
+    },
+    {
+      "from": "stock_count",
+      "to": "inventory_loss_out",
+      "type": "1:N"
+    },
+    {
+      "from": "stock_in",
+      "to": "stock_ledger_entry",
+      "type": "1:N"
+    },
+    {
+      "from": "stock_in",
+      "to": "payable_ledger_entry",
+      "type": "1:N"
+    },
+    {
+      "from": "purchase_return",
+      "to": "stock_ledger_entry",
+      "type": "1:N"
+    },
+    {
+      "from": "purchase_return",
+      "to": "payable_ledger_entry",
+      "type": "1:N"
+    },
+    {
+      "from": "purchase_invoice",
+      "to": "payable_ledger_entry",
+      "type": "1:N"
+    },
+    {
+      "from": "payment_order",
+      "to": "payable_ledger_entry",
+      "type": "1:N"
+    },
+    {
+      "from": "material_issue",
+      "to": "stock_ledger_entry",
+      "type": "1:N"
+    },
+    {
+      "from": "material_return",
+      "to": "stock_ledger_entry",
+      "type": "1:N"
+    },
+    {
+      "from": "stock_transfer",
+      "to": "stock_ledger_entry",
+      "type": "1:N"
+    },
+    {
+      "from": "inventory_gain_in",
+      "to": "stock_ledger_entry",
+      "type": "1:N"
+    },
+    {
+      "from": "inventory_loss_out",
+      "to": "stock_ledger_entry",
+      "type": "1:N"
+    },
+    {
+      "from": "stock_writeoff",
+      "to": "stock_ledger_entry",
+      "type": "1:N"
+    },
+    {
+      "from": "stock_ledger_entry",
+      "to": "stock_balance",
+      "type": "N:1"
+    },
+    {
+      "from": "supplier",
+      "to": "supplier_price_list",
+      "type": "1:N"
+    },
+    {
+      "from": "sku",
+      "to": "supplier_price_list",
+      "type": "1:N"
+    },
+    {
+      "from": "supplier",
+      "to": "purchase_contract",
+      "type": "1:N"
+    },
+    {
+      "from": "warehouse",
+      "to": "stock_balance",
+      "type": "1:N"
+    },
+    {
+      "from": "sku",
+      "to": "stock_balance",
+      "type": "1:N"
+    },
+    {
+      "from": "department",
+      "to": "material_issue",
+      "type": "1:N"
+    },
+    {
+      "from": "employee",
+      "to": "purchase_plan",
+      "type": "1:N"
+    },
+    {
+      "from": "accounting_period",
+      "to": "stock_ledger_entry",
+      "type": "1:N"
+    }
   ],
   "demoScripts": [
     {
       "id": "DS-01",
       "name": "采购质检入库退货与三单匹配闭环",
       "steps": [
-        { "stepId": "DS01-S1", "role": "planner", "surface": "H5", "action": "在发起采购计划表单录入SKU-1001数量100并提交审批", "statePreset": "purchase_plan.status = draft" },
-        { "stepId": "DS01-S2", "role": "dept_manager", "surface": "PC", "action": "在单据审批中心批准采购计划单", "statePreset": "purchase_plan.status = pending_approval" },
-        { "stepId": "DS01-S3", "role": "buyer", "surface": "PC", "action": "参考供应商价目表下推采购合同单并提交签署", "statePreset": "purchase_contract.status = approved" },
-        { "stepId": "DS01-S4", "role": "warehouse_keeper", "surface": "H5", "action": "扫码收货登记到货100件并下推来料质检", "statePreset": "goods_receipt.status = submitted" },
-        { "stepId": "DS01-S5", "role": "qc_inspector", "surface": "H5", "action": "在来料质检登记判定合格95件与拒收5件", "statePreset": "incoming_inspection.status = approved" },
-        { "stepId": "DS01-S6", "role": "warehouse_keeper", "surface": "H5", "action": "按合格数95件扫码采购入库生成暂估应付", "statePreset": "stock_in.status = submitted" },
-        { "stepId": "DS01-S7", "role": "warehouse_keeper", "surface": "H5", "action": "对来料质检拒收5件（sourceType=incoming_inspection）扫码采购退货，因未入库且未生成暂估应付，零库存与零应付扣减（仅回写质检单 returnedQty）；若为入库后退货（sourceType=stock_in）则同步扣减库存与应付（payableStage=offset）", "statePreset": "purchase_return.status = submitted" },
-        { "stepId": "DS01-S8", "role": "finance", "surface": "PC", "action": "执行采购发票三单匹配将暂估应付转为正式应付并付款核销", "statePreset": "purchase_invoice.status = submitted" }
+        {
+          "stepId": "DS01-S1",
+          "role": "planner",
+          "surface": "H5",
+          "action": "在发起采购计划表单录入SKU-1001数量100并提交审批",
+          "statePreset": "purchase_plan.status = draft"
+        },
+        {
+          "stepId": "DS01-S2",
+          "role": "dept_manager",
+          "surface": "PC",
+          "action": "在单据审批中心批准采购计划单",
+          "statePreset": "purchase_plan.status = pending_approval"
+        },
+        {
+          "stepId": "DS01-S3",
+          "role": "buyer",
+          "surface": "PC",
+          "action": "参考供应商价目表下推采购合同单并提交签署",
+          "statePreset": "purchase_contract.status = approved"
+        },
+        {
+          "stepId": "DS01-S4",
+          "role": "warehouse_keeper",
+          "surface": "H5",
+          "action": "扫码收货登记到货100件并下推来料质检",
+          "statePreset": "goods_receipt.status = submitted"
+        },
+        {
+          "stepId": "DS01-S5",
+          "role": "qc_inspector",
+          "surface": "H5",
+          "action": "在来料质检登记判定合格95件与拒收5件",
+          "statePreset": "incoming_inspection.status = approved"
+        },
+        {
+          "stepId": "DS01-S6",
+          "role": "warehouse_keeper",
+          "surface": "H5",
+          "action": "按合格数95件扫码采购入库生成暂估应付",
+          "statePreset": "stock_in.status = submitted"
+        },
+        {
+          "stepId": "DS01-S7",
+          "role": "warehouse_keeper",
+          "surface": "H5",
+          "action": "对来料质检拒收5件（sourceType=incoming_inspection）扫码采购退货，因未入库且未生成暂估应付，零库存与零应付扣减（仅回写质检单 returnedQty）；若为入库后退货（sourceType=stock_in）则同步扣减库存与应付（payableStage=offset）",
+          "statePreset": "purchase_return.status = submitted"
+        },
+        {
+          "stepId": "DS01-S8",
+          "role": "finance",
+          "surface": "PC",
+          "action": "执行采购发票三单匹配将暂估应付转为正式应付并付款核销",
+          "statePreset": "purchase_invoice.status = submitted"
+        }
       ]
     },
     {
       "id": "DS-02",
       "name": "领用退料调拨盘盈盘亏与报损闭环",
       "steps": [
-        { "stepId": "DS02-S1", "role": "requester", "surface": "H5", "action": "申请物资领用20件并审批预占可用库存", "statePreset": "material_issue.status = approved" },
-        { "stepId": "DS02-S2", "role": "warehouse_keeper", "surface": "H5", "action": "按FEFO扫码领用发料20件", "statePreset": "material_issue.status = submitted" },
-        { "stepId": "DS02-S3", "role": "requester", "surface": "H5", "action": "发起领用退料3件退回多余物资并由仓管确认回仓", "statePreset": "material_return.status = submitted" },
-        { "stepId": "DS02-S4", "role": "warehouse_keeper", "surface": "H5", "action": "扫码库存调拨10件至分仓保持总量守恒", "statePreset": "stock_transfer.status = submitted" },
-        { "stepId": "DS02-S5", "role": "warehouse_keeper", "surface": "H5", "action": "现场库存盘点记录差异并下推盘盈入库与盘亏出库", "statePreset": "stock_count.status = submitted" },
-        { "stepId": "DS02-S6", "role": "warehouse_keeper", "surface": "H5", "action": "拍摄破损照片登记库存报损2件并经主管批准后过账", "statePreset": "stock_writeoff.status = approved" }
+        {
+          "stepId": "DS02-S1",
+          "role": "requester",
+          "surface": "H5",
+          "action": "申请物资领用20件并审批预占可用库存",
+          "statePreset": "material_issue.status = approved"
+        },
+        {
+          "stepId": "DS02-S2",
+          "role": "warehouse_keeper",
+          "surface": "H5",
+          "action": "按FEFO扫码领用发料20件",
+          "statePreset": "material_issue.status = submitted"
+        },
+        {
+          "stepId": "DS02-S3",
+          "role": "requester",
+          "surface": "H5",
+          "action": "发起领用退料3件退回多余物资并由仓管确认回仓",
+          "statePreset": "material_return.status = submitted"
+        },
+        {
+          "stepId": "DS02-S4",
+          "role": "warehouse_keeper",
+          "surface": "H5",
+          "action": "扫码库存调拨10件至分仓保持总量守恒",
+          "statePreset": "stock_transfer.status = submitted"
+        },
+        {
+          "stepId": "DS02-S5",
+          "role": "warehouse_keeper",
+          "surface": "H5",
+          "action": "现场库存盘点记录差异并下推盘盈入库与盘亏出库",
+          "statePreset": "stock_count.status = submitted"
+        },
+        {
+          "stepId": "DS02-S6",
+          "role": "warehouse_keeper",
+          "surface": "H5",
+          "action": "拍摄破损照片登记库存报损2件并经主管批准后过账",
+          "statePreset": "stock_writeoff.status = approved"
+        }
       ]
     }
   ],
@@ -1972,71 +5059,216 @@
     {
       "id": "AC-01",
       "summary": "收货登记与来料质检岗位分离且拒收隔离",
-      "roles": ["warehouse_keeper", "qc_inspector"],
+      "roles": [
+        "warehouse_keeper",
+        "qc_inspector"
+      ],
       "expected": "仅 incoming_inspection 判定合格的 qualifiedQty 允许下推采购入库，拒收数量走采购退货单"
     },
     {
       "id": "AC-02",
       "summary": "采购发票三单匹配将暂估应付转为正式应付",
-      "roles": ["finance", "buyer"],
+      "roles": [
+        "finance",
+        "buyer"
+      ],
       "expected": "payable_ledger_entry 记录阶段由 provisional 演进至 confirmed 与 paid"
     },
     {
       "id": "AC-03",
       "summary": "已关闭会计期间禁止倒签过账或作废",
-      "roles": ["finance", "dept_manager"],
+      "roles": [
+        "finance",
+        "dept_manager"
+      ],
       "expected": "postingDate 落入 periodStatus=closed 的会计期间时系统硬拦截"
     },
     {
       "id": "AC-04",
       "summary": "盘点单不直接改账必须拆分为盘盈入库与盘亏出库",
-      "roles": ["warehouse_keeper", "dept_manager"],
+      "roles": [
+        "warehouse_keeper",
+        "dept_manager"
+      ],
       "expected": "stock_count 库存影响为 none，inventory_gain_in 增加库存，inventory_loss_out 减少库存"
     },
     {
       "id": "AC-05",
       "summary": "并发领用预占与FEFO效期先出防负库存",
-      "roles": ["requester", "warehouse_keeper"],
+      "roles": [
+        "requester",
+        "warehouse_keeper"
+      ],
       "expected": "可用库存不足时发料过账失败回滚，实时库存余额始终 >= 0"
     },
     {
       "id": "AC-06",
       "summary": "全部7个主档均具备独立单一职责 PC list_report 菜单",
-      "roles": ["dept_manager", "buyer", "finance"],
+      "roles": [
+        "dept_manager",
+        "buyer",
+        "finance"
+      ],
       "expected": "zero orphan master entities"
     }
   ],
   "businessRules": [
-    { "id": "BR-01", "rule": "主档实体严禁挂载审批流状态机，仅15张单据层实体拥有 draft -> pending_approval -> approved -> submitted -> cancelled/amended 生命周期。" },
-    { "id": "BR-02", "rule": "台账实体必须严格为 immutable=true 且 writeMode=append_only，所有冲销与调整必须以追加流水方式留痕。" },
-    { "id": "BR-03", "rule": "收货登记单累计到货数量不得超过源采购合同数量的105%（forbid_over_105_pct），来料质检与收货清点职责分离。" },
-    { "id": "BR-04", "rule": "采购入库单仅允许按来料质检合格数下推（forbid_over_qualified_qty），并生成暂估应付流水。" },
-    { "id": "BR-05", "rule": "采购发票单必须执行合同/入库/发票三单匹配，将暂估应付转化为正式应付后方可核销付款。" },
-    { "id": "BR-06", "rule": "过账与作废前强制校验 accounting_period 状态为 open，严禁跨已关账期间倒签。" },
-    { "id": "BR-07", "rule": "盘点单本身库存影响为 none，差异必须通过 BOTP 拆分为盘盈入库单与盘亏出库单审批过账。" }
+    {
+      "id": "BR-01",
+      "rule": "主档实体严禁挂载审批流状态机，仅15张单据层实体拥有 draft -> pending_approval -> approved -> submitted -> cancelled/amended 生命周期。"
+    },
+    {
+      "id": "BR-02",
+      "rule": "台账实体必须严格为 immutable=true 且 writeMode=append_only，所有冲销与调整必须以追加流水方式留痕。"
+    },
+    {
+      "id": "BR-03",
+      "rule": "收货登记单累计到货数量不得超过源采购合同数量的105%（forbid_over_105_pct），来料质检与收货清点职责分离。"
+    },
+    {
+      "id": "BR-04",
+      "rule": "采购入库单仅允许按来料质检合格数下推（forbid_over_qualified_qty），并生成暂估应付流水。"
+    },
+    {
+      "id": "BR-05",
+      "rule": "采购发票单必须执行合同/入库/发票三单匹配，将暂估应付转化为正式应付后方可核销付款。"
+    },
+    {
+      "id": "BR-06",
+      "rule": "过账与作废前强制校验 accounting_period 状态为 open，严禁跨已关账期间倒签。"
+    },
+    {
+      "id": "BR-07",
+      "rule": "盘点单本身库存影响为 none，差异必须通过 BOTP 拆分为盘盈入库单与盘亏出库单审批过账。"
+    }
   ],
   "rowScopeRules": [
-    { "role": "planner", "scope": "own_department_or_created" },
-    { "role": "buyer", "scope": "assigned_suppliers_and_own_docs" },
-    { "role": "qc_inspector", "scope": "assigned_warehouses_inspections" },
-    { "role": "finance", "scope": "all_invoice_payment_and_payable_records" },
-    { "role": "warehouse_keeper", "scope": "assigned_warehouses" },
-    { "role": "requester", "scope": "own_created_material_issues_and_returns" },
-    { "role": "dept_manager", "scope": "all_departments_and_warehouses" }
+    {
+      "role": "planner",
+      "scope": "own_department_or_created"
+    },
+    {
+      "role": "buyer",
+      "scope": "assigned_suppliers_and_own_docs"
+    },
+    {
+      "role": "qc_inspector",
+      "scope": "assigned_warehouses_inspections"
+    },
+    {
+      "role": "finance",
+      "scope": "all_invoice_payment_and_payable_records"
+    },
+    {
+      "role": "warehouse_keeper",
+      "scope": "assigned_warehouses"
+    },
+    {
+      "role": "requester",
+      "scope": "own_created_material_issues_and_returns"
+    },
+    {
+      "role": "dept_manager",
+      "scope": "all_departments_and_warehouses"
+    }
   ],
   "orchestrations": [
-    { "id": "ORC-01", "name": "采购计划下推合同", "sourceEntity": "purchase_plan", "targetEntity": "purchase_contract", "trigger": "on_post", "mode": "botp_pull" },
-    { "id": "ORC-02", "name": "合同下推收货登记", "sourceEntity": "purchase_contract", "targetEntity": "goods_receipt", "trigger": "on_post", "mode": "botp_pull" },
-    { "id": "ORC-03", "name": "收货下推来料质检", "sourceEntity": "goods_receipt", "targetEntity": "incoming_inspection", "trigger": "on_post", "mode": "botp_pull" },
-    { "id": "ORC-04", "name": "质检合格转采购入库", "sourceEntity": "incoming_inspection", "targetEntity": "stock_in", "trigger": "on_post", "mode": "botp_pull" },
-    { "id": "ORC-05", "name": "质检拒收转采购退货", "sourceEntity": "incoming_inspection", "targetEntity": "purchase_return", "trigger": "on_post", "mode": "botp_pull" },
-    { "id": "ORC-06", "name": "入库后退货转采购退货", "sourceEntity": "stock_in", "targetEntity": "purchase_return", "trigger": "on_post", "mode": "botp_pull" },
-    { "id": "ORC-07", "name": "入库下推采购发票", "sourceEntity": "stock_in", "targetEntity": "purchase_invoice", "trigger": "on_post", "mode": "botp_pull" },
-    { "id": "ORC-08", "name": "发票下推采购付款", "sourceEntity": "purchase_invoice", "targetEntity": "payment_order", "trigger": "on_post", "mode": "botp_pull" },
-    { "id": "ORC-09", "name": "合同预付下推采购付款", "sourceEntity": "purchase_contract", "targetEntity": "payment_order", "trigger": "on_post", "mode": "botp_pull" },
-    { "id": "ORC-10", "name": "领用下推领用退料", "sourceEntity": "material_issue", "targetEntity": "material_return", "trigger": "on_post", "mode": "botp_pull" },
-    { "id": "ORC-11", "name": "盘点正差异转盘盈入库", "sourceEntity": "stock_count", "targetEntity": "inventory_gain_in", "trigger": "on_post", "mode": "botp_pull" },
-    { "id": "ORC-12", "name": "盘点负差异转盘亏出库", "sourceEntity": "stock_count", "targetEntity": "inventory_loss_out", "trigger": "on_post", "mode": "botp_pull" }
+    {
+      "id": "ORC-01",
+      "name": "采购计划下推合同",
+      "sourceEntity": "purchase_plan",
+      "targetEntity": "purchase_contract",
+      "trigger": "on_post",
+      "mode": "botp_pull"
+    },
+    {
+      "id": "ORC-02",
+      "name": "合同下推收货登记",
+      "sourceEntity": "purchase_contract",
+      "targetEntity": "goods_receipt",
+      "trigger": "on_post",
+      "mode": "botp_pull"
+    },
+    {
+      "id": "ORC-03",
+      "name": "收货下推来料质检",
+      "sourceEntity": "goods_receipt",
+      "targetEntity": "incoming_inspection",
+      "trigger": "on_post",
+      "mode": "botp_pull"
+    },
+    {
+      "id": "ORC-04",
+      "name": "质检合格转采购入库",
+      "sourceEntity": "incoming_inspection",
+      "targetEntity": "stock_in",
+      "trigger": "on_post",
+      "mode": "botp_pull"
+    },
+    {
+      "id": "ORC-05",
+      "name": "质检拒收转采购退货",
+      "sourceEntity": "incoming_inspection",
+      "targetEntity": "purchase_return",
+      "trigger": "on_post",
+      "mode": "botp_pull"
+    },
+    {
+      "id": "ORC-06",
+      "name": "入库后退货转采购退货",
+      "sourceEntity": "stock_in",
+      "targetEntity": "purchase_return",
+      "trigger": "on_post",
+      "mode": "botp_pull"
+    },
+    {
+      "id": "ORC-07",
+      "name": "入库下推采购发票",
+      "sourceEntity": "stock_in",
+      "targetEntity": "purchase_invoice",
+      "trigger": "on_post",
+      "mode": "botp_pull"
+    },
+    {
+      "id": "ORC-08",
+      "name": "发票下推采购付款",
+      "sourceEntity": "purchase_invoice",
+      "targetEntity": "payment_order",
+      "trigger": "on_post",
+      "mode": "botp_pull"
+    },
+    {
+      "id": "ORC-09",
+      "name": "合同预付下推采购付款",
+      "sourceEntity": "purchase_contract",
+      "targetEntity": "payment_order",
+      "trigger": "on_post",
+      "mode": "botp_pull"
+    },
+    {
+      "id": "ORC-10",
+      "name": "领用下推领用退料",
+      "sourceEntity": "material_issue",
+      "targetEntity": "material_return",
+      "trigger": "on_post",
+      "mode": "botp_pull"
+    },
+    {
+      "id": "ORC-11",
+      "name": "盘点正差异转盘盈入库",
+      "sourceEntity": "stock_count",
+      "targetEntity": "inventory_gain_in",
+      "trigger": "on_post",
+      "mode": "botp_pull"
+    },
+    {
+      "id": "ORC-12",
+      "name": "盘点负差异转盘亏出库",
+      "sourceEntity": "stock_count",
+      "targetEntity": "inventory_loss_out",
+      "trigger": "on_post",
+      "mode": "botp_pull"
+    }
   ],
   "terminology": {
     "sku": "商品主档",
@@ -2065,5 +5297,10 @@
     "stock_ledger_entry": "库存变动流水",
     "payable_ledger_entry": "采购应付流水"
   },
-  "forbiddenTerms": ["SLA", "核销码", "核销链接"]
+  "forbiddenTerms": [
+    "SLA",
+    "核销码",
+    "核销链接"
+  ],
+  "shortName": "进销存ERP"
 }

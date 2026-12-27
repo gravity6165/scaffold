@@ -82,6 +82,18 @@
           "name": "qualLevel",
           "label": "资质等级",
           "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "负责人",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "updatedAt",
+          "label": "更新时间",
+          "type": "datetime",
+          "required": false
         }
       ]
     },
@@ -113,6 +125,12 @@
           "name": "summary",
           "label": "评标说明",
           "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "负责人",
+          "type": "string",
+          "required": true
         }
       ]
     },
@@ -139,6 +157,18 @@
           "name": "visaAmount",
           "label": "核定金额",
           "type": "number"
+        },
+        {
+          "name": "ownerName",
+          "label": "负责人",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "updatedAt",
+          "label": "更新时间",
+          "type": "datetime",
+          "required": false
         }
       ]
     }
@@ -595,5 +625,6 @@
   "forbiddenTerms": [
     "TBD",
     "Lorem ipsum"
-  ]
+  ],
+  "shortName": "工程招采"
 }

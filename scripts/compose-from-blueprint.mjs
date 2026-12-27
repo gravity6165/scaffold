@@ -1962,8 +1962,17 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return `/${formatBusinessCode(prefix, rowIndex, false)}`;
   }
   if (lower.includes('name')) {
-    const labelZh = resolveFieldLabel(norm, name);
-    return `${labelZh}${idx}`;
+    const humanNames = ['林知远', '陈嘉宁', '周明辉', '徐若兰', '赵思源', '吴承泽', '黄悦然', '郑子轩', '孙雨彤', '何景行'];
+    const orgNames = ['华东协同中心', '星辰科技服务', '恒泰实业集团', '云帆数据科技', '明德咨询事务所', '瑞康综合机构', '智联运营中心', '博远供应链'];
+    const qualifiers = ['华东', '华北', '华南', '西南', '总部', '一期', '二期', '重点', '常规', '加急'];
+    if (/client|customer|contact|owner|author|teacher|doctor|vet|lawyer|judge|patient|student|resident|guest|manager|applicant|operator|person/.test(lower)) {
+      return humanNames[rowIndex % humanNames.length];
+    }
+    if (/company|org|vendor|supplier|contractor|corp|agency|dept|department|school|hospital|hotel|firm|court/.test(lower)) {
+      return orgNames[rowIndex % orgNames.length];
+    }
+    const labelZh = resolveFieldLabel(norm, name).replace(/名称$/g, '').trim() || '业务事项';
+    return `${qualifiers[rowIndex % qualifiers.length]}${labelZh}（#${String(idx).padStart(2, '0')}）`;
   }
   return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.notes : DEFAULT_SEED_POOLS.neutralNotes, rowIndex, '已完成信息核验');
 }

@@ -82,6 +82,18 @@
           "name": "contactName",
           "label": "联系人",
           "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "负责人",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "updatedAt",
+          "label": "更新时间",
+          "type": "datetime",
+          "required": false
         }
       ]
     },
@@ -113,6 +125,12 @@
           "name": "summary",
           "label": "案情概要",
           "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "负责人",
+          "type": "string",
+          "required": true
         }
       ]
     },
@@ -139,6 +157,18 @@
           "name": "courtName",
           "label": "受理法院",
           "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "负责人",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "updatedAt",
+          "label": "更新时间",
+          "type": "datetime",
+          "required": false
         }
       ]
     }
@@ -595,5 +625,6 @@
   "forbiddenTerms": [
     "TBD",
     "Lorem ipsum"
-  ]
+  ],
+  "shortName": "律所案管"
 }

@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import {
   AdvancedDetailShell,
+  CalendarMonthDayView,
+  ResultStatusShell,
   DomainCrudPage,
   EditableSubTable,
   FormField,
@@ -702,8 +704,8 @@ const OVERVIEW_CHART_PALETTE = [
   '#14b8a6'
 ];
 
-type ListArchetype = 'tree' | 'kanban' | 'card-grid' | 'table';
-type FormArchetype = 'wizard' | 'settings' | 'standard';
+type ListArchetype = 'tree' | 'kanban' | 'card-grid' | 'calendar' | 'table';
+type FormArchetype = 'wizard' | 'settings' | 'modal' | 'drawer' | 'standard';
 
 interface AuditLogRow {
   id: string;
@@ -822,6 +824,17 @@ function resolveListArchetype(
   if (surfaceEntry?.topology === 'tree' || cap.includes('tree')) {
     return 'tree';
   }
+  if (
+    cap.includes('calendar') ||
+    cap.includes('timetable') ||
+    cap.includes('schedule') ||
+    lowerKey.includes('schedule') ||
+    lowerKey.includes('hearing') ||
+    lowerKey.includes('timetable') ||
+    lowerKey.includes('appointment')
+  ) {
+    return 'calendar';
+  }
   if (cap.includes('kanban') || cap.includes('board')) {
     return 'kanban';
   }
@@ -864,6 +877,13 @@ function resolveFormArchetype(
     lowerKey.includes('setting')
   ) {
     return 'settings';
+  }
+  const hasSubTable = Boolean(surfaceEntry?.topology === '1:N' || surfaceEntry?.topology === '1:N:M');
+  if (!hasSubTable && fieldCount > 0 && fieldCount <= 4) {
+    return 'modal';
+  }
+  if (!hasSubTable && fieldCount >= 5 && fieldCount <= 6) {
+    return 'drawer';
   }
   return 'standard';
 }
@@ -3655,6 +3675,26 @@ function BlueprintEntityPageInner({
 
   const headerActions = (
     <>
+      {listArchetype === 'calendar' && (
+        <CalendarMonthDayView
+          meta={{ id: `calendar-${entityKey}`, title: entityLabel }}
+          events={filteredRecords.map((rec, idx) => {
+            const rawDate = String(
+              rec.date || rec.scheduledDate || rec.hearingDate || rec.startDate || rec.createdAt || '2026-12-26'
+            ).slice(0, 10);
+            const rawSlot = String(rec.slot || rec.timeSlot || rec.period || '09:00');
+            return {
+              id: String(rec.id || `${entityKey}-${idx + 1}`),
+              date: /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : '2026-12-26',
+              slot: rawSlot,
+              title: inferRecordTitle(rec),
+              owner: inferRecordOwner(rec),
+              orgName: String(rec.room || rec.court || rec.location || entityLabel)
+            };
+          })}
+        />
+      )}
+
       {listArchetype === 'kanban' && (
         <div className="inline-flex items-center rounded-[6px] border border-[var(--border-color)] bg-[var(--surface-card)] p-0.5">
           <button
@@ -4005,7 +4045,7 @@ function BlueprintOverviewPageInner({
         title: item.title || inferRecordTitle(item.record),
         owner: item.owner || inferRecordOwner(item.record),
         status: resolveStatusLabel(item.entityKey, String(item.record.status ?? ''), bundle),
-        updatedAt: item.updatedAt || formatCellValue(item.record.updatedAt) || '2026-12-25 10:30'
+        updatedAt: item.updatedAt || formatCellValue(item.record.updatedAt) || '-'
       }));
   }, [store, snapshot.revision, snapshot.activeRole, bundle, hasApprovalsAccess]);
 
@@ -4101,26 +4141,35 @@ function BlueprintOverviewPageInner({
       .slice(0, 6);
   }, [visibleRecordEntries, bundle]);
 
+  const volumeChartType = useMemo<'bar' | 'horizontalBar'>(() => {
+    return entityVolumeData.length >= 5 ? 'horizontalBar' : 'bar';
+  }, [entityVolumeData.length]);
+
+  const statusChartType = useMemo<'donut' | 'funnel'>(() => {
+    const hasWorkflow = Object.keys(bundle.stateMachines || {}).length > 0;
+    return hasWorkflow && statusDistributionData.length >= 3 ? 'funnel' : 'donut';
+  }, [bundle.stateMachines, statusDistributionData.length]);
+
   const volumeChartSpec = useMemo<ChartSpec>(
     () => ({
-      type: 'bar',
+      type: volumeChartType,
       height: 260,
       unit: '条',
       showLabel: true,
       data: entityVolumeData
     }),
-    [entityVolumeData]
+    [entityVolumeData, volumeChartType]
   );
 
   const statusChartSpec = useMemo<ChartSpec>(
     () => ({
-      type: 'donut',
+      type: statusChartType,
       height: 260,
       unit: '条',
       showLegend: true,
       data: statusDistributionData
     }),
-    [statusDistributionData]
+    [statusDistributionData, statusChartType]
   );
 
   const title = bundle.manifest.name || bundle.manifest.title || '工作台总览';
@@ -4283,7 +4332,7 @@ function BlueprintApprovalCenterPage({
       title: item.title || inferRecordTitle(item.record),
       owner: item.owner || inferRecordOwner(item.record),
       status: resolveStatusLabel(item.entityKey, String(item.record.status ?? ''), bundle),
-      updatedAt: item.updatedAt || formatCellValue(item.record.updatedAt) || '2026-12-25 10:30'
+      updatedAt: item.updatedAt || formatCellValue(item.record.updatedAt) || '-'
     }));
   }, [store, snapshot.revision, bundle]);
 
@@ -4300,7 +4349,7 @@ function BlueprintApprovalCenterPage({
         title: String(log.note || log.action || '已办理审批'),
         owner: String(log.role || snapshot.activeRole || '当前角色'),
         status: String(log.action || '已办理'),
-        updatedAt: String(log.timestamp || '2026-12-25 10:30')
+        updatedAt: String(log.timestamp || '-')
       }));
   }, [snapshot.auditLogs, snapshot.revision, snapshot.activeRole, bundle]);
 
@@ -4314,16 +4363,18 @@ function BlueprintApprovalCenterPage({
     return (
       <div className="flex flex-col gap-[var(--layout-gap)]">
         <PageHeader title="审批中心" />
-        <Card title="访问受限">
-          <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-            <div className="text-[15px] font-medium text-[var(--text-primary)]">
-              当前角色无权访问审批中心
-            </div>
-            <div className="text-[13px] text-[var(--text-secondary)]">
-              请在右上角切换至具备审批权限的角色后重试
-            </div>
-          </div>
-        </Card>
+        <ResultStatusShell
+          meta={{ id: 'result-403', title: '访问受限' }}
+          mode="exception"
+          tone="403"
+          title="无权访问审批中心"
+          subtitle="请在右上角切换至具备审批权限的角色后重试"
+          actions={
+            <Link href="/">
+              <Button variant="primary">返回总览</Button>
+            </Link>
+          }
+        />
       </div>
     );
   }

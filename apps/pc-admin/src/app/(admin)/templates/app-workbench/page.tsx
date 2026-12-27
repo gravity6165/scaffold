@@ -331,7 +331,7 @@ const APP_CATALOG: AppItem[] = [
     id: 'message-inbox',
     name: '消息中心',
     category: '审批与协作',
-    href: '/templates/inbox-messages',
+    href: '/templates/helpdesk-inbox',
     icon: Inbox,
     iconBg: 'bg-sky-50',
     iconColor: 'text-sky-600'

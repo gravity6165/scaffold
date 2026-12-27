@@ -275,7 +275,7 @@
       "whenNotToUse": [
         "Wide tabular datasets with >= 6 columns requiring sorting/filtering across columns (use list-crud instead).",
         "Multi-channel customer messaging with internal notes and reply composer (use helpdesk-inbox instead).",
-        "Notification/announcement reading centers with read/unread state filters (use inbox-messages instead)."
+        "Notification/announcement reading centers with read/unread state filters (use helpdesk-inbox instead)."
       ],
       "selectionCriteria": {
         "requiresZeroNavigationPreview": true,
@@ -824,7 +824,7 @@
       "containerRule": "独立全页，左消息列表加右正文与已读未读筛选",
       "maxDrawerFields": 6,
       "requiresFullPage": true,
-      "blueprintRoute": "/templates/inbox-messages",
+      "blueprintRoute": "/templates/helpdesk-inbox",
       "h5ParityMode": "M02 筛选搜索卡片列表",
       "requiredDataSlots": [],
       "matchKeywords": [
@@ -1280,7 +1280,7 @@
         "Multi-agent omnichannel support operations."
       ],
       "whenNotToUse": [
-        "One-way system notification feeds (use inbox-messages instead).",
+        "One-way system notification feeds (use helpdesk-inbox instead).",
         "AI assistant chat rooms (use agent-chat instead)."
       ],
       "selectionCriteria": {

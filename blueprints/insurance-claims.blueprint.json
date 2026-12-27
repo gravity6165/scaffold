@@ -12,27 +12,41 @@
       {
         "id": "claim_intake",
         "label": "报案坐席",
-        "surfaces": ["PC", "H5"]
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
       },
       {
         "id": "field_adjuster",
         "label": "查勘定损员",
-        "surfaces": ["H5", "PC"]
+        "surfaces": [
+          "H5",
+          "PC"
+        ]
       },
       {
         "id": "claim_reviewer",
         "label": "核赔审核员",
-        "surfaces": ["PC", "H5"]
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
       },
       {
         "id": "chief_approver",
         "label": "核赔审批主管",
-        "surfaces": ["PC", "H5"]
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
       },
       {
         "id": "policyholder",
         "label": "被保人端",
-        "surfaces": ["H5"]
+        "surfaces": [
+          "H5"
+        ]
       }
     ]
   },
@@ -238,8 +252,14 @@
           "id": "CR-FNOL-MEDICAL",
           "when": "claimType == 'medical'",
           "then": {
-            "visibleFields": ["hospitalName", "diagnosisCode", "medicalInvoiceDocs"],
-            "requiredAttachments": ["medicalInvoiceDocs"],
+            "visibleFields": [
+              "hospitalName",
+              "diagnosisCode",
+              "medicalInvoiceDocs"
+            ],
+            "requiredAttachments": [
+              "medicalInvoiceDocs"
+            ],
             "message": "健康险报案须填写就诊医院诊断信息并上传病历发票凭证。"
           }
         },
@@ -247,8 +267,13 @@
           "id": "CR-FNOL-AUTO",
           "when": "claimType == 'auto'",
           "then": {
-            "visibleFields": ["plateNo", "autoScenePhotos"],
-            "requiredAttachments": ["autoScenePhotos"],
+            "visibleFields": [
+              "plateNo",
+              "autoScenePhotos"
+            ],
+            "requiredAttachments": [
+              "autoScenePhotos"
+            ],
             "message": "车险报案须填写车牌号并上传事故定损现场照片。"
           }
         }
@@ -378,7 +403,9 @@
           "then": {
             "escalationRequired": true,
             "transitionPath": "draft -> pending_approval -> approved -> submitted",
-            "allowedApprovers": ["chief_approver"],
+            "allowedApprovers": [
+              "chief_approver"
+            ],
             "message": "理赔金额超过分级核赔阈值，须升级核赔审批主管复核通过后方可出具结案通知。"
           },
           "else": {
@@ -427,75 +454,316 @@
       "entity": "fnol_report",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "报案草稿" },
-        { "id": "submitted", "category": "active", "label": "已立案" },
-        { "id": "assigned", "category": "active", "label": "已派工查勘" },
-        { "id": "closed", "category": "terminal", "label": "已结案" },
-        { "id": "cancelled", "category": "terminal", "label": "已撤案" },
-        { "id": "amended", "category": "terminal", "label": "已补录重开" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "报案草稿"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已立案"
+        },
+        {
+          "id": "assigned",
+          "category": "active",
+          "label": "已派工查勘"
+        },
+        {
+          "id": "closed",
+          "category": "terminal",
+          "label": "已结案"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已撤案"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已补录重开"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "submitted", "action": "post", "allowedRoles": ["claim_intake", "policyholder"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["claim_intake", "policyholder"] },
-        { "from": "submitted", "to": "assigned", "action": "assign", "allowedRoles": ["claim_intake", "claim_reviewer"] },
-        { "from": "assigned", "to": "closed", "action": "complete", "allowedRoles": ["claim_reviewer", "chief_approver"] },
-        { "from": "submitted", "to": "amended", "action": "amend", "allowedRoles": ["claim_intake"] }
+        {
+          "from": "draft",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "claim_intake",
+            "policyholder"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "claim_intake",
+            "policyholder"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "assigned",
+          "action": "assign",
+          "allowedRoles": [
+            "claim_intake",
+            "claim_reviewer"
+          ]
+        },
+        {
+          "from": "assigned",
+          "to": "closed",
+          "action": "complete",
+          "allowedRoles": [
+            "claim_reviewer",
+            "chief_approver"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "claim_intake"
+          ]
+        }
       ]
     },
     {
       "entity": "loss_assessment",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "查勘中" },
-        { "id": "submitted", "category": "active", "label": "已定损提交" },
-        { "id": "confirmed", "category": "terminal", "label": "已核价归档" },
-        { "id": "cancelled", "category": "terminal", "label": "已作废" },
-        { "id": "amended", "category": "terminal", "label": "已复勘升版" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "查勘中"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已定损提交"
+        },
+        {
+          "id": "confirmed",
+          "category": "terminal",
+          "label": "已核价归档"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已复勘升版"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "submitted", "action": "post", "allowedRoles": ["field_adjuster"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["field_adjuster", "claim_reviewer"] },
-        { "from": "submitted", "to": "confirmed", "action": "confirm", "allowedRoles": ["claim_reviewer", "chief_approver"] },
-        { "from": "submitted", "to": "amended", "action": "amend", "allowedRoles": ["field_adjuster"] }
+        {
+          "from": "draft",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "field_adjuster"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "field_adjuster",
+            "claim_reviewer"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "confirmed",
+          "action": "confirm",
+          "allowedRoles": [
+            "claim_reviewer",
+            "chief_approver"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "field_adjuster"
+          ]
+        }
       ]
     },
     {
       "entity": "claim_adjudication",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "核赔草稿" },
-        { "id": "pending_approval", "category": "active", "label": "待主管复核" },
-        { "id": "approved", "category": "active", "label": "复核通过" },
-        { "id": "rejected", "category": "terminal", "label": "已拒赔" },
-        { "id": "submitted", "category": "terminal", "label": "已核定结案" },
-        { "id": "cancelled", "category": "terminal", "label": "已作废" },
-        { "id": "amended", "category": "terminal", "label": "已重核升版" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "核赔草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待主管复核"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "复核通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已拒赔"
+        },
+        {
+          "id": "submitted",
+          "category": "terminal",
+          "label": "已核定结案"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已作废"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已重核升版"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_approval", "action": "submit_for_approval", "allowedRoles": ["claim_reviewer"] },
-        { "from": "draft", "to": "submitted", "action": "post", "allowedRoles": ["claim_reviewer"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["claim_reviewer"] },
-        { "from": "pending_approval", "to": "approved", "action": "approve", "allowedRoles": ["chief_approver"] },
-        { "from": "pending_approval", "to": "rejected", "action": "reject", "allowedRoles": ["chief_approver"] },
-        { "from": "approved", "to": "submitted", "action": "post", "allowedRoles": ["claim_reviewer", "chief_approver"] },
-        { "from": "approved", "to": "amended", "action": "amend", "allowedRoles": ["chief_approver"] }
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "allowedRoles": [
+            "claim_reviewer"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "claim_reviewer"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "claim_reviewer"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "chief_approver"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "rejected",
+          "action": "reject",
+          "allowedRoles": [
+            "chief_approver"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "claim_reviewer",
+            "chief_approver"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "chief_approver"
+          ]
+        }
       ]
     },
     {
       "entity": "claim_payout_notice",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "待通知" },
-        { "id": "submitted", "category": "active", "label": "已通知待确认" },
-        { "id": "settled", "category": "terminal", "label": "已结案归档" },
-        { "id": "cancelled", "category": "terminal", "label": "已撤回" },
-        { "id": "amended", "category": "terminal", "label": "已修订重发" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "待通知"
+        },
+        {
+          "id": "submitted",
+          "category": "active",
+          "label": "已通知待确认"
+        },
+        {
+          "id": "settled",
+          "category": "terminal",
+          "label": "已结案归档"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已撤回"
+        },
+        {
+          "id": "amended",
+          "category": "terminal",
+          "label": "已修订重发"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "submitted", "action": "post", "allowedRoles": ["claim_reviewer", "chief_approver"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel", "allowedRoles": ["chief_approver"] },
-        { "from": "submitted", "to": "settled", "action": "complete", "allowedRoles": ["claim_reviewer", "chief_approver"] },
-        { "from": "submitted", "to": "amended", "action": "amend", "allowedRoles": ["chief_approver"] }
+        {
+          "from": "draft",
+          "to": "submitted",
+          "action": "post",
+          "allowedRoles": [
+            "claim_reviewer",
+            "chief_approver"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "chief_approver"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "settled",
+          "action": "complete",
+          "allowedRoles": [
+            "claim_reviewer",
+            "chief_approver"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "amended",
+          "action": "amend",
+          "allowedRoles": [
+            "chief_approver"
+          ]
+        }
       ]
     }
   ],
@@ -503,62 +771,294 @@
     {
       "role": "claim_intake",
       "permissions": [
-        { "entity": "insurance_product", "actions": ["read"] },
-        { "entity": "policy_contract", "actions": ["read"] },
-        { "entity": "hospital_repair_network", "actions": ["read"] },
-        { "entity": "claim_rule_config", "actions": ["read"] },
-        { "entity": "fnol_report", "actions": ["create", "read", "update", "post", "assign", "cancel", "amend"] },
-        { "entity": "loss_assessment", "actions": ["read"] },
-        { "entity": "claim_adjudication", "actions": ["read"] },
-        { "entity": "claim_payout_notice", "actions": ["read"] }
+        {
+          "entity": "insurance_product",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "policy_contract",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "hospital_repair_network",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "claim_rule_config",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "fnol_report",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "post",
+            "assign",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "loss_assessment",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "claim_adjudication",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "claim_payout_notice",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     },
     {
       "role": "field_adjuster",
       "permissions": [
-        { "entity": "insurance_product", "actions": ["read"] },
-        { "entity": "policy_contract", "actions": ["read"] },
-        { "entity": "hospital_repair_network", "actions": ["read"] },
-        { "entity": "claim_rule_config", "actions": ["read"] },
-        { "entity": "fnol_report", "actions": ["read"] },
-        { "entity": "loss_assessment", "actions": ["create", "read", "update", "post", "cancel", "amend"] },
-        { "entity": "claim_adjudication", "actions": ["read"] },
-        { "entity": "claim_payout_notice", "actions": ["read"] }
+        {
+          "entity": "insurance_product",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "policy_contract",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "hospital_repair_network",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "claim_rule_config",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "fnol_report",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "loss_assessment",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "post",
+            "cancel",
+            "amend"
+          ]
+        },
+        {
+          "entity": "claim_adjudication",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "claim_payout_notice",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     },
     {
       "role": "claim_reviewer",
       "permissions": [
-        { "entity": "insurance_product", "actions": ["create", "read", "update"] },
-        { "entity": "policy_contract", "actions": ["create", "read", "update"] },
-        { "entity": "hospital_repair_network", "actions": ["create", "read", "update"] },
-        { "entity": "claim_rule_config", "actions": ["read"] },
-        { "entity": "fnol_report", "actions": ["read", "assign", "complete"] },
-        { "entity": "loss_assessment", "actions": ["read", "confirm", "cancel"] },
-        { "entity": "claim_adjudication", "actions": ["create", "read", "update", "submit_for_approval", "post", "cancel"] },
-        { "entity": "claim_payout_notice", "actions": ["create", "read", "update", "post", "complete"] }
+        {
+          "entity": "insurance_product",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "policy_contract",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "hospital_repair_network",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "claim_rule_config",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "fnol_report",
+          "actions": [
+            "read",
+            "assign",
+            "complete"
+          ]
+        },
+        {
+          "entity": "loss_assessment",
+          "actions": [
+            "read",
+            "confirm",
+            "cancel"
+          ]
+        },
+        {
+          "entity": "claim_adjudication",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "post",
+            "cancel"
+          ]
+        },
+        {
+          "entity": "claim_payout_notice",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "post",
+            "complete"
+          ]
+        }
       ]
     },
     {
       "role": "chief_approver",
       "permissions": [
-        { "entity": "insurance_product", "actions": ["create", "read", "update"] },
-        { "entity": "policy_contract", "actions": ["create", "read", "update"] },
-        { "entity": "hospital_repair_network", "actions": ["create", "read", "update"] },
-        { "entity": "claim_rule_config", "actions": ["read", "update"] },
-        { "entity": "fnol_report", "actions": ["read", "complete"] },
-        { "entity": "loss_assessment", "actions": ["read", "confirm"] },
-        { "entity": "claim_adjudication", "actions": ["read", "approve", "reject", "post", "amend"] },
-        { "entity": "claim_payout_notice", "actions": ["create", "read", "post", "complete", "cancel", "amend"] }
+        {
+          "entity": "insurance_product",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "policy_contract",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "hospital_repair_network",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "claim_rule_config",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "fnol_report",
+          "actions": [
+            "read",
+            "complete"
+          ]
+        },
+        {
+          "entity": "loss_assessment",
+          "actions": [
+            "read",
+            "confirm"
+          ]
+        },
+        {
+          "entity": "claim_adjudication",
+          "actions": [
+            "read",
+            "approve",
+            "reject",
+            "post",
+            "amend"
+          ]
+        },
+        {
+          "entity": "claim_payout_notice",
+          "actions": [
+            "create",
+            "read",
+            "post",
+            "complete",
+            "cancel",
+            "amend"
+          ]
+        }
       ]
     },
     {
       "role": "policyholder",
       "permissions": [
-        { "entity": "policy_contract", "actions": ["read"] },
-        { "entity": "hospital_repair_network", "actions": ["read"] },
-        { "entity": "fnol_report", "actions": ["create", "read", "update", "post", "cancel"] },
-        { "entity": "claim_payout_notice", "actions": ["read"] }
+        {
+          "entity": "policy_contract",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "hospital_repair_network",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "fnol_report",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "post",
+            "cancel"
+          ]
+        },
+        {
+          "entity": "claim_payout_notice",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     }
   ],
@@ -566,8 +1066,14 @@
     {
       "id": "WF-IC-01",
       "name": "报案立案并派工查勘",
-      "actors": ["claim_intake", "policyholder"],
-      "entities": ["policy_contract", "fnol_report"],
+      "actors": [
+        "claim_intake",
+        "policyholder"
+      ],
+      "entities": [
+        "policy_contract",
+        "fnol_report"
+      ],
       "sourceState": "draft",
       "targetState": "submitted",
       "transitionAction": "post"
@@ -575,8 +1081,13 @@
     {
       "id": "WF-IC-02",
       "name": "现场查勘定损提交",
-      "actors": ["field_adjuster"],
-      "entities": ["fnol_report", "loss_assessment"],
+      "actors": [
+        "field_adjuster"
+      ],
+      "entities": [
+        "fnol_report",
+        "loss_assessment"
+      ],
       "sourceState": "draft",
       "targetState": "submitted",
       "transitionAction": "post"
@@ -584,8 +1095,14 @@
     {
       "id": "WF-IC-03",
       "name": "超阈值核赔升级审批",
-      "actors": ["claim_reviewer", "chief_approver"],
-      "entities": ["loss_assessment", "claim_adjudication"],
+      "actors": [
+        "claim_reviewer",
+        "chief_approver"
+      ],
+      "entities": [
+        "loss_assessment",
+        "claim_adjudication"
+      ],
       "sourceState": "pending_approval",
       "targetState": "approved",
       "transitionAction": "approve"
@@ -593,8 +1110,14 @@
     {
       "id": "WF-IC-04",
       "name": "签发赔付结案通知",
-      "actors": ["claim_reviewer", "chief_approver"],
-      "entities": ["claim_adjudication", "claim_payout_notice"],
+      "actors": [
+        "claim_reviewer",
+        "chief_approver"
+      ],
+      "entities": [
+        "claim_adjudication",
+        "claim_payout_notice"
+      ],
       "sourceState": "draft",
       "targetState": "submitted",
       "transitionAction": "post"
@@ -609,8 +1132,18 @@
       "primaryEntity": "*",
       "mutationScope": "none",
       "templateCapability": "dashboard-analytics",
-      "roles": ["claim_intake", "field_adjuster", "claim_reviewer", "chief_approver"],
-      "entities": ["fnol_report", "loss_assessment", "claim_adjudication", "claim_payout_notice"]
+      "roles": [
+        "claim_intake",
+        "field_adjuster",
+        "claim_reviewer",
+        "chief_approver"
+      ],
+      "entities": [
+        "fnol_report",
+        "loss_assessment",
+        "claim_adjudication",
+        "claim_payout_notice"
+      ]
     },
     {
       "moduleId": "ic-approvals",
@@ -620,8 +1153,12 @@
       "primaryEntity": "*",
       "mutationScope": "approve_only",
       "templateCapability": "agent-approvals",
-      "roles": ["chief_approver"],
-      "entities": ["claim_adjudication"]
+      "roles": [
+        "chief_approver"
+      ],
+      "entities": [
+        "claim_adjudication"
+      ]
     },
     {
       "moduleId": "master-insurance-product",
@@ -631,8 +1168,15 @@
       "primaryEntity": "insurance_product",
       "mutationScope": "manage_document",
       "templateCapability": "tree-table",
-      "roles": ["claim_intake", "field_adjuster", "claim_reviewer", "chief_approver"],
-      "entities": ["insurance_product"]
+      "roles": [
+        "claim_intake",
+        "field_adjuster",
+        "claim_reviewer",
+        "chief_approver"
+      ],
+      "entities": [
+        "insurance_product"
+      ]
     },
     {
       "moduleId": "master-policy-contract",
@@ -642,8 +1186,16 @@
       "primaryEntity": "policy_contract",
       "mutationScope": "manage_document",
       "templateCapability": "form-master-detail",
-      "roles": ["claim_intake", "field_adjuster", "claim_reviewer", "chief_approver"],
-      "entities": ["policy_contract", "insurance_product"]
+      "roles": [
+        "claim_intake",
+        "field_adjuster",
+        "claim_reviewer",
+        "chief_approver"
+      ],
+      "entities": [
+        "policy_contract",
+        "insurance_product"
+      ]
     },
     {
       "moduleId": "master-network",
@@ -653,8 +1205,15 @@
       "primaryEntity": "hospital_repair_network",
       "mutationScope": "manage_document",
       "templateCapability": "list-inline-edit",
-      "roles": ["claim_intake", "field_adjuster", "claim_reviewer", "chief_approver"],
-      "entities": ["hospital_repair_network"]
+      "roles": [
+        "claim_intake",
+        "field_adjuster",
+        "claim_reviewer",
+        "chief_approver"
+      ],
+      "entities": [
+        "hospital_repair_network"
+      ]
     },
     {
       "moduleId": "master-claim-rule",
@@ -664,8 +1223,13 @@
       "primaryEntity": "claim_rule_config",
       "mutationScope": "manage_document",
       "templateCapability": "form-settings-tabs",
-      "roles": ["claim_reviewer", "chief_approver"],
-      "entities": ["claim_rule_config"]
+      "roles": [
+        "claim_reviewer",
+        "chief_approver"
+      ],
+      "entities": [
+        "claim_rule_config"
+      ]
     },
     {
       "moduleId": "doc-fnol-report",
@@ -675,8 +1239,16 @@
       "primaryEntity": "fnol_report",
       "mutationScope": "manage_document",
       "templateCapability": "form-master-detail",
-      "roles": ["claim_intake", "claim_reviewer", "chief_approver"],
-      "entities": ["fnol_report", "policy_contract", "hospital_repair_network"]
+      "roles": [
+        "claim_intake",
+        "claim_reviewer",
+        "chief_approver"
+      ],
+      "entities": [
+        "fnol_report",
+        "policy_contract",
+        "hospital_repair_network"
+      ]
     },
     {
       "moduleId": "doc-loss-assessment",
@@ -686,8 +1258,15 @@
       "primaryEntity": "loss_assessment",
       "mutationScope": "manage_document",
       "templateCapability": "form-master-detail",
-      "roles": ["field_adjuster", "claim_reviewer", "chief_approver"],
-      "entities": ["loss_assessment", "hospital_repair_network"]
+      "roles": [
+        "field_adjuster",
+        "claim_reviewer",
+        "chief_approver"
+      ],
+      "entities": [
+        "loss_assessment",
+        "hospital_repair_network"
+      ]
     },
     {
       "moduleId": "doc-claim-adjudication",
@@ -697,8 +1276,14 @@
       "primaryEntity": "claim_adjudication",
       "mutationScope": "manage_document",
       "templateCapability": "advanced-detail",
-      "roles": ["claim_reviewer", "chief_approver"],
-      "entities": ["claim_adjudication", "claim_rule_config"]
+      "roles": [
+        "claim_reviewer",
+        "chief_approver"
+      ],
+      "entities": [
+        "claim_adjudication",
+        "claim_rule_config"
+      ]
     },
     {
       "moduleId": "doc-payout-notice",
@@ -708,15 +1293,37 @@
       "primaryEntity": "claim_payout_notice",
       "mutationScope": "manage_document",
       "templateCapability": "split-master-detail",
-      "roles": ["claim_reviewer", "chief_approver"],
-      "entities": ["claim_payout_notice", "policy_contract"]
+      "roles": [
+        "claim_reviewer",
+        "chief_approver"
+      ],
+      "entities": [
+        "claim_payout_notice",
+        "policy_contract"
+      ]
     }
   ],
   "mobileBottomTabs": [
-    { "id": "tab-workbench", "label": "工作台", "route": "/" },
-    { "id": "tab-inbox", "label": "待办", "route": "/inbox" },
-    { "id": "tab-notifications", "label": "消息", "route": "/notifications" },
-    { "id": "tab-profile", "label": "我的", "route": "/profile" }
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
   ],
   "mobileBindings": [
     {
@@ -725,8 +1332,18 @@
       "scenario": "workbench",
       "route": "/",
       "templateCapability": "app-launcher",
-      "roles": ["claim_intake", "field_adjuster", "claim_reviewer", "chief_approver", "policyholder"],
-      "entities": ["fnol_report", "loss_assessment", "claim_adjudication"]
+      "roles": [
+        "claim_intake",
+        "field_adjuster",
+        "claim_reviewer",
+        "chief_approver",
+        "policyholder"
+      ],
+      "entities": [
+        "fnol_report",
+        "loss_assessment",
+        "claim_adjudication"
+      ]
     },
     {
       "moduleId": "m-ic-inbox",
@@ -734,8 +1351,17 @@
       "scenario": "todo-inbox",
       "route": "/inbox",
       "templateCapability": "todo-task-list",
-      "roles": ["claim_intake", "field_adjuster", "claim_reviewer", "chief_approver"],
-      "entities": ["fnol_report", "loss_assessment", "claim_adjudication"]
+      "roles": [
+        "claim_intake",
+        "field_adjuster",
+        "claim_reviewer",
+        "chief_approver"
+      ],
+      "entities": [
+        "fnol_report",
+        "loss_assessment",
+        "claim_adjudication"
+      ]
     },
     {
       "moduleId": "m-ic-notifications",
@@ -743,8 +1369,17 @@
       "scenario": "notifications",
       "route": "/notifications",
       "templateCapability": "notification-center",
-      "roles": ["claim_intake", "field_adjuster", "claim_reviewer", "chief_approver", "policyholder"],
-      "entities": ["fnol_report", "claim_payout_notice"]
+      "roles": [
+        "claim_intake",
+        "field_adjuster",
+        "claim_reviewer",
+        "chief_approver",
+        "policyholder"
+      ],
+      "entities": [
+        "fnol_report",
+        "claim_payout_notice"
+      ]
     },
     {
       "moduleId": "m-ic-profile",
@@ -752,8 +1387,16 @@
       "scenario": "profile",
       "route": "/profile",
       "templateCapability": "profile-center",
-      "roles": ["claim_intake", "field_adjuster", "claim_reviewer", "chief_approver", "policyholder"],
-      "entities": ["policy_contract"]
+      "roles": [
+        "claim_intake",
+        "field_adjuster",
+        "claim_reviewer",
+        "chief_approver",
+        "policyholder"
+      ],
+      "entities": [
+        "policy_contract"
+      ]
     },
     {
       "moduleId": "m-ic-approval-action",
@@ -761,8 +1404,12 @@
       "scenario": "approval-action",
       "route": "/approvals/action",
       "templateCapability": "approval-decision",
-      "roles": ["chief_approver"],
-      "entities": ["claim_adjudication"]
+      "roles": [
+        "chief_approver"
+      ],
+      "entities": [
+        "claim_adjudication"
+      ]
     },
     {
       "moduleId": "m-ic-fnol-new",
@@ -770,8 +1417,14 @@
       "scenario": "fnol-new",
       "route": "/fnol/new",
       "templateCapability": "step-wizard",
-      "roles": ["claim_intake", "policyholder"],
-      "entities": ["fnol_report", "policy_contract"]
+      "roles": [
+        "claim_intake",
+        "policyholder"
+      ],
+      "entities": [
+        "fnol_report",
+        "policy_contract"
+      ]
     },
     {
       "moduleId": "m-ic-loss-assess",
@@ -779,8 +1432,13 @@
       "scenario": "loss-assess",
       "route": "/loss-assessment/new",
       "templateCapability": "photo-evidence",
-      "roles": ["field_adjuster"],
-      "entities": ["loss_assessment", "fnol_report"]
+      "roles": [
+        "field_adjuster"
+      ],
+      "entities": [
+        "loss_assessment",
+        "fnol_report"
+      ]
     },
     {
       "moduleId": "m-ic-adjudication-edit",
@@ -788,8 +1446,14 @@
       "scenario": "adjudication-edit",
       "route": "/adjudication/edit",
       "templateCapability": "line-item-subtable-form",
-      "roles": ["claim_reviewer", "chief_approver"],
-      "entities": ["claim_adjudication", "loss_assessment"]
+      "roles": [
+        "claim_reviewer",
+        "chief_approver"
+      ],
+      "entities": [
+        "claim_adjudication",
+        "loss_assessment"
+      ]
     },
     {
       "moduleId": "m-ic-policy-detail",
@@ -797,8 +1461,16 @@
       "scenario": "policy-detail",
       "route": "/policy/detail",
       "templateCapability": "document-flow-detail",
-      "roles": ["claim_intake", "field_adjuster", "claim_reviewer", "chief_approver", "policyholder"],
-      "entities": ["policy_contract"]
+      "roles": [
+        "claim_intake",
+        "field_adjuster",
+        "claim_reviewer",
+        "chief_approver",
+        "policyholder"
+      ],
+      "entities": [
+        "policy_contract"
+      ]
     },
     {
       "moduleId": "m-ic-payout-result",
@@ -806,8 +1478,14 @@
       "scenario": "payout-result",
       "route": "/payout/result",
       "templateCapability": "operation-result",
-      "roles": ["claim_reviewer", "chief_approver", "policyholder"],
-      "entities": ["claim_payout_notice"]
+      "roles": [
+        "claim_reviewer",
+        "chief_approver",
+        "policyholder"
+      ],
+      "entities": [
+        "claim_payout_notice"
+      ]
     }
   ],
   "mobileWorkbenchTiles": [
@@ -815,7 +1493,10 @@
       "tileId": "tile-fnol-new",
       "label": "报案登记",
       "group": "理赔受理",
-      "roles": ["claim_intake", "policyholder"],
+      "roles": [
+        "claim_intake",
+        "policyholder"
+      ],
       "dutyType": "create_document",
       "targetRoute": "/fnol/new",
       "targetEntity": "fnol_report"
@@ -824,7 +1505,9 @@
       "tileId": "tile-loss-assess",
       "label": "查勘定损",
       "group": "现场作业",
-      "roles": ["field_adjuster"],
+      "roles": [
+        "field_adjuster"
+      ],
       "dutyType": "scan_execute",
       "targetRoute": "/loss-assessment/new",
       "targetEntity": "loss_assessment"
@@ -833,7 +1516,10 @@
       "tileId": "tile-adjudication-edit",
       "label": "核赔核算",
       "group": "核赔审核",
-      "roles": ["claim_reviewer", "chief_approver"],
+      "roles": [
+        "claim_reviewer",
+        "chief_approver"
+      ],
       "dutyType": "create_document",
       "targetRoute": "/adjudication/edit",
       "targetEntity": "claim_adjudication"
@@ -842,25 +1528,87 @@
       "tileId": "tile-approval-action",
       "label": "超额核赔审批",
       "group": "审批协同",
-      "roles": ["chief_approver"],
+      "roles": [
+        "chief_approver"
+      ],
       "dutyType": "approve",
       "targetRoute": "/approvals/action",
       "targetEntity": "claim_adjudication"
     }
   ],
   "mockRelations": [
-    { "from": "insurance_product", "to": "policy_contract", "foreignKey": "productId", "type": "1:N" },
-    { "from": "insurance_product", "to": "policy_contract", "foreignKey": "riderCoverages.productId", "type": "1:N" },
-    { "from": "policy_contract", "to": "fnol_report", "foreignKey": "policyId", "type": "1:N" },
-    { "from": "hospital_repair_network", "to": "fnol_report", "foreignKey": "networkId", "type": "1:N" },
-    { "from": "fnol_report", "to": "loss_assessment", "foreignKey": "fnolReportId", "type": "1:N" },
-    { "from": "policy_contract", "to": "loss_assessment", "foreignKey": "policyId", "type": "1:N" },
-    { "from": "hospital_repair_network", "to": "loss_assessment", "foreignKey": "networkId", "type": "1:N" },
-    { "from": "loss_assessment", "to": "claim_adjudication", "foreignKey": "lossAssessmentId", "type": "1:N" },
-    { "from": "fnol_report", "to": "claim_adjudication", "foreignKey": "fnolReportId", "type": "1:N" },
-    { "from": "policy_contract", "to": "claim_adjudication", "foreignKey": "policyId", "type": "1:N" },
-    { "from": "claim_adjudication", "to": "claim_payout_notice", "foreignKey": "adjudicationId", "type": "1:1" },
-    { "from": "policy_contract", "to": "claim_payout_notice", "foreignKey": "policyId", "type": "1:N" }
+    {
+      "from": "insurance_product",
+      "to": "policy_contract",
+      "foreignKey": "productId",
+      "type": "1:N"
+    },
+    {
+      "from": "insurance_product",
+      "to": "policy_contract",
+      "foreignKey": "riderCoverages.productId",
+      "type": "1:N"
+    },
+    {
+      "from": "policy_contract",
+      "to": "fnol_report",
+      "foreignKey": "policyId",
+      "type": "1:N"
+    },
+    {
+      "from": "hospital_repair_network",
+      "to": "fnol_report",
+      "foreignKey": "networkId",
+      "type": "1:N"
+    },
+    {
+      "from": "fnol_report",
+      "to": "loss_assessment",
+      "foreignKey": "fnolReportId",
+      "type": "1:N"
+    },
+    {
+      "from": "policy_contract",
+      "to": "loss_assessment",
+      "foreignKey": "policyId",
+      "type": "1:N"
+    },
+    {
+      "from": "hospital_repair_network",
+      "to": "loss_assessment",
+      "foreignKey": "networkId",
+      "type": "1:N"
+    },
+    {
+      "from": "loss_assessment",
+      "to": "claim_adjudication",
+      "foreignKey": "lossAssessmentId",
+      "type": "1:N"
+    },
+    {
+      "from": "fnol_report",
+      "to": "claim_adjudication",
+      "foreignKey": "fnolReportId",
+      "type": "1:N"
+    },
+    {
+      "from": "policy_contract",
+      "to": "claim_adjudication",
+      "foreignKey": "policyId",
+      "type": "1:N"
+    },
+    {
+      "from": "claim_adjudication",
+      "to": "claim_payout_notice",
+      "foreignKey": "adjudicationId",
+      "type": "1:1"
+    },
+    {
+      "from": "policy_contract",
+      "to": "claim_payout_notice",
+      "foreignKey": "policyId",
+      "type": "1:N"
+    }
   ],
   "orchestrations": [
     {
@@ -892,25 +1640,36 @@
     {
       "id": "AC-IC-01",
       "summary": "健康险报案按when规则展示医院诊断并强制病历发票附件",
-      "roles": ["claim_intake", "policyholder"],
+      "roles": [
+        "claim_intake",
+        "policyholder"
+      ],
       "expected": "claimType=medical 时必填 hospitalName/diagnosisCode 并要求 medicalInvoiceDocs >= 1"
     },
     {
       "id": "AC-IC-02",
       "summary": "车险报案按when规则展示车牌并强制现场定损照片",
-      "roles": ["claim_intake", "field_adjuster"],
+      "roles": [
+        "claim_intake",
+        "field_adjuster"
+      ],
       "expected": "claimType=auto 时必填 plateNo 并要求 autoScenePhotos >= 1"
     },
     {
       "id": "AC-IC-03",
       "summary": "查勘定损缺少现场实拍图时硬拦截提交",
-      "roles": ["field_adjuster"],
+      "roles": [
+        "field_adjuster"
+      ],
       "expected": "scenePhotos 为空时触发 CR-LOSS-SCENE-PHOTOS 拦截"
     },
     {
       "id": "AC-IC-04",
       "summary": "超阈值核赔单禁止跳过审批主管复核直接提交",
-      "roles": ["claim_reviewer", "chief_approver"],
+      "roles": [
+        "claim_reviewer",
+        "chief_approver"
+      ],
       "expected": "claimAmount > escalationThresholdAmount 时强制流转 pending_approval -> approved -> submitted"
     }
   ],
@@ -986,5 +1745,6 @@
     "payable_ledger_entry",
     "会计分录",
     "盘点单"
-  ]
+  ],
+  "shortName": "理赔管理中心"
 }
