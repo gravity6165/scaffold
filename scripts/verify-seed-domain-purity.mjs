@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { generateSeedData } from './lib/compose-seed-compiler.mjs';
+import { generateSeedData, inferFieldTypeFromName } from './lib/compose-seed-compiler.mjs';
 import { checkSeedInvariants, detectInstanceDomain } from './lib/instance-domain-checks.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -92,9 +92,29 @@ function runSelfTest() {
   const domainOk = detectInstanceDomain('agri-supply-trace 农资供应链采购与产地溯源平台') === 'agri'
     && detectInstanceDomain('engineering-progress-billing-oa 工程总包进度款审批') === 'engineering'
     && detectInstanceDomain('auto-parts-mes-takt 汽车零部件离散制造报工') === 'manufacturing'
-    && detectInstanceDomain('wms-wave-picking-cycle 波次拣货与动态盘点') === 'wms';
-  const passed = redOk && greenOk && forbiddenOk && insOk && domainOk;
-  console.log(`${passed ? 'PASS' : 'FAIL'} seed-domain-purity self-test (red=${redOk} green=${greenOk} forbidden=${forbiddenOk} ins=${insOk} domain=${domainOk})`);
+    && detectInstanceDomain('wms-wave-picking-cycle 波次拣货与动态盘点') === 'wms'
+    && detectInstanceDomain('srm-supplier-portal 供应商协同采购平台') === 'srm'
+    && detectInstanceDomain('eam-equipment-maintenance 设备资产与维保') === 'eam'
+    && detectInstanceDomain('qms-quality-inspection 质量检验与不合格品处理') === 'qms'
+    && detectInstanceDomain('bi-executive-dashboard 经营分析BI看板') === 'bi'
+    && detectInstanceDomain('tms-freight-dispatch 运输管理与干线调度') === 'tms'
+    && detectInstanceDomain('tms-logistics-dispatch 物流运输调度中心') === 'tms';
+  const fieldTypeOk = inferFieldTypeFromName('issuedQty') === 'number'
+    && inferFieldTypeFromName('signoffRequiredCount') === 'number'
+    && inferFieldTypeFromName('downtimeMinutes') === 'number'
+    && inferFieldTypeFromName('unitCost') === 'number'
+    && inferFieldTypeFromName('scrapPct') === 'number'
+    && inferFieldTypeFromName('taxAmount') === 'number'
+    && inferFieldTypeFromName('yieldRate') === 'number'
+    && inferFieldTypeFromName('isApproved') === 'boolean'
+    && inferFieldTypeFromName('approvalFlag') === 'boolean'
+    && inferFieldTypeFromName('isConfirmed') === 'boolean'
+    && inferFieldTypeFromName('qcConfirmed') === 'boolean'
+    && inferFieldTypeFromName('isAccurate') === 'boolean'
+    && inferFieldTypeFromName('hasStorage') === 'boolean'
+    && inferFieldTypeFromName('planTime') === 'datetime';
+  const passed = redOk && greenOk && forbiddenOk && insOk && domainOk && fieldTypeOk;
+  console.log(`${passed ? 'PASS' : 'FAIL'} seed-domain-purity self-test (red=${redOk} green=${greenOk} forbidden=${forbiddenOk} ins=${insOk} domain=${domainOk} fieldType=${fieldTypeOk})`);
   process.exit(passed ? 0 : 1);
 }
 

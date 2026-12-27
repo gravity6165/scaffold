@@ -1893,15 +1893,17 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
                       </div>
                       <div className="divide-y divide-[var(--m-divider)]">
                         {group.items.map((tile) => (
-                          <button
+                          <MobileButton
                             key={tile.id}
-                            type="button"
+                            tone="ghost"
+                            size="small"
+                            block
                             onClick={() => setL2View({ kind: 'entity-list', entityKey: tile.entityKey })}
-                            className="flex w-full items-center justify-between py-2 text-left text-[13px] text-[var(--m-text-primary)]"
+                            className="flex h-auto min-h-[40px] w-full items-center justify-between rounded-none px-0 py-2 text-left text-[13px] font-normal text-[var(--m-text-primary)]"
                           >
                             <span>{tile.label}</span>
                             <ChevronRight className="h-3.5 w-3.5 text-[var(--m-text-secondary)]" />
-                          </button>
+                          </MobileButton>
                         ))}
                       </div>
                     </section>
@@ -1933,15 +1935,17 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
                 roles.map((r) => {
                   const isActive = r.id === snapshot.activeRole;
                   return (
-                    <button
+                    <MobileButton
                       key={r.id}
-                      type="button"
+                      tone="ghost"
+                      size="medium"
+                      block
                       onClick={() => {
                         store.setActiveRole(r.id);
                         showToast(`已切换至角色：${r.label}`, 'info');
                       }}
                       className={cn(
-                        'flex w-full items-center justify-between rounded-lg border p-3 text-left transition-colors',
+                        'flex h-auto w-full items-center justify-between rounded-lg border p-3 text-left font-normal transition-colors',
                         isActive
                           ? 'border-[var(--brand-primary)] bg-[var(--brand-primary-soft)]'
                           : 'border-[var(--m-border)] bg-[var(--m-surface)]'
@@ -1961,7 +1965,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
                       >
                         {isActive ? '当前角色' : '切换'}
                       </span>
-                    </button>
+                    </MobileButton>
                   );
                 })
               ))}

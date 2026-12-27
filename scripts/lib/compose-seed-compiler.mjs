@@ -11,24 +11,28 @@ export function deterministicHash(input) {
 }
 
 export function inferFieldTypeFromName(name) {
-  const lower = String(name || '').toLowerCase();
-  if (lower.startsWith('is') || lower.startsWith('has') || lower.startsWith('allow') || lower.startsWith('require') || lower.startsWith('auto') || lower.includes('capable') || lower.includes('managed') || lower.includes('splittable') || lower.includes('replaceable') || lower.includes('optional') || lower.includes('aftercutoff') || lower.includes('required') || lower.includes('sensitive') || lower.includes('conflict') && lower.startsWith('has')) {
+  const raw = String(name || '');
+  const lower = raw.toLowerCase();
+  if (lower.endsWith('ids') || lower.endsWith('tags') || lower.endsWith('stages') || lower.endsWith('flags')) {
+    return 'array<string>';
+  }
+  if (lower === 'id' || lower.endsWith('id') || lower.endsWith('code') || lower.endsWith('no') || lower.endsWith('name')) {
+    return 'string';
+  }
+  if (/(?:^|_)(?:qty|quantity|count|minutes|minute|amount|amt|rate|pct|percent|cost|price|hours|grams|weight|kcal|rating|versionno|level|days|temp|offset|deductible|threshold|score|sizekb|age)$/i.test(raw) || /(?:Qty|Quantity|Count|Minutes|Minute|Amount|Amt|Rate|Pct|Percent|Cost|Price|Hours|Grams|Weight|Kcal|Rating|VersionNo|Level|Days|Temp|Offset|Deductible|Threshold|Score|SizeKb|Age)$/.test(raw)) {
+    return 'number';
+  }
+  if (/^is(?:[A-Z_]|$)/.test(raw) || lower.endsWith('flag') || lower.endsWith('confirmed') || lower.startsWith('has') || lower.startsWith('allow') || lower.startsWith('require') || lower.startsWith('auto') || lower.includes('capable') || lower.includes('managed') || lower.includes('splittable') || lower.includes('replaceable') || lower.includes('optional') || lower.includes('aftercutoff') || lower.includes('required') || lower.includes('sensitive') || (lower.includes('conflict') && lower.startsWith('has'))) {
     return 'boolean';
   }
-  if (lower.endsWith('at') || lower.includes('timestamp')) {
+  if (lower.endsWith('at') || lower.includes('timestamp') || lower.endsWith('time')) {
     return 'datetime';
   }
   if (lower.endsWith('date') || lower === 'effectivefrom' || lower === 'effectiveto') {
     return 'date';
   }
-  if (lower === 'id' || lower.endsWith('id') || lower.endsWith('code') || lower.endsWith('no') || lower.endsWith('name')) {
-    return 'string';
-  }
-  if (lower.includes('qty') || lower.includes('count') || lower.includes('amount') || lower.includes('price') || lower.includes('rate') || lower.includes('hours') || lower.includes('grams') || lower.includes('weight') || lower.includes('kcal') || lower.includes('rating') || lower.includes('versionno') || lower.includes('level') || lower.includes('order') || lower.includes('days') || lower.includes('temp') || lower.includes('offset') || lower.includes('deductible') || lower.includes('threshold') || lower.includes('percent') || lower.includes('score') || lower.includes('sizekb') || lower.includes('age')) {
+  if (lower.includes('qty') || lower.includes('count') || lower.includes('amount') || lower.includes('price') || lower.includes('rate') || lower.includes('hours') || lower.includes('grams') || lower.includes('weight') || lower.includes('kcal') || lower.includes('rating') || lower.includes('versionno') || lower.includes('level') || lower.includes('order') || lower.includes('days') || lower.includes('temp') || lower.includes('offset') || lower.includes('deductible') || lower.includes('threshold') || lower.includes('percent') || lower.includes('pct') || lower.includes('cost') || lower.includes('score') || lower.includes('sizekb') || lower.includes('age')) {
     return 'number';
-  }
-  if (lower.endsWith('ids') || lower.endsWith('tags') || lower.endsWith('stages') || lower.endsWith('flags')) {
-    return 'array<string>';
   }
   return 'string';
 }
@@ -569,6 +573,9 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     if (lower.includes('hours')) {
       return 4 + (h % 12) * 4;
     }
+    if (lower.includes('minutes') || lower.endsWith('minute')) {
+      return 5 + (h % 55);
+    }
     if (lower.includes('temp')) {
       return Number((2 + (h % 6) * 0.5).toFixed(1));
     }
@@ -795,7 +802,10 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return '2026';
   }
   if (lower.includes('plan') || lower.includes('template') || lower.includes('sop') || lower.includes('policy') || lower.includes('contract')) {
-    if (lower.includes('date') || lower.includes('time')) {
+    if (/(?:qty|count|minutes|minute|amount|amt|rate|pct|percent|cost|price|hours)$/.test(lower)) {
+      return 10 + (h % 50);
+    }
+    if (lower.includes('date') || (lower.includes('time') && !lower.includes('minutes') && !lower.includes('downtime'))) {
       return deterministicDate(`${entityId}:${name}`, rowIndex);
     }
     if (lower.includes('no') || lower.includes('code') || lower.includes('id')) {

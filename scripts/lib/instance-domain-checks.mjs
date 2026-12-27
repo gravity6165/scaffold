@@ -24,8 +24,13 @@ export function detectInstanceDomain(hintText) {
   if (/(?:retail|supermarket|grocery|store|pos|mart|shop|超市|零售|门店|便利店|商超)/.test(probe)) return 'retail';
   if (/(?:agri|agricultur|farm|crop|seed|fertiliz|pesticide|农资|农业|种植|产地|粮油|果蔬)/.test(probe)) return 'agri';
   if (/(?:insur|claim|policy|保险|理赔|保单)/.test(probe)) return 'insurance';
+  if (/(?:\bsrm\b|supplier.?rel|supplier.?portal|rfq|sourcing|vendor.?score|供应商协同|寻源|询报价|招投标|供方)/.test(probe)) return 'srm';
+  if (/(?:\beam\b|equipment.?maint|asset.?maint|preventive.?maint|spare.?part|cmms|设备资产|设备管理|预防性维保|维修工单|备品备件)/.test(probe)) return 'eam';
+  if (/(?:\bqms\b|quality.?inspect|nonconform|\bncr\b|\bcapa\b|iqc|oqc|ipqc|质量管理|质量检验|不合格品|客诉整改|纠正预防)/.test(probe)) return 'qms';
+  if (/(?:\bbi\b|business.?intel|analytics.?dash|executive.?dash|kpi.?dash|olap|经营分析|数据看板|驾驶舱|指标分析|bi看板)/.test(probe)) return 'bi';
+  if (/(?:\btms\b|transport(?:ation)?|freight|dispatch|carrier|waybill|shipment|干线|运输|运力|调度|承运商|运单|货运)/.test(probe)) return 'tms';
   if (/(?:manufacturing|\bmes\b|takt|andon|workstation|离散制造|节拍|安灯|工位|报工|产线)/.test(probe)) return 'manufacturing';
-  if (/(?:\bwms\b|logistics|wave.?pick|cross.?dock|cycle.?count|putaway|波次|拣货|越库|盘点|仓储|物流|库位)/.test(probe)) return 'wms';
+  if (/(?:\bwms\b|wave.?pick|cross.?dock|cycle.?count|putaway|warehouse.?mgmt|波次|拣货|越库|盘点|仓储|库位)/.test(probe)) return 'wms';
   if (/(?:engineering|\boa\b|\bbpm\b|progress.?billing|\bwbs\b|工程|总包|进度款|会签|审批)/.test(probe)) return 'engineering';
   if (/(?:erp|inventory|warehouse|supply)/.test(probe)) return 'erp';
   return 'general';
