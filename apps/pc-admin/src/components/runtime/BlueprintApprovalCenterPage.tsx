@@ -8,7 +8,7 @@ import { useToast } from '@/components/ui/ToastProvider';
 import type { ActiveBlueprintBundle } from './blueprintBundle';
 import { useBlueprintStore, type BlueprintRuntimeStore } from './blueprintRuntimeStore';
 import { extractApprovalDetailFields, formatAuditTimestamp, localizeAuditAction, resolveRoleLabel } from './surfaceFormatters';
-import { formatCellValue, getFieldLabel, inferRecordOwner, inferRecordTitle, resolveStatusLabel } from './surfaceHelpers';
+import { formatCellValue, getFieldLabel, inferRecordCode, inferRecordOwner, inferRecordTitle, resolveStatusLabel } from './surfaceHelpers';
 import type { PendingApprovalRow } from './universalSurfaceTypes';
 
 export function BlueprintApprovalCenterPage({
@@ -52,6 +52,7 @@ export function BlueprintApprovalCenterPage({
       entityKey: item.entityKey,
       entityLabel: bundle.entityLabels[item.entityKey] || item.entityLabel || item.entityKey,
       recordId: item.record.id,
+      displayCode: inferRecordCode(item.record),
       title: item.title || inferRecordTitle(item.record),
       owner: resolveRoleLabel(item.owner || inferRecordOwner(item.record), bundle.roles),
       status: resolveStatusLabel(item.entityKey, String(item.record.status ?? ''), bundle),
@@ -69,6 +70,7 @@ export function BlueprintApprovalCenterPage({
         entityKey: String(log.entityKey || ''),
         entityLabel: bundle.entityLabels[String(log.entityKey || '')] || String(log.entityKey || '审批单据'),
         recordId: String(log.recordId || '-'),
+        displayCode: String(log.recordId || '-'),
         title: String(log.note || localizeAuditAction(log.action) || '已办理审批'),
         owner: resolveRoleLabel(log.role || snapshot.activeRole || '当前角色', bundle.roles),
         status: localizeAuditAction(log.action || '已办理'),
@@ -89,9 +91,14 @@ export function BlueprintApprovalCenterPage({
     return rows.find((item) => item.id === selectedRow.recordId);
   }, [snapshot.records, selectedRow]);
 
+  const selectedDisplayCode = useMemo(
+    () => (selectedRecord ? inferRecordCode(selectedRecord) : selectedRow?.displayCode || selectedRow?.recordId || ''),
+    [selectedRecord, selectedRow]
+  );
+
   const detailFields = useMemo(
-    () => extractApprovalDetailFields(selectedRecord, selectedRow ? bundle.entityFieldLabels?.[selectedRow.entityKey] : undefined, bundle.roles, getFieldLabel, formatCellValue, selectedRow?.recordId),
-    [selectedRecord, selectedRow, bundle]
+    () => extractApprovalDetailFields(selectedRecord, selectedRow ? bundle.entityFieldLabels?.[selectedRow.entityKey] : undefined, bundle.roles, getFieldLabel, formatCellValue, selectedDisplayCode || selectedRow?.recordId),
+    [selectedRecord, selectedRow, bundle, selectedDisplayCode]
   );
 
   if (isRoleUnauthorized) {
@@ -208,7 +215,7 @@ export function BlueprintApprovalCenterPage({
                   </div>
                   <div className="flex items-center justify-between text-[12px] text-[var(--text-secondary)]">
                     <span className="font-mono text-[12px] tabular-nums text-[var(--brand-primary)]">
-                      {row.recordId}
+                      {row.displayCode || row.recordId}
                     </span>
                     <span>{row.owner}</span>
                   </div>
@@ -232,7 +239,7 @@ export function BlueprintApprovalCenterPage({
                   </div>
                   <div className="flex flex-wrap items-center gap-3 text-[12px] text-[var(--text-secondary)]">
                     <span className="font-mono text-[12px] tabular-nums text-[var(--brand-primary)]">
-                      {selectedRow.recordId}
+                      {selectedDisplayCode || selectedRow.recordId}
                     </span>
                     <span>{selectedRow.entityLabel}</span>
                     <span>申请人 {selectedRow.owner}</span>

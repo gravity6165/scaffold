@@ -3285,6 +3285,7 @@ function BlueprintOverviewPageInner({
         entityKey: item.entityKey,
         entityLabel: item.entityLabel,
         recordId: item.record.id,
+        displayCode: inferRecordCode(item.record),
         title: item.title || inferRecordTitle(item.record),
         owner: item.owner || inferRecordOwner(item.record),
         status: resolveStatusLabel(item.entityKey, String(item.record.status ?? ''), bundle),
@@ -3312,7 +3313,7 @@ function BlueprintOverviewPageInner({
       title: '编号',
       sortable: true,
       render: (row) => (
-        <span className="font-mono text-[12px] text-[var(--brand-primary)]">{row.recordId}</span>
+        <span className="font-mono text-[12px] text-[var(--brand-primary)]">{row.displayCode || row.recordId}</span>
       )
     },
     { key: 'entityLabel', title: '业务模块', sortable: true, render: (row) => row.entityLabel },
