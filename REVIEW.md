@@ -56,7 +56,7 @@ Governance boundaries and Generator/Evaluator separation live in `AGENTS.md`. Fu
 | `pcMenuMaxChars` | `<= 8` chars | PC sidebar menu titles |
 | `pcCreateButtonMaxChars` | `<= 8` chars | PC header create/primary button labels |
 | `h5GridTileMaxChars` | `<= 5` chars | H5 4-column grid tile labels |
-| `h5GridMaxTilesBeforeLeftRail` | `<= 8` items | H5 4-column grid cap (switch to left-rail above 8) |
+| `h5GridMaxTilesBeforeLeftRail` | `<= 12` items | H5 4-column grid cap (switch to left-rail above 12) |
 
 ## PC Archetype Selection Matrix
 

@@ -44,6 +44,9 @@ jobs:
           node scripts/verify-archetype-runtime-parity.mjs
           node scripts/verify-no-comments.mjs
           node scripts/verify-copy-wall.mjs
+          node scripts/verify-visual-qa-redlines.mjs
+          node scripts/verify-h5-ui-hygiene.mjs
+          node scripts/verify-batch3-h5.mjs
           node scripts/verify-seed-domain-purity.mjs --self-test
           node scripts/verify-seed-domain-purity.mjs
           npm run eval:e2e:self-test
@@ -52,6 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           npx --workspace=apps/pc-admin tsc --noEmit
+          npx --workspace=apps/h5-mobile tsc --noEmit
           npm run build:pc
           npm run build:h5
 

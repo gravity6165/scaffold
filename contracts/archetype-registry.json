@@ -4,7 +4,7 @@
     "pcMenuMaxChars": 8,
     "pcCreateButtonMaxChars": 8,
     "h5GridTileMaxChars": 5,
-    "h5GridMaxTilesBeforeLeftRail": 8
+    "h5GridMaxTilesBeforeLeftRail": 12
   },
   "archetypes": [
     {

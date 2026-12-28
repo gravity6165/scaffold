@@ -724,6 +724,106 @@ async function runEvaluation(args) {
         const h5Shot = path.join(outDir, `${args.label}-05-h5-home.png`);
         await cli.screenshot(h5Shot);
         screenshots.push(h5Shot);
+
+        let h5HeaderInfo = { headerTitle: '', headerOverflow: false, headerWrapped: false, workbenchText: '' };
+        try {
+          const ev = await cli.eval(`(() => {
+            const header = document.querySelector('header');
+            const titleEl = header ? header.querySelector('.truncate') : null;
+            const title = (titleEl && titleEl.textContent || '').trim();
+            const headerOverflow = titleEl ? titleEl.scrollWidth > titleEl.clientWidth + 1 : false;
+            const headerWrapped = titleEl ? titleEl.getClientRects().length > 1 : false;
+            const wb = document.querySelector('[data-testid="blueprint-workspace-tab"]');
+            const navModeEl = document.querySelector('[data-workbench-nav-mode]');
+            return JSON.stringify({
+              headerTitle: title,
+              headerOverflow,
+              headerWrapped,
+              navMode: navModeEl ? navModeEl.getAttribute('data-workbench-nav-mode') : '',
+              workbenchText: ((wb && wb.innerText) || document.body.innerText || '').slice(0, 3000)
+            });
+          })()`);
+          h5HeaderInfo = parseEvalJson(ev) || h5HeaderInfo;
+        } catch {}
+
+        let h5L2TabBarVisible = false;
+        let h5ApprovalText = '';
+        try {
+          const firstTile = await cli.eval(`(() => {
+            const el = document.querySelector('[data-testid^="blueprint-tile-"]');
+            if (!el) return JSON.stringify({ found: false });
+            el.click();
+            return JSON.stringify({ found: true, testId: el.getAttribute('data-testid') });
+          })()`);
+          const tileRes = parseEvalJson(firstTile);
+          if (tileRes?.found) {
+            await cli.snapshot();
+            const h5ListShot = path.join(outDir, `${args.label}-06-h5-list.png`);
+            await cli.screenshot(h5ListShot);
+            screenshots.push(h5ListShot);
+            const listTabBar = parseEvalJson(await cli.eval(`JSON.stringify({ visible: Boolean(document.querySelector('[data-testid="mobile-tab-bar"], nav[aria-label="主导航"]')) })`));
+            if (listTabBar?.visible) h5L2TabBarVisible = true;
+
+            const openedDetail = parseEvalJson(await cli.eval(`(() => {
+              const card = document.querySelector('[data-testid^="blueprint-record-"], main button, main [role="button"]');
+              if (card) { card.click(); return JSON.stringify({ found: true }); }
+              return JSON.stringify({ found: false });
+            })()`));
+            if (openedDetail?.found) {
+              await cli.snapshot();
+              const h5DetailShot = path.join(outDir, `${args.label}-07-h5-detail.png`);
+              await cli.screenshot(h5DetailShot);
+              screenshots.push(h5DetailShot);
+              const detailTabBar = parseEvalJson(await cli.eval(`JSON.stringify({ visible: Boolean(document.querySelector('[data-testid="mobile-tab-bar"], nav[aria-label="主导航"]')) })`));
+              if (detailTabBar?.visible) h5L2TabBarVisible = true;
+            }
+          }
+
+          await cli.goto(`${h5Base}/`);
+          await cli.snapshot();
+          const openedTodo = parseEvalJson(await cli.eval(`(() => {
+            const btn = Array.from(document.querySelectorAll('button, [role="tab"]')).find((el) => /待办/.test((el.textContent || '').trim()));
+            if (!btn) return JSON.stringify({ found: false });
+            btn.click();
+            return JSON.stringify({ found: true });
+          })()`));
+          if (openedTodo?.found) {
+            await cli.snapshot();
+            const openedApproval = parseEvalJson(await cli.eval(`(() => {
+              const btn = document.querySelector('[data-testid^="blueprint-approval-"]:not([data-testid="blueprint-approval-screen"])') || Array.from(document.querySelectorAll('button')).find((el) => /签批|去审批|处理/.test((el.textContent || '').trim()));
+              if (!btn) return JSON.stringify({ found: false });
+              btn.click();
+              return JSON.stringify({ found: true });
+            })()`));
+            if (openedApproval?.found) {
+              await cli.snapshot();
+              const h5ApprovalShot = path.join(outDir, `${args.label}-08-h5-approval.png`);
+              await cli.screenshot(h5ApprovalShot);
+              screenshots.push(h5ApprovalShot);
+              const apInfo = parseEvalJson(await cli.eval(`(() => {
+                const screen = document.querySelector('[data-testid="blueprint-approval-screen"]');
+                const tabBar = Boolean(document.querySelector('[data-testid="mobile-tab-bar"], nav[aria-label="主导航"]'));
+                return JSON.stringify({
+                  text: ((screen && screen.innerText) || '').slice(0, 3000),
+                  tabBar
+                });
+              })()`));
+              h5ApprovalText = apInfo?.text || '';
+              if (apInfo?.tabBar) h5L2TabBarVisible = true;
+            }
+          }
+        } catch {}
+
+        const h5Audit = validateH5PreAudit({
+          headerTitle: h5HeaderInfo.headerTitle,
+          headerOverflow: h5HeaderInfo.headerOverflow,
+          headerWrapped: h5HeaderInfo.headerWrapped,
+          workbenchText: h5HeaderInfo.workbenchText,
+          approvalText: h5ApprovalText,
+          l2TabBarVisible: h5L2TabBarVisible,
+        });
+        record('h5_pre_audit_gate', h5Audit.ok, `title=${h5HeaderInfo.headerTitle} nav=${h5HeaderInfo.navMode || '-'} issues=${h5Audit.issues.join(',') || 'none'}`);
+
         const h5BundleRoutes = discoverH5RoutesFromBundle(h5DistDir);
         const h5Routes = Array.from(new Set([...h5BundleRoutes, ...H5_STANDARD_ADMIN_ROUTES])).filter((r) => r !== '/');
         record('h5_routes_discovered', h5Routes.length > 0, `total=${h5Routes.length}`);
@@ -794,6 +894,46 @@ async function runEvaluation(args) {
   }
 }
 
+export function validateH5PreAudit(snapshot) {
+  const issues = [];
+  const headerTitle = String(snapshot?.headerTitle || '').trim();
+  const headerOverflow = Boolean(snapshot?.headerOverflow);
+  const headerWrapped = Boolean(snapshot?.headerWrapped);
+  const workbenchText = String(snapshot?.workbenchText || '');
+  const approvalText = String(snapshot?.approvalText || '');
+  const l2TabBarVisible = Boolean(snapshot?.l2TabBarVisible);
+
+  if (!headerTitle) {
+    issues.push('missing_header_title');
+  } else if (headerTitle.length > 10 && (headerOverflow || headerWrapped)) {
+    issues.push(`header_title_overflow:${headerTitle.length}`);
+  }
+  if (/当前暂无操作记录/.test(workbenchText)) {
+    issues.push('empty_recent_activity_placeholder');
+  }
+  if (/动态数\s*0\b/.test(workbenchText) || /\b0\s*动态数/.test(workbenchText)) {
+    issues.push('zero_activity_kpi_placeholder');
+  }
+  if (approvalText) {
+    if (approvalText.includes('系统用户')) {
+      issues.push('fake_fallback_system_user');
+    }
+    if (approvalText.includes('常规业务流转审批申请')) {
+      issues.push('fake_fallback_reason');
+    }
+    const rawCamelKeys = approvalText.match(/\b[a-z][a-zA-Z0-9]*[A-Z][a-zA-Z0-9]*\b/g) || [];
+    const allowedCamel = new Set(['localStorage', 'sessionStorage', 'dataUrl', 'appId', 'userId']);
+    const leaked = Array.from(new Set(rawCamelKeys.filter((k) => !allowedCamel.has(k))));
+    if (leaked.length > 0) {
+      issues.push(`raw_camel_keys:${leaked.slice(0, 5).join(',')}`);
+    }
+  }
+  if (l2TabBarVisible) {
+    issues.push('tabbar_visible_on_l2');
+  }
+  return { ok: issues.length === 0, issues };
+}
+
 export function isWizardStepButtonLabel(label) {
   return /^\d+\s+/.test(String(label || '').trim());
 }
@@ -842,6 +982,8 @@ function runSelfTest(args) {
     { name: 'GREEN overlay validator accepts 2-column modal over live list', ok: validateOverlayLayout({ found: true, formArchetype: 'modal', liveListBehind: true, backdropTranslucent: true, columnCount: 2 }).ok === true },
     { name: 'extractSnapshotYaml reads inline fenced yaml', ok: extractSnapshotYaml('### Snapshot\n```yaml\n- link "工作台" [ref=e1]:\n  - /url: /dashboard/\n```', '/tmp').yaml.includes('/dashboard/') },
     { name: 'extractSnapshotYaml reads raw accessibility yaml', ok: extractSnapshotYaml('- link "首页" [ref=e1]:\n  - /url: /home/', '/tmp').yaml.includes('/home/') },
+    { name: 'RED h5 pre-audit catches empty activity and raw camel keys', ok: validateH5PreAudit({ headerTitle: '汽车线束离散制造有限产能排产与急单插单系统', headerOverflow: true, workbenchText: '动态数 0 当前暂无操作记录', approvalText: '发起人：系统用户 receiptNo callOrderNo waveNo 常规业务流转审批申请', l2TabBarVisible: true }).ok === false },
+    { name: 'GREEN h5 pre-audit passes clean shortName workbench and Chinese approval', ok: validateH5PreAudit({ headerTitle: '线束APS排产', headerOverflow: false, workbenchText: '待审批 4 总记录 24', approvalText: '签收单号 RC-01 叫料单号 CO-01 波次号 WV-01 审批决策 同意 驳回', l2TabBarVisible: false }).ok === true },
   ];
 
   const mockInstDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pwcli-eval-mockinst-'));

@@ -16,7 +16,8 @@ Resident execution contract for `demo-factory-scaffold`. Detailed review standar
 - **Scaffold-only rule**: business instances are probes only; never hand-patch individual instances to hide scaffold gaps.
 - **Strict Generator / Evaluator separation**: the worker that writes code or builds an instance MUST NEVER run its own final E2E sign-off. An independent read-only Evaluator runs dynamic stateful browser checks + visual PNG inspection via `npm run eval:e2e` and issues binary `PASS/FAIL` (see `docs/real-e2e-verification-protocol.md`).
 - **Ephemeral Preview Cohort**: delete previously seen blind-test instances after each cycle, log used domains in `overnight-lab/used-domains.json`, and deploy fresh unseen instances.
-- **Live visual pre-audit before user review**: always run a real browser pre-audit (console errors, MIME types, redlines) before asking the user to review deployed pages.
+- **Live visual pre-audit before user review**: always run a real browser pre-audit (console errors, MIME types, redlines) on both PC and Mobile H5 (`390×844`) before asking the user to review deployed pages.
+- **PC↔H5 parity rule**: every PC workflow, CI check, or pre-audit rule update automatically mirrors to Mobile H5 (`390×844`) in the same PR.
 - **Immediate doc sync**: whenever the operator adjusts a workflow rule in chat, update `AGENTS.md`, `REVIEW.md`, or `docs/` in the same round.
 - **Plain-language reporting**: report outcomes and visual verification results in everyday language — no code diffs, SHAs, rollback commands, jargon dumps, or screenshot review homework.
 - **Circuit breakers**: max 12 rounds across P1–P4; 3 consecutive failures on the same gate = stop and report honestly.
