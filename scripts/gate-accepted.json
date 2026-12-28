@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0",
+  "uncollected": [
+    {
+      "script": "scripts/verify-blueprint-model.mjs",
+      "status": "accepted",
+      "reason": "Parameterized CLI gate requiring --blueprint <path>; executed via npm run verify:model and verify:model:self-test.",
+      "linkedCheck": "npm run verify:model:self-test"
+    },
+    {
+      "script": "scripts/verify-browser-real.mjs",
+      "status": "accepted",
+      "reason": "Live Playwright Chromium server gate; executed in Dynamic E2E CI job and npm run verify:browser.",
+      "linkedCheck": "npm run verify:browser"
+    },
+    {
+      "script": "scripts/verify-from-base-ref.mjs",
+      "status": "accepted",
+      "reason": "Immutable git base-ref evaluator comparing working tree against origin/main; invoked standalone to prevent same-branch rule loosening.",
+      "linkedCheck": "node scripts/verify-from-base-ref.mjs"
+    },
+    {
+      "script": "scripts/verify-monolith-boundaries.mjs",
+      "status": "accepted",
+      "reason": "Currently failing pre-existing ceiling on scripts/compose/routes-and-tiles.mjs (306/300 lines after PR #81); tracked for follow-up split before collecting.",
+      "linkedCheck": "node scripts/verify-monolith-boundaries.mjs"
+    },
+    {
+      "script": "scripts/verify-silent.mjs",
+      "status": "accepted",
+      "reason": "Wrapper script that spawns run-verify-gate.mjs; collecting it inside run-verify-gate.mjs would cause infinite recursion.",
+      "linkedCheck": "node scripts/verify-silent.mjs"
+    },
+    {
+      "script": "scripts/verify-workflow-lock.mjs",
+      "status": "accepted",
+      "reason": "Parameterized Evaluator receipt gate requiring --receipt <path>; self-test runs via npm run verify:self-test.",
+      "linkedCheck": "node scripts/verify-workflow-lock.mjs --self-test"
+    }
+  ]
+}
