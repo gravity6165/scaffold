@@ -64,7 +64,9 @@ const scripts = [
   'scripts/verify-form-and-alias-gaps.mjs',
   'scripts/verify-visual-qa-redlines.mjs',
   'scripts/verify-interaction-keyframes.mjs',
-  'scripts/run-autonomous-critic.mjs'
+  'scripts/run-autonomous-critic.mjs',
+  'scripts/verify-retired-slug-guard.mjs',
+  'scripts/verify-blind-tests-compile.mjs'
 ];
 
 if (config.surfaces.pc) {
