@@ -90,14 +90,33 @@ jobs:
           npx playwright-core install-deps chromium
 
       - name: Generate and build probe instance
+        id: probe
         run: |
           set -euo pipefail
+          shopt -s nullglob
+          BLUEPRINTS=(overnight-lab/blind-tests/*.blueprint.json)
+          if [ "${#BLUEPRINTS[@]}" -eq 0 ]; then
+            BLUEPRINTS=(blueprints/*.blueprint.json)
+          fi
+          if [ "${#BLUEPRINTS[@]}" -eq 0 ]; then
+            echo "::error::No blueprint found in overnight-lab/blind-tests/ or blueprints/."
+            exit 1
+          fi
+          IFS=$'\n' BLUEPRINTS=($(sort <<<"${BLUEPRINTS[*]}"))
+          unset IFS
+          PROBE_BP="${BLUEPRINTS[0]}"
+          PROBE_BASE="$(basename "$PROBE_BP")"
+          PROBE_SLUG="${PROBE_BASE%.blueprint.json}"
+          echo "Selected probe blueprint: $PROBE_BP ($PROBE_SLUG)"
+          echo "probe_blueprint=$PROBE_BP" >> "$GITHUB_OUTPUT"
+          echo "probe_slug=$PROBE_SLUG" >> "$GITHUB_OUTPUT"
+          rm -rf /tmp/e2e-inst-probe
           node scripts/instantiate-demo.mjs \
-            --blueprint overnight-lab/blind-tests/agri-supply-trace.blueprint.json \
-            --out /tmp/e2e-inst-agri
-          npm --prefix /tmp/e2e-inst-agri/apps/pc-admin run build
-          if [ -f /tmp/e2e-inst-agri/apps/h5-mobile/package.json ]; then
-            npm --prefix /tmp/e2e-inst-agri/apps/h5-mobile run build
+            --blueprint "$PROBE_BP" \
+            --out /tmp/e2e-inst-probe
+          npm --prefix /tmp/e2e-inst-probe/apps/pc-admin run build
+          if [ -f /tmp/e2e-inst-probe/apps/h5-mobile/package.json ]; then
+            npm --prefix /tmp/e2e-inst-probe/apps/h5-mobile run build
           fi
 
       - name: Run dynamic E2E evaluation
@@ -111,9 +130,9 @@ jobs:
             PROOFSHOT_FLAG="--proofshot"
           fi
           node scripts/run-pwcli-proofshot-eval.mjs \
-            --instance /tmp/e2e-inst-agri \
+            --instance /tmp/e2e-inst-probe \
             --out /tmp/e2e-shots/after \
-            --label agri \
+            --label "${{ steps.probe.outputs.probe_slug }}" \
             --pwcli /tmp/ci-e2e-tools/node_modules/.bin/playwright-cli \
             --video \
             $PROOFSHOT_FLAG
