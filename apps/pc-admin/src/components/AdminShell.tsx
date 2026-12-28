@@ -50,7 +50,7 @@ import {
   Activity
 } from 'lucide-react';
 import seedContract from '@contracts/dual-end-contract.json';
-import { useDemoStore } from '@/store/demoStore';
+import { OVERVIEW_MENU_GROUP, useDemoStore } from '@/store/demoStore';
 import { Button, ConfirmDialog, Select } from '@/components/ui/primitives';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import {
@@ -318,7 +318,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       const overviewItem = {
         id: '__bp_overview',
         name: '总览',
-        group: '概览入口',
+        group: OVERVIEW_MENU_GROUP,
         path: '/',
         icon: 'LayoutDashboard',
         sort: 0,
@@ -347,7 +347,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               {
                 id: '__bp_approvals',
                 name: '审批中心',
-                group: '概览入口',
+                group: OVERVIEW_MENU_GROUP,
                 path: '/approvals',
                 icon: 'CheckSquare',
                 sort: 1,
@@ -460,7 +460,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const paletteMenus = useMemo(() => {
     const q = paletteQuery.trim().toLowerCase();
-    const homeEntry = { id: '__home', name: '首页', group: '概览入口', path: '/' };
+    const homeEntry = { id: '__home', name: '首页', group: OVERVIEW_MENU_GROUP, path: '/' };
     const seenPaths = new Set<string>();
     const seenNames = new Set<string>();
     const source: Array<{ id: string; name: string; group: string; path: string }> = [];
@@ -664,7 +664,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             >
               {normalizedPath === '/' || !activeMenu ? (
                 <>
-                  <span className="hidden truncate sm:inline">概览入口</span>
+                  <span className="hidden truncate sm:inline">{OVERVIEW_MENU_GROUP}</span>
                   <span className="hidden text-[var(--border-color)] sm:inline">/</span>
                   <span className="truncate font-normal text-[var(--text-primary)]">首页</span>
                 </>
