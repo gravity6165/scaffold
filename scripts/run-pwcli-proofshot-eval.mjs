@@ -766,7 +766,7 @@ async function runEvaluation(args) {
             if (listTabBar?.visible) h5L2TabBarVisible = true;
 
             const openedDetail = parseEvalJson(await cli.eval(`() => {
-              const card = document.querySelector('[data-testid^="blueprint-record-"], main button, main [role="button"]');
+              const card = document.querySelector('[data-testid^="entity-card-"], [data-testid^="blueprint-record-"], [data-testid="blueprint-entity-list"] main button');
               if (card) { card.click(); return JSON.stringify({ found: true }); }
               return JSON.stringify({ found: false });
             }`));
