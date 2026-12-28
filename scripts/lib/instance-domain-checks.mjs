@@ -214,6 +214,7 @@ export function discoverH5RoutesFromBundle(distDir) {
         candidate.length <= 64 &&
         !candidate.includes('//') &&
         !/^\/(?:assets|api|http)/.test(candidate) &&
+        /^\/[a-z0-9][a-z0-9/_-]*$/.test(candidate) &&
         candidate !== '/templates' &&
         !candidate.startsWith('/templates/')
       ) {

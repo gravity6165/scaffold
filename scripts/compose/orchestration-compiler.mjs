@@ -1,10 +1,10 @@
 import { normalizeFieldDef } from '../lib/compose-seed-compiler.mjs';
 import { getEntityId, getStateId } from '../lib/compose-field-labels.mjs';
 
-const DEDUCT_RE = /(?:deduct|decrement|consume)/;
+const DEDUCT_RE = /(?:deduct|decrement|consume|reserve)/;
 const INCREASE_RE = /(?:increase|increment|add|restock|restore|bonus)/;
-const SYNC_RE = /(?:sync_release|sync_status|sync_|writeback|status|mark_|close_|hold_|set_|activate_|bump_|refresh_|update_|adjust_)/;
-const CREATE_RE = /(?:create|botp_pull|kanban_pull|wave_batch|ledger_post|workflow_trigger|append_|spawn_|dispatch_|issue_|schedule_|clone_|assemble|raise_|link_|follow_up_|compute_|split|retention|aggregate|branch|apply_)/;
+const SYNC_RE = /(?:sync_release|sync_status|sync_|writeback|status|mark_|close_|hold_|set_|activate_|bump_|refresh_|update_|adjust_|pause|shift_)/;
+const CREATE_RE = /(?:create|botp_pull|kanban_pull|wave_batch|ledger_post|workflow_trigger|append_|spawn_|dispatch_|issue_|schedule_|clone_|assemble|raise_|link_|follow_up_|compute_|split|retention|aggregate|branch|apply_|insert)/;
 
 export function inferOrchestrationKind(modeRaw) {
   const mode = String(modeRaw || '').trim().toLowerCase();
@@ -57,7 +57,17 @@ export function compileDeclarativeOrchestrations(blueprint, options = {}) {
       else if (wordMatch) targetEntity = wordMatch[1];
     }
 
-    const modeRaw = String(item.mode || item.kind || targetStr || '').trim();
+    let modeRaw = String(item.mode || item.kind || targetStr || '').trim();
+    if ((!targetEntity || !modeRaw) && Array.isArray(item.steps) && item.steps.length > 0) {
+      const parsedSteps = item.steps
+        .map((step) => /^([a-zA-Z0-9_]+)\(([a-zA-Z0-9_]+)\)$/.exec(String(step || '').trim()))
+        .filter(Boolean);
+      const chosen = parsedSteps.find((m) => m[1].toLowerCase() !== 'snapshot') || parsedSteps[0];
+      if (chosen) {
+        if (!modeRaw) modeRaw = chosen[1];
+        if (!targetEntity) targetEntity = chosen[2];
+      }
+    }
     const kind = inferOrchestrationKind(modeRaw);
 
     if (!sourceEntity || !triggerEvent || !targetEntity || !kind) {
