@@ -155,22 +155,48 @@ export function normalizeBottomTabs(blueprint) {
   }));
 }
 
-function deriveShortTileLabel(label, explicitShortLabel) {
+export function deriveShortTileLabel(label, explicitShortLabel) {
+  const cleanDangling = (s) => s.replace(/[名申与及的和\s]+$/, '').trim();
   const explicit = String(explicitShortLabel || '').trim();
   if (explicit) {
-    return explicit;
+    if (!hasCjk(explicit) || explicit.length <= 4) return explicit;
+    const trimmed = cleanDangling(explicit.slice(0, 4));
+    return trimmed.length >= 2 ? trimmed : explicit.slice(0, 4);
   }
   const base = String(label || '').trim();
   if (!base || !hasCjk(base)) {
     return base;
   }
-  const stripped = base
-    .replace(/(?:名录|申请单|签证单|排课表|管理|台账|列表|记录|明细|清单|信息|报表|汇总|中心|申请|单据|方案|审批|流程|配置|设置|档案)$/, '')
-    .trim();
-  if (stripped.length >= 2 && stripped.length <= 6) {
-    return stripped;
+  if (base.length <= 4) {
+    return base;
   }
-  return base;
+  let stripped = base
+    .replace(/(?:名录|申请单|签证单|排课表|主档|管理|台账|列表|记录|明细|清单|信息|报表|汇总|中心|申请|单据|方案|审批|流程|配置|设置|档案|日历|矩阵|预警|异常|订单|派工单)$/, '')
+    .trim();
+  if (stripped.length >= 2 && stripped.length <= 4) {
+    return cleanDangling(stripped) || stripped;
+  }
+  const parts = base.split(/[与及和/]/).map((p) => p.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    if (parts[0].length >= 2 && parts[0].length <= 4) {
+      return cleanDangling(parts[0]) || parts[0];
+    }
+    const first = parts[0].replace(/(?:主机厂|有限|车间|设备|产线|线束|可用|切换|时间|超负荷)$/, '').trim() || parts[0];
+    const second = parts[1].replace(/(?:主档|申请|异常|预警|日历|矩阵|管理|台账|列表|记录|单据|中心)$/, '').trim() || parts[1];
+    const combo = first.slice(0, 2) + second.slice(0, 2);
+    if (combo.length >= 2 && combo.length <= 4) {
+      return cleanDangling(combo) || combo;
+    }
+  }
+  stripped = base
+    .replace(/^(?:集团|企业|多业态|专项|核心|智能|主机厂|有限|线束|车间|产线|班次|设备|产能|换型|标准|综合)/, '')
+    .replace(/(?:主档|管理|台账|列表|记录|明细|清单|信息|报表|汇总|中心|申请|单据|方案|审批|流程|配置|设置|档案|时间|矩阵|日历|异常|预警)$/, '')
+    .trim();
+  if (stripped.length >= 2 && stripped.length <= 4) {
+    return cleanDangling(stripped) || stripped;
+  }
+  const fallback = cleanDangling((stripped.length >= 2 ? stripped : base).slice(0, 4));
+  return fallback.length >= 2 ? fallback : base.slice(0, 4);
 }
 
 function resolveConciseTileLabel(tile, entityMap, pcBindings) {

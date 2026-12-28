@@ -2425,7 +2425,7 @@ try {
       console.log('H5 V24 DETAIL FLOW OK: transfer, overflow, approve verified');
     }
 
-    await v24DeskPage.locator('[data-testid="director-reset-btn"]').click();
+    await v24DeskPage.locator('[data-testid="h5-reset-demo-data"]').click();
     await v24DeskPage.waitForTimeout(220);
     console.log('H5 V24 RESET DATA OK: golden state restored');
 
