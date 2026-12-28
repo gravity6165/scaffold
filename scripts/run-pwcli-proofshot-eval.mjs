@@ -197,8 +197,9 @@ export function parseEvalJson(stdout) {
   const text = String(stdout || '').trim();
   const resultIdx = text.indexOf('### Result');
   const slice = resultIdx >= 0 ? text.slice(resultIdx + '### Result'.length).trim() : text;
-  const fenced = slice.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
-  const candidate = fenced ? fenced[1].trim() : slice.split('\n### ')[0].trim();
+  const resultSection = slice.split('\n### ')[0].trim();
+  const fenced = resultSection.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  const candidate = fenced ? fenced[1].trim() : resultSection;
   try {
     const parsed = JSON.parse(candidate);
     if (typeof parsed === 'string') {
@@ -989,6 +990,7 @@ function runSelfTest(args) {
     { name: 'route fallback detector flags identical text', ok: checkRouteNotFallback('/dashboard', 'home text', 'home text') === false },
     { name: 'capture-only flag sets strict=false', ok: parseArgs(['--capture-only', '--label', 'base']).strict === false },
     { name: 'parseEvalJson extracts playwright-cli Result JSON', ok: parseEvalJson('### Result\n"{\"found\":true,\"columnCount\":1}"')?.found === true },
+    { name: 'parseEvalJson ignores trailing Ran Playwright code js fence', ok: parseEvalJson('### Result\n"{\"headerTitle\":\"线束APS排产\"}"\n### Ran Playwright code\n```js\nawait page.evaluate("() => ({})");\n```')?.headerTitle === '线束APS排产' },
     { name: 'RED overlay validator rejects 2-column drawer', ok: validateOverlayLayout({ found: true, formArchetype: 'drawer', liveListBehind: true, backdropTranslucent: true, columnCount: 2 }).ok === false },
     { name: 'RED overlay validator rejects missing live list behind backdrop', ok: validateOverlayLayout({ found: true, formArchetype: 'modal', liveListBehind: false, backdropTranslucent: true, columnCount: 2 }).ok === false },
     { name: 'GREEN overlay validator accepts 1-column drawer over live list', ok: validateOverlayLayout({ found: true, formArchetype: 'drawer', liveListBehind: true, backdropTranslucent: true, columnCount: 1 }).ok === true },
