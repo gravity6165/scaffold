@@ -644,8 +644,7 @@ async function runEvaluation(args) {
                 await cli.fill(tb.ref, probeValue).catch(() => {});
               }
               let activeFormSnap = formSnap;
-              const isWizardStepBtn = (label) => /^\d+\s+/.test(String(label || '').trim());
-              let submitBtn = activeFormSnap.refs.buttons.find((b) => !isWizardStepBtn(b.label) && /保存|提交|确定|确认/.test(b.label));
+              let submitBtn = pickFormSubmitButton(activeFormSnap.refs.buttons);
               for (let stepHop = 0; !submitBtn && stepHop < 4; stepHop += 1) {
                 const nextBtn = activeFormSnap.refs.buttons.find((b) => /下一步/.test(b.label));
                 if (!nextBtn) break;
@@ -654,7 +653,7 @@ async function runEvaluation(args) {
                 for (const tb of activeFormSnap.refs.textboxes.slice(0, 3)) {
                   await cli.fill(tb.ref, probeValue).catch(() => {});
                 }
-                submitBtn = activeFormSnap.refs.buttons.find((b) => !isWizardStepBtn(b.label) && /保存|提交|确定|确认/.test(b.label));
+                submitBtn = pickFormSubmitButton(activeFormSnap.refs.buttons);
               }
               if (submitBtn) {
                 await cli.click(submitBtn.ref);
@@ -795,6 +794,14 @@ async function runEvaluation(args) {
   }
 }
 
+export function isWizardStepButtonLabel(label) {
+  return /^\d+\s+/.test(String(label || '').trim());
+}
+
+export function pickFormSubmitButton(buttons) {
+  return (Array.isArray(buttons) ? buttons : []).find((b) => !isWizardStepButtonLabel(b?.label) && /保存|提交|确定|确认/.test(String(b?.label || ''))) || null;
+}
+
 function runSelfTest(args) {
   const tooling = probeTooling(args.pwcliBin);
   console.log('TOOLING_PROBE', JSON.stringify(tooling));
@@ -860,12 +867,20 @@ function runSelfTest(args) {
     });
     fs.writeFileSync(
       path.join(h5Assets, 'index-test.js'),
-      'const r=[{path:"/audit"},{path:"/templates/agent-approvals"},{path:"/templates/billing-center"},{path:"/profile"},{path:"/approvals"}];',
+      'const r=[{path:"/audit"},{path:"/templates/agent-approvals"},{path:"/templates/billing-center"},{path:"/WCL-20261225-01/WCL-20261225-04"},{path:"/BOM-20261226-01"},{path:"/profile"},{path:"/approvals"}];',
     );
     const discoveredH5 = discoverH5RoutesFromBundle(path.join(mockInstDir, 'apps/h5-mobile/dist'));
     cases.push({
       name: 'discoverH5RoutesFromBundle excludes /templates/* showcase routes',
       ok: discoveredH5.includes('/audit') && discoveredH5.includes('/profile') && !discoveredH5.some((r) => r.startsWith('/templates')),
+    });
+    cases.push({
+      name: 'discoverH5RoutesFromBundle filters uppercase tree seed paths',
+      ok: !discoveredH5.includes('/WCL-20261225-01/WCL-20261225-04') && !discoveredH5.includes('/BOM-20261226-01') && !discoveredH5.some((r) => /[A-Z]/.test(r)),
+    });
+    cases.push({
+      name: 'pickFormSubmitButton rejects numbered wizard step tabs',
+      ok: isWizardStepButtonLabel('3 确认提交') === true && pickFormSubmitButton([{ label: '1 基本信息' }, { label: '3 确认提交' }]) === null && pickFormSubmitButton([{ label: '3 确认提交' }, { label: '确认提交' }])?.label === '确认提交',
     });
   } finally {
     fs.rmSync(mockInstDir, { recursive: true, force: true });

@@ -128,7 +128,9 @@ function runSelfTest() {
     && inferFieldTypeFromName('qcConfirmed') === 'boolean'
     && inferFieldTypeFromName('isAccurate') === 'boolean'
     && inferFieldTypeFromName('hasStorage') === 'boolean'
-    && inferFieldTypeFromName('planTime') === 'datetime';
+    && inferFieldTypeFromName('planTime') === 'datetime'
+    && inferFieldTypeFromName('versionNo') === 'number'
+    && inferFieldTypeFromName('planVersionNo') === 'number';
   const passed = redOk && greenOk && forbiddenOk && insOk && domainOk && fieldTypeOk;
   console.log(`${passed ? 'PASS' : 'FAIL'} seed-domain-purity self-test (red=${redOk} green=${greenOk} forbidden=${forbiddenOk} ins=${insOk} domain=${domainOk} fieldType=${fieldTypeOk})`);
   process.exit(passed ? 0 : 1);
