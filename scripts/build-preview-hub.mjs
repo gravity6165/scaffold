@@ -38,7 +38,6 @@ function renderHubHtml(items) {
       <article class="card">
         <div class="meta">
           <span class="tag">${item.domain}</span>
-          <code>${item.id}</code>
         </div>
         <h2>${item.title}</h2>
         <div class="links">

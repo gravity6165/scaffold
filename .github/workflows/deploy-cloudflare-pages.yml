@@ -150,16 +150,25 @@ jobs:
           raw_name = str(data.get("shortName") or data.get("name") or slug).strip()
           name = re.sub(r"双端演示系统.*$", "", raw_name).strip()
           industry = str(data.get("industry") or domain.get("industry") or "").strip()
-          desc = str(domain.get("description") or "").strip()
+          if not industry:
+              tokens = [t.strip() for t in re.split(r"[\s·•/\-—]+", raw_name) if t.strip()]
+              industry = re.sub(r"系统$", "", name).strip() if name else "业务演示"
+              if len(industry) > 14 and tokens:
+                  industry = tokens[0][:14]
+          desc = str(domain.get("description") or domain.get("summary") or "").strip()
           desc = re.sub(r"^.*?双端演示系统[，,、\s]*", "", desc)
           desc = re.sub(r"等核心业务流程[。.]?$", "", desc)
+          desc = re.sub(r"^面向", "", desc)
           desc = re.sub(r"^覆盖", "", desc).strip(" ，,。.")
-          if len(desc) > 56:
-              desc = desc.split("。", 1)[0].strip()
-              if len(desc) > 56:
-                  desc = desc.split("，", 1)[0].strip()
-              if len(desc) > 56:
-                  desc = desc[:55].rstrip("，,、 ") + "…"
+          if not desc:
+              desc = f"覆盖{name}全流程核心单据、审批流与双端联动。"
+          else:
+              first_sentence = desc.split("。", 1)[0].strip()
+              clauses = [seg.strip() for seg in re.split(r"[，,；;]", first_sentence) if seg.strip()]
+              compact = clauses[0] if clauses else first_sentence
+              if len(compact) < 18 and len(clauses) > 1:
+                  compact = f"{compact}，{clauses[1]}"
+              desc = compact.rstrip("，,、。 ") + "。"
           print(json.dumps({
               "slug": slug,
               "name": name,
@@ -228,7 +237,6 @@ jobs:
               cards.append(f"""
                 <article class="card">
                   <div class="card-top">
-                    <code class="slug">{slug}</code>
                     {badge}
                   </div>
                   <h2>{name}</h2>
@@ -285,13 +293,6 @@ jobs:
                   gap: 10px;
                 }}
                 .card-top {{ display: flex; justify-content: space-between; align-items: center; gap: 8px; }}
-                .slug {{
-                  font-size: 12px;
-                  color: var(--muted);
-                  background: #f3f4f6;
-                  padding: 2px 6px;
-                  border-radius: 6px;
-                }}
                 .tag {{
                   font-size: 11px;
                   color: var(--accent);

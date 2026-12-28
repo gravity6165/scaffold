@@ -46,6 +46,9 @@ export function checkDeployHubWorkflow(filePath, content) {
   if (/<slug>|&lt;slug&gt;/i.test(content)) {
     issues.push(`${filePath}: literal "<slug>" placeholder found in hub workflow`);
   }
+  if (/class\s*=\s*["']slug["']|<code[^>]*>\s*\{(?:slug|item\.id)\}\s*<\/code>|<code[^>]*>\s*\$\{item\.id\}\s*<\/code>/i.test(content)) {
+    issues.push(`${filePath}: raw slug pill badge rendered on preview hub card`);
+  }
   const anchorMatches = content.match(/<a\b[^>]*>/gi) || [];
   const hubLinks = anchorMatches.filter(
     (tag) => tag.includes('/{slug}/') || /class\s*=\s*["'][^"']*\bbtn\b/i.test(tag)
@@ -53,6 +56,38 @@ export function checkDeployHubWorkflow(filePath, content) {
   for (const tag of hubLinks) {
     if (!/target\s*=\s*["']_blank["']/i.test(tag)) {
       issues.push(`${filePath}: hub link missing target="_blank": ${tag}`);
+    }
+  }
+  return issues;
+}
+
+export function checkApprovalHeaderCodeParity(filePath, content) {
+  if (!/\binferRecordCode\b/.test(content) || !/\bdisplayCode\b/.test(content)) {
+    return [`${filePath}: approval center header must derive display code from inferRecordCode()`];
+  }
+  return [];
+}
+
+export function checkApprovalLabelDisambiguation(filePath, content) {
+  if (!/labelCounts/.test(content)) {
+    return [`${filePath}: extractApprovalDetailFields must disambiguate duplicate field labels`];
+  }
+  return [];
+}
+
+export function checkSeedNoRawTokensOrCcyCollision(entityId, rows) {
+  const issues = [];
+  const currencyCodes = new Set(['CNY', 'USD', 'EUR', 'GBP', 'JPY', 'SGD']);
+  for (const [idx, row] of (rows || []).entries()) {
+    for (const [k, v] of Object.entries(row || {})) {
+      if (typeof v === 'string') {
+        if (/^fieldChanged-\d+$/i.test(v)) {
+          issues.push(`${entityId}[${idx}].${k}: raw placeholder token "${v}"`);
+        }
+        if (/(?:amount|amt|cost|price|diff|refundable|fee|debit|credit)(?:order|base|quote|settlement)?ccy$/i.test(k) && currencyCodes.has(v.trim().toUpperCase())) {
+          issues.push(`${entityId}[${idx}].${k}: currency code "${v}" leaked into numeric amount field`);
+        }
+      }
     }
   }
   return issues;
@@ -108,7 +143,21 @@ export function auditRoot(rootDir) {
   );
   const approvalPath = path.join(rootDir, approvalRel);
   if (fs.existsSync(approvalPath)) {
-    violations.push(...checkApprovalDetailRendering(approvalRel, fs.readFileSync(approvalPath, 'utf8')));
+    const approvalContent = fs.readFileSync(approvalPath, 'utf8');
+    violations.push(...checkApprovalDetailRendering(approvalRel, approvalContent));
+    violations.push(...checkApprovalHeaderCodeParity(approvalRel, approvalContent));
+  }
+
+  const hubScriptRel = path.join('scripts', 'build-preview-hub.mjs');
+  const hubScriptPath = path.join(rootDir, hubScriptRel);
+  if (fs.existsSync(hubScriptPath)) {
+    violations.push(...checkDeployHubWorkflow(hubScriptRel, fs.readFileSync(hubScriptPath, 'utf8')));
+  }
+
+  const fmtRel = path.join('apps', 'pc-admin', 'src', 'components', 'runtime', 'surfaceFormatters.ts');
+  const fmtPath = path.join(rootDir, fmtRel);
+  if (fs.existsSync(fmtPath)) {
+    violations.push(...checkApprovalLabelDisambiguation(fmtRel, fs.readFileSync(fmtPath, 'utf8')));
   }
 
   return violations;
@@ -129,6 +178,21 @@ function runSelfTest() {
     'BlueprintApprovalCenterPage.tsx',
     '<div><div>{selectedRow.title}</div><textarea value={comment} /></div>'
   );
+  const redHubRawSlugPill = checkDeployHubWorkflow(
+    '.github/workflows/deploy-cloudflare-pages.yml',
+    '<code class="slug">{slug}</code><a class="btn primary" href="/{slug}/" target="_blank" rel="noopener noreferrer">PC</a>'
+  );
+  const redHeaderCodeParity = checkApprovalHeaderCodeParity(
+    'BlueprintApprovalCenterPage.tsx',
+    '<span>{selectedRow.recordId}</span>'
+  );
+  const redLabelDisambig = checkApprovalLabelDisambiguation(
+    'surfaceFormatters.ts',
+    'export function extractApprovalDetailFields() { return items; }'
+  );
+  const redSeedTokens = checkSeedNoRawTokensOrCcyCollision('sales_order', [
+    { grossAmountOrderCcy: 'CNY', fieldChanged: 'fieldChanged-01' }
+  ]);
 
   const greenBackToList = checkNoBackToListWording('runtime/UniversalSurfaceEngine.tsx', '<button>返回</button>');
   const greenViteBase = checkH5ViteBase(
@@ -144,18 +208,37 @@ function runSelfTest() {
     '<dl data-testid="approval-record-details">{Object.entries(selectedRecord).map(([k, value]) => <div key={k}><dt>{k}</dt><dd>{formatCellValue(value)}</dd></div>)}</dl>'
   );
 
+  const greenHeaderCodeParity = checkApprovalHeaderCodeParity(
+    'BlueprintApprovalCenterPage.tsx',
+    'const displayCode = inferRecordCode(selectedRecord); return <span>{displayCode}</span>;'
+  );
+  const greenLabelDisambig = checkApprovalLabelDisambiguation(
+    'surfaceFormatters.ts',
+    'const labelCounts = new Map(); return items;'
+  );
+  const greenSeedTokens = checkSeedNoRawTokensOrCcyCollision('sales_order', [
+    { orderCurrency: 'CNY', grossAmountOrderCcy: 1280.5, fieldChanged: '销售挂牌价' }
+  ]);
+
   const redChecks = {
     redBackToList: redBackToList.length > 0,
     redViteBase: redViteBase.length > 0,
     redHubSlug: redHubSlug.length > 0,
+    redHubRawSlugPill: redHubRawSlugPill.length > 0,
     redHubTarget: redHubTarget.length > 0,
-    redApproval: redApproval.length > 0
+    redApproval: redApproval.length > 0,
+    redHeaderCodeParity: redHeaderCodeParity.length > 0,
+    redLabelDisambig: redLabelDisambig.length > 0,
+    redSeedTokens: redSeedTokens.length >= 2
   };
   const greenChecks = {
     greenBackToList: greenBackToList.length === 0,
     greenViteBase: greenViteBase.length === 0,
     greenHub: greenHub.length === 0,
-    greenApproval: greenApproval.length === 0
+    greenApproval: greenApproval.length === 0,
+    greenHeaderCodeParity: greenHeaderCodeParity.length === 0,
+    greenLabelDisambig: greenLabelDisambig.length === 0,
+    greenSeedTokens: greenSeedTokens.length === 0
   };
 
   const allRed = Object.values(redChecks).every(Boolean);

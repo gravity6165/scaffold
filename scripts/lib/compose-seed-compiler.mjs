@@ -50,10 +50,13 @@ export function inferFieldTypeFromName(name) {
   if (/(?:^|_)(?:versionno|planversionno)$/i.test(raw) || /(?:VersionNo|PlanVersionNo)$/.test(raw)) {
     return 'number';
   }
-  if (lower === 'id' || lower.endsWith('id') || lower.endsWith('code') || lower.endsWith('no') || lower.endsWith('name') || lower.endsWith('currency') || lower.endsWith('ccy')) {
+  if (lower === 'id' || lower.endsWith('id') || lower.endsWith('code') || lower.endsWith('no') || lower.endsWith('name')) {
     return 'string';
   }
-  if (/(?:^|_)(?:qty|quantity|count|sec|secs|second|seconds|minutes|minute|amount|amt|rate|pct|percent|cost|price|hours|grams|weight|kcal|rating|version|versionno|lockversion|level|days|temp|offset|deductible|threshold|score|sizekb|age)$/i.test(raw) || /(?:Qty|Quantity|Count|Sec|Secs|Second|Seconds|Minutes|Minute|Amount|Amt|Rate|Pct|Percent|Cost|Price|Hours|Grams|Weight|Kcal|Rating|Version|VersionNo|LockVersion|Level|Days|Temp|Offset|Deductible|Threshold|Score|SizeKb|Age)$/.test(raw)) {
+  if ((lower.endsWith('currency') || lower.endsWith('ccy')) && !/(?:amount|amt|cost|price|diff|refundable|fee|tax|balance|debit|credit)/.test(lower)) {
+    return 'string';
+  }
+  if (/(?:^|_)(?:qty|quantity|count|sec|secs|second|seconds|minutes|minute|amount|amt|rate|pct|percent|cost|price|hours|grams|weight|kcal|rating|version|versionno|lockversion|level|days|temp|offset|deductible|threshold|score|sizekb|age)$/i.test(raw) || /(?:Qty|Quantity|Count|Sec|Secs|Second|Seconds|Minutes|Minute|Amount|Amt|Rate|Pct|Percent|Cost|Price|Hours|Grams|Weight|Kcal|Rating|Version|VersionNo|LockVersion|Level|Days|Temp|Offset|Deductible|Threshold|Score|SizeKb|Age)$/.test(raw) || /(?:amount|amt|cost|price|diff|refundable|fee|debit|credit)(?:order|base|quote|settlement)?ccy$/i.test(raw)) {
     return 'number';
   }
   if (/total[a-z0-9_]*(?:sec|secs|second|seconds|minutes|minute)$/i.test(raw)) {
@@ -736,6 +739,25 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     }
     return deterministicDate(`${entityId}:${name}`, rowIndex);
   }
+  if (lower.includes('fieldchanged')) {
+    const fields = ['销售挂牌价', '最低限价', '锁定汇率', '结算币种', '运费补贴', '税率口径'];
+    return fields[rowIndex % fields.length];
+  }
+  if (lower.includes('targetentity')) {
+    const targets = ['多币种定价规则', '汇率快照记录', '跨境销售订单', '部分退款申请单'];
+    return targets[rowIndex % targets.length];
+  }
+  if (lower === 'beforevalue') {
+    const beforeVals = ['1299.00', '7.1850', '980.00', '6.9200', '450.00', '7.2100'];
+    return beforeVals[rowIndex % beforeVals.length];
+  }
+  if (lower === 'aftervalue') {
+    const afterVals = ['1359.00', '7.2480', '920.00', '7.0150', '420.00', '7.1950'];
+    return afterVals[rowIndex % afterVals.length];
+  }
+  if ((lower.endsWith('currency') || lower.endsWith('ccy')) && /(?:amount|amt|cost|price|diff|refundable|fee|debit|credit)/.test(lower)) {
+    return Number((500 + ((h % 20) + 1) * 185.5).toFixed(2));
+  }
   if (lower.endsWith('currency') || lower.endsWith('ccy')) {
     const currencies = ['CNY', 'USD', 'EUR', 'GBP', 'JPY', 'SGD'];
     return currencies[rowIndex % currencies.length];
@@ -797,6 +819,12 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   }
   if (lower.includes('barcode')) {
     return formatDistinctCode(name, prefix, rowIndex, h);
+  }
+  if (/(?:^)(?:orderno|visitno|insertno|receiptno|callorderno|workorderno|disburseno|caseno|refundno|rmano|shipmentno|reservationno|snapshotcode|rulecode|entryno|ledgerno|docno|auditid)$/i.test(lower)) {
+    const isSelfCode = !(entityId === 'line_receipt' && lower === 'callorderno');
+    if (isSelfCode) {
+      return formatBusinessCode(prefix, rowIndex, true);
+    }
   }
   if (/(?:code|no|num|number|serial|seq)$/i.test(name) && !/(?:promo|action|meal|room|plate|bin|period|temp)/i.test(lower)) {
     return formatDistinctCode(name, prefix, rowIndex, h);

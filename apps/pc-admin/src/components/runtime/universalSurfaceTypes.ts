@@ -138,6 +138,7 @@ export interface PendingApprovalRow {
   entityKey: string;
   entityLabel: string;
   recordId: string;
+  displayCode?: string;
   title: string;
   owner: string;
   status: string;

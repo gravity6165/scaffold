@@ -396,12 +396,33 @@ export function extractApprovalDetailFields(
       displayVal = formatScalar(rawVal);
     }
     if (!displayVal || displayVal === '-') continue;
+    const baseLabel = resolveLabel(key, entityFieldLabels);
     items.push({
       key,
-      label: resolveLabel(key, entityFieldLabels),
+      label: baseLabel,
       value: displayVal
     });
     if (items.length >= 12) break;
   }
-  return items;
+  const labelCounts = new Map<string, number>();
+  for (const item of items) {
+    labelCounts.set(item.label, (labelCounts.get(item.label) ?? 0) + 1);
+  }
+  const seenIndex = new Map<string, number>();
+  return items.map((item) => {
+    if ((labelCounts.get(item.label) ?? 0) <= 1) {
+      return item;
+    }
+    const nextIdx = (seenIndex.get(item.label) ?? 0) + 1;
+    seenIndex.set(item.label, nextIdx);
+    const readableKey = item.key
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .replace(/[_-]+/g, ' ')
+      .trim();
+    const shortQualifier = readableKey ? readableKey.split(/\s+/)[0] : String(nextIdx);
+    return {
+      ...item,
+      label: `${item.label}(${shortQualifier})`
+    };
+  });
 }
