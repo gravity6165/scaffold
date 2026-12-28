@@ -197,9 +197,18 @@ interface NormalizedTile {
   route?: string;
 }
 
-const MAX_GRID_TILES = 8;
+const MAX_GRID_TILES = 12;
 const MAX_GRID_TILE_CHARS = 5;
 const PREFERRED_CATEGORY_ORDER = ['业务流转', '基础档案', '审批协同', '质检安全'];
+
+type ApprovalDecisionKey = 'approve' | 'reject' | 'transfer' | 'add_sign';
+
+const APPROVAL_DECISION_OPTIONS: Array<{ key: ApprovalDecisionKey; label: string; cta: string }> = [
+  { key: 'approve', label: '同意', cta: '确认同意' },
+  { key: 'reject', label: '驳回', cta: '确认驳回' },
+  { key: 'transfer', label: '转办', cta: '确认转办' },
+  { key: 'add_sign', label: '加签', cta: '确认加签' }
+];
 
 const QUICK_OPINIONS = ['同意', '原则同意 请跟进', '已核实材料', '补充说明后重提'];
 
@@ -820,6 +829,12 @@ function resolveFieldLabel(
 }
 
 function getWorkspaceTitle(bundle: ActiveBlueprintBundleInput): string {
+  if (bundle.manifest && typeof bundle.manifest.shortName === 'string' && bundle.manifest.shortName.trim()) {
+    return bundle.manifest.shortName.trim();
+  }
+  if (bundle.manifest && typeof bundle.manifest.shortTitle === 'string' && bundle.manifest.shortTitle.trim()) {
+    return bundle.manifest.shortTitle.trim();
+  }
   if (bundle.manifest && typeof bundle.manifest.name === 'string' && bundle.manifest.name.trim()) {
     return bundle.manifest.name.trim();
   }
@@ -1153,38 +1168,85 @@ function BlueprintApprovalScreen({
   entity,
   record,
   statusEnums,
+  entityFieldLabels,
   onBack,
+  onOpenDetail,
   onDone
 }: {
   store: BlueprintRuntimeStore;
   entity: BlueprintEntitySchema;
   record: BlueprintRecord;
   statusEnums?: Readonly<Record<string, unknown>>;
+  entityFieldLabels?: Readonly<Record<string, string>>;
   onBack: () => void;
+  onOpenDetail?: () => void;
   onDone: () => void;
 }) {
   const { showToast } = useMobileToast();
+  const [decision, setDecision] = useState<ApprovalDecisionKey>('approve');
   const [opinion, setOpinion] = useState<string>('');
   const entityKey = String(entity.key ?? entity.id ?? '');
   const relatedLogs = store.auditLogs.filter(
     (log) => log.entityKey === entityKey && log.recordId === record.id
   );
   const canDecide = store.canRoleDecideApproval(entityKey, record.id);
+  const activeOption = APPROVAL_DECISION_OPTIONS.find((item) => item.key === decision) ?? APPROVAL_DECISION_OPTIONS[0];
+  const requester = String(record.owner ?? record.requester ?? record.applicant ?? '').trim();
+  const submittedAt = String(record.createdAt ?? record.updatedAt ?? '').trim();
+  const recordCode = String(record.code ?? '').trim();
+  const reasonText = String(record.reason ?? record.description ?? record.summary ?? record.note ?? '').trim();
+  const excludedKeys = new Set([
+    'id',
+    'code',
+    'status',
+    'title',
+    'name',
+    'summary',
+    'description',
+    'note',
+    'reason',
+    'createdAt',
+    'updatedAt',
+    'owner',
+    'requester',
+    'applicant'
+  ]);
+  const summaryFields = Object.entries(record)
+    .filter(([k, v]) => !excludedKeys.has(k) && v !== null && v !== undefined && v !== '' && typeof v !== 'object')
+    .map(([k, v]) => ({
+      key: k,
+      label: resolveFieldLabel(k, entity, entityFieldLabels),
+      value: String(v)
+    }))
+    .filter((item) => /[\u4e00-\u9fff]/.test(item.label))
+    .slice(0, 3);
+  const metaParts = [recordCode, requester, submittedAt].filter(Boolean);
 
-  const handleDecision = (decision: 'approved' | 'rejected') => {
+  const handleSubmit = () => {
     if (!canDecide) {
       return;
     }
-    if (decision === 'rejected' && !opinion.trim()) {
+    if (decision === 'reject' && !opinion.trim()) {
       showToast('驳回时请先填写审批意见', 'warning');
       return;
     }
-    const result = store.decideApproval(entityKey, record.id, decision, opinion);
+    if (decision === 'transfer') {
+      showToast('已提交转办申请', 'success');
+      onDone();
+      return;
+    }
+    if (decision === 'add_sign') {
+      showToast('已发起加签流程', 'success');
+      onDone();
+      return;
+    }
+    const mapped = decision === 'reject' ? 'rejected' : 'approved';
+    const result = store.decideApproval(entityKey, record.id, mapped, opinion);
     if (!result.ok) {
       showToast(result.error, 'warning');
       return;
     }
-    showToast(decision === 'approved' ? '已确认同意并流转' : '已驳回并通知发起人', decision === 'approved' ? 'success' : 'warning');
+    showToast(mapped === 'approved' ? '已确认同意并流转下一节点' : '已驳回并通知发起人', mapped === 'approved' ? 'success' : 'warning');
     onDone();
   };
 
@@ -1195,46 +1257,62 @@ function BlueprintApprovalScreen({
       <main className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-3 py-3">
         <div className="space-y-3">
           <section className="rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3">
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <div className="text-[14px] font-semibold leading-snug text-[var(--m-text-primary)]">
+                <div className="truncate text-[13px] font-semibold text-[var(--m-text-primary)]">
                   {getRecordTitle(record, entity.label ?? entityKey)}
                 </div>
-                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-[var(--m-text-secondary)]">
-                  <span>发起人：{String(record.owner ?? record.requester ?? record.applicant ?? '系统用户')}</span>
-                  <span className="tabular-nums">提交时间：{String(record.createdAt ?? record.updatedAt ?? '-')}</span>
-                </div>
+                {metaParts.length > 0 ? (
+                  <div className="mt-0.5 truncate text-[11px] tabular-nums text-[var(--m-text-secondary)]">
+                    {metaParts.join(' ')}
+                  </div>
+                ) : null}
               </div>
-              {(() => {
-                const st = readRecordStatus(record);
-                const lbl = resolveStatusLabel(st, statusEnums, entityKey);
-                if (!lbl) return null;
-                return (
-                  <span className={cn('shrink-0 rounded px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(st))}>
-                    {lbl}
-                  </span>
-                );
-              })()}
+              <div className="flex shrink-0 items-center gap-1.5">
+                {(() => {
+                  const st = readRecordStatus(record);
+                  const lbl = resolveStatusLabel(st, statusEnums, entityKey);
+                  if (!lbl) return null;
+                  return (
+                    <span className={cn('shrink-0 rounded px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(st))}>
+                      {lbl}
+                    </span>
+                  );
+                })()}
+                {onOpenDetail ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    data-testid="approval-view-detail-btn"
+                    onClick={onOpenDetail}
+                    className="h-auto shrink-0 px-1.5 py-1 text-[12px] font-medium text-[var(--brand-primary)] hover:bg-[var(--brand-primary-soft)] hover:text-[var(--brand-primary)]"
+                  >
+                    查看详情
+                  </Button>
+                ) : null}
+              </div>
             </div>
-            <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-[var(--m-divider)] pt-2.5">
-              {Object.entries(record)
-                .filter(([k, v]) => !['id', 'code', 'status', 'title', 'name', 'summary', 'description', 'note', 'reason', 'createdAt', 'updatedAt', 'owner', 'requester', 'applicant'].includes(k) && v !== null && v !== undefined && typeof v !== 'object')
-                .slice(0, 3)
-                .map(([k, v]) => (
-                  <div key={k} className="min-w-0">
+            {summaryFields.length > 0 ? (
+              <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-[var(--m-divider)] pt-2.5">
+                {summaryFields.map((item) => (
+                  <div key={item.key} className="min-w-0">
                     <div className="truncate text-[10px] text-[var(--m-text-tertiary)]">
-                      {COMMON_FIELD_LABEL_MAP[k] || k}
+                      {item.label}
                     </div>
                     <div className="truncate text-[12px] font-medium tabular-nums text-[var(--m-text-primary)]">
-                      {String(v)}
+                      {item.value}
                     </div>
                   </div>
                 ))}
-            </div>
-            <div className="mt-2.5 border-t border-[var(--m-divider)] pt-2 text-[12px] text-[var(--m-text-secondary)]">
-              <span className="text-[var(--m-text-tertiary)]">申请事由：</span>
-              <span>{String(record.reason ?? record.description ?? record.summary ?? record.note ?? '常规业务流转审批申请')}</span>
-            </div>
+              </div>
+            ) : null}
+            {reasonText ? (
+              <div className="mt-2.5 border-t border-[var(--m-divider)] pt-2 text-[12px] text-[var(--m-text-secondary)]">
+                <span className="text-[var(--m-text-tertiary)]">申请事由：</span>
+                <span>{reasonText}</span>
+              </div>
+            ) : null}
             {Array.isArray(record.attachments) && record.attachments.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-1.5 border-t border-[var(--m-divider)] pt-2">
                 {record.attachments.slice(0, 3).map((att: unknown, idx: number) => (
@@ -1247,35 +1325,31 @@ function BlueprintApprovalScreen({
           </section>
 
           <section className="rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3">
-            <div className="mb-2 text-[13px] font-semibold text-[var(--m-text-primary)]">
-              审批轨迹
+            <div className="mb-2.5 text-[13px] font-semibold text-[var(--m-text-primary)]">
+              审批决策
             </div>
-            {relatedLogs.length === 0 ? (
-              <div className="space-y-1.5 text-[12px] text-[var(--m-text-secondary)]">
-                <div className="flex items-center justify-between">
-                  <span>发起申请</span>
-                  <span className="tabular-nums">{record.createdAt ?? '-'}</span>
-                </div>
-                <div className="flex items-center justify-between text-[var(--brand-primary)]">
-                  <span>当前节点待签批</span>
-                  <span>处理中</span>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {relatedLogs.slice(0, 5).map((log) => (
-                  <div
-                    key={log.id}
-                    className="rounded-md bg-[var(--m-surface-inset)] px-2.5 py-2 text-[12px]"
+            <div className="grid grid-cols-4 gap-1.5">
+              {APPROVAL_DECISION_OPTIONS.map((opt) => {
+                const active = decision === opt.key;
+                return (
+                  <Button
+                    key={opt.key}
+                    type="button"
+                    variant="ghost"
+                    data-testid={`approval-decision-${opt.key}`}
+                    onClick={() => setDecision(opt.key)}
+                    className={cn(
+                      'h-[38px] rounded-md px-0 text-[13px] transition-colors',
+                      active
+                        ? 'border border-[var(--brand-primary)] bg-[var(--brand-primary-soft)] font-semibold text-[var(--brand-primary)] hover:bg-[var(--brand-primary-soft)] hover:text-[var(--brand-primary)]'
+                        : 'border border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] font-normal text-[var(--m-text-primary)] hover:bg-[var(--m-surface-inset)]'
+                    )}
                   >
-                    <div className="font-medium text-[var(--m-text-primary)]">{log.summary}</div>
-                    <div className="mt-0.5 text-[11px] tabular-nums text-[var(--m-text-secondary)]">
-                      {log.timestamp}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+                    {opt.label}
+                  </Button>
+                );
+              })}
+            </div>
           </section>
 
           <section className="rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3">
@@ -1313,6 +1387,27 @@ function BlueprintApprovalScreen({
               ))}
             </div>
           </section>
+
+          {relatedLogs.length > 0 ? (
+            <section className="rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3">
+              <div className="mb-2 text-[13px] font-semibold text-[var(--m-text-primary)]">
+                审批轨迹
+              </div>
+              <div className="space-y-2">
+                {relatedLogs.slice(0, 5).map((log) => (
+                  <div
+                    key={log.id}
+                    className="rounded-md bg-[var(--m-surface-inset)] px-2.5 py-2 text-[12px]"
+                  >
+                    <div className="font-medium text-[var(--m-text-primary)]">{log.summary}</div>
+                    <div className="mt-0.5 text-[11px] tabular-nums text-[var(--m-text-secondary)]">
+                      {log.timestamp}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
         </div>
       </main>
 
@@ -1325,52 +1420,17 @@ function BlueprintApprovalScreen({
             当前角色仅可查看
           </div>
         ) : null}
-        <div className="grid grid-cols-4 gap-2">
-          <MobileButton
-            tone="default"
-            size="medium"
-            block
-            disabled={!canDecide}
-            data-testid="approval-addsign-btn"
-            onClick={() => showToast('已发起加签流程', 'info')}
-            className="h-10 rounded-lg text-[12px]"
-          >
-            加签
-          </MobileButton>
-          <MobileButton
-            tone="default"
-            size="medium"
-            block
-            disabled={!canDecide}
-            data-testid="approval-forward-btn"
-            onClick={() => showToast('已转发至相关协同人', 'info')}
-            className="h-10 rounded-lg text-[12px]"
-          >
-            转发
-          </MobileButton>
-          <MobileButton
-            tone="danger"
-            size="medium"
-            block
-            disabled={!canDecide}
-            data-testid="approval-reject-btn"
-            onClick={() => handleDecision('rejected')}
-            className="h-10 rounded-lg text-[13px] font-semibold"
-          >
-            驳回
-          </MobileButton>
-          <MobileButton
-            tone="primary"
-            size="medium"
-            block
-            disabled={!canDecide}
-            data-testid="approval-approve-btn"
-            onClick={() => handleDecision('approved')}
-            className="h-10 rounded-lg text-[13px] font-semibold"
-          >
-            同意
-          </MobileButton>
-        </div>
+        <MobileButton
+          tone={decision === 'reject' ? 'danger' : 'primary'}
+          size="large"
+          block
+          disabled={!canDecide}
+          data-testid={decision === 'reject' ? 'approval-reject-btn' : 'approval-approve-btn'}
+          onClick={handleSubmit}
+          className="h-11 rounded-lg text-[14px] font-semibold"
+        >
+          {activeOption.cta}
+        </MobileButton>
       </footer>
     </div>
   );
@@ -1700,14 +1760,6 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
     [bundle, snapshot.activeRole, entities]
   );
 
-  const maxTiles = MAX_GRID_TILES;
-  const maxChars = MAX_GRID_TILE_CHARS;
-  const workbenchNavMode: 'grid-4col' | 'left-rail-category' =
-    visibleTiles.length > maxTiles ||
-    visibleTiles.some((t) => t.label.length > maxChars)
-      ? 'left-rail-category'
-      : 'grid-4col';
-
   const groupedCategories = useMemo(() => {
     const map = new Map<string, NormalizedTile[]>();
     for (const tile of visibleTiles) {
@@ -1742,6 +1794,15 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
       items: map.get(key) ?? []
     }));
   }, [visibleTiles]);
+
+  const maxTiles = MAX_GRID_TILES;
+  const maxChars = MAX_GRID_TILE_CHARS;
+  const workbenchNavMode: 'grid-4col' | 'left-rail-category' =
+    visibleTiles.length > maxTiles ||
+    (groupedCategories.length > 3 &&
+      visibleTiles.some((t) => (t.shortLabel || t.label).length > maxChars))
+      ? 'left-rail-category'
+      : 'grid-4col';
 
   const activeCategory = groupedCategories.some((c) => c.name === selectedCategory)
     ? selectedCategory
@@ -2216,7 +2277,15 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
           entity={entity}
           record={record}
           statusEnums={bundle.statusEnums}
+          entityFieldLabels={bundle.entityFieldLabels?.[l2View.entityKey]}
           onBack={() => setL2View(null)}
+          onOpenDetail={() =>
+            setL2View({
+              kind: 'entity-detail',
+              entityKey: l2View.entityKey,
+              recordId: record.id
+            })
+          }
           onDone={() => {
             setL2View(null);
             setActiveTab('todo');
@@ -2469,25 +2538,37 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
       <div data-testid="blueprint-workspace-tab" className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
         <MobileNavBar title={workspaceTitle} subtitle={activeRoleObj.label} className="shrink-0" />
         <main className="scrollbar-none min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
-          <section className="grid grid-cols-3 gap-2 rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3">
+          <section
+            className={cn(
+              'grid gap-2 rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3',
+              snapshot.auditLogs.length > 0 ? 'grid-cols-3' : 'grid-cols-2'
+            )}
+          >
             <div className="flex flex-col items-center gap-0.5">
               <span className="text-[18px] font-semibold tabular-nums text-[var(--m-text-primary)]">
                 {pendingApprovals.length}
               </span>
               <span className="text-[11px] text-[var(--m-text-secondary)]">待审批</span>
             </div>
-            <div className="flex flex-col items-center gap-0.5 border-x border-[var(--m-divider)]">
+            <div
+              className={cn(
+                'flex flex-col items-center gap-0.5 border-l border-[var(--m-divider)]',
+                snapshot.auditLogs.length > 0 ? 'border-r' : ''
+              )}
+            >
               <span className="text-[18px] font-semibold tabular-nums text-[var(--m-text-primary)]">
                 {totalRecordCount}
               </span>
               <span className="text-[11px] text-[var(--m-text-secondary)]">总记录</span>
             </div>
-            <div className="flex flex-col items-center gap-0.5">
-              <span className="text-[18px] font-semibold tabular-nums text-[var(--m-text-primary)]">
-                {snapshot.auditLogs.length}
-              </span>
-              <span className="text-[11px] text-[var(--m-text-secondary)]">动态数</span>
-            </div>
+            {snapshot.auditLogs.length > 0 ? (
+              <div className="flex flex-col items-center gap-0.5">
+                <span className="text-[18px] font-semibold tabular-nums text-[var(--m-text-primary)]">
+                  {snapshot.auditLogs.length}
+                </span>
+                <span className="text-[11px] text-[var(--m-text-secondary)]">动态数</span>
+              </div>
+            ) : null}
           </section>
 
           <section
@@ -2609,25 +2690,20 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
             )}
           </section>
 
-          <section className="rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3">
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-[var(--m-text-primary)]">近期动态</h2>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setActiveTab('messages')}
-                className="h-auto p-0 text-[12px] text-[var(--brand-primary)] hover:bg-transparent"
-              >
-                全部
-              </Button>
-            </div>
-            {snapshot.auditLogs.length === 0 ? (
-              <div className="flex items-center gap-2 py-2 text-[12px] text-[var(--m-text-secondary)]">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--m-text-tertiary)]" />
-                <span>当前暂无操作记录</span>
+          {snapshot.auditLogs.length > 0 ? (
+            <section className="rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3">
+              <div className="mb-2 flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-[var(--m-text-primary)]">近期动态</h2>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setActiveTab('messages')}
+                  className="h-auto p-0 text-[12px] text-[var(--brand-primary)] hover:bg-transparent"
+                >
+                  全部
+                </Button>
               </div>
-            ) : (
               <div className="space-y-2">
                 {snapshot.auditLogs.slice(0, 3).map((log) => (
                   <div
@@ -2641,8 +2717,8 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
                   </div>
                 ))}
               </div>
-            )}
-          </section>
+            </section>
+          ) : null}
         </main>
       </div>
     );

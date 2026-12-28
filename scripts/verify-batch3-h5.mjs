@@ -18,11 +18,28 @@ function runChecks(source) {
   if (/重置演示数据/.test(source)) {
     errors.push('Pure phone frame violation: reset demo data copy found inside H5 phone frame');
   }
-  if (!source.includes('发起人：') || !source.includes('提交时间：') || !source.includes('申请事由：')) {
-    errors.push('TPL-14 missing required decision slots (requester, submittedAt, reason)');
+  if (/['"`]系统用户['"`]/.test(source) || /['"`]常规业务流转审批申请['"`]/.test(source)) {
+    errors.push('Issue #77 violation: hardcoded fake fallback literals found in H5 approval screen');
   }
-  if (!source.includes('approval-addsign-btn') || !source.includes('approval-forward-btn')) {
-    errors.push('TPL-14 missing add-sign or forward action controls');
+  if (!source.includes('resolveFieldLabel(k, entity, entityFieldLabels)')) {
+    errors.push('Issue #77 violation: BlueprintApprovalScreen must resolve field labels via resolveFieldLabel(k, entity, entityFieldLabels)');
+  }
+  if (!source.includes('entityFieldLabels={bundle.entityFieldLabels?.[l2View.entityKey]}')) {
+    errors.push('Issue #77 violation: BlueprintApprovalScreen call site must pass entityFieldLabels');
+  }
+  if (
+    !source.includes('审批决策') ||
+    !source.includes('查看详情') ||
+    !source.includes('确认同意') ||
+    !source.includes('确认驳回')
+  ) {
+    errors.push('Issue #77 violation: BlueprintApprovalScreen must mirror ApprovalActionView structure (查看详情, 审批决策, 确认同意, 确认驳回)');
+  }
+  if (!source.includes('bundle.manifest.shortName') || !source.includes('bundle.manifest.shortTitle')) {
+    errors.push('Issue #77 violation: getWorkspaceTitle must prefer manifest.shortName / manifest.shortTitle');
+  }
+  if (!source.includes('snapshot.auditLogs.length > 0 ?') || source.includes('当前暂无操作记录')) {
+    errors.push('Issue #77 violation: empty recent activity placeholder must be omitted when auditLogs is empty');
   }
   if (!source.includes('notification-item-structured')) {
     errors.push('TPL-09 missing structured notification item layout');
@@ -96,11 +113,14 @@ function runSelfTest() {
   const badSample = `
     <div data-testid="profile-role-btn-admin">切换角色</div>
     <button data-testid="profile-reset-btn">重置演示数据</button>
+    <span>{record.owner ?? '系统用户'}</span>
+    <span>{record.reason ?? '常规业务流转审批申请'}</span>
+    <span>当前暂无操作记录</span>
     <div>{log.summary}</div>
   `;
   const redErrors = runChecks(badSample);
-  if (redErrors.length < 6) {
-    console.error(`SELF-TEST FAILED: expected red sample to trigger >=6 errors, got ${redErrors.length}`);
+  if (redErrors.length < 8) {
+    console.error(`SELF-TEST FAILED: expected red sample to trigger >=8 errors, got ${redErrors.length}`);
     process.exit(1);
   }
 
@@ -115,11 +135,11 @@ function runSelfTest() {
   }
 
   const goodSample = `
-    <div>发起人：{owner}</div>
-    <div>提交时间：{createdAt}</div>
-    <div>申请事由：{reason}</div>
-    <button data-testid="approval-addsign-btn">加签</button>
-    <button data-testid="approval-forward-btn">转发</button>
+    const t = bundle.manifest.shortName || bundle.manifest.shortTitle;
+    const lbl = resolveFieldLabel(k, entity, entityFieldLabels);
+    const prop = 'entityFieldLabels={bundle.entityFieldLabels?.[l2View.entityKey]}';
+    <div>查看详情 审批决策 确认同意 确认驳回</div>
+    {snapshot.auditLogs.length > 0 ? <section>近期动态</section> : null}
     <div data-testid="notification-item-structured"></div>
     <section data-workbench-nav-mode={workbenchNavMode}></section>
     <span className="max-w-[65%] break-words text-right font-medium leading-snug">{title}</span>
@@ -163,4 +183,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`PASS verify-batch3-h5 (pure phone frame, TPL-14 decision slots, TPL-09 structured notifications, 2-mode workbench, Chinese wrapping, shortLabel gate, ${bpScan.checked} blueprints clean)`);
+console.log(`PASS verify-batch3-h5 (pure phone frame, Issue #77 shortName/approval/activity parity, TPL-09 structured notifications, 2-mode workbench, Chinese wrapping, shortLabel gate, ${bpScan.checked} blueprints clean)`);

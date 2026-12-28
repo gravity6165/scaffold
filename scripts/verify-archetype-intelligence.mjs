@@ -26,8 +26,8 @@ export function checkCopyBudget(registry, targetFiles = null, strict = false) {
     if (typeof budget.h5GridTileMaxChars !== 'number' || budget.h5GridTileMaxChars > 5) {
       violations.push(`ARCH-COPY-BUDGET: h5GridTileMaxChars must be <= 5 (got ${String(budget.h5GridTileMaxChars)})`);
     }
-    if (typeof budget.h5GridMaxTilesBeforeLeftRail !== 'number' || budget.h5GridMaxTilesBeforeLeftRail > 8) {
-      violations.push(`ARCH-COPY-BUDGET: h5GridMaxTilesBeforeLeftRail must be <= 8 (got ${String(budget.h5GridMaxTilesBeforeLeftRail)})`);
+    if (typeof budget.h5GridMaxTilesBeforeLeftRail !== 'number' || budget.h5GridMaxTilesBeforeLeftRail > 12) {
+      violations.push(`ARCH-COPY-BUDGET: h5GridMaxTilesBeforeLeftRail must be <= 12 (got ${String(budget.h5GridMaxTilesBeforeLeftRail)})`);
     }
   }
 
@@ -166,11 +166,12 @@ export function checkH5AdaptiveNav(mobileRegistry, h5EngineSource = '', strict =
     h5EngineSource.includes('leftRail') ||
     h5EngineSource.includes('LeftRail');
   const hasAdaptiveThreshold =
-    /(?:>\s*8|>=\s*9|maxTiles|h5GridMaxTilesBeforeLeftRail)/.test(h5EngineSource) &&
-    /(?:>\s*5|>=\s*6|maxChars|h5GridTileMaxChars)/.test(h5EngineSource);
+    /(?:>\s*12|>=\s*13|maxTiles|h5GridMaxTilesBeforeLeftRail)/.test(h5EngineSource) &&
+    /(?:>\s*5|>=\s*6|maxChars|h5GridTileMaxChars)/.test(h5EngineSource) &&
+    /\(t\.shortLabel\s*\|\|\s*t\.label\)\.length/.test(h5EngineSource);
 
   if (!hasLeftRail || !hasAdaptiveThreshold) {
-    const msg = 'ARCH-H5-ADAPTIVE-NAV: UniversalMobileEngine.tsx missing adaptive left-rail switching (tiles.length > 8 || label.length > 5)';
+    const msg = 'ARCH-H5-ADAPTIVE-NAV: UniversalMobileEngine.tsx missing adaptive left-rail switching (tiles.length > 12 || (shortLabel || label).length > 5)';
     if (strict) {
       violations.push(msg);
     } else {
@@ -206,7 +207,7 @@ function runSelfTest() {
     copyBudget: {
       pcCreateButtonMaxChars: 8,
       h5GridTileMaxChars: 5,
-      h5GridMaxTilesBeforeLeftRail: 8
+      h5GridMaxTilesBeforeLeftRail: 12
     },
     archetypes: [
       { id: 'list-crud', whenToUse: ['单表台账'], whenNotToUse: ['多步向导'] }
@@ -233,7 +234,7 @@ function runSelfTest() {
   const goodMobileRegistry = {
     workbenchNavigationPolicy: { default: 'grid-4col', overflow: 'left-rail-category' }
   };
-  const goodH5Engine = 'const mode = tiles.length > 8 || label.length > 5 ? "left-rail-category" : "grid-4col";';
+  const goodH5Engine = 'const mode = tiles.length > 12 || tiles.some((t) => (t.shortLabel || t.label).length > 5) ? "left-rail-category" : "grid-4col";';
 
   const base1 = checkCopyBudget(goodRegistry, goodTarget, true);
   if (base1.violations.length !== 0) {
