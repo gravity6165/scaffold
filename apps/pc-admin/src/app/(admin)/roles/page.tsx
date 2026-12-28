@@ -7,7 +7,7 @@ import { Button, Drawer, Input, Select, StatusBadge } from '@/components/ui/prim
 import { CrudWorkspace, DataTable, ColumnDef } from '@/components/ui/DataTable';
 import { CheckableTree, FormField, type CheckableTreeGroup } from '@/components/archetypes';
 
-const GROUP_ORDER = ['系统底座', '场景样板间', '指挥中心'];
+const GROUP_ORDER = ['列表与台账', '详情与流程', '表单与向导', '视图与排程', '总览与系统', '智能协作', '结果与异常', '基础组件'];
 
 export default function RolesPage() {
   const { state, addRole, updateRoleMenus } = useDemoStore();
