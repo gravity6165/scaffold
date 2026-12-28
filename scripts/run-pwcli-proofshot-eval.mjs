@@ -611,16 +611,17 @@ async function runEvaluation(args) {
           }
         }
 
+        let triedForm = false;
         if (!formSubmitChecked && item.cleanUrl !== '/approvals') {
           const createBtn = snap.refs.buttons.find((b) => /新增|发起|登记|新建/.test(b.label));
           if (createBtn) {
             await cli.click(createBtn.ref);
             const formSnap = await cli.snapshot();
             if (formSnap.refs.textboxes.length > 0) {
-              formSubmitChecked = true;
+              triedForm = true;
               const formShot = path.join(outDir, `${args.label}-02-form.png`);
               await cli.screenshot(formShot);
-              screenshots.push(formShot);
+              if (!screenshots.includes(formShot)) screenshots.push(formShot);
               if (!overlayLayoutChecked) {
                 try {
                   const rawOverlay = await cli.eval(buildOverlayProbeExpression());
@@ -642,27 +643,43 @@ async function runEvaluation(args) {
               for (const tb of formSnap.refs.textboxes.slice(0, 3)) {
                 await cli.fill(tb.ref, probeValue).catch(() => {});
               }
-              const submitBtn = formSnap.refs.buttons.find((b) => /保存|提交|确定|确认/.test(b.label));
+              let activeFormSnap = formSnap;
+              const isWizardStepBtn = (label) => /^\d+\s+/.test(String(label || '').trim());
+              let submitBtn = activeFormSnap.refs.buttons.find((b) => !isWizardStepBtn(b.label) && /保存|提交|确定|确认/.test(b.label));
+              for (let stepHop = 0; !submitBtn && stepHop < 4; stepHop += 1) {
+                const nextBtn = activeFormSnap.refs.buttons.find((b) => /下一步/.test(b.label));
+                if (!nextBtn) break;
+                await cli.click(nextBtn.ref);
+                activeFormSnap = await cli.snapshot();
+                for (const tb of activeFormSnap.refs.textboxes.slice(0, 3)) {
+                  await cli.fill(tb.ref, probeValue).catch(() => {});
+                }
+                submitBtn = activeFormSnap.refs.buttons.find((b) => !isWizardStepBtn(b.label) && /保存|提交|确定|确认/.test(b.label));
+              }
               if (submitBtn) {
                 await cli.click(submitBtn.ref);
                 const afterSubmitSnap = await cli.snapshot();
-                const submittedOk = afterSubmitSnap.yaml !== formSnap.yaml;
+                const submittedOk = afterSubmitSnap.yaml !== activeFormSnap.yaml;
                 record(`dynamic_form_submit:${item.cleanUrl}`, submittedOk, `submit="${submitBtn.label}"`);
-                if (submittedOk && !reloadProbeTarget) {
-                  reloadProbeTarget = target;
-                  reloadProbeMarker = probeValue;
+                if (submittedOk) {
+                  formSubmitChecked = true;
+                  if (!reloadProbeTarget) {
+                    reloadProbeTarget = target;
+                    reloadProbeMarker = probeValue;
+                  }
                 }
               } else {
                 record(`dynamic_form_open:${item.cleanUrl}`, true, `fields=${formSnap.refs.textboxes.length}`);
               }
-              const cancelBtn = formSnap.refs.buttons.find((b) => /取消|关闭/.test(b.label));
+              const cancelBtn = activeFormSnap.refs.buttons.find((b) => /取消|关闭/.test(b.label))
+                || formSnap.refs.buttons.find((b) => /取消|关闭/.test(b.label));
               if (cancelBtn) await cli.click(cancelBtn.ref).catch(() => {});
             }
           }
         }
 
         if (!detailWorkflowChecked && item.cleanUrl !== '/approvals') {
-          const currentSnap = formSubmitChecked ? await cli.snapshot() : snap;
+          const currentSnap = triedForm ? await cli.snapshot() : snap;
           const viewBtn = currentSnap.refs.buttons.find((b) => /^查看$/.test(b.label.trim()));
           if (viewBtn) {
             detailWorkflowChecked = true;
