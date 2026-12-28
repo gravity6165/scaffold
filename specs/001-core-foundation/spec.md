@@ -135,9 +135,8 @@ As an agent or engineer instantiating new business modules in this scaffold, I h
 
 ## Acceptance Criteria
 
-- PC Admin 侧栏按 11 个金蝶对齐分组组织 63 项菜单：`概览入口`（3）、`表单页`（5）、`详情页`（5）、`列表页`（5）、`报表页`（2）、`结果与异常`（5）、`数据图表`（7）、`智能协作`（4）、`扩展场景`（12）、`基础组件`（8）、`系统底座`（7）。
-- `概览入口` 明确拆分 `首页`（`/` 与 `/templates/dashboard-workbench`，数据概览工作台，默认 `/` 页签标签为 `首页`）与 `工作台`（`/templates/app-workbench`，无页头应用启动器工作台，含置顶应用、分类页签与启动器卡片）。
-- 核心业务页严格对齐金蝶 PC 规范：`表单页` 5 类、`详情页` 5 类（新增 `/templates/detail-tabs` 横向页签详情页与 `/templates/detail-vertical-nav` 纵向导航详情页）、`列表页` 5 类（新增 `/templates/list-embedded-form` 内嵌表单列表页）、`报表页` 2 类、`结果与异常` 5 类（扁平 5 页：`/templates/result-success`、`/templates/result-fail`、`/templates/exception-403`、`/templates/exception-404`、`/templates/exception-500`）。
-- 7 页 `数据图表` 套件（`charts-bar`、`charts-line`、`charts-combo`、`charts-pie`、`charts-gauge`、`charts-radar-funnel`、`charts-relation`）与 `dashboard-analytics` 统一通过 ECharts `SpecChart` 渲染，严禁手写 SVG 图表，已移除旧路由 `/templates/components-charts`。
+- PC Admin 侧栏按 8 个规范分组组织 63 项菜单：`列表与台账`（12，含新注册 `/templates/config-tree`）、`详情与流程`（7）、`表单与向导`（7）、`视图与排程`（11）、`总览与系统`（13）、`智能协作`（4）、`结果与异常`（5）、`基础组件`（4）。
+- `总览与系统` 明确拆分 `首页`（`/` 与 `/templates/dashboard-workbench`，数据概览工作台，默认 `/` 页签标签为 `首页`）与 `工作台`（`/templates/app-workbench`，无页头应用启动器工作台，含置顶应用、分类页签与启动器卡片）。
+- 核心业务页严格对齐 8 分组规范：`列表与台账` 12 项（含 `/templates/list-embedded-form` 与 `/templates/config-tree`）、`详情与流程` 7 项（含 `/templates/detail-tabs` 与 `/templates/detail-vertical-nav`）、`表单与向导` 7 项、`视图与排程` 11 项、`总览与系统` 13 项、`智能协作` 4 项、`结果与异常` 5 项（扁平 5 页：`/templates/result-success`、`/templates/result-fail`、`/templates/exception-403`、`/templates/exception-404`、`/templates/exception-500`）、`基础组件` 4 项。
+- `视图与排程` 中 7 页图表套件（`charts-bar`、`charts-line`、`charts-combo`、`charts-pie`、`charts-gauge`、`charts-radar-funnel`、`charts-relation`）与 `dashboard-analytics` 统一通过 ECharts `SpecChart` 渲染，严禁手写 SVG 图表，已移除旧路由 `/templates/components-charts`。
 - 追踪矩阵中所有路由与 QA 编号均与 `contracts/dual-end-contract.json`、磁盘 `page.tsx` 及 `qaStorage.ts` 保持双向一致。
-
