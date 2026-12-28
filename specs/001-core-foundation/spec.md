@@ -86,6 +86,9 @@ As an agent or engineer instantiating new business modules in this scaffold, I h
 | US-11I | PC Admin | /templates/tree-ledger | PC-08 |
 | US-11J | PC Admin | /templates/permission-matrix | PC-08 |
 | US-11K | PC Admin | /templates/config-tree | PC-08 |
+| US-11L | PC Admin | /templates/reconciliation-split | PC-08 |
+| US-11M | PC Admin | /templates/contract-diff | PC-08 |
+| US-11N | PC Admin | /templates/print-document-preview | PC-08 |
 | US-11M | PC Admin | /templates/form-master-detail/edit | PC-08 |
 | US-11N | PC Admin | /templates/form-master-detail/detail | PC-08 |
 | US-12A | PC Admin | /templates/dashboard-analytics | PC-08 |
@@ -135,7 +138,7 @@ As an agent or engineer instantiating new business modules in this scaffold, I h
 
 ## Acceptance Criteria
 
-- PC Admin 侧栏按 8 个规范分组组织 63 项菜单：`总览与系统`（14，含新登记的 `/templates/config-tree`）、`列表与台账`（11）、`详情与流程`（7）、`表单与向导`（7）、`视图与排程`（11）、`智能协作`（4）、`结果与异常`（5）、`基础组件`（4），移除旧 `扩展场景` 杂项分组并完整保留全部既有 `/templates/*` 路由地址。
+- PC Admin 侧栏按 8 个规范分组组织 66 项菜单：`总览与系统`（14，含新登记的 `/templates/config-tree`）、`列表与台账`（12，含 `/templates/reconciliation-split`）、`详情与流程`（9，含 `/templates/contract-diff` 与 `/templates/print-document-preview`）、`表单与向导`（7）、`视图与排程`（11）、`智能协作`（4）、`结果与异常`（5）、`基础组件`（4），移除旧 `扩展场景` 杂项分组并完整保留全部既有 `/templates/*` 路由地址。
 - `总览与系统` 明确拆分 `首页`（`/` 与 `/templates/dashboard-workbench`，数据概览工作台，默认 `/` 页签标签为 `首页`）与 `工作台`（`/templates/app-workbench`，无页头应用启动器工作台，含置顶应用、分类页签与启动器卡片）。
 - 核心页面与独立能力分组清晰分离：`列表与台账` 含 8 类列表、2 类报表与文件管理，`详情与流程` 含 5 类详情页、抽屉速览与客户档案，`表单与向导` 含 5 类表单、主从单据与导入向导，`视图与排程` 含 4 类协作排程视图与 7 类图表，`智能协作`、`结果与异常`（扁平 5 页）与 `基础组件`（4 项组件示例）保持独立分组。
 - 7 页 `数据图表` 套件（`charts-bar`、`charts-line`、`charts-combo`、`charts-pie`、`charts-gauge`、`charts-radar-funnel`、`charts-relation`）与 `dashboard-analytics` 统一通过 ECharts `SpecChart` 渲染，严禁手写 SVG 图表，已移除旧路由 `/templates/components-charts`。

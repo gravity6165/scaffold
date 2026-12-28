@@ -398,6 +398,18 @@
       "status": "启用"
     },
     {
+      "id": "menu-tpl-reconciliation-split",
+      "code": "tpl.reconciliation-split",
+      "name": "对账结算双栏页",
+      "group": "列表与台账",
+      "path": "/templates/reconciliation-split",
+      "terminal": "PC",
+      "icon": "Columns2",
+      "sort": 212,
+      "visible": true,
+      "status": "启用"
+    },
+    {
       "id": "menu-tpl-detail-basic",
       "code": "tpl.detail-basic",
       "name": "基础详情页",
@@ -478,6 +490,30 @@
       "terminal": "PC",
       "icon": "Contact",
       "sort": 307,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-contract-diff",
+      "code": "tpl.contract-diff",
+      "name": "合同版本对比页",
+      "group": "详情与流程",
+      "path": "/templates/contract-diff",
+      "terminal": "PC",
+      "icon": "FileText",
+      "sort": 308,
+      "visible": true,
+      "status": "启用"
+    },
+    {
+      "id": "menu-tpl-print-document-preview",
+      "code": "tpl.print-document-preview",
+      "name": "A4 打印单据预览页",
+      "group": "详情与流程",
+      "path": "/templates/print-document-preview",
+      "terminal": "PC",
+      "icon": "FileText",
+      "sort": 309,
       "visible": true,
       "status": "启用"
     },
@@ -927,7 +963,10 @@
         "menu-exception-403",
         "menu-exception-404",
         "menu-exception-500",
-        "menu-tpl-config-tree"
+        "menu-tpl-config-tree",
+        "menu-tpl-reconciliation-split",
+        "menu-tpl-contract-diff",
+        "menu-tpl-print-document-preview"
       ],
       "userCount": 2,
       "status": "启用",
