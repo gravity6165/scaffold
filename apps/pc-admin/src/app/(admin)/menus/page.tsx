@@ -13,7 +13,7 @@ export default function MenusPage() {
   const [form, setForm] = useState({
     code: '',
     name: '',
-    group: '场景样板间',
+    group: '列表与台账',
     path: '/templates/custom',
     terminal: 'PC',
     icon: 'LayoutGrid',
@@ -43,7 +43,7 @@ export default function MenusPage() {
     setForm({
       code: '',
       name: '',
-      group: '场景样板间',
+      group: '列表与台账',
       path: '/templates/custom',
       terminal: 'PC',
       icon: 'LayoutGrid',
@@ -78,9 +78,14 @@ export default function MenusPage() {
           <div className="w-40">
             <Select value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)}>
               <option value="全部">全部分组</option>
-              <option value="系统底座">系统底座</option>
-              <option value="场景样板间">场景样板间</option>
-              <option value="指挥中心">指挥中心</option>
+              <option value="列表与台账">列表与台账</option>
+              <option value="详情与流程">详情与流程</option>
+              <option value="表单与向导">表单与向导</option>
+              <option value="视图与排程">视图与排程</option>
+              <option value="总览与系统">总览与系统</option>
+              <option value="智能协作">智能协作</option>
+              <option value="结果与异常">结果与异常</option>
+              <option value="基础组件">基础组件</option>
             </Select>
           </div>
         }
@@ -123,9 +128,14 @@ export default function MenusPage() {
         <div className="space-y-1.5">
           <label className="text-[var(--control-font-size)] font-medium text-slate-700">所属分组</label>
           <Select value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })}>
-            <option value="系统底座">系统底座</option>
-            <option value="场景样板间">场景样板间</option>
-            <option value="指挥中心">指挥中心</option>
+            <option value="列表与台账">列表与台账</option>
+            <option value="详情与流程">详情与流程</option>
+            <option value="表单与向导">表单与向导</option>
+            <option value="视图与排程">视图与排程</option>
+            <option value="总览与系统">总览与系统</option>
+            <option value="智能协作">智能协作</option>
+            <option value="结果与异常">结果与异常</option>
+            <option value="基础组件">基础组件</option>
           </Select>
         </div>
         <div className="space-y-1.5">
