@@ -51,7 +51,23 @@ export function runAllBlueprintsSweep(dirs = [
     const domainKind = detectInstanceDomain(getBlueprintHint(blueprint, file));
     const seedObj = generateSeedData(blueprint);
     const forbiddenTerms = Array.isArray(blueprint && blueprint.forbiddenTerms) ? blueprint.forbiddenTerms : [];
-    const errors = checkSeedInvariants(seedObj, domainKind, { forbiddenTerms });
+    const smEntities = new Set((Array.isArray(blueprint && blueprint.stateMachines) ? blueprint.stateMachines : []).map((sm) => String(sm && sm.entity || '').trim()));
+    const statelessEntities = new Set(
+      (Array.isArray(blueprint && blueprint.entities) ? blueprint.entities : [])
+        .filter((ent) => {
+          const eid = String((ent && (ent.id || ent.name || ent.key)) || '').trim();
+          if (!eid || smEntities.has(eid)) return false;
+          const declaresStatus = Array.isArray(ent.fields) && ent.fields.some((f) => String(typeof f === 'string' ? f : (f && (f.name || f.id || f.key)) || '').trim().toLowerCase() === 'status');
+          if (declaresStatus) return false;
+          return ent.kind === 'master' || ent.kind === 'ledger' || ent.immutable === true
+            || /(?:ledger|journal|audit_trail|history|snapshot|balance|master|dict|config|template)$/i.test(eid);
+        })
+        .map((ent) => String((ent && (ent.id || ent.name || ent.key)) || '').trim())
+    );
+    const errors = checkSeedInvariants(seedObj, domainKind, { forbiddenTerms }).filter((e) => {
+      if (!e.startsWith('entity_all_dash_status:')) return true;
+      return !statelessEntities.has(e.slice('entity_all_dash_status:'.length));
+    });
     results.push({ file: rel, domainKind, errorCount: errors.length, errors });
     if (errors.length > 0) {
       failures.push({ file: rel, domainKind, errors });

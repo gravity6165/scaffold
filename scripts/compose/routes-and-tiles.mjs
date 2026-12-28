@@ -27,29 +27,35 @@ function getEntityLabel(entity, pcBindings = []) {
   return entityId;
 }
 
-const VERBOSE_ENTITY_SUFFIX_RE = /(审批箱|评估单|申请单|通知单|汇总快照|登记单|质检单|批次单|配送单|反馈单|计划单|合同单|入库单|出库单|退货单|发票单|付款单|领用单|退料单|调拨单|盘点单|报损单|定损单|核赔单|采购单|工作单|预警单|整改单|评审单|异常单|督办单|工单|记录|档案|台账|主档|目录|配置|快照|食谱|字典|模板|画像|单|表)$/;
+const VERBOSE_ENTITY_SUFFIX_RE = /(审批箱|评估单|申请单|通知单|汇总快照|登记单|质检单|批次单|配送单|反馈单|计划单|合同单|入库单|出库单|退货单|发票单|付款单|领用单|退料单|调拨单|盘点单|报损单|定损单|核赔单|采购单|工作单|预警单|整改单|评审单|异常单|督办单|工单|记录|档案|台账|主档|目录|配置|快照|字典|模板|画像|单|表)$/;
 
-export function buildCreateButtonLabel(rawLabel) {
+export function buildCreateButtonLabel(rawLabel, explicitCreateLabel = '') {
+  const explicit = String(explicitCreateLabel || '').trim().replace(/\s+/g, '');
+  if (explicit) {
+    return explicit;
+  }
   const original = String(rawLabel || '').trim().replace(/\s+/g, '');
   if (!original) {
     return '新增';
   }
   const suffixStripped = original.replace(VERBOSE_ENTITY_SUFFIX_RE, '') || original;
   let clean = suffixStripped;
-  clean = clean.replace(/^(个性化|每日|食材|产妇|入住|超点|超额|实时|来料|采购|库存|月子|产后|48h|6餐|BOM|SOP)+/, (match) => {
+  clean = clean.replace(/^(个性化|每日|实时|超额|默认|当前|标准|综合|通用|BOM|SOP)+/, (match) => {
     return clean.length - match.length >= 2 ? '' : match;
   });
-  clean = clean.replace(/食安|防错|进食|动线|聚合|运营|规则|调整|密封/, (match) => {
+  clean = clean.replace(/聚合|运营/, (match) => {
     return clean.length - match.length >= 2 ? '' : match;
   });
   if (clean.length < 2) {
     clean = suffixStripped;
   }
-  if (clean.length > 6) {
-    clean = clean.slice(0, 6);
+  if (clean.length > 12) {
+    const boundaryParts = clean.split(/[与及和\/·（(]/).filter(Boolean);
+    if (boundaryParts.length > 1 && boundaryParts[0].length >= 2 && boundaryParts[0].length <= 12) {
+      clean = boundaryParts[0];
+    }
   }
-  const result = clean ? `新增${clean}` : '新增';
-  return result.length > 8 ? result.slice(0, 8) : result;
+  return clean ? `新增${clean}` : '新增';
 }
 
 export function generatePcRoutesTs(blueprint, archData) {
@@ -65,7 +71,7 @@ export function generatePcRoutesTs(blueprint, archData) {
       id: String(binding.moduleId || binding.id || '').trim(),
       route: String(binding.route || '').trim(),
       title,
-      createButtonLabel: buildCreateButtonLabel(title),
+      createButtonLabel: buildCreateButtonLabel(title, binding.createLabel || binding.createButtonLabel),
       templateCapability: cap,
       archetypeId: String(resolved.archetypeId || cap).trim(),
       roles: Array.isArray(binding.roles) ? binding.roles : [],
@@ -200,7 +206,7 @@ function resolveTileCategory(tile, group, dutyType, label) {
   if (dutyType === 'approve' || /审批|审核|核赔|复核|协同/.test(text)) {
     return '审批协同';
   }
-  if (/质检|验收|留样|食安|安全|质量|检查|定损|报损|巡检|防错/.test(text)) {
+  if (/质检|验收|安全|质量|检查|定损|报损|巡检|合规|核验/.test(text)) {
     return '质检安全';
   }
   if (/建档|档案|问卷|主档|字典|模板|方案|配置|画像|查询/.test(text)) {

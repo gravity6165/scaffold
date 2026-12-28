@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 const root = process.cwd();
 const selfTest = process.argv.includes('--self-test');
 
-function extractKeys(filePath, constName) {
+function extractDispatchEntries(filePath, constName) {
   const src = fs.readFileSync(filePath, 'utf8');
   const startIdx = src.indexOf(`export const ${constName}`);
   if (startIdx < 0) {
@@ -17,11 +17,37 @@ function extractKeys(filePath, constName) {
     throw new Error(`${filePath} malformed object literal for ${constName}`);
   }
   const body = src.slice(blockStart, blockEnd + 1);
-  const keys = new Set();
-  for (const m of body.matchAll(/'([^']+)'\s*:/g)) {
-    keys.add(m[1]);
+  const entries = new Map();
+  for (const m of body.matchAll(/'([^']+)'\s*:\s*\{([^}]+)\}/g)) {
+    const key = m[1];
+    const props = m[2];
+    const tierMatch = props.match(/tier:\s*'([^']+)'/);
+    const rendererMatch = props.match(/renderer:\s*'([^']+)'/);
+    const capabilityMatch = props.match(/capability:\s*'([^']+)'/);
+    const kindMatch = props.match(/kind:\s*'([^']+)'/);
+    const modeMatch = props.match(/mode:\s*'([^']+)'/);
+    entries.set(key, {
+      key,
+      tier: tierMatch ? tierMatch[1] : 'unknown',
+      renderer: rendererMatch ? rendererMatch[1] : null,
+      capability: capabilityMatch ? capabilityMatch[1] : null,
+      kind: kindMatch ? kindMatch[1] : (modeMatch ? modeMatch[1] : null)
+    });
   }
-  return keys;
+  return entries;
+}
+
+function summarizeTiers(entriesMap) {
+  const canonical = [];
+  const aliases = [];
+  for (const entry of entriesMap.values()) {
+    if (entry.tier === 'canonical') {
+      canonical.push(entry);
+    } else {
+      aliases.push(entry);
+    }
+  }
+  return { canonical, aliases };
 }
 
 function stripImportsAndExports(src) {
@@ -39,10 +65,11 @@ function countCallSites(src, fnName) {
 
 export function checkArchetypeRuntimeParity({
   pcDeclaredIds,
-  pcDispatchKeys,
+  pcDispatchEntries,
+  pcDeclaredAliases,
   pcEngineSrc,
   h5DeclaredIds,
-  h5DispatchKeys,
+  h5DispatchEntries,
   h5EngineSrc
 }) {
   const errors = [];
@@ -59,13 +86,36 @@ export function checkArchetypeRuntimeParity({
     errors.push(`UniversalMobileEngine.tsx must call resolveH5ModeByCapability() at >=1 runtime site (found ${h5CapCalls})`);
   }
   for (const id of pcDeclaredIds) {
-    if (!pcDispatchKeys.has(id)) {
+    if (!pcDispatchEntries.has(id)) {
       errors.push(`Unmapped PC archetype "${id}" in PC_ARCHETYPE_DISPATCH`);
     }
   }
   for (const id of h5DeclaredIds) {
-    if (!h5DispatchKeys.has(id)) {
+    if (!h5DispatchEntries.has(id)) {
       errors.push(`Unmapped H5 template "${id}" in H5_TEMPLATE_DISPATCH`);
+    }
+  }
+  const aliasMap = pcDeclaredAliases || {};
+  for (const [id, entry] of pcDispatchEntries.entries()) {
+    if (entry.tier !== 'canonical' && entry.tier !== 'alias') {
+      errors.push(`PC archetype "${id}" has invalid dispatch tier "${entry.tier}"`);
+      continue;
+    }
+    if (entry.tier === 'alias') {
+      const declared = aliasMap[id];
+      if (!declared) {
+        errors.push(`Unregistered PC alias fallback "${id}" -> "${entry.renderer || entry.kind}" (must declare in contracts/archetype-registry.json declaredRuntimeAliases.pc)`);
+      } else if (declared.renderer && entry.renderer && declared.renderer !== entry.renderer) {
+        errors.push(`PC alias "${id}" renderer mismatch: runtime="${entry.renderer}" vs declared="${declared.renderer}"`);
+      }
+    }
+  }
+  for (const declaredId of Object.keys(aliasMap)) {
+    const entry = pcDispatchEntries.get(declaredId);
+    if (!entry) {
+      errors.push(`Stale declaredRuntimeAliases.pc entry "${declaredId}" (missing from PC_ARCHETYPE_DISPATCH)`);
+    } else if (entry.tier === 'canonical') {
+      errors.push(`Stale declaredRuntimeAliases.pc entry "${declaredId}" (now canonical in PC_ARCHETYPE_DISPATCH; remove from alias list)`);
     }
   }
   const formErrors = checkFormContainerSingleSource(pcEngineSrc);
@@ -108,7 +158,8 @@ export function checkFormContainerSingleSource(pcEngineSrc) {
 function loadLiveData() {
   const pcReg = JSON.parse(fs.readFileSync(path.join(root, 'contracts/archetype-registry.json'), 'utf8'));
   const pcDeclaredIds = (pcReg.archetypes || []).map((a) => a.id || a.archetypeId).filter(Boolean);
-  const pcDispatchKeys = extractKeys(
+  const pcDeclaredAliases = (pcReg.declaredRuntimeAliases && pcReg.declaredRuntimeAliases.pc) || {};
+  const pcDispatchEntries = extractDispatchEntries(
     path.join(root, 'apps/pc-admin/src/components/runtime/archetypeDispatch.ts'),
     'PC_ARCHETYPE_DISPATCH'
   );
@@ -120,7 +171,7 @@ function loadLiveData() {
   const mReg = JSON.parse(fs.readFileSync(path.join(root, 'contracts/mobile-ui-registry.json'), 'utf8'));
   const capIdx = (mReg.v3Architecture && mReg.v3Architecture.capabilityIndex) || {};
   const h5DeclaredIds = [...new Set(Object.values(capIdx).map((c) => c && c.templateId).filter(Boolean))].sort();
-  const h5DispatchKeys = extractKeys(
+  const h5DispatchEntries = extractDispatchEntries(
     path.join(root, 'apps/h5-mobile/src/views/runtime/templateDispatch.ts'),
     'H5_TEMPLATE_DISPATCH'
   );
@@ -129,7 +180,15 @@ function loadLiveData() {
     'utf8'
   );
 
-  return { pcDeclaredIds, pcDispatchKeys, pcEngineSrc, h5DeclaredIds, h5DispatchKeys, h5EngineSrc };
+  return {
+    pcDeclaredIds,
+    pcDispatchEntries,
+    pcDeclaredAliases,
+    pcEngineSrc,
+    h5DeclaredIds,
+    h5DispatchEntries,
+    h5EngineSrc
+  };
 }
 
 function runSelfTest() {
@@ -157,6 +216,46 @@ function runSelfTest() {
     failures.push('Unmapped H5 template negative fixture was NOT caught');
   }
 
+  const fakeAliasEntries = new Map(data.pcDispatchEntries);
+  fakeAliasEntries.set('synthetic-fake-alias', {
+    key: 'synthetic-fake-alias',
+    tier: 'alias',
+    renderer: 'DataTable',
+    capability: null,
+    kind: 'table'
+  });
+  const redAliasErrs = checkArchetypeRuntimeParity({
+    ...data,
+    pcDispatchEntries: fakeAliasEntries
+  });
+  if (!redAliasErrs.some((e) => e.includes('Unregistered PC alias fallback "synthetic-fake-alias"'))) {
+    failures.push('Unregistered fake PC alias negative fixture was NOT caught');
+  }
+
+  const greenAliasErrs = checkArchetypeRuntimeParity({
+    ...data,
+    pcDispatchEntries: fakeAliasEntries,
+    pcDeclaredAliases: {
+      ...data.pcDeclaredAliases,
+      'synthetic-fake-alias': { renderer: 'DataTable', kind: 'table', severity: 'alias' }
+    }
+  });
+  if (greenAliasErrs.length > 0) {
+    failures.push(`Declared fake PC alias positive fixture failed: ${greenAliasErrs.join('; ')}`);
+  }
+
+  const mismatchAliasErrs = checkArchetypeRuntimeParity({
+    ...data,
+    pcDispatchEntries: fakeAliasEntries,
+    pcDeclaredAliases: {
+      ...data.pcDeclaredAliases,
+      'synthetic-fake-alias': { renderer: 'KanbanBoard', kind: 'table', severity: 'alias' }
+    }
+  });
+  if (!mismatchAliasErrs.some((e) => e.includes('renderer mismatch'))) {
+    failures.push('PC alias renderer mismatch negative fixture was NOT caught');
+  }
+
   const deadImportOnlyH5 = [
     "import { H5_TEMPLATE_DISPATCH, lookupH5TemplateDispatch, resolveH5ModeByCapability } from './templateDispatch';",
     'export function UniversalMobileEngine() { return null; }',
@@ -181,7 +280,7 @@ function runSelfTest() {
     console.error(`verify-archetype-runtime-parity SELF-TEST FAILED:\n- ${failures.join('\n- ')}`);
     process.exit(1);
   }
-  console.log('verify-archetype-runtime-parity SELF-TEST OK (4/4 red caught including dead import-only and hardcoded thresholds, 1/1 green passed)');
+  console.log('verify-archetype-runtime-parity SELF-TEST OK (6/6 red caught including unregistered alias & renderer mismatch, 2/2 green passed including declared alias)');
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
@@ -199,7 +298,16 @@ if (isMain) {
   const pcCalls = countCallSites(data.pcEngineSrc, 'lookupPcArchetypeDispatch');
   const h5TplCalls = countCallSites(data.h5EngineSrc, 'lookupH5TemplateDispatch');
   const h5CapCalls = countCallSites(data.h5EngineSrc, 'resolveH5ModeByCapability');
+  const pcTiers = summarizeTiers(data.pcDispatchEntries);
+  const h5Tiers = summarizeTiers(data.h5DispatchEntries);
+  const degradedList = Object.entries(data.pcDeclaredAliases)
+    .filter(([, meta]) => meta && meta.severity === 'degraded')
+    .map(([id, meta]) => `${id} -> ${meta.renderer}${meta.issueRef ? ` (${meta.issueRef})` : ''}`);
+
   console.log(
-    `PASS verify-archetype-runtime-parity (PC ${data.pcDeclaredIds.length}/${data.pcDeclaredIds.length} mapped & ${pcCalls} call sites, H5 ${data.h5DeclaredIds.length}/${data.h5DeclaredIds.length} mapped & ${h5TplCalls}+${h5CapCalls} call sites)`
+    `PASS verify-archetype-runtime-parity (PC ${pcTiers.canonical.length} canonical + ${pcTiers.aliases.length} declared alias = ${data.pcDeclaredIds.length} mapped & ${pcCalls} call sites; H5 ${h5Tiers.canonical.length} canonical + ${h5Tiers.aliases.length} alias = ${data.h5DeclaredIds.length} mapped & ${h5TplCalls}+${h5CapCalls} call sites)`
   );
+  if (degradedList.length > 0) {
+    console.log(`WARN degraded PC aliases (${degradedList.length}): ${degradedList.join(', ')}`);
+  }
 }

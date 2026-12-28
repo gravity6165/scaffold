@@ -1511,6 +1511,15 @@
     "developer-keys": {
       "archetypeId": "developer-keys",
       "name": "开发者密钥"
+    },
+    "list-filter-view": {
+      "archetypeId": "list-filter-sidebar",
+      "name": "筛选列表视图",
+      "tier": "alias",
+      "mobileCapability": "search-results",
+      "mobileTemplateId": "TPL-12",
+      "replacesFallback": "document-flow-detail",
+      "issueRef": "#69"
     }
   },
   "globalDisplayPolicies": {
@@ -1688,6 +1697,125 @@
           "state_transition",
           "notify"
         ]
+      }
+    }
+  },
+  "declaredRuntimeAliases": {
+    "schemaVersion": "1.0",
+    "pc": {
+      "split-master-detail": {
+        "renderer": "SplitMasterDetailShell",
+        "kind": "table",
+        "severity": "alias"
+      },
+      "scenario-gantt": {
+        "renderer": "CalendarMonthDayView",
+        "kind": "calendar",
+        "severity": "degraded",
+        "issueRef": "#67",
+        "reason": "No canonical multi-lane Gantt renderer yet; falls back to CalendarMonthDayView"
+      },
+      "scenario-timeline": {
+        "renderer": "AdvancedDetailShell",
+        "kind": "detail",
+        "severity": "degraded",
+        "issueRef": "#67",
+        "reason": "No canonical chronological timeline renderer yet; falls back to AdvancedDetailShell"
+      },
+      "dashboard-workbench": {
+        "renderer": "BlueprintOverviewPage",
+        "kind": "overview",
+        "severity": "alias"
+      },
+      "list-horizontal": {
+        "renderer": "CardGrid",
+        "kind": "card-grid",
+        "severity": "alias"
+      },
+      "list-filter-sidebar": {
+        "renderer": "DataTable",
+        "kind": "table",
+        "severity": "alias"
+      },
+      "list-grouped": {
+        "renderer": "DataTable",
+        "kind": "table",
+        "severity": "alias"
+      },
+      "form-grouped-anchor": {
+        "renderer": "FormPageShell",
+        "kind": "standard",
+        "severity": "alias"
+      },
+      "auth-login": {
+        "renderer": "ResultStatusShell",
+        "kind": "result",
+        "severity": "alias"
+      },
+      "voucher-verify": {
+        "renderer": "AdvancedDetailShell",
+        "kind": "detail",
+        "severity": "alias"
+      },
+      "list-inline-edit": {
+        "renderer": "DataTable",
+        "kind": "table",
+        "severity": "alias"
+      },
+      "file-manager": {
+        "renderer": "CardGrid",
+        "kind": "card-grid",
+        "severity": "alias"
+      },
+      "import-wizard": {
+        "renderer": "StepWizardShell",
+        "kind": "wizard",
+        "severity": "alias"
+      },
+      "detail-basic": {
+        "renderer": "AdvancedDetailShell",
+        "kind": "detail",
+        "severity": "alias"
+      },
+      "components-metrics": {
+        "renderer": "BlueprintOverviewPage",
+        "kind": "overview",
+        "severity": "alias"
+      },
+      "components-charts": {
+        "renderer": "BlueprintOverviewPage",
+        "kind": "overview",
+        "severity": "alias"
+      },
+      "components-forms": {
+        "renderer": "FormPageShell",
+        "kind": "standard",
+        "severity": "alias"
+      },
+      "components-richtext": {
+        "renderer": "FormPageShell",
+        "kind": "standard",
+        "severity": "alias"
+      },
+      "helpdesk-inbox": {
+        "renderer": "BlueprintOverviewPage",
+        "kind": "approvals",
+        "severity": "alias"
+      },
+      "entity-profile": {
+        "renderer": "AdvancedDetailShell",
+        "kind": "detail",
+        "severity": "alias"
+      },
+      "billing-center": {
+        "renderer": "DataTable",
+        "kind": "table",
+        "severity": "alias"
+      },
+      "developer-keys": {
+        "renderer": "FormPageShell",
+        "kind": "settings",
+        "severity": "alias"
       }
     }
   }

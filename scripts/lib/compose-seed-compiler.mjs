@@ -1,5 +1,36 @@
 import { CHINESE_FIELD_LABELS, getEntityId, getStateId, hasCjk, resolveFieldLabel } from './compose-field-labels.mjs';
 
+export const EXTRA_CHINESE_FIELD_LABELS = {
+  mismatchFlag: '不一致标记',
+  duplicateFlag: '重复标记',
+  lockVersion: '乐观锁版本',
+  orderCurrency: '订单币种',
+  baseCurrency: '本位币种',
+  paidAmountOrderCcy: '订单币种实付金额',
+  refundAmountOrderCcy: '订单币种退款金额',
+  fxDiffAmountBaseCcy: '本位币汇兑差额',
+  lockedFxRate: '锁定汇率',
+  taktTimeSec: '节拍时间(秒)',
+  dailyCapacityMinutes: '日产能(分钟)',
+  capacityDeltaPct: '容量偏差(%)',
+  shortageQty: '短缺数量',
+  expectedLotNo: '应扫批次号',
+  scannedLotNo: '实扫批次号',
+  totalQuotaQty: '总配额数量',
+  disbursedQty: '已发放数量',
+  callerName: '呼叫人',
+  receiverName: '接收人'
+};
+
+export function resolveSeedFieldLabel(field, fieldKey) {
+  const rawLabel = field && typeof field === 'object' ? String(field.label || field.title || field.name || '').trim() : '';
+  if (rawLabel && hasCjk(rawLabel)) return rawLabel;
+  if (Object.prototype.hasOwnProperty.call(EXTRA_CHINESE_FIELD_LABELS, fieldKey)) {
+    return EXTRA_CHINESE_FIELD_LABELS[fieldKey];
+  }
+  return resolveFieldLabel(field, fieldKey);
+}
+
 export function deterministicHash(input) {
   const str = String(input || '');
   let h = 2166136261;
@@ -16,10 +47,13 @@ export function inferFieldTypeFromName(name) {
   if (lower.endsWith('ids') || lower.endsWith('tags') || lower.endsWith('stages') || lower.endsWith('flags')) {
     return 'array<string>';
   }
-  if (lower === 'id' || lower.endsWith('id') || lower.endsWith('code') || lower.endsWith('no') || lower.endsWith('name')) {
+  if (lower === 'id' || lower.endsWith('id') || lower.endsWith('code') || lower.endsWith('no') || lower.endsWith('name') || lower.endsWith('currency') || lower.endsWith('ccy')) {
     return 'string';
   }
-  if (/(?:^|_)(?:qty|quantity|count|minutes|minute|amount|amt|rate|pct|percent|cost|price|hours|grams|weight|kcal|rating|versionno|level|days|temp|offset|deductible|threshold|score|sizekb|age)$/i.test(raw) || /(?:Qty|Quantity|Count|Minutes|Minute|Amount|Amt|Rate|Pct|Percent|Cost|Price|Hours|Grams|Weight|Kcal|Rating|VersionNo|Level|Days|Temp|Offset|Deductible|Threshold|Score|SizeKb|Age)$/.test(raw)) {
+  if (/(?:^|_)(?:qty|quantity|count|sec|secs|second|seconds|minutes|minute|amount|amt|rate|pct|percent|cost|price|hours|grams|weight|kcal|rating|version|versionno|lockversion|level|days|temp|offset|deductible|threshold|score|sizekb|age)$/i.test(raw) || /(?:Qty|Quantity|Count|Sec|Secs|Second|Seconds|Minutes|Minute|Amount|Amt|Rate|Pct|Percent|Cost|Price|Hours|Grams|Weight|Kcal|Rating|Version|VersionNo|LockVersion|Level|Days|Temp|Offset|Deductible|Threshold|Score|SizeKb|Age)$/.test(raw)) {
+    return 'number';
+  }
+  if (/total[a-z0-9_]*(?:sec|secs|second|seconds|minutes|minute)$/i.test(raw)) {
     return 'number';
   }
   if (/^is(?:[A-Z_]|$)/.test(raw) || lower.endsWith('flag') || lower.endsWith('confirmed') || lower.startsWith('has') || lower.startsWith('allow') || lower.startsWith('require') || lower.startsWith('auto') || lower.includes('capable') || lower.includes('managed') || lower.includes('splittable') || lower.includes('replaceable') || lower.includes('optional') || lower.includes('aftercutoff') || lower.includes('required') || lower.includes('sensitive') || (lower.includes('conflict') && lower.startsWith('has'))) {
@@ -31,7 +65,7 @@ export function inferFieldTypeFromName(name) {
   if (lower.endsWith('date') || lower === 'effectivefrom' || lower === 'effectiveto') {
     return 'date';
   }
-  if (lower.includes('qty') || lower.includes('count') || lower.includes('amount') || lower.includes('price') || lower.includes('rate') || lower.includes('hours') || lower.includes('grams') || lower.includes('weight') || lower.includes('kcal') || lower.includes('rating') || lower.includes('versionno') || lower.includes('level') || lower.includes('order') || lower.includes('days') || lower.includes('temp') || lower.includes('offset') || lower.includes('deductible') || lower.includes('threshold') || lower.includes('percent') || lower.includes('pct') || lower.includes('cost') || lower.includes('score') || lower.includes('sizekb') || lower.includes('age')) {
+  if (lower.includes('qty') || lower.includes('count') || lower.includes('amount') || lower.includes('price') || lower.includes('rate') || lower.includes('hours') || lower.includes('grams') || lower.includes('weight') || lower.includes('kcal') || lower.includes('rating') || lower.includes('version') || lower.includes('level') || lower.includes('days') || lower.includes('temp') || lower.includes('offset') || lower.includes('deductible') || lower.includes('threshold') || lower.includes('percent') || lower.includes('pct') || lower.includes('cost') || lower.includes('score') || lower.includes('sizekb') || lower.includes('age')) {
     return 'number';
   }
   return 'string';
@@ -179,32 +213,62 @@ const ENTITY_SHORT_PREFIX_MAP = {
   claim_payout_notice: 'CLM'
 };
 
-export function shortEntityPrefix(entityId) {
-  const raw = String(entityId || '').trim();
-  const lower = raw.toLowerCase();
-  if (Object.prototype.hasOwnProperty.call(ENTITY_SHORT_PREFIX_MAP, lower)) {
-    return ENTITY_SHORT_PREFIX_MAP[lower];
-  }
-  const base = lower.split('_').slice(0, 3);
-  if (base.length >= 2) {
-    return base.map((w) => w.charAt(0)).join('').toUpperCase().slice(0, 3);
-  }
-  const clean = raw.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-  return clean.slice(0, 3) || 'DOC';
+function normalizeForbiddenPrefixes(forbiddenTerms) {
+  if (!Array.isArray(forbiddenTerms)) return [];
+  return forbiddenTerms
+    .map((t) => String(t || '').trim().toUpperCase())
+    .filter((t) => t.length >= 2 && /^[A-Z0-9_-]+$/.test(t));
 }
 
-export function buildUniqueEntityPrefixMap(entities) {
+function isForbiddenPrefix(candidate, forbiddenList) {
+  const upper = String(candidate || '').trim().toUpperCase();
+  if (!upper || forbiddenList.length === 0) return false;
+  return forbiddenList.some((term) => upper === term || upper.includes(term));
+}
+
+export function shortEntityPrefix(entityId, forbiddenTerms = []) {
+  const raw = String(entityId || '').trim();
+  const lower = raw.toLowerCase();
+  const forbiddenList = normalizeForbiddenPrefixes(forbiddenTerms);
+  const words = lower.split('_').filter(Boolean);
+  const clean = raw.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+  const candidates = [];
+  if (Object.prototype.hasOwnProperty.call(ENTITY_SHORT_PREFIX_MAP, lower)) {
+    candidates.push(ENTITY_SHORT_PREFIX_MAP[lower]);
+  }
+  if (words.length >= 2) {
+    candidates.push(words.slice(0, 3).map((w) => w.charAt(0)).join('').toUpperCase().slice(0, 3));
+    candidates.push(words.map((w) => w.charAt(0)).join('').toUpperCase().slice(0, 4));
+    candidates.push(`${words[0].slice(0, 2)}${words[words.length - 1].slice(0, 2)}`.toUpperCase());
+    candidates.push(`${words[0].slice(0, 3)}${words[1].slice(0, 1)}`.toUpperCase());
+    if (words.length >= 3) {
+      candidates.push(`${words[0].slice(0, 2)}${words[1].charAt(0)}${words[2].charAt(0)}`.toUpperCase());
+    }
+  }
+  if (clean) {
+    candidates.push(clean.slice(0, 3));
+    candidates.push(clean.slice(0, 4));
+  }
+  candidates.push('DOC', 'REC', 'TXN', 'ENT', 'REF');
+  const safe = candidates.find((c) => c && !isForbiddenPrefix(c, forbiddenList));
+  return safe || 'ENT';
+}
+
+export function buildUniqueEntityPrefixMap(entities, forbiddenTerms = []) {
   const prefixMap = new Map();
   const used = new Set();
+  const forbiddenList = normalizeForbiddenPrefixes(forbiddenTerms);
   for (const entity of entities) {
     const entityId = getEntityId(entity);
     if (!entityId) continue;
     const explicit = entity && typeof (entity.idPrefix || entity.prefix) === 'string'
       ? String(entity.idPrefix || entity.prefix).trim().toUpperCase()
       : '';
-    const base = explicit || shortEntityPrefix(entityId);
+    const base = (explicit && !isForbiddenPrefix(explicit, forbiddenList))
+      ? explicit
+      : shortEntityPrefix(entityId, forbiddenTerms);
     let candidate = base;
-    if (used.has(candidate)) {
+    if (used.has(candidate) || isForbiddenPrefix(candidate, forbiddenList)) {
       const words = String(entityId).toLowerCase().split('_').filter(Boolean);
       const tail = words[words.length - 1] || '';
       const stem = words.length >= 2 ? words.slice(0, -1).map((w) => w.charAt(0)).join('').toUpperCase() : '';
@@ -212,16 +276,21 @@ export function buildUniqueEntityPrefixMap(entities) {
       for (let len = 2; len <= Math.min(tail.length, 4); len += 1) {
         extras.push(`${stem}${tail.slice(0, len)}`.toUpperCase().slice(0, 4));
       }
+      if (words.length >= 2) {
+        extras.push(`${words[0].slice(0, 2)}${tail.slice(0, 2)}`.toUpperCase());
+      }
       extras.push(String(entityId).replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 4));
-      const found = extras.find((item) => item && !used.has(item));
+      extras.push('REC', 'TXN', 'ENT', 'DOC');
+      const found = extras.find((item) => item && !used.has(item) && !isForbiddenPrefix(item, forbiddenList));
       if (found) {
         candidate = found;
       } else {
+        const safeStem = isForbiddenPrefix(base, forbiddenList) ? 'REC' : base;
         let seq = 2;
-        while (used.has(`${base}${seq}`)) {
+        while (used.has(`${safeStem}${seq}`) || isForbiddenPrefix(`${safeStem}${seq}`, forbiddenList)) {
           seq += 1;
         }
-        candidate = `${base}${seq}`;
+        candidate = `${safeStem}${seq}`;
       }
     }
     used.add(candidate);
@@ -475,7 +544,7 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   const isRetailDomain = domainKind === 'retail';
   const isErpDomain = domainKind === 'erp';
   const isAgriDomain = domainKind === 'agri';
-  const fieldLabel = resolveFieldLabel(norm, name);
+  const fieldLabel = resolveSeedFieldLabel(norm, name);
   const prefix = (seedContext && seedContext.entityPrefixMap && seedContext.entityPrefixMap.get(entityId)) || shortEntityPrefix(entityId);
 
   if (name === 'id' || norm.primaryKey) {
@@ -543,6 +612,9 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     if (lower.includes('rating')) {
       return 3 + (h % 3);
     }
+    if (lower.includes('capacitydelta') && lower.includes('pct')) {
+      return Number((0.5 + (h % 45) * 0.1).toFixed(1));
+    }
     if (lower.includes('pct') || lower.includes('intakerate')) {
       return 70 + (h % 31);
     }
@@ -573,8 +645,17 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     if (lower.includes('hours')) {
       return 4 + (h % 12) * 4;
     }
+    if (lower.includes('dailycapacity') && lower.includes('minutes')) {
+      return 240 + (h % 5) * 60;
+    }
     if (lower.includes('minutes') || lower.endsWith('minute')) {
       return 5 + (h % 55);
+    }
+    if (lower.endsWith('sec') || lower.endsWith('secs') || lower.endsWith('second') || lower.endsWith('seconds')) {
+      return 30 + (h % 24) * 15;
+    }
+    if (lower.includes('lockversion') || lower.endsWith('version')) {
+      return rowIndex + 1;
     }
     if (lower.includes('temp')) {
       return Number((2 + (h % 6) * 0.5).toFixed(1));
@@ -651,6 +732,10 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
       return addDaysIso(deterministicDate(`${entityId}:base`, rowIndex), 90 + (rowIndex % 6) * 30);
     }
     return deterministicDate(`${entityId}:${name}`, rowIndex);
+  }
+  if (lower.endsWith('currency') || lower.endsWith('ccy')) {
+    const currencies = ['CNY', 'USD', 'EUR', 'GBP', 'JPY', 'SGD'];
+    return currencies[rowIndex % currencies.length];
   }
   if (lower.includes('phone')) {
     return `138${String(10000000 + (h % 89999999)).padStart(8, '0')}`;
@@ -1066,13 +1151,13 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     const humanNames = ['林知远', '陈嘉宁', '周明辉', '徐若兰', '赵思源', '吴承泽', '黄悦然', '郑子轩', '孙雨彤', '何景行'];
     const orgNames = ['华东协同中心', '星辰科技服务', '恒泰实业集团', '云帆数据科技', '明德咨询事务所', '瑞康综合机构', '智联运营中心', '博远供应链'];
     const qualifiers = ['华东', '华北', '华南', '西南', '总部', '一期', '二期', '重点', '常规', '加急'];
-    if (/client|customer|contact|owner|author|teacher|doctor|vet|lawyer|judge|patient|student|resident|guest|manager|applicant|operator|person/.test(lower)) {
+    if (/client|customer|contact|owner|author|teacher|doctor|vet|lawyer|judge|patient|student|resident|guest|manager|applicant|operator|person|caller|receiver|sender|recipient|assignee|approver|reviewer|handler|reporter|driver|courier|picker/.test(lower)) {
       return humanNames[rowIndex % humanNames.length];
     }
     if (/company|org|vendor|supplier|contractor|corp|agency|dept|department|school|hospital|hotel|firm|court/.test(lower)) {
       return orgNames[rowIndex % orgNames.length];
     }
-    const labelZh = resolveFieldLabel(norm, name).replace(/名称$/g, '').trim() || '业务事项';
+    const labelZh = resolveSeedFieldLabel(norm, name).replace(/名称$/g, '').trim() || '业务事项';
     return `${qualifiers[rowIndex % qualifiers.length]}${labelZh}（#${String(idx).padStart(2, '0')}）`;
   }
   if (/(?:remark|note|notes|memo|comment|备注)/i.test(name)) {
@@ -1296,7 +1381,7 @@ function reconcileSeedRecordInvariants(record, fields, rowIdx) {
     }
   }
 
-  const salesKey = keysToCheck.find((k) => /(?:^grosssales$|^netsales$|^totalsales$|^salesamount$|^saleamount$|^orderamount$|^payamount$|^totalamount$|^revenueamount$|^grossamount$)/i.test(k));
+  const salesKey = keysToCheck.find((k) => /(?:^grosssales$|^netsales$|^totalsales$|^salesamount$|^saleamount$|^orderamount$|^payamount$|^paidamount(?:orderccy|baseccy|cny|usd)?$|^totalamount$|^revenueamount$|^grossamount$)/i.test(k));
   if (salesKey) {
     let baseSales = Number(record[salesKey]);
     if (!Number.isFinite(baseSales) || baseSales < 500) {
@@ -1305,7 +1390,7 @@ function reconcileSeedRecordInvariants(record, fields, rowIdx) {
     record[salesKey] = Number(baseSales.toFixed(2));
     for (const k of keysToCheck) {
       if (k === salesKey) continue;
-      if (/(?:refund|return|rebate|discount)amount$/i.test(k)) {
+      if (/(?:refund|return|rebate|discount)amount(?:orderccy|baseccy|cny|usd)?$/i.test(k)) {
         if (!(typeof record[k] === 'number') || record[k] > baseSales) {
           const pct = 0.03 + ((rowIdx % 5) * 0.025);
           record[k] = Number((baseSales * pct).toFixed(2));
@@ -1351,6 +1436,47 @@ function reconcileSeedRecordInvariants(record, fields, rowIdx) {
   if (typeof record.bookQty === 'number' && typeof record.physicalQty === 'number' && typeof record.varianceQty === 'number') {
     record.physicalQty = Math.max(0, record.bookQty + ((rowIdx % 5) - 2));
     record.varianceQty = record.physicalQty - record.bookQty;
+  }
+  if (typeof record.totalQuotaQty === 'number') {
+    const totalQ = Math.max(10, Math.round(record.totalQuotaQty));
+    const reservedQ = typeof record.reservedQty === 'number'
+      ? Math.max(0, Math.min(Math.floor(totalQ * 0.4), Math.round(record.reservedQty)))
+      : 0;
+    const disbursedQ = typeof record.disbursedQty === 'number'
+      ? Math.max(0, Math.min(totalQ - reservedQ, Math.round(record.disbursedQty)))
+      : 0;
+    record.totalQuotaQty = totalQ;
+    if (typeof record.reservedQty === 'number') record.reservedQty = reservedQ;
+    if (typeof record.disbursedQty === 'number') record.disbursedQty = disbursedQ;
+    if (typeof record.availableQty === 'number') {
+      record.availableQty = Math.max(0, totalQ - reservedQ - disbursedQ);
+    }
+  }
+  if (typeof record.expectedQty === 'number' && typeof record.receivedQty === 'number') {
+    const expectedQ = Math.max(1, Math.round(record.expectedQty));
+    const receivedQ = Math.max(0, Math.min(expectedQ, Math.round(record.receivedQty)));
+    record.expectedQty = expectedQ;
+    record.receivedQty = receivedQ;
+    if (typeof record.shortageQty === 'number') {
+      record.shortageQty = Math.max(0, expectedQ - receivedQ);
+    }
+  }
+  if (typeof record.expectedLotNo === 'string' && typeof record.scannedLotNo === 'string' && Object.prototype.hasOwnProperty.call(record, 'mismatchFlag')) {
+    record.mismatchFlag = record.scannedLotNo !== record.expectedLotNo;
+  }
+  if (typeof record.maxBufferQty === 'number' && typeof record.currentQty === 'number' && typeof record.pendingCallQty === 'number') {
+    const maxB = Math.max(10, Math.round(record.maxBufferQty));
+    const curB = Math.max(0, Math.min(Math.floor(maxB * 0.6), Math.round(record.currentQty)));
+    const pendB = Math.max(0, Math.min(maxB - curB, Math.round(record.pendingCallQty)));
+    record.maxBufferQty = maxB;
+    record.currentQty = curB;
+    record.pendingCallQty = pendB;
+  }
+  if (typeof record.dailyCapacityMinutes === 'number') {
+    record.dailyCapacityMinutes = Math.max(60, Math.min(1440, Math.round(record.dailyCapacityMinutes)));
+  }
+  if (typeof record.capacityDeltaPct === 'number' && record.capacityDeltaPct > 10) {
+    record.capacityDeltaPct = Number((0.5 + (rowIdx % 45) * 0.1).toFixed(1));
   }
 
   const datePairs = [
@@ -1443,7 +1569,8 @@ export function generateSeedData(blueprint) {
   const entities = Array.isArray(blueprint.entities) ? blueprint.entities : [];
   const stateMachines = Array.isArray(blueprint.stateMachines) ? blueprint.stateMachines : [];
   const relations = Array.isArray(blueprint.mockRelations) ? blueprint.mockRelations : [];
-  const entityPrefixMap = buildUniqueEntityPrefixMap(entities);
+  const forbiddenTerms = Array.isArray(blueprint && blueprint.forbiddenTerms) ? blueprint.forbiddenTerms : [];
+  const entityPrefixMap = buildUniqueEntityPrefixMap(entities, forbiddenTerms);
   const entityStatusEnumsMap = new Map();
   for (const entity of entities) {
     const eid = getEntityId(entity);
@@ -1519,7 +1646,14 @@ export function generateSeedData(blueprint) {
           row[norm.name] = defaultValueForField(norm, entityId, i, smStates, seedContext);
         }
       }
-      if (row.status === undefined || row.status === null || String(row.status).trim() === '') {
+      const declaresStatusField = fields.some((f) => normalizeFieldDef(f).name.toLowerCase() === 'status');
+      const isStatelessEntity = (!smStates || smStates.length === 0)
+        && !declaresStatusField
+        && (
+          (entity && (entity.kind === 'master' || entity.kind === 'ledger' || entity.immutable === true))
+          || /(?:ledger|journal|audit_trail|history|snapshot|balance|master|dict|config|template)$/i.test(entityId)
+        );
+      if (!isStatelessEntity && (row.status === undefined || row.status === null || String(row.status).trim() === '')) {
         if (smStates && smStates.length > 0) {
           row.status = smStates[i % smStates.length];
         } else {
@@ -1688,9 +1822,16 @@ export function generateSeedData(blueprint) {
       }
     } else {
       for (let i = 0; i < toRows.length; i += 1) {
-        const targetId = fromRows[i % fromRows.length].id || `${fromId}-001`;
+        const parentRow = fromRows[i % fromRows.length];
+        const targetId = parentRow.id || `${fromId}-001`;
         if (Object.prototype.hasOwnProperty.call(toRows[i], fk)) {
           toRows[i][fk] = targetId;
+        }
+        if (typeof parentRow.lockedFxRate === 'number' && Object.prototype.hasOwnProperty.call(toRows[i], 'lockedFxRate')) {
+          toRows[i].lockedFxRate = parentRow.lockedFxRate;
+        }
+        if (typeof parentRow.paidAmountOrderCcy === 'number' && typeof toRows[i].refundAmountOrderCcy === 'number' && toRows[i].refundAmountOrderCcy > parentRow.paidAmountOrderCcy) {
+          toRows[i].refundAmountOrderCcy = Number((parentRow.paidAmountOrderCcy * (0.2 + (i % 5) * 0.15)).toFixed(2));
         }
       }
     }
