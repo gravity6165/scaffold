@@ -7,9 +7,10 @@ const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 
 const BROKEN_TILE_LABELS = new Set(['调停课申', '分包商名']);
-const DANGLING_SUFFIX_RE = /[名申]$/;
+const DANGLING_SUFFIX_RE = /[名申与及的和]$/;
+const CJK_RE = /[\u4e00-\u9fff]/;
 
-function runChecks(source) {
+export function runChecks(source) {
   const errors = [];
 
   if (source.includes('profile-role-btn-') || source.includes('profile-reset-btn')) {
@@ -56,7 +57,75 @@ function runChecks(source) {
   if (!source.includes('{tile.shortLabel || tile.label}')) {
     errors.push('Issue #42 violation: workbench tiles must render tile.shortLabel || tile.label');
   }
+  // New shift-left gates (2026-12-28 scaffold upgrade)
+  if (!source.includes('whitespace-nowrap truncate')) {
+    errors.push('Tile single-line violation: workbench tiles must use whitespace-nowrap truncate for single-line labels');
+  }
+  if (!source.includes('grid-cols-6') || !source.includes('grid-cols-4')) {
+    errors.push('Fold-safe grid violation: workbench must use 4 columns on phone (grid-cols-4) and 6 columns on foldable (grid-cols-6)');
+  }
+  if (!source.includes('data-testid="workbench-category-group"') && !source.includes('data-testid={`workbench-category-group-')) {
+    errors.push('TPL-04 grouped cards violation: workbench must split tiles into grouped category cards');
+  }
+  if (source.includes('bundle-reset-btn') || source.includes('bundle-clock-btn')) {
+    errors.push('Right-panel minimalism violation: externalControlStrip must NOT contain bundle-reset-btn or bundle-clock-btn (role switcher only)');
+  }
+  if (!source.includes('resetAllData')) {
+    errors.push('Global reset violation: UniversalMobileEngine onResetDemoData must reset both BlueprintRuntimeStore and h5Store (resetAllData)');
+  }
+  if (
+    !source.includes('data-testid="l2-dual-tab-bar"') ||
+    !source.includes('新增填报') ||
+    !source.includes('历史记录')
+  ) {
+    errors.push('TPL-47 dual-tab violation: L2 business screen must render 新增填报 / 历史记录 dual-tab bar');
+  }
 
+  return errors;
+}
+
+export function runChromeChecks({ toolbarSource, directorSource, printPreviewSource, routesTilesSource }) {
+  const errors = [];
+  if (toolbarSource != null) {
+    if (toolbarSource.includes('preset.dimensionLabel') || /\d{3,4}\s*[x×]\s*\d{3,4}/.test(toolbarSource)) {
+      errors.push('DeviceToolbar minimalism violation: top toolbar must NOT display raw pixel dimensions (e.g. 390 × 844 / 740 × 844)');
+    }
+    if (!toolbarSource.includes('h5-reset-demo-data')) {
+      errors.push('DeviceToolbar reset violation: top toolbar must retain the single global h5-reset-demo-data button');
+    }
+  }
+  if (directorSource != null) {
+    if (
+      directorSource.includes('director-reset-btn') ||
+      directorSource.includes('重置数据') ||
+      directorSource.includes('director-trigger-push') ||
+      directorSource.includes('模拟推送')
+    ) {
+      errors.push('DirectorConsole minimalism violation: right floating panel must strictly contain role-switcher buttons only (no reset, push, date, or settings controls)');
+    }
+    if (!directorSource.includes('director-persona-')) {
+      errors.push('DirectorConsole violation: right floating panel must retain role-switcher buttons');
+    }
+  }
+  if (printPreviewSource != null) {
+    const hasSpecs =
+      printPreviewSource.includes('240') &&
+      printPreviewSource.includes('140') &&
+      printPreviewSource.includes('210') &&
+      printPreviewSource.includes('297') &&
+      printPreviewSource.includes('80');
+    if (!hasSpecs) {
+      errors.push('PC Print Preview violation: missing 4 Paper Media Specs (240x140mm, A4 210x297mm, A4 297x210mm, 80mm thermal)');
+    }
+    if (!printPreviewSource.includes('@page')) {
+      errors.push('PC Print Preview violation: missing @page print stylesheet rules');
+    }
+  }
+  if (routesTilesSource != null) {
+    if (/stripped\.length\s*<=\s*6/.test(routesTilesSource)) {
+      errors.push('Compiler shortLabel violation: routes-and-tiles.mjs deriveShortTileLabel still allows >4 chars (<= 6)');
+    }
+  }
   return errors;
 }
 
@@ -88,6 +157,9 @@ export function checkBlueprintTileLabels(bp, bpName = 'blueprint') {
     ) {
       errors.push(`${bpName}: tile "${label}" appears truncated from entity "${entName}" without shortLabel`);
     }
+    if (shortLabel && CJK_RE.test(shortLabel) && shortLabel.length > 4) {
+      errors.push(`${bpName}: tile shortLabel "${shortLabel}" exceeds 4 Chinese characters (entity=${targetEntity})`);
+    }
   }
   return errors;
 }
@@ -113,24 +185,40 @@ function runSelfTest() {
   const badSample = `
     <div data-testid="profile-role-btn-admin">切换角色</div>
     <button data-testid="profile-reset-btn">重置演示数据</button>
+    <button data-testid="bundle-reset-btn">重置数据</button>
+    <button data-testid="bundle-clock-btn">2026-07-01</button>
     <span>{record.owner ?? '系统用户'}</span>
     <span>{record.reason ?? '常规业务流转审批申请'}</span>
     <span>当前暂无操作记录</span>
     <div>{log.summary}</div>
   `;
   const redErrors = runChecks(badSample);
-  if (redErrors.length < 8) {
-    console.error(`SELF-TEST FAILED: expected red sample to trigger >=8 errors, got ${redErrors.length}`);
+  if (redErrors.length < 13) {
+    console.error(`SELF-TEST FAILED: expected red sample to trigger >=13 errors, got ${redErrors.length}`);
+    process.exit(1);
+  }
+
+  const redChromeErrors = runChromeChecks({
+    toolbarSource: '<span>{preset.dimensionLabel} 390 × 844</span>',
+    directorSource: '<button data-testid="director-reset-btn">重置数据</button><button data-testid="director-trigger-push">模拟推送</button>',
+    printPreviewSource: '<div>A4 only</div>',
+    routesTilesSource: 'if (stripped.length >= 2 && stripped.length <= 6) return stripped;',
+  });
+  if (redChromeErrors.length < 5) {
+    console.error(`SELF-TEST FAILED: expected red chrome sample to trigger >=5 errors, got ${redChromeErrors.length}`);
     process.exit(1);
   }
 
   const badBp = {
     entities: [{ id: 'class_change_req', name: '调停课申请' }],
-    mobileWorkbenchTiles: [{ tileId: 't1', label: '调停课申', targetEntity: 'class_change_req' }]
+    mobileWorkbenchTiles: [
+      { tileId: 't1', label: '调停课申', targetEntity: 'class_change_req' },
+      { tileId: 't2', label: '产线与设备主档', shortLabel: '产线与设备主', targetEntity: 'line_master' },
+    ],
   };
   const redBpErrors = checkBlueprintTileLabels(badBp, 'bad.blueprint.json');
-  if (redBpErrors.length === 0) {
-    console.error('SELF-TEST FAILED: truncated tile label fixture was not caught');
+  if (redBpErrors.length < 2) {
+    console.error(`SELF-TEST FAILED: expected >=2 bad blueprint tile errors, got ${redBpErrors.length}`);
     process.exit(1);
   }
 
@@ -142,9 +230,12 @@ function runSelfTest() {
     {snapshot.auditLogs.length > 0 ? <section>近期动态</section> : null}
     <div data-testid="notification-item-structured"></div>
     <section data-workbench-nav-mode={workbenchNavMode}></section>
+    <div data-testid="workbench-category-group" className={isFoldable ? 'grid-cols-6' : 'grid-cols-4'}></div>
     <span className="max-w-[65%] break-words text-right font-medium leading-snug">{title}</span>
-    function deriveShortTileLabel(label: string) { return label; }
-    <span>{tile.shortLabel || tile.label}</span>
+    function deriveShortTileLabel(label: string) { return label.slice(0, 4); }
+    <span className="whitespace-nowrap truncate">{tile.shortLabel || tile.label}</span>
+    const onReset = () => { store.resetAll(); resetAllData(); };
+    <div data-testid="l2-dual-tab-bar"><button>新增填报</button><button>历史记录</button></div>
   `;
   const greenErrors = runChecks(goodSample);
   if (greenErrors.length > 0) {
@@ -152,9 +243,20 @@ function runSelfTest() {
     process.exit(1);
   }
 
+  const greenChromeErrors = runChromeChecks({
+    toolbarSource: '<button data-testid="h5-reset-demo-data">重置数据</button>',
+    directorSource: '<button data-testid="director-persona-admin">管理员</button>',
+    printPreviewSource: 'const specs = [240, 140, 210, 297, 80]; const css = "@page { size: 240mm 140mm; }";',
+    routesTilesSource: 'if (stripped.length >= 2 && stripped.length <= 4) return stripped;',
+  });
+  if (greenChromeErrors.length > 0) {
+    console.error(`SELF-TEST FAILED: expected green chrome sample to pass, got: ${greenChromeErrors.join('; ')}`);
+    process.exit(1);
+  }
+
   const goodBp = {
     entities: [{ id: 'class_change_req', name: '调停课申请' }],
-    mobileWorkbenchTiles: [{ tileId: 't1', label: '调停课申请', shortLabel: '调停课', targetEntity: 'class_change_req' }]
+    mobileWorkbenchTiles: [{ tileId: 't1', label: '调停课申请', shortLabel: '调停课', targetEntity: 'class_change_req' }],
   };
   const greenBpErrors = checkBlueprintTileLabels(goodBp, 'good.blueprint.json');
   if (greenBpErrors.length > 0) {
@@ -162,7 +264,7 @@ function runSelfTest() {
     process.exit(1);
   }
 
-  console.log(`SELF-TEST PASSED verify-batch3-h5 (red=${redErrors.length}+${redBpErrors.length} caught, green=0)`);
+  console.log(`SELF-TEST PASSED verify-batch3-h5 (red=${redErrors.length}+${redChromeErrors.length}+${redBpErrors.length} caught, green=0)`);
 }
 
 if (process.argv.includes('--self-test')) {
@@ -171,8 +273,21 @@ if (process.argv.includes('--self-test')) {
 }
 
 const targetPath = path.join(ROOT, 'apps/h5-mobile/src/views/runtime/UniversalMobileEngine.tsx');
+const toolbarPath = path.join(ROOT, 'apps/h5-mobile/src/device/DeviceToolbar.tsx');
+const directorPath = path.join(ROOT, 'apps/h5-mobile/src/device/DirectorConsole.tsx');
+const printPreviewPath = path.join(ROOT, 'apps/pc-admin/src/app/(admin)/templates/print-document-preview/page.tsx');
+const routesTilesPath = path.join(ROOT, 'scripts/compose/routes-and-tiles.mjs');
+
 const source = fs.readFileSync(targetPath, 'utf8');
 const errors = runChecks(source);
+errors.push(
+  ...runChromeChecks({
+    toolbarSource: fs.existsSync(toolbarPath) ? fs.readFileSync(toolbarPath, 'utf8') : null,
+    directorSource: fs.existsSync(directorPath) ? fs.readFileSync(directorPath, 'utf8') : null,
+    printPreviewSource: fs.existsSync(printPreviewPath) ? fs.readFileSync(printPreviewPath, 'utf8') : null,
+    routesTilesSource: fs.existsSync(routesTilesPath) ? fs.readFileSync(routesTilesPath, 'utf8') : null,
+  })
+);
 const bpScan = scanAllBlueprints();
 errors.push(...bpScan.errors);
 
@@ -183,4 +298,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`PASS verify-batch3-h5 (pure phone frame, Issue #77 shortName/approval/activity parity, TPL-09 structured notifications, 2-mode workbench, Chinese wrapping, shortLabel gate, ${bpScan.checked} blueprints clean)`);
+console.log(`PASS verify-batch3-h5 (pure phone frame, Issue #77 shortName/approval/activity parity, TPL-09 structured notifications, 2-mode workbench, grouped cards, <=4-char single-line tiles, fold-safe 6-col, role-only right panel, pixel-free toolbar, TPL-47 dual-tab L2, PC 4-paper print preview, ${bpScan.checked} blueprints clean)`);

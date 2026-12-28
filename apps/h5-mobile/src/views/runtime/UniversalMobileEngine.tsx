@@ -4,8 +4,8 @@ import {
   Bell,
   CheckCircle2,
   CheckSquare,
+  Check,
   ChevronRight,
-  Clock,
   FilePlus2,
   FileText,
   Layers,
@@ -13,8 +13,9 @@ import {
   MessageSquare,
   Paperclip,
   Plus,
-  RotateCcw,
+  Search,
   ShieldCheck,
+  Trash2,
   Upload,
   UserCircle,
   XCircle
@@ -31,6 +32,7 @@ import {
   MobileToastProvider,
   useMobileToast
 } from '../../components/mobile/ui';
+import { MobileBottomSheet } from '../../components/mobile/overlays/MobileBottomSheet';
 import { DevicePreview } from '../../device';
 import { useH5Store, type ApprovalItem } from '../../store/h5Store';
 import type { ConditionExpr } from './evaluateCondition';
@@ -177,7 +179,7 @@ type AdminSectionKey = 'audit' | 'menus' | 'roles' | 'org' | 'users';
 
 type L2ViewState =
   | null
-  | { kind: 'entity-list'; entityKey: string }
+  | { kind: 'entity-list'; entityKey: string; initialTab?: L2DualTabKey }
   | { kind: 'entity-form'; entityKey: string }
   | { kind: 'entity-detail'; entityKey: string; recordId: string }
   | { kind: 'approval'; entityKey: string; recordId: string }
@@ -579,21 +581,49 @@ function inferTileCategory(entityKey: string, label: string): string {
 }
 
 function deriveShortTileLabel(label: string, explicitShortLabel?: unknown): string {
+  const cleanDangling = (s: string) => s.replace(/[名申与及的和\s]+$/, '').trim();
   const explicit = typeof explicitShortLabel === 'string' ? explicitShortLabel.trim() : '';
   if (explicit) {
-    return explicit;
+    if (!/[\u4e00-\u9fff]/.test(explicit) || explicit.length <= 4) {
+      return explicit;
+    }
+    const trimmed = cleanDangling(explicit.slice(0, 4));
+    return trimmed.length >= 2 ? trimmed : explicit.slice(0, 4);
   }
   const base = label.trim();
   if (!base || !/[\u4e00-\u9fff]/.test(base)) {
     return base;
   }
-  const stripped = base
-    .replace(/(?:名录|申请单|签证单|排课表|管理|台账|列表|记录|明细|清单|信息|报表|汇总|中心|申请|单据|方案|审批|流程|配置|设置|档案)$/, '')
-    .trim();
-  if (stripped.length >= 2 && stripped.length <= 6) {
-    return stripped;
+  if (base.length <= 4) {
+    return base;
   }
-  return base;
+  let stripped = base
+    .replace(/(?:名录|申请单|签证单|排课表|主档|管理|台账|列表|记录|明细|清单|信息|报表|汇总|中心|申请|单据|方案|审批|流程|配置|设置|档案|日历|矩阵|预警|异常|订单|派工单)$/, '')
+    .trim();
+  if (stripped.length >= 2 && stripped.length <= 4) {
+    return cleanDangling(stripped) || stripped;
+  }
+  const parts = base.split(/[与及和/]/).map((part) => part.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    if (parts[0].length >= 2 && parts[0].length <= 4) {
+      return cleanDangling(parts[0]) || parts[0];
+    }
+    const first = parts[0].replace(/(?:主机厂|有限|车间|设备|产线|线束|可用|切换|时间|超负荷)$/, '').trim() || parts[0];
+    const second = parts[1].replace(/(?:主档|申请|异常|预警|日历|矩阵|管理|台账|列表|记录|单据|中心)$/, '').trim() || parts[1];
+    const combo = first.slice(0, 2) + second.slice(0, 2);
+    if (combo.length >= 2 && combo.length <= 4) {
+      return cleanDangling(combo) || combo;
+    }
+  }
+  stripped = base
+    .replace(/^(?:集团|企业|多业态|专项|核心|智能|主机厂|有限|线束|车间|产线|班次|设备|产能|换型|标准|综合)/, '')
+    .replace(/(?:主档|管理|台账|列表|记录|明细|清单|信息|报表|汇总|中心|申请|单据|方案|审批|流程|配置|设置|档案|时间|矩阵|日历|异常|预警)$/, '')
+    .trim();
+  if (stripped.length >= 2 && stripped.length <= 4) {
+    return cleanDangling(stripped) || stripped;
+  }
+  const fallback = cleanDangling((stripped.length >= 2 ? stripped : base).slice(0, 4));
+  return fallback.length >= 2 ? fallback : base.slice(0, 4);
 }
 
 function resolveTiles(
@@ -1163,6 +1193,769 @@ function BlueprintEntityFormScreen({
   );
 }
 
+type L2DualTabKey = 'create' | 'history';
+
+function getDefaultL2Tab(_entity: BlueprintEntitySchema): L2DualTabKey {
+  // Default: all workbench tiles land on 新增填报.
+  // To switch to smart default (master/alert -> 'history', transactional -> 'create'), adjust this 1-line policy.
+  return 'create';
+}
+
+interface LookupOptionItem {
+  value: string;
+  label: string;
+  subtitle: string;
+}
+
+interface DetailLineDraft {
+  id: string;
+  name: string;
+  spec: string;
+  qty: string;
+  note: string;
+}
+
+const SYSTEM_FK_FIELD_RE = /(?:Id|No|Code|Order|Line|Supplier|Customer|Warehouse|Equipment|Product|Station|Material|Vendor|Route|Shift|Plan|Batch|Machine|Asset|Dept|Org|Project)$/i;
+
+function resolveLookupOptionsForField(
+  field: BlueprintFieldSchema,
+  entity: BlueprintEntitySchema,
+  allEntities: BlueprintEntitySchema[],
+  store: BlueprintRuntimeStore
+): LookupOptionItem[] {
+  if (Array.isArray(field.options) && field.options.length > 0) {
+    return field.options.map((opt) => ({
+      value: String(opt),
+      label: String(opt),
+      subtitle: '系统枚举选项'
+    }));
+  }
+  const currentKey = String(entity.key ?? entity.id ?? '');
+  const fname = field.name;
+  if (!SYSTEM_FK_FIELD_RE.test(fname) && field.type !== 'select') {
+    return [];
+  }
+  const lower = fname.toLowerCase();
+  const matchedEntity = allEntities.find((e) => {
+    const k = String(e.key ?? e.id ?? '');
+    if (!k || k === currentKey) return false;
+    const kl = k.toLowerCase();
+    const tokens = kl.split(/[_-]+/).filter((t) => t.length >= 3);
+    return lower.includes(kl) || tokens.some((tok) => lower.includes(tok));
+  });
+  if (!matchedEntity) {
+    return [];
+  }
+  const refKey = String(matchedEntity.key ?? matchedEntity.id ?? '');
+  const refRows = store.listRecords(refKey);
+  return refRows.slice(0, 30).map((row) => {
+    const title = getRecordTitle(row, matchedEntity.label ?? refKey);
+    const meta = getRecordMeta(row, title);
+    const val = String(row.code ?? row.orderNo ?? row.name ?? row.title ?? row.id);
+    return {
+      value: val,
+      label: title,
+      subtitle: meta
+    };
+  });
+}
+
+function isMasterDetailEntity(entity: BlueprintEntitySchema, fields: BlueprintFieldSchema[]): boolean {
+  const raw = entity as unknown as Record<string, unknown>;
+  if (Array.isArray(raw.subTables) && raw.subTables.length > 0) return true;
+  if (raw.topology === '1:N' || raw.topology === '1:N:M') return true;
+  return fields.some((f) => /(?:items|lines|details|subItems|lineItems)/i.test(f.name));
+}
+
+function BlueprintEntityDualTabScreen({
+  store,
+  entity,
+  allEntities,
+  statusEnums,
+  entityFieldLabels,
+  initialTab,
+  onBack,
+  onOpenDetail
+}: {
+  store: BlueprintRuntimeStore;
+  entity: BlueprintEntitySchema;
+  allEntities: BlueprintEntitySchema[];
+  statusEnums?: Readonly<Record<string, unknown>>;
+  entityFieldLabels?: Readonly<Record<string, string>>;
+  initialTab?: L2DualTabKey;
+  onBack: () => void;
+  onOpenDetail: (recordId: string) => void;
+}) {
+  const { showToast } = useMobileToast();
+  const entityKey = String(entity.key ?? entity.id ?? '');
+  const [activeSubTab, setActiveSubTab] = useState<L2DualTabKey>(initialTab ?? getDefaultL2Tab(entity));
+  const fields = useMemo(() => normalizeFieldList(entity.fields), [entity]);
+  const attachments = useMemo(() => (Array.isArray(entity.attachments) ? entity.attachments : []), [entity]);
+  const hasDetailRepeater = useMemo(() => isMasterDetailEntity(entity, fields), [entity, fields]);
+
+  const initialValues = useMemo(() => {
+    const init: Record<string, unknown> = {};
+    for (const field of fields) {
+      if (field.defaultValue !== undefined) {
+        init[field.name] = field.defaultValue;
+      } else if (field.type === 'boolean') {
+        init[field.name] = false;
+      } else if (field.type === 'date') {
+        init[field.name] = '2026-12-29';
+      } else {
+        init[field.name] = '';
+      }
+    }
+    return init;
+  }, [fields]);
+
+  const [values, setValues] = useState<Record<string, unknown>>(initialValues);
+  const [linkedMetaMap, setLinkedMetaMap] = useState<Record<string, string>>({});
+  const [remark, setRemark] = useState('');
+  const [detailRows, setDetailRows] = useState<DetailLineDraft[]>([]);
+  const [uploadedMap, setUploadedMap] = useState<Record<string, Array<{ id: string; name: string; size: number }>>>({});
+  const [errorMsg, setErrorMsg] = useState('');
+
+  // TPL-18 System Lookup BottomSheet state
+  const [lookupField, setLookupField] = useState<{
+    name: string;
+    label: string;
+    options: LookupOptionItem[];
+  } | null>(null);
+  const [lookupQuery, setLookupQuery] = useState('');
+
+  // TPL-19 1:N Add Detail BottomSheet state
+  const [detailSheetOpen, setDetailSheetOpen] = useState(false);
+  const [detailDraft, setDetailDraft] = useState<{ name: string; spec: string; qty: string; note: string }>({
+    name: '',
+    spec: '',
+    qty: '1',
+    note: ''
+  });
+
+  useEffect(() => {
+    setValues(initialValues);
+    setLinkedMetaMap({});
+    setRemark('');
+    setDetailRows([]);
+    setErrorMsg('');
+  }, [entityKey, initialValues]);
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveSubTab(initialTab);
+    }
+  }, [initialTab, entityKey]);
+
+  const basicFields = useMemo(
+    () => fields.filter((f) => f.type !== 'textarea' && !/(?:reason|remark|note|description|comment)/i.test(f.name)),
+    [fields]
+  );
+  const reasonFields = useMemo(
+    () => fields.filter((f) => f.type === 'textarea' || /(?:reason|remark|note|description|comment)/i.test(f.name)),
+    [fields]
+  );
+
+  const filteredLookupOptions = useMemo(() => {
+    if (!lookupField) return [];
+    const q = lookupQuery.trim().toLowerCase();
+    if (!q) return lookupField.options;
+    return lookupField.options.filter(
+      (opt) =>
+        opt.label.toLowerCase().includes(q) ||
+        opt.value.toLowerCase().includes(q) ||
+        opt.subtitle.toLowerCase().includes(q)
+    );
+  }, [lookupField, lookupQuery]);
+
+  const handleUploadAttachment = (attId: string, attLabel: string) => {
+    const current = uploadedMap[attId] ?? [];
+    const nextFile = {
+      id: `file-${Date.now()}-${current.length + 1}`,
+      name: `${attLabel}-${current.length + 1}.jpg`,
+      size: 168 + current.length * 24
+    };
+    setUploadedMap((prev) => ({ ...prev, [attId]: [...(prev[attId] ?? []), nextFile] }));
+    setErrorMsg('');
+    showToast(`已上传 ${nextFile.name}`, 'success');
+  };
+
+  const handleAddDetailRow = () => {
+    const name = detailDraft.name.trim();
+    if (!name) {
+      showToast('请输入明细项名称', 'warning');
+      return;
+    }
+    setDetailRows((prev) => [
+      ...prev,
+      {
+        id: `line-${Date.now()}-${prev.length + 1}`,
+        name,
+        spec: detailDraft.spec.trim() || '标准规格',
+        qty: detailDraft.qty.trim() || '1',
+        note: detailDraft.note.trim()
+      }
+    ]);
+    setDetailDraft({ name: '', spec: '', qty: '1', note: '' });
+    setDetailSheetOpen(false);
+    showToast('已添加明细项', 'success');
+  };
+
+  const handleSubmit = () => {
+    for (const field of fields) {
+      if (!field.required) continue;
+      const val = values[field.name];
+      if (val === undefined || val === null || String(val).trim() === '') {
+        const lbl = resolveFieldLabel(field.name, entity, entityFieldLabels);
+        setErrorMsg(`请填写必填项：${lbl}`);
+        return;
+      }
+    }
+    const payload: Record<string, unknown> = { ...values };
+    if (remark.trim() && !payload.reason && !payload.remark) {
+      payload.reason = remark.trim();
+    }
+    if (detailRows.length > 0) {
+      payload.items = detailRows;
+    }
+    const allUploaded = Object.values(uploadedMap).flat().map((f) => f.name);
+    if (allUploaded.length > 0) {
+      payload.attachments = allUploaded;
+    }
+    const result = store.createRecord(entityKey, payload);
+    if (!result.ok) {
+      setErrorMsg(result.error);
+      return;
+    }
+    showToast('已提交并同步至历史记录', 'success');
+    setValues(initialValues);
+    setLinkedMetaMap({});
+    setRemark('');
+    setDetailRows([]);
+    setErrorMsg('');
+    setActiveSubTab('history');
+  };
+
+  const rows = store.listRecords(entityKey);
+
+  return (
+    <div
+      data-testid="blueprint-entity-list"
+      data-template-id="TPL-47"
+      data-template-mode="dual-tab"
+      className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]"
+    >
+      <MobileNavBar
+        title={entity.label ?? entityKey}
+        onBack={onBack}
+        className="shrink-0"
+      />
+
+      <div
+        data-testid="l2-dual-tab-bar"
+        role="tablist"
+        aria-label="业务操作切换"
+        className="grid shrink-0 grid-cols-2 border-b border-[var(--m-divider)] bg-[var(--m-surface)]"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSubTab === 'create'}
+          data-testid="l2-tab-create"
+          onClick={() => setActiveSubTab('create')}
+          className={cn(
+            'relative flex h-11 items-center justify-center text-[14px] transition-colors',
+            activeSubTab === 'create'
+              ? 'font-semibold text-[var(--brand-primary)]'
+              : 'font-normal text-[var(--m-text-secondary)]'
+          )}
+        >
+          <span>新增填报</span>
+          {activeSubTab === 'create' ? (
+            <span className="absolute bottom-0 left-1/2 h-[2.5px] w-14 -translate-x-1/2 rounded-full bg-[var(--brand-primary)]" />
+          ) : null}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSubTab === 'history'}
+          data-testid="l2-tab-history"
+          onClick={() => setActiveSubTab('history')}
+          className={cn(
+            'relative flex h-11 items-center justify-center gap-1.5 text-[14px] transition-colors',
+            activeSubTab === 'history'
+              ? 'font-semibold text-[var(--brand-primary)]'
+              : 'font-normal text-[var(--m-text-secondary)]'
+          )}
+        >
+          <span>历史记录</span>
+          <span className="rounded-full bg-[var(--m-surface-inset)] px-1.5 py-0.5 text-[11px] tabular-nums text-[var(--m-text-secondary)]">
+            {rows.length}
+          </span>
+          {activeSubTab === 'history' ? (
+            <span className="absolute bottom-0 left-1/2 h-[2.5px] w-14 -translate-x-1/2 rounded-full bg-[var(--brand-primary)]" />
+          ) : null}
+        </button>
+      </div>
+
+      {activeSubTab === 'create' ? (
+        <>
+          <main data-testid="l2-create-panel" className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-3 py-3">
+            <div className="space-y-3">
+              {errorMsg ? (
+                <div
+                  data-testid="form-error-banner"
+                  className="flex items-center gap-2 rounded-lg border border-[var(--h5-danger)] bg-[var(--m-surface)] px-3 py-2 text-[12px] text-[var(--h5-danger)]"
+                >
+                  <XCircle className="h-4 w-4 shrink-0" />
+                  <span>{errorMsg}</span>
+                </div>
+              ) : null}
+
+              <section className="space-y-3 rounded-xl border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3.5">
+                <div className="text-[14px] font-semibold text-[var(--m-text-primary)]">基本信息</div>
+                {basicFields.map((field) => {
+                  const label = resolveFieldLabel(field.name, entity, entityFieldLabels);
+                  const rawVal = values[field.name];
+                  const strVal = rawVal === undefined || rawVal === null ? '' : String(rawVal);
+                  const lookupOptions = resolveLookupOptionsForField(field, entity, allEntities, store);
+                  const linkedMeta = linkedMetaMap[field.name];
+
+                  return (
+                    <div key={field.name} className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[12px]">
+                        <span className="font-medium text-[var(--m-text-primary)]">
+                          {label}
+                          {field.required ? <span className="ml-1 text-[var(--h5-danger)]">*</span> : null}
+                        </span>
+                      </div>
+                      {lookupOptions.length > 0 ? (
+                        <div className="space-y-1">
+                          <button
+                            type="button"
+                            data-testid={`field-lookup-${field.name}`}
+                            onClick={() => {
+                              setLookupQuery('');
+                              setLookupField({ name: field.name, label, options: lookupOptions });
+                            }}
+                            className="flex h-10 w-full items-center justify-between rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] px-3 text-left text-[13px] transition-colors active:bg-[var(--m-surface)]"
+                          >
+                            <span className={cn('truncate', strVal ? 'text-[var(--m-text-primary)]' : 'text-[var(--m-text-tertiary)]')}>
+                              {strVal || `请选择${label}`}
+                            </span>
+                            <ChevronRight className="h-4 w-4 shrink-0 text-[var(--m-text-tertiary)]" />
+                          </button>
+                          {linkedMeta ? (
+                            <div
+                              data-testid={`field-lookup-summary-${field.name}`}
+                              className="rounded-md bg-[var(--m-surface-inset)] px-2.5 py-1 text-[11px] text-[var(--m-text-secondary)]"
+                            >
+                              关联信息：{linkedMeta}
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : field.type === 'boolean' ? (
+                        <div className="grid grid-cols-2 gap-2">
+                          {[
+                            { label: '是', val: true },
+                            { label: '否', val: false }
+                          ].map((opt) => {
+                            const active = Boolean(rawVal) === opt.val;
+                            return (
+                              <Button
+                                key={opt.label}
+                                type="button"
+                                variant="ghost"
+                                onClick={() => setValues((prev) => ({ ...prev, [field.name]: opt.val }))}
+                                className={cn(
+                                  'h-9 rounded-md border text-[13px]',
+                                  active
+                                    ? 'border-[var(--brand-primary)] bg-[var(--brand-primary-soft)] font-semibold text-[var(--brand-primary)]'
+                                    : 'border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[var(--m-text-secondary)]'
+                                )}
+                              >
+                                {opt.label}
+                              </Button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <Input
+                          data-testid={`field-${field.name}`}
+                          type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
+                          value={strVal}
+                          onChange={(e) => {
+                            const nextVal = field.type === 'number' && e.target.value !== '' ? Number(e.target.value) : e.target.value;
+                            setValues((prev) => ({ ...prev, [field.name]: nextVal }));
+                            setErrorMsg('');
+                          }}
+                          placeholder={`请输入${label}`}
+                          className="h-10 rounded-lg border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[13px] text-[var(--m-text-primary)]"
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </section>
+
+              {hasDetailRepeater ? (
+                <section
+                  data-testid="form-detail-items-card"
+                  className="space-y-2.5 rounded-xl border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[14px] font-semibold text-[var(--m-text-primary)]">单据明细</span>
+                    <span className="text-[11px] tabular-nums text-[var(--m-text-secondary)]">
+                      共 {detailRows.length} 项
+                    </span>
+                  </div>
+                  {detailRows.length > 0 ? (
+                    <div className="space-y-2">
+                      {detailRows.map((row) => (
+                        <div
+                          key={row.id}
+                          className="flex items-start justify-between gap-2 rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] px-3 py-2"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-[13px] font-medium text-[var(--m-text-primary)]">{row.name}</div>
+                            <div className="mt-0.5 text-[11px] text-[var(--m-text-secondary)]">
+                              {row.spec} · 数量 {row.qty}{row.note ? ` · ${row.note}` : ''}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            aria-label="删除明细"
+                            onClick={() => setDetailRows((prev) => prev.filter((item) => item.id !== row.id))}
+                            className="shrink-0 rounded p-1 text-[var(--m-text-tertiary)] hover:text-[var(--h5-danger)]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                  <button
+                    type="button"
+                    data-testid="form-add-detail-btn"
+                    onClick={() => setDetailSheetOpen(true)}
+                    className="flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--brand-primary)] bg-[var(--brand-primary-soft)] text-[13px] font-medium text-[var(--brand-primary)]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>添加明细</span>
+                  </button>
+                </section>
+              ) : null}
+
+              <section className="space-y-3 rounded-xl border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3.5">
+                <div className="text-[14px] font-semibold text-[var(--m-text-primary)]">原因与附件</div>
+                {reasonFields.length > 0 ? (
+                  reasonFields.map((field) => {
+                    const label = resolveFieldLabel(field.name, entity, entityFieldLabels);
+                    const strVal = values[field.name] === undefined || values[field.name] === null ? '' : String(values[field.name]);
+                    return (
+                      <div key={field.name} className="space-y-1.5">
+                        <div className="text-[12px] font-medium text-[var(--m-text-primary)]">
+                          {label}
+                          {field.required ? <span className="ml-1 text-[var(--h5-danger)]">*</span> : null}
+                        </div>
+                        <Textarea
+                          data-testid={`field-${field.name}`}
+                          value={strVal}
+                          onChange={(e) => {
+                            setValues((prev) => ({ ...prev, [field.name]: e.target.value.slice(0, 200) }));
+                            setErrorMsg('');
+                          }}
+                          placeholder={`请输入${label}`}
+                          className="min-h-[84px] resize-none rounded-lg border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[13px] text-[var(--m-text-primary)]"
+                        />
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="space-y-1.5">
+                    <div className="text-[12px] font-medium text-[var(--m-text-primary)]">补充说明</div>
+                    <div className="relative">
+                      <Textarea
+                        data-testid="field-remark-fallback"
+                        value={remark}
+                        onChange={(e) => setRemark(e.target.value.slice(0, 200))}
+                        placeholder="请输入业务原因、交期要求或现场备注"
+                        className="min-h-[84px] resize-none rounded-lg border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] pb-6 text-[13px] text-[var(--m-text-primary)]"
+                      />
+                      <span className="pointer-events-none absolute bottom-2 right-2.5 text-[11px] tabular-nums text-[var(--m-text-tertiary)]">
+                        {remark.length}/200
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {attachments.length > 0 ? (
+                  <div className="space-y-2 pt-1">
+                    {attachments.map((att) => {
+                      const attLabel = att.name || att.label || att.id;
+                      const list = uploadedMap[att.id] ?? [];
+                      return (
+                        <div
+                          key={att.id}
+                          className="space-y-2 rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] p-2.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--m-text-primary)]">
+                              <Paperclip className="h-3.5 w-3.5 text-[var(--m-text-tertiary)]" />
+                              <span>{attLabel}</span>
+                              {att.required ? <span className="text-[var(--h5-danger)]">*</span> : null}
+                            </span>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              data-testid={`upload-att-${att.id}`}
+                              onClick={() => handleUploadAttachment(att.id, attLabel)}
+                              className="h-7 gap-1 rounded-md border border-[var(--brand-primary-border)] bg-[var(--brand-primary-soft)] px-2 text-[12px] font-medium text-[var(--brand-primary)] hover:bg-[var(--brand-primary-soft)]"
+                            >
+                              <Upload className="h-3 w-3" />
+                              <span>上传</span>
+                            </Button>
+                          </div>
+                          {list.length > 0 ? (
+                            <div className="space-y-1">
+                              {list.map((file) => (
+                                <div
+                                  key={file.id}
+                                  className="flex items-center justify-between rounded bg-[var(--m-surface)] px-2 py-1 text-[11px] text-[var(--m-text-secondary)]"
+                                >
+                                  <span className="truncate">{file.name}</span>
+                                  <span className="shrink-0 tabular-nums">{file.size}KB</span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center justify-between text-[12px]">
+                      <span className="font-medium text-[var(--m-text-primary)]">现场照片或附件</span>
+                      <span className="text-[11px] tabular-nums text-[var(--m-text-tertiary)]">
+                        {(uploadedMap.default ?? []).length}/5
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {(uploadedMap.default ?? []).map((file) => (
+                        <span
+                          key={file.id}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] px-2.5 py-1.5 text-[11px] text-[var(--m-text-secondary)]"
+                        >
+                          <Paperclip className="h-3 w-3" />
+                          {file.name}
+                        </span>
+                      ))}
+                      <button
+                        type="button"
+                        data-testid="upload-att-default"
+                        onClick={() => handleUploadAttachment('default', '现场附件')}
+                        className="flex h-16 w-16 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-[var(--m-border)] bg-[var(--m-surface-inset)] text-[10px] text-[var(--m-text-secondary)]"
+                      >
+                        <Plus className="h-4 w-4" />
+                        <span>图片/文件</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </section>
+            </div>
+          </main>
+
+          <footer className="safe-pb shrink-0 border-t border-[var(--m-border-subtle)] bg-[var(--m-chrome-bg)] px-3 py-2.5">
+            <MobileButton
+              tone="primary"
+              size="large"
+              block
+              data-testid="entity-form-submit-btn"
+              onClick={handleSubmit}
+              className="h-11 rounded-lg text-[14px] font-semibold"
+            >
+              提交申请
+            </MobileButton>
+          </footer>
+        </>
+      ) : (
+        <main data-testid="l2-history-panel" className="scrollbar-none min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-3">
+          {rows.length === 0 ? (
+            <div className="rounded-xl border border-[var(--m-border)] bg-[var(--m-surface)] py-8">
+              <MobileEmpty
+                status="default"
+                title="暂无历史记录"
+                description="切换至「新增填报」创建第一条业务单据"
+              />
+            </div>
+          ) : (
+            rows.map((row) => {
+              const cardTitle = getRecordTitle(row, entity.label ?? entityKey);
+              const cardMeta = getRecordMeta(row, cardTitle);
+              const rowStatus = readRecordStatus(row);
+              const statusLabel = resolveStatusLabel(rowStatus, statusEnums, entityKey);
+              return (
+                <article
+                  key={row.id}
+                  role="button"
+                  tabIndex={0}
+                  data-testid={`entity-card-${row.id}`}
+                  onClick={() => onOpenDetail(row.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onOpenDetail(row.id);
+                    }
+                  }}
+                  className="flex cursor-pointer flex-col gap-2 rounded-xl border border-[var(--m-border)] bg-[var(--m-surface)] p-3 transition-colors active:bg-[var(--m-surface-inset)]"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1 text-[14px] font-semibold text-[var(--m-text-primary)]">
+                      {cardTitle}
+                    </div>
+                    {statusLabel ? (
+                      <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(rowStatus))}>
+                        {statusLabel}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex items-center justify-between text-[12px] tabular-nums text-[var(--m-text-secondary)]">
+                    <span className="truncate">{cardMeta}</span>
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                  </div>
+                </article>
+              );
+            })
+          )}
+        </main>
+      )}
+
+      <MobileBottomSheet
+        open={Boolean(lookupField)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setLookupField(null);
+        }}
+        title={lookupField ? `选择${lookupField.label}` : '选择关联项'}
+        description="从系统主档实时检索并回填"
+      >
+        <div data-testid="system-lookup-sheet" className="space-y-3">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--m-text-tertiary)]" />
+            <Input
+              data-testid="system-lookup-search"
+              value={lookupQuery}
+              onChange={(e) => setLookupQuery(e.target.value)}
+              placeholder="输入编号或名称筛选"
+              className="h-9 rounded-lg border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] pl-9 text-[13px]"
+            />
+          </div>
+          <div className="max-h-[45vh] space-y-1.5 overflow-y-auto">
+            {filteredLookupOptions.length === 0 ? (
+              <div className="py-6 text-center text-[12px] text-[var(--m-text-secondary)]">未找到匹配项</div>
+            ) : (
+              filteredLookupOptions.map((opt) => {
+                const selected = lookupField && String(values[lookupField.name] ?? '') === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    data-testid={`lookup-option-${opt.value}`}
+                    onClick={() => {
+                      if (!lookupField) return;
+                      setValues((prev) => ({ ...prev, [lookupField.name]: opt.value }));
+                      setLinkedMetaMap((prev) => ({ ...prev, [lookupField.name]: `${opt.label}（${opt.subtitle}）` }));
+                      setErrorMsg('');
+                      setLookupField(null);
+                    }}
+                    className={cn(
+                      'flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left transition-colors',
+                      selected
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-primary-soft)]'
+                        : 'border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)]'
+                    )}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[13px] font-medium text-[var(--m-text-primary)]">{opt.label}</div>
+                      <div className="mt-0.5 truncate text-[11px] text-[var(--m-text-secondary)]">{opt.subtitle}</div>
+                    </div>
+                    {selected ? <Check className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" /> : null}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      </MobileBottomSheet>
+
+      <MobileBottomSheet
+        open={detailSheetOpen}
+        onOpenChange={setDetailSheetOpen}
+        title="添加明细项"
+        description="填写后将追加至单据明细卡片"
+      >
+        <div data-testid="add-detail-sheet" className="space-y-3">
+          <div className="space-y-1">
+            <label className="text-[12px] font-medium text-[var(--m-text-primary)]">物料/项目名称 *</label>
+            <Input
+              data-testid="detail-draft-name"
+              value={detailDraft.name}
+              onChange={(e) => setDetailDraft((prev) => ({ ...prev, name: e.target.value }))}
+              placeholder="例如：高压主线束总成"
+              className="h-9 text-[13px]"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <label className="text-[12px] font-medium text-[var(--m-text-primary)]">规格型号</label>
+              <Input
+                data-testid="detail-draft-spec"
+                value={detailDraft.spec}
+                onChange={(e) => setDetailDraft((prev) => ({ ...prev, spec: e.target.value }))}
+                placeholder="例如：800V 屏蔽"
+                className="h-9 text-[13px]"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[12px] font-medium text-[var(--m-text-primary)]">数量</label>
+              <Input
+                data-testid="detail-draft-qty"
+                type="number"
+                value={detailDraft.qty}
+                onChange={(e) => setDetailDraft((prev) => ({ ...prev, qty: e.target.value }))}
+                placeholder="1"
+                className="h-9 text-[13px]"
+              />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <label className="text-[12px] font-medium text-[var(--m-text-primary)]">备注</label>
+            <Input
+              data-testid="detail-draft-note"
+              value={detailDraft.note}
+              onChange={(e) => setDetailDraft((prev) => ({ ...prev, note: e.target.value }))}
+              placeholder="选填"
+              className="h-9 text-[13px]"
+            />
+          </div>
+          <MobileButton
+            tone="primary"
+            size="large"
+            block
+            data-testid="detail-draft-confirm-btn"
+            onClick={handleAddDetailRow}
+            className="h-10 rounded-lg text-[14px] font-semibold"
+          >
+            确认添加
+          </MobileButton>
+        </div>
+      </MobileBottomSheet>
+    </div>
+  );
+}
+
 function BlueprintApprovalScreen({
   store,
   entity,
@@ -1673,7 +2466,7 @@ function buildH5Path(tab: L1TabKey, l2View: L2ViewState): string {
 }
 
 function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }) {
-  const { state, desktopMode, setBrand, setTheme, setDesktopMode } = useH5Store();
+  const { state, desktopMode, setBrand, setTheme, setDesktopMode, resetAllData } = useH5Store();
   const { showToast } = useMobileToast();
   const runtimeBundle = useMemo(() => buildRuntimeBundleInput(bundle), [bundle]);
   const store = useMemo(() => createBlueprintRuntimeStore(runtimeBundle), [runtimeBundle]);
@@ -1842,17 +2635,12 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
     }
   ];
 
-  const cycleClock = () => {
-    const idx = CLOCK_PRESETS.indexOf(snapshot.simulatedClock);
-    const next = CLOCK_PRESETS[(idx + 1) % CLOCK_PRESETS.length];
-    store.setSimulatedClock(next);
-  };
-
   const externalControlStrip = (
     <div
       data-testid="external-blueprint-controls"
-      className="pointer-events-auto flex flex-col gap-1.5 rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-2.5 shadow-sm"
+      className="pointer-events-auto flex flex-col gap-2 rounded-xl border border-[var(--m-border)] bg-[var(--m-surface)] p-3 shadow-sm"
     >
+      <div className="text-[11px] font-medium text-[var(--m-text-secondary)]">角色切换</div>
       <div className="flex flex-wrap items-center gap-1.5">
         {roles.map((r) => {
           const active = r.id === snapshot.activeRole;
@@ -1865,7 +2653,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
               data-testid={`bundle-role-btn-${r.id}`}
               onClick={() => store.setActiveRole(r.id)}
               className={cn(
-                'h-7 rounded-md px-2 text-[11px]',
+                'h-7 rounded-md px-2.5 text-[12px]',
                 active
                   ? 'bg-[var(--brand-primary)] font-semibold text-white hover:bg-[var(--brand-primary)] hover:text-white'
                   : 'border border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[var(--m-text-secondary)]'
@@ -1875,34 +2663,6 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
             </Button>
           );
         })}
-      </div>
-      <div className="flex items-center gap-1.5">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          data-testid="bundle-clock-btn"
-          onClick={cycleClock}
-          className="h-7 flex-1 gap-1 rounded-md border border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] px-2 text-[11px] tabular-nums text-[var(--m-text-secondary)]"
-        >
-          <Clock className="h-3 w-3" />
-          <span>{snapshot.simulatedClock.slice(0, 10)}</span>
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          data-testid="bundle-reset-btn"
-          onClick={() => {
-            store.resetAll();
-            setL2View(null);
-            setActiveTab('workspace');
-          }}
-          className="h-7 gap-1 rounded-md border border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] px-2 text-[11px] text-[var(--m-text-secondary)]"
-        >
-          <RotateCcw className="h-3 w-3" />
-          <span>重置数据</span>
-        </Button>
       </div>
     </div>
   );
@@ -2156,103 +2916,25 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
     const l2Dispatch = lookupH5TemplateDispatch(l2TemplateId);
     const l2Mode = l2Dispatch?.mode ?? resolveH5ModeByCapability(entity.key) ?? 'detail';
 
-    if (l2Mode === 'list' && l2View.kind === 'entity-list') {
-      const rows = store.listRecords(l2View.entityKey);
+    if (l2View.kind === 'entity-list' || l2View.kind === 'entity-form') {
+      const initialSubTab: L2DualTabKey =
+        l2View.kind === 'entity-form' ? 'create' : (l2View.initialTab ?? getDefaultL2Tab(entity));
       return (
-        <div data-testid="blueprint-entity-list" data-template-id={l2TemplateId} data-template-mode={l2Mode} className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
-          <MobileNavBar
-            title={entity.label ?? l2View.entityKey}
-            onBack={() => setL2View(null)}
-            right={
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                data-testid="entity-list-add-btn"
-                onClick={() => setL2View({ kind: 'entity-form', entityKey: l2View.entityKey })}
-                className="h-7 gap-1 rounded-md bg-[var(--brand-primary)] px-2.5 text-[12px] font-medium text-white hover:bg-[var(--brand-primary-hover)] hover:text-white"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>新增</span>
-              </Button>
-            }
-            className="shrink-0"
-          />
-          <main className="scrollbar-none min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-3">
-            {rows.length === 0 ? (
-              <div className="rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] py-8">
-                <MobileEmpty
-                  status="default"
-                  title="暂无业务记录"
-                  description="点击右上角新增创建第一条单据"
-                />
-              </div>
-            ) : (
-              rows.map((row) => (
-                <article
-                  key={row.id}
-                  role="button"
-                  tabIndex={0}
-                  data-testid={`entity-card-${row.id}`}
-                  onClick={() =>
-                    setL2View({
-                      kind: 'entity-detail',
-                      entityKey: l2View.entityKey,
-                      recordId: row.id
-                    })
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setL2View({
-                        kind: 'entity-detail',
-                        entityKey: l2View.entityKey,
-                        recordId: row.id
-                      });
-                    }
-                  }}
-                  className="flex cursor-pointer flex-col gap-2 rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3 transition-colors active:bg-[var(--m-surface-inset)]"
-                >
-                  {(() => {
-                    const cardTitle = getRecordTitle(row, entity.label ?? l2View.entityKey);
-                    const cardMeta = getRecordMeta(row, cardTitle);
-                    const rowStatus = readRecordStatus(row);
-                    const statusLabel = resolveStatusLabel(rowStatus, bundle.statusEnums, l2View.entityKey);
-                    return (
-                      <>
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1 text-[14px] font-semibold text-[var(--m-text-primary)]">
-                            {cardTitle}
-                          </div>
-                          {statusLabel ? (
-                            <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(rowStatus))}>
-                              {statusLabel}
-                            </span>
-                          ) : null}
-                        </div>
-                        <div className="flex items-center justify-between text-[12px] tabular-nums text-[var(--m-text-secondary)]">
-                          <span>{cardMeta}</span>
-                          <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-                        </div>
-                      </>
-                    );
-                  })()}
-                </article>
-              ))
-            )}
-          </main>
-        </div>
-      );
-    }
-
-    if (l2Mode === 'form' && l2View.kind === 'entity-form') {
-      return (
-        <BlueprintEntityFormScreen
+        <BlueprintEntityDualTabScreen
           store={store}
           entity={entity}
+          allEntities={entities}
+          statusEnums={bundle.statusEnums}
           entityFieldLabels={bundle.entityFieldLabels?.[l2View.entityKey]}
-          onBack={() => setL2View({ kind: 'entity-list', entityKey: l2View.entityKey })}
-          onSuccess={() => setL2View({ kind: 'entity-list', entityKey: l2View.entityKey })}
+          initialTab={initialSubTab}
+          onBack={() => setL2View(null)}
+          onOpenDetail={(recordId) =>
+            setL2View({
+              kind: 'entity-detail',
+              entityKey: l2View.entityKey,
+              recordId
+            })
+          }
         />
       );
     }
@@ -2301,7 +2983,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
         record={record}
         statusEnums={bundle.statusEnums}
         entityFieldLabels={bundle.entityFieldLabels?.[l2View.entityKey]}
-        onBack={() => setL2View({ kind: 'entity-list', entityKey: l2View.entityKey })}
+        onBack={() => setL2View({ kind: 'entity-list', entityKey: l2View.entityKey, initialTab: 'history' })}
         onOpenApproval={() =>
           setL2View({
             kind: 'approval',
@@ -2571,124 +3253,135 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
             ) : null}
           </section>
 
-          <section
+          <div
             data-testid="workbench-tile-group"
             data-workbench-nav-mode={workbenchNavMode}
-            className={cn(
-              'rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)]',
-              workbenchNavMode === 'left-rail-category'
-                ? 'overflow-hidden'
-                : 'flex flex-col gap-3 p-3'
-            )}
+            className="space-y-3"
           >
-            <div
-              className={cn(
-                'flex items-center justify-between',
-                workbenchNavMode === 'left-rail-category'
-                  ? 'border-b border-[var(--m-divider)] px-3 py-2.5'
-                  : ''
-              )}
-            >
-              <h2 className="text-sm font-semibold text-[var(--m-text-primary)]">工作台应用</h2>
-              <span className="text-[11px] tabular-nums text-[var(--m-text-secondary)]">
-                {visibleTiles.length} 项
-              </span>
-            </div>
             {workbenchNavMode === 'grid-4col' ? (
-              <div className="grid grid-cols-4 gap-x-2 gap-y-3">
-                {visibleTiles.map((tile, idx) => {
-                  const Icon =
-                    idx % 4 === 0
-                      ? FilePlus2
-                      : idx % 4 === 1
-                        ? FileText
-                        : idx % 4 === 2
-                          ? Layers
-                          : ShieldCheck;
-                  return (
-                    <Button
-                      key={tile.id}
-                      type="button"
-                      variant="ghost"
-                      data-testid={`blueprint-tile-${tile.entityKey}`}
-                      onClick={() => setL2View({ kind: 'entity-list', entityKey: tile.entityKey })}
-                      className="flex h-auto min-h-[44px] flex-col items-center justify-start gap-1.5 rounded-lg px-0.5 py-1 hover:bg-[var(--m-surface-inset)] active:opacity-75"
-                    >
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--m-border)] bg-[var(--m-surface-inset)] text-[var(--brand-primary)]">
-                        <Icon className="h-5 w-5" />
-                      </div>
-                      <span className="line-clamp-2 w-full whitespace-normal break-words text-center text-[11px] font-medium leading-[15px] text-[var(--m-text-primary)]">
-                        {tile.shortLabel || tile.label}
-                      </span>
-                    </Button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="flex min-h-[220px]">
-                <nav
-                  aria-label="应用分类"
-                  className="w-[88px] shrink-0 border-r border-[var(--m-divider)] bg-[var(--m-surface-inset)]"
+              groupedCategories.map((group) => (
+                <section
+                  key={group.name}
+                  data-testid="workbench-category-group"
+                  data-category-name={group.name}
+                  className="flex flex-col gap-3 rounded-xl border border-[var(--m-border)] bg-[var(--m-surface)] p-3"
                 >
-                  {groupedCategories.map((cat) => {
-                    const isActive = cat.name === activeCategory;
-                    return (
-                      <Button
-                        key={cat.name}
-                        type="button"
-                        variant="ghost"
-                        data-testid={`workbench-category-${cat.name}`}
-                        aria-current={isActive ? 'true' : undefined}
-                        onClick={() => setSelectedCategory(cat.name)}
-                        className={cn(
-                          'flex h-auto min-h-[44px] w-full items-center justify-start whitespace-normal rounded-none border-l-2 px-2 py-2.5 text-left text-[12px] leading-4 transition-colors',
-                          isActive
-                            ? 'border-[var(--brand-primary)] bg-[var(--m-surface)] font-semibold text-[var(--brand-primary)] hover:bg-[var(--m-surface)] hover:text-[var(--brand-primary)]'
-                            : 'border-transparent font-normal text-[var(--m-text-secondary)] hover:bg-[var(--m-surface)] hover:text-[var(--m-text-primary)]'
-                        )}
-                      >
-                        <span className="break-words">{cat.name}</span>
-                      </Button>
-                    );
-                  })}
-                </nav>
-                <div className="min-w-0 flex-1 divide-y divide-[var(--m-divider)] bg-[var(--m-surface)]">
-                  {activeCategoryTiles.map((tile, idx) => {
-                    const Icon =
-                      idx % 4 === 0
-                        ? FilePlus2
-                        : idx % 4 === 1
-                          ? FileText
-                          : idx % 4 === 2
-                            ? Layers
-                            : ShieldCheck;
-                    const count = store.listRecords(tile.entityKey).length;
-                    return (
-                      <Button
-                        key={tile.id}
-                        type="button"
-                        variant="ghost"
-                        data-testid={`blueprint-tile-${tile.entityKey}`}
-                        onClick={() => setL2View({ kind: 'entity-list', entityKey: tile.entityKey })}
-                        className="flex h-auto min-h-[52px] w-full items-center justify-start gap-2.5 whitespace-normal rounded-none px-3 py-2.5 text-left transition-colors hover:bg-[var(--m-surface-inset)] active:bg-[var(--m-surface-inset)]"
-                      >
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--m-border)] bg-[var(--m-surface-inset)] text-[var(--brand-primary)]">
-                          <Icon className="h-4 w-4" />
-                        </div>
-                        <span className="min-w-0 flex-1 break-words text-[14px] font-medium leading-5 text-[var(--m-text-primary)]">
-                          {tile.shortLabel || tile.label}
-                        </span>
-                        <span className="shrink-0 rounded-full bg-[var(--m-surface-inset)] px-2 py-0.5 text-[11px] font-normal tabular-nums text-[var(--m-text-secondary)]">
-                          {count} 条
-                        </span>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-[var(--m-text-tertiary)]" />
-                      </Button>
-                    );
-                  })}
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-[13px] font-semibold text-[var(--m-text-primary)]">{group.name}</h2>
+                    <span className="text-[11px] tabular-nums text-[var(--m-text-secondary)]">
+                      {group.items.length} 项
+                    </span>
+                  </div>
+                  <div
+                    data-testid="workbench-tile-grid"
+                    className={cn(
+                      'grid gap-x-2 gap-y-3',
+                      desktopMode === 'device-fold' ? 'grid-cols-6' : 'grid-cols-4'
+                    )}
+                  >
+                    {group.items.map((tile, idx) => {
+                      const Icon =
+                        idx % 4 === 0
+                          ? FilePlus2
+                          : idx % 4 === 1
+                            ? FileText
+                            : idx % 4 === 2
+                              ? Layers
+                              : ShieldCheck;
+                      return (
+                        <Button
+                          key={tile.id}
+                          type="button"
+                          variant="ghost"
+                          data-testid={`blueprint-tile-${tile.entityKey}`}
+                          onClick={() => setL2View({ kind: 'entity-list', entityKey: tile.entityKey })}
+                          className="flex h-auto min-h-[56px] w-full flex-col items-center justify-start gap-1.5 rounded-lg px-0.5 py-1 hover:bg-[var(--m-surface-inset)] active:opacity-75"
+                        >
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--m-border)] bg-[var(--m-surface-inset)] text-[var(--brand-primary)]">
+                            <Icon className="h-5 w-5" />
+                          </div>
+                          <span className="w-full whitespace-nowrap truncate text-center text-[11px] font-medium leading-[15px] text-[var(--m-text-primary)]">
+                            {tile.shortLabel || tile.label}
+                          </span>
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))
+            ) : (
+              <section className="overflow-hidden rounded-xl border border-[var(--m-border)] bg-[var(--m-surface)]">
+                <div className="flex items-center justify-between border-b border-[var(--m-divider)] px-3 py-2.5">
+                  <h2 className="text-sm font-semibold text-[var(--m-text-primary)]">工作台应用</h2>
+                  <span className="text-[11px] tabular-nums text-[var(--m-text-secondary)]">
+                    {visibleTiles.length} 项
+                  </span>
                 </div>
-              </div>
+                <div className="flex min-h-[220px]">
+                  <nav
+                    aria-label="应用分类"
+                    className="w-[88px] shrink-0 border-r border-[var(--m-divider)] bg-[var(--m-surface-inset)]"
+                  >
+                    {groupedCategories.map((cat) => {
+                      const isActive = cat.name === activeCategory;
+                      return (
+                        <Button
+                          key={cat.name}
+                          type="button"
+                          variant="ghost"
+                          data-testid={`workbench-category-${cat.name}`}
+                          aria-current={isActive ? 'true' : undefined}
+                          onClick={() => setSelectedCategory(cat.name)}
+                          className={cn(
+                            'flex h-auto min-h-[44px] w-full items-center justify-start whitespace-normal rounded-none border-l-2 px-2 py-2.5 text-left text-[12px] leading-4 transition-colors',
+                            isActive
+                              ? 'border-[var(--brand-primary)] bg-[var(--m-surface)] font-semibold text-[var(--brand-primary)] hover:bg-[var(--m-surface)] hover:text-[var(--brand-primary)]'
+                              : 'border-transparent font-normal text-[var(--m-text-secondary)] hover:bg-[var(--m-surface)] hover:text-[var(--m-text-primary)]'
+                          )}
+                        >
+                          <span className="break-words">{cat.name}</span>
+                        </Button>
+                      );
+                    })}
+                  </nav>
+                  <div className="min-w-0 flex-1 divide-y divide-[var(--m-divider)] bg-[var(--m-surface)]">
+                    {activeCategoryTiles.map((tile, idx) => {
+                      const Icon =
+                        idx % 4 === 0
+                          ? FilePlus2
+                          : idx % 4 === 1
+                            ? FileText
+                            : idx % 4 === 2
+                              ? Layers
+                              : ShieldCheck;
+                      const count = store.listRecords(tile.entityKey).length;
+                      return (
+                        <Button
+                          key={tile.id}
+                          type="button"
+                          variant="ghost"
+                          data-testid={`blueprint-tile-${tile.entityKey}`}
+                          onClick={() => setL2View({ kind: 'entity-list', entityKey: tile.entityKey })}
+                          className="flex h-auto min-h-[52px] w-full items-center justify-start gap-2.5 rounded-none px-3 py-2.5 text-left transition-colors hover:bg-[var(--m-surface-inset)] active:bg-[var(--m-surface-inset)]"
+                        >
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--m-border)] bg-[var(--m-surface-inset)] text-[var(--brand-primary)]">
+                            <Icon className="h-4 w-4" />
+                          </div>
+                          <span className="min-w-0 flex-1 whitespace-nowrap truncate text-[14px] font-medium leading-5 text-[var(--m-text-primary)]">
+                            {tile.shortLabel || tile.label}
+                          </span>
+                          <span className="shrink-0 rounded-full bg-[var(--m-surface-inset)] px-2 py-0.5 text-[11px] font-normal tabular-nums text-[var(--m-text-secondary)]">
+                            {count} 条
+                          </span>
+                          <ChevronRight className="h-4 w-4 shrink-0 text-[var(--m-text-tertiary)]" />
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </section>
             )}
-          </section>
+          </div>
 
           {snapshot.auditLogs.length > 0 ? (
             <section className="rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3">
@@ -2734,6 +3427,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
       onChangeTheme={setTheme}
       onResetDemoData={() => {
         store.resetAll();
+        resetAllData();
         setL2View(null);
         setActiveTab('workspace');
       }}

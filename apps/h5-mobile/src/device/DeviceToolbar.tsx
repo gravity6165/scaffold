@@ -15,7 +15,7 @@ import {
   type CatalogPageId
 } from '@/components/mobile/MobileCatalogRail';
 import { cn } from '@/lib/utils';
-import { DEVICE_PRESETS, type DesktopDeviceMode } from './devicePresets';
+import type { DesktopDeviceMode } from './devicePresets';
 import { BRAND_PRESETS, type BrandKey, type ThemeMode } from '../store/h5Store';
 
 export type { DesktopDeviceMode };
@@ -46,7 +46,6 @@ export function DeviceToolbar({
   showCascadingCatalog = false
 }: DeviceToolbarProps) {
   const isDark = theme === 'dark';
-  const preset = DEVICE_PRESETS[mode];
   const currentCategory = findCategoryByPageId(activePageId);
 
   const handleCategoryChange = (catId: string) => {
@@ -88,9 +87,6 @@ export function DeviceToolbar({
         <div className="inline-flex items-center gap-0.5">
           {renderModeBtn('device-slab', 'device-switch-slab', '直板机', <Smartphone className="h-3.5 w-3.5" />)}
           {renderModeBtn('device-fold', 'device-switch-fold', '折叠屏', <Tablet className="h-3.5 w-3.5" />)}
-          <span className="ml-1 border-l border-m-border pl-2 pr-1 font-mono text-11 tabular-nums text-m-secondary">
-            {preset.dimensionLabel}
-          </span>
         </div>
 
         {showCascadingCatalog && onSelectPage ? (

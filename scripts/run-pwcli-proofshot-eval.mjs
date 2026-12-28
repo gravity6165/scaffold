@@ -736,12 +736,29 @@ async function runEvaluation(args) {
             const headerWrapped = titleEl ? titleEl.getClientRects().length > 1 : false;
             const wb = document.querySelector('[data-testid="blueprint-workspace-tab"]');
             const navModeEl = document.querySelector('[data-workbench-nav-mode]');
+            const tileEls = Array.from(document.querySelectorAll('[data-testid^="blueprint-tile-"]'));
+            const tileMetrics = tileEls.map((el) => {
+              const span = el.querySelector('span:last-of-type') || el;
+              const text = (span.textContent || '').trim();
+              const style = window.getComputedStyle(span);
+              const lh = parseFloat(style.lineHeight) || 18;
+              const rect = span.getBoundingClientRect();
+              const wrapped = rect.height > lh * 1.55;
+              return { text, wrapped };
+            });
+            const toolbarEl = document.querySelector('[data-testid="device-toolbar"]');
+            const rightPanelEl = document.querySelector('[data-testid="director-console"], [data-testid="external-blueprint-controls"]');
+            const resetBtnCount = Array.from(document.querySelectorAll('button')).filter((b) => /重置数据/.test((b.textContent || '').trim())).length;
             return JSON.stringify({
               headerTitle: title,
               headerOverflow,
               headerWrapped,
               navMode: navModeEl ? navModeEl.getAttribute('data-workbench-nav-mode') : '',
-              workbenchText: ((wb && wb.innerText) || document.body.innerText || '').slice(0, 3000)
+              workbenchText: ((wb && wb.innerText) || document.body.innerText || '').slice(0, 3000),
+              tileMetrics,
+              toolbarText: toolbarEl ? (toolbarEl.innerText || '').trim() : '',
+              rightPanelText: rightPanelEl ? (rightPanelEl.innerText || '').trim() : '',
+              resetButtonCount: resetBtnCount
             });
           }`);
           h5HeaderInfo = parseEvalJson(ev) || h5HeaderInfo;
@@ -750,6 +767,7 @@ async function runEvaluation(args) {
         let h5L2TabBarVisible = false;
         let h5ApprovalText = '';
         let h5DetailText = '';
+        let l2DualTabInfo = null;
         try {
           const firstTile = await cli.eval(`() => {
             const el = document.querySelector('[data-testid^="blueprint-tile-"]');
@@ -763,8 +781,26 @@ async function runEvaluation(args) {
             const h5ListShot = path.join(outDir, `${args.label}-06-h5-list.png`);
             await cli.screenshot(h5ListShot);
             screenshots.push(h5ListShot);
-            const listTabBar = parseEvalJson(await cli.eval(`() => JSON.stringify({ visible: Boolean(document.querySelector('[data-testid="h5-bottom-bar"], [data-testid="mobile-tab-bar"], nav[aria-label="主导航"]')) })`));
+            const listTabBar = parseEvalJson(await cli.eval(`() => JSON.stringify({
+              visible: Boolean(document.querySelector('[data-testid="h5-bottom-bar"], [data-testid="mobile-tab-bar"], nav[aria-label="主导航"]')),
+              hasCreateTab: Boolean(document.querySelector('[data-testid="l2-tab-create"]')),
+              hasHistoryTab: Boolean(document.querySelector('[data-testid="l2-tab-history"]'))
+            })`));
             if (listTabBar?.visible) h5L2TabBarVisible = true;
+            l2DualTabInfo = {
+              hasCreateTab: Boolean(listTabBar?.hasCreateTab),
+              hasHistoryTab: Boolean(listTabBar?.hasHistoryTab),
+              canSwitchTabs: false
+            };
+            if (l2DualTabInfo.hasHistoryTab) {
+              const switched = parseEvalJson(await cli.eval(`() => {
+                const hist = document.querySelector('[data-testid="l2-tab-history"]');
+                if (hist) hist.click();
+                return JSON.stringify({ switched: Boolean(hist) });
+              }`));
+              await cli.snapshot();
+              l2DualTabInfo.canSwitchTabs = Boolean(switched?.switched);
+            }
 
             const openedDetail = parseEvalJson(await cli.eval(`() => {
               const card = document.querySelector('[data-testid^="entity-card-"], [data-testid^="blueprint-record-"], [data-testid="blueprint-entity-list"] main button');
@@ -829,6 +865,11 @@ async function runEvaluation(args) {
           approvalText: h5ApprovalText,
           detailText: h5DetailText,
           l2TabBarVisible: h5L2TabBarVisible,
+          tileMetrics: h5HeaderInfo.tileMetrics,
+          toolbarText: h5HeaderInfo.toolbarText,
+          rightPanelText: h5HeaderInfo.rightPanelText,
+          resetButtonCount: h5HeaderInfo.resetButtonCount,
+          l2DualTab: l2DualTabInfo,
         });
         record('h5_pre_audit_gate', h5Audit.ok, `title=${h5HeaderInfo.headerTitle} nav=${h5HeaderInfo.navMode || '-'} issues=${h5Audit.issues.join(',') || 'none'}`);
 
@@ -952,6 +993,42 @@ export function validateH5PreAudit(snapshot) {
   if (l2TabBarVisible) {
     issues.push('tabbar_visible_on_l2');
   }
+  if (Array.isArray(snapshot?.tileMetrics)) {
+    for (const tm of snapshot.tileMetrics) {
+      const txt = String(tm?.text || '').trim();
+      if (/[一-鿿]/.test(txt) && txt.length > 4) {
+        issues.push(`tile_label_gt4:${txt}`);
+      }
+      if (tm?.wrapped) {
+        issues.push(`tile_label_wrapped:${txt}`);
+      }
+    }
+  }
+  if (typeof snapshot?.foldableGridCols === 'number' && snapshot.foldableGridCols !== 6) {
+    issues.push(`foldable_grid_cols_not_6:${snapshot.foldableGridCols}`);
+  }
+  if (snapshot?.toolbarText && /\d{3,4}\s*[x×]\s*\d{3,4}/.test(String(snapshot.toolbarText))) {
+    issues.push('toolbar_shows_pixel_dimensions');
+  }
+  if (snapshot?.rightPanelText) {
+    const rp = String(snapshot.rightPanelText);
+    if (/重置数据/.test(rp)) {
+      issues.push('right_panel_has_reset_button');
+    }
+    if (/\d{4}-\d{2}-\d{2}/.test(rp)) {
+      issues.push('right_panel_has_date_control');
+    }
+  }
+  if (typeof snapshot?.resetButtonCount === 'number' && snapshot.resetButtonCount > 1) {
+    issues.push(`duplicate_reset_buttons:${snapshot.resetButtonCount}`);
+  }
+  if (snapshot?.l2DualTab) {
+    if (!snapshot.l2DualTab.hasCreateTab || !snapshot.l2DualTab.hasHistoryTab) {
+      issues.push('l2_missing_dual_tabs');
+    } else if (!snapshot.l2DualTab.canSwitchTabs) {
+      issues.push('l2_dual_tabs_cannot_switch');
+    }
+  }
   return { ok: issues.length === 0, issues };
 }
 
@@ -1022,6 +1099,43 @@ function runSelfTest(args) {
     { name: 'RED h5 pre-audit catches raw camel keys and fallback values on detail screen', ok: (() => { const r = validateH5PreAudit({ headerTitle: '线束APS排产', headerOverflow: false, workbenchText: '待审批 0 总记录 120', detailText: '产线与设备主档详情 dailyCapacityMinutes 300 equipmentState equipmentState-01', l2TabBarVisible: false }); return !r.ok && r.issues.some((i) => i.startsWith('detail_raw_camel_keys:')) && r.issues.some((i) => i.startsWith('detail_raw_fallback_values:')); })() },
     { name: 'RED cli.eval validator rejects IIFE and bare expressions', ok: validateCliEvalCalls(["cli", ".eval('(() => 1)()'); ", "cli", ".eval('JSON.stringify({})')"].join('')).ok === false },
     { name: 'GREEN cli.eval validator accepts all cli.eval calls in this script', ok: validateCliEvalCalls(fs.readFileSync(SCRIPT_PATH, 'utf8')).ok === true },
+    {
+      name: 'RED h5 pre-audit catches >4-char wrapped tile, non-6 foldable cols, pixel toolbar, right-panel reset/date, duplicate reset, missing dual-tab',
+      ok: (() => {
+        const r = validateH5PreAudit({
+          headerTitle: '线束APS排产',
+          tileMetrics: [{ text: '产线与设备主档', wrapped: true }],
+          foldableGridCols: 4,
+          toolbarText: '直板机 折叠屏 740 × 844 重置数据',
+          rightPanelText: '计划员 2026-07-01 重置数据',
+          resetButtonCount: 2,
+          l2DualTab: { hasCreateTab: false, hasHistoryTab: false, canSwitchTabs: false },
+          l2TabBarVisible: false,
+        });
+        return !r.ok &&
+          r.issues.some((i) => i.startsWith('tile_label_gt4:')) &&
+          r.issues.some((i) => i.startsWith('tile_label_wrapped:')) &&
+          r.issues.includes('foldable_grid_cols_not_6:4') &&
+          r.issues.includes('toolbar_shows_pixel_dimensions') &&
+          r.issues.includes('right_panel_has_reset_button') &&
+          r.issues.includes('right_panel_has_date_control') &&
+          r.issues.includes('duplicate_reset_buttons:2') &&
+          r.issues.includes('l2_missing_dual_tabs');
+      })(),
+    },
+    {
+      name: 'GREEN h5 pre-audit passes <=4-char single-line tiles, 6-col foldable, pixel-free toolbar, role-only right panel, single reset, dual-tab L2',
+      ok: validateH5PreAudit({
+        headerTitle: '线束APS排产',
+        tileMetrics: [{ text: '产线设备', wrapped: false }, { text: '急单插单', wrapped: false }],
+        foldableGridCols: 6,
+        toolbarText: '直板机 折叠屏 重置数据',
+        rightPanelText: '计划员 车间调度员 生产总监',
+        resetButtonCount: 1,
+        l2DualTab: { hasCreateTab: true, hasHistoryTab: true, canSwitchTabs: true },
+        l2TabBarVisible: false,
+      }).ok === true,
+    },
   ];
 
   const mockInstDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pwcli-eval-mockinst-'));

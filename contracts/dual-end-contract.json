@@ -508,7 +508,7 @@
     {
       "id": "menu-tpl-print-document-preview",
       "code": "tpl.print-document-preview",
-      "name": "A4 打印单据预览页",
+      "name": "多纸型单据打印预览",
       "group": "详情与流程",
       "path": "/templates/print-document-preview",
       "terminal": "PC",
