@@ -172,6 +172,16 @@ jobs:
             echo "::endgroup::"
           done
 
+          echo "::group::Build scaffold-templates (base PC + H5)"
+          NEXT_PUBLIC_BASE_PATH="/scaffold-templates" npm --prefix apps/pc-admin run build
+          VITE_BASE_PATH="/scaffold-templates/h5/" npm --prefix apps/h5-mobile run build
+          test -d apps/pc-admin/out
+          test -d apps/h5-mobile/dist
+          mkdir -p "$HUB_DIST/scaffold-templates/h5"
+          cp -a apps/pc-admin/out/. "$HUB_DIST/scaffold-templates/"
+          cp -a apps/h5-mobile/dist/. "$HUB_DIST/scaffold-templates/h5/"
+          echo "::endgroup::"
+
           cat <<'EOF' > "$HUB_DIST/robots.txt"
           User-agent: *
           Disallow: /
@@ -190,20 +200,22 @@ jobs:
           items = [json.loads(line) for line in manifest_path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
           meta_tag = '<meta name="robots" content="noindex, nofollow">'
+          html_targets = [pathlib.Path("scaffold-templates") / "index.html", pathlib.Path("scaffold-templates") / "h5" / "index.html"]
           for item in items:
               slug = item["slug"]
-              for rel in [pathlib.Path(slug) / "index.html", pathlib.Path(slug) / "h5" / "index.html"]:
-                  p = hub_dist / rel
-                  if not p.exists():
-                      continue
-                  text = p.read_text(encoding="utf-8")
-                  if re.search(r'<meta[^>]+name=["\']robots["\'][^>]+noindex', text, re.I):
-                      continue
-                  if re.search(r"<head[^>]*>", text, re.I):
-                      text = re.sub(r"(<head[^>]*>)", lambda m: m.group(1) + meta_tag, text, count=1, flags=re.I)
-                  else:
-                      text = meta_tag + "\n" + text
-                  p.write_text(text, encoding="utf-8")
+              html_targets.extend([pathlib.Path(slug) / "index.html", pathlib.Path(slug) / "h5" / "index.html"])
+          for rel in html_targets:
+              p = hub_dist / rel
+              if not p.exists():
+                  continue
+              text = p.read_text(encoding="utf-8")
+              if re.search(r'<meta[^>]+name=["\']robots["\'][^>]+noindex', text, re.I):
+                  continue
+              if re.search(r"<head[^>]*>", text, re.I):
+                  text = re.sub(r"(<head[^>]*>)", lambda m: m.group(1) + meta_tag, text, count=1, flags=re.I)
+              else:
+                  text = meta_tag + "\n" + text
+              p.write_text(text, encoding="utf-8")
 
           cards = []
           for item in items:
@@ -255,6 +267,9 @@ jobs:
                 header {{ margin-bottom: 24px; }}
                 h1 {{ margin: 0 0 6px; font-size: 24px; font-weight: 700; }}
                 .sub {{ margin: 0; color: var(--muted); font-size: 14px; }}
+                .pinned {{ margin-bottom: 20px; }}
+                .pinned-card {{ border-color: #bfdbfe; background: #f8fbff; }}
+                .section-label {{ margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--muted); }}
                 .grid {{
                   display: grid;
                   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -314,6 +329,20 @@ jobs:
                   <h1>Demo Factory · 盲测预览总控台</h1>
                   <p class="sub">共 {len(items)} 个全新业务实例</p>
                 </header>
+                <section class="pinned" aria-label="脚手架模板库">
+                  <article class="card pinned-card">
+                    <div class="card-top">
+                      <span class="tag">永久保留 · 全量参考</span>
+                    </div>
+                    <h2>脚手架页面模板库（PC + 手机端）</h2>
+                    <p>集中浏览内置标准 PC 页面模板、系统管理页与手机端示例，不随盲测实例轮换下线。</p>
+                    <div class="actions">
+                      <a class="btn primary" href="./scaffold-templates/" target="_blank" rel="noopener noreferrer">打开模板库</a>
+                      <a class="btn" href="./scaffold-templates/h5/" target="_blank" rel="noopener noreferrer">打开手机端示例</a>
+                    </div>
+                  </article>
+                </section>
+                <p class="section-label">本轮盲测业务实例（共 {len(items)} 个）</p>
                 <section class="grid">
                   {"".join(cards)}
                 </section>
