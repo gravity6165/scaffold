@@ -47,6 +47,9 @@ export function inferFieldTypeFromName(name) {
   if (lower.endsWith('ids') || lower.endsWith('tags') || lower.endsWith('stages') || lower.endsWith('flags')) {
     return 'array<string>';
   }
+  if (/(?:^|_)(?:versionno|planversionno)$/i.test(raw) || /(?:VersionNo|PlanVersionNo)$/.test(raw)) {
+    return 'number';
+  }
   if (lower === 'id' || lower.endsWith('id') || lower.endsWith('code') || lower.endsWith('no') || lower.endsWith('name') || lower.endsWith('currency') || lower.endsWith('ccy')) {
     return 'string';
   }
