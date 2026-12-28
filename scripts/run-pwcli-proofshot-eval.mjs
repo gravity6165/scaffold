@@ -749,6 +749,7 @@ async function runEvaluation(args) {
 
         let h5L2TabBarVisible = false;
         let h5ApprovalText = '';
+        let h5DetailText = '';
         try {
           const firstTile = await cli.eval(`() => {
             const el = document.querySelector('[data-testid^="blueprint-tile-"]');
@@ -775,8 +776,13 @@ async function runEvaluation(args) {
               const h5DetailShot = path.join(outDir, `${args.label}-07-h5-detail.png`);
               await cli.screenshot(h5DetailShot);
               screenshots.push(h5DetailShot);
-              const detailTabBar = parseEvalJson(await cli.eval(`() => JSON.stringify({ visible: Boolean(document.querySelector('[data-testid="h5-bottom-bar"], [data-testid="mobile-tab-bar"], nav[aria-label="主导航"]')) })`));
-              if (detailTabBar?.visible) h5L2TabBarVisible = true;
+              const detailInfo = parseEvalJson(await cli.eval(`() => {
+                const screen = document.querySelector('[data-testid="blueprint-entity-detail"]') || document.querySelector('main') || document.body;
+                const visible = Boolean(document.querySelector('[data-testid="h5-bottom-bar"], [data-testid="mobile-tab-bar"], nav[aria-label="主导航"]'));
+                return JSON.stringify({ visible, text: ((screen && screen.innerText) || '').slice(0, 3000) });
+              }`));
+              if (detailInfo?.visible) h5L2TabBarVisible = true;
+              h5DetailText = detailInfo?.text || '';
             }
           }
 
@@ -821,6 +827,7 @@ async function runEvaluation(args) {
           headerWrapped: h5HeaderInfo.headerWrapped,
           workbenchText: h5HeaderInfo.workbenchText,
           approvalText: h5ApprovalText,
+          detailText: h5DetailText,
           l2TabBarVisible: h5L2TabBarVisible,
         });
         record('h5_pre_audit_gate', h5Audit.ok, `title=${h5HeaderInfo.headerTitle} nav=${h5HeaderInfo.navMode || '-'} issues=${h5Audit.issues.join(',') || 'none'}`);
@@ -902,6 +909,7 @@ export function validateH5PreAudit(snapshot) {
   const headerWrapped = Boolean(snapshot?.headerWrapped);
   const workbenchText = String(snapshot?.workbenchText || '');
   const approvalText = String(snapshot?.approvalText || '');
+  const detailText = String(snapshot?.detailText || '');
   const l2TabBarVisible = Boolean(snapshot?.l2TabBarVisible);
 
   if (!headerTitle) {
@@ -927,6 +935,18 @@ export function validateH5PreAudit(snapshot) {
     const leaked = Array.from(new Set(rawCamelKeys.filter((k) => !allowedCamel.has(k))));
     if (leaked.length > 0) {
       issues.push(`raw_camel_keys:${leaked.slice(0, 5).join(',')}`);
+    }
+  }
+  if (detailText) {
+    const rawDetailCamel = detailText.match(/\b[a-z][a-zA-Z0-9]*[A-Z][a-zA-Z0-9]*\b/g) || [];
+    const allowedDetailCamel = new Set(['localStorage', 'sessionStorage', 'dataUrl', 'appId', 'userId', 'kW', 'kWh', 'mV', 'Ah']);
+    const leakedDetail = Array.from(new Set(rawDetailCamel.filter((k) => !allowedDetailCamel.has(k))));
+    if (leakedDetail.length > 0) {
+      issues.push(`detail_raw_camel_keys:${leakedDetail.slice(0, 5).join(',')}`);
+    }
+    const rawFallbackVals = detailText.match(/\b[a-z][a-zA-Z0-9]*-\d{2}\b/g) || [];
+    if (rawFallbackVals.length > 0) {
+      issues.push(`detail_raw_fallback_values:${Array.from(new Set(rawFallbackVals)).slice(0, 5).join(',')}`);
     }
   }
   if (l2TabBarVisible) {
@@ -999,6 +1019,7 @@ function runSelfTest(args) {
     { name: 'extractSnapshotYaml reads raw accessibility yaml', ok: extractSnapshotYaml('- link "首页" [ref=e1]:\n  - /url: /home/', '/tmp').yaml.includes('/home/') },
     { name: 'RED h5 pre-audit catches empty activity and raw camel keys', ok: validateH5PreAudit({ headerTitle: '汽车线束离散制造有限产能排产与急单插单系统', headerOverflow: true, workbenchText: '动态数 0 当前暂无操作记录', approvalText: '发起人：系统用户 receiptNo callOrderNo waveNo 常规业务流转审批申请', l2TabBarVisible: true }).ok === false },
     { name: 'GREEN h5 pre-audit passes clean shortName workbench and Chinese approval', ok: validateH5PreAudit({ headerTitle: '线束APS排产', headerOverflow: false, workbenchText: '待审批 4 总记录 24', approvalText: '签收单号 RC-01 叫料单号 CO-01 波次号 WV-01 审批决策 同意 驳回', l2TabBarVisible: false }).ok === true },
+    { name: 'RED h5 pre-audit catches raw camel keys and fallback values on detail screen', ok: (() => { const r = validateH5PreAudit({ headerTitle: '线束APS排产', headerOverflow: false, workbenchText: '待审批 0 总记录 120', detailText: '产线与设备主档详情 dailyCapacityMinutes 300 equipmentState equipmentState-01', l2TabBarVisible: false }); return !r.ok && r.issues.some((i) => i.startsWith('detail_raw_camel_keys:')) && r.issues.some((i) => i.startsWith('detail_raw_fallback_values:')); })() },
     { name: 'RED cli.eval validator rejects IIFE and bare expressions', ok: validateCliEvalCalls(["cli", ".eval('(() => 1)()'); ", "cli", ".eval('JSON.stringify({})')"].join('')).ok === false },
     { name: 'GREEN cli.eval validator accepts all cli.eval calls in this script', ok: validateCliEvalCalls(fs.readFileSync(SCRIPT_PATH, 'utf8')).ok === true },
   ];

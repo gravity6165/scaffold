@@ -87,6 +87,9 @@ export function checkSeedInvariants(seedObj, domainKind = 'general', options = {
         if (typeof fv === 'string' && !REMARK_KEY_RE.test(fk) && REMARK_SENTENCE_TOKENS.some((tok) => fv.includes(tok))) {
           errors.push(`remark_leak:${entityId}[${i}]:${fk}=${fv}`);
         }
+        if (typeof fv === 'string' && /^[a-z][a-zA-Z0-9]*-\d{2}$/.test(fv)) {
+          errors.push(`raw_camel_fallback_value:${entityId}[${i}]:${fk}=${fv}`);
+        }
       }
       const serialized = JSON.stringify(r);
       if (domainKind === 'retail') {

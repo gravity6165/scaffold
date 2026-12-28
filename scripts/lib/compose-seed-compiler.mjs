@@ -56,13 +56,13 @@ export function inferFieldTypeFromName(name) {
   if ((lower.endsWith('currency') || lower.endsWith('ccy')) && !/(?:amount|amt|cost|price|diff|refundable|fee|tax|balance|debit|credit)/.test(lower)) {
     return 'string';
   }
-  if (/(?:^|_)(?:qty|quantity|count|sec|secs|second|seconds|minutes|minute|amount|amt|rate|pct|percent|cost|price|hours|grams|weight|kcal|rating|version|versionno|lockversion|level|days|temp|offset|deductible|threshold|score|sizekb|age)$/i.test(raw) || /(?:Qty|Quantity|Count|Sec|Secs|Second|Seconds|Minutes|Minute|Amount|Amt|Rate|Pct|Percent|Cost|Price|Hours|Grams|Weight|Kcal|Rating|Version|VersionNo|LockVersion|Level|Days|Temp|Offset|Deductible|Threshold|Score|SizeKb|Age)$/.test(raw) || /(?:amount|amt|cost|price|diff|refundable|fee|debit|credit)(?:order|base|quote|settlement)?ccy$/i.test(raw)) {
+  if (/(?:^|_)(?:qty|quantity|count|sec|secs|second|seconds|minutes|minute|amount|amt|rate|pct|percent|cost|price|hours|grams|weight|kcal|rating|version|versionno|lockversion|level|days|temp|offset|deductible|threshold|score|sizekb|age|capacity|capacityah|volumecbm|voltagev)$/i.test(raw) || /(?:Qty|Quantity|Count|Sec|Secs|Second|Seconds|Minutes|Minute|Amount|Amt|Rate|Pct|Percent|Cost|Price|Hours|Grams|Weight|Kcal|Rating|Version|VersionNo|LockVersion|Level|Days|Temp|Offset|Deductible|Threshold|Score|SizeKb|Age|Capacity|CapacityAh|VolumeCbm|VoltageV)$/.test(raw) || /(?:amount|amt|cost|price|diff|refundable|fee|debit|credit)(?:order|base|quote|settlement)?ccy$/i.test(raw)) {
     return 'number';
   }
   if (/total[a-z0-9_]*(?:sec|secs|second|seconds|minutes|minute)$/i.test(raw)) {
     return 'number';
   }
-  if (/^is(?:[A-Z_]|$)/.test(raw) || lower.endsWith('flag') || lower.endsWith('confirmed') || lower.startsWith('has') || lower.startsWith('allow') || lower.startsWith('require') || lower.startsWith('auto') || lower.includes('capable') || lower.includes('managed') || lower.includes('splittable') || lower.includes('replaceable') || lower.includes('optional') || lower.includes('aftercutoff') || lower.includes('required') || lower.includes('sensitive') || (lower.includes('conflict') && lower.startsWith('has'))) {
+  if (/^is(?:[A-Z_]|$)/.test(raw) || lower.endsWith('flag') || lower.endsWith('confirmed') || lower.endsWith('reconciled') || lower.startsWith('has') || lower.startsWith('allow') || lower.startsWith('require') || lower.startsWith('auto') || lower.includes('capable') || lower.includes('managed') || lower.includes('splittable') || lower.includes('replaceable') || lower.includes('optional') || lower.includes('aftercutoff') || lower.includes('required') || lower.includes('sensitive') || (lower.includes('conflict') && lower.startsWith('has'))) {
     return 'boolean';
   }
   if (lower.endsWith('at') || lower.includes('timestamp') || lower.endsWith('time')) {
@@ -1194,7 +1194,28 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   if (/(?:remark|note|notes|memo|comment|备注)/i.test(name)) {
     return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.notes : DEFAULT_SEED_POOLS.neutralNotes, rowIndex, isDietaryDomain ? '已与产妇及家属确认无误' : '已完成信息核验');
   }
-  const cleanLabel = String(fieldLabel || name).replace(/\s+/g, '');
+  if (lower.includes('equipmentstate') || lower.endsWith('state')) {
+    return ['运行中', '待机', '维保中'][rowIndex % 3];
+  }
+  if (lower.includes('cellchemistry')) {
+    return ['磷酸铁锂 LFP', '三元 NCM811', '半固态电芯'][rowIndex % 3];
+  }
+  if (lower === 'grade' || lower.endsWith('grade')) {
+    return ['A品', 'A-品', 'B品'][rowIndex % 3];
+  }
+  if (lower.includes('vehiclemodel')) {
+    return ['纯电SUV-E01', '混动轿车-H02', '商用轻卡-C03'][rowIndex % 3];
+  }
+  if (lower.includes('wirefamily')) {
+    return ['高压主线束', '座舱仪表线束', '底盘传感器线束'][rowIndex % 3];
+  }
+  if (lower.includes('marketplace')) {
+    return ['Amazon US', 'Wayfair US', 'Shopify 独立站'][rowIndex % 3];
+  }
+  const resolvedFallbackLabel = /[\u4e00-\u9fff]/.test(String(fieldLabel || ''))
+    ? String(fieldLabel).replace(/\s+/g, '')
+    : (resolveSeedFieldLabel(norm, name) || '').replace(/\s+/g, '');
+  const cleanLabel = /[\u4e00-\u9fff]/.test(resolvedFallbackLabel) ? resolvedFallbackLabel : '业务项';
   return `${cleanLabel}-${String(idx).padStart(2, '0')}`;
 }
 

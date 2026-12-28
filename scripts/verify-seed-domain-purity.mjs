@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateSeedData, inferFieldTypeFromName } from './lib/compose-seed-compiler.mjs';
+import { resolveFieldLabel, hasCjk } from './lib/compose-field-labels.mjs';
 import { checkSeedInvariants, detectInstanceDomain } from './lib/instance-domain-checks.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -68,6 +69,17 @@ export function runAllBlueprintsSweep(dirs = [
       if (!e.startsWith('entity_all_dash_status:')) return true;
       return !statelessEntities.has(e.slice('entity_all_dash_status:'.length));
     });
+    for (const ent of Array.isArray(blueprint && blueprint.entities) ? blueprint.entities : []) {
+      const eid = String((ent && (ent.id || ent.name || ent.key)) || '').trim();
+      for (const fld of Array.isArray(ent && ent.fields) ? ent.fields : []) {
+        const fk = typeof fld === 'string' ? fld.trim() : String((fld && (fld.name || fld.id || fld.key)) || '').trim();
+        if (!fk) continue;
+        const resolved = resolveFieldLabel(fld, fk);
+        if (!hasCjk(resolved)) {
+          errors.push(`untranslated_field_label:${eid}.${fk}->${resolved}`);
+        }
+      }
+    }
     results.push({ file: rel, domainKind, errorCount: errors.length, errors });
     if (errors.length > 0) {
       failures.push({ file: rel, domainKind, errors });
@@ -131,8 +143,10 @@ function runSelfTest() {
     && inferFieldTypeFromName('planTime') === 'datetime'
     && inferFieldTypeFromName('versionNo') === 'number'
     && inferFieldTypeFromName('planVersionNo') === 'number';
-  const passed = redOk && greenOk && forbiddenOk && insOk && domainOk && fieldTypeOk;
-  console.log(`${passed ? 'PASS' : 'FAIL'} seed-domain-purity self-test (red=${redOk} green=${greenOk} forbidden=${forbiddenOk} ins=${insOk} domain=${domainOk} fieldType=${fieldTypeOk})`);
+  const camelFallbackErrs = checkSeedInvariants({ work_center_line: [{ equipmentState: 'equipmentState-01' }] }, 'manufacturing');
+  const camelFallbackOk = camelFallbackErrs.some((e) => e.includes('raw_camel_fallback_value') && e.includes('equipmentState-01'));
+  const passed = redOk && greenOk && forbiddenOk && insOk && domainOk && fieldTypeOk && camelFallbackOk;
+  console.log(`${passed ? 'PASS' : 'FAIL'} seed-domain-purity self-test (red=${redOk} green=${greenOk} forbidden=${forbiddenOk} ins=${insOk} domain=${domainOk} fieldType=${fieldTypeOk} camelFallback=${camelFallbackOk})`);
   process.exit(passed ? 0 : 1);
 }
 
