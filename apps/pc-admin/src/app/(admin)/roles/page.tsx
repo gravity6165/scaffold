@@ -2,12 +2,10 @@
 
 import React, { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { useDemoStore, RoleItem } from '@/store/demoStore';
+import { CANONICAL_MENU_GROUPS, useDemoStore, RoleItem } from '@/store/demoStore';
 import { Button, Drawer, Input, Select, StatusBadge } from '@/components/ui/primitives';
 import { CrudWorkspace, DataTable, ColumnDef } from '@/components/ui/DataTable';
 import { CheckableTree, FormField, type CheckableTreeGroup } from '@/components/archetypes';
-
-const GROUP_ORDER = ['系统底座', '场景样板间', '指挥中心'];
 
 export default function RolesPage() {
   const { state, addRole, updateRoleMenus } = useDemoStore();
@@ -23,7 +21,7 @@ export default function RolesPage() {
 
   const menuGroups = useMemo<CheckableTreeGroup[]>(() => {
     const bucket = new Map<string, CheckableTreeGroup>();
-    for (const groupName of GROUP_ORDER) {
+    for (const groupName of CANONICAL_MENU_GROUPS) {
       bucket.set(groupName, { id: groupName, label: groupName, children: [] });
     }
     for (const menu of state.menus) {

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Plus } from 'lucide-react';
-import { useDemoStore, MenuItem } from '@/store/demoStore';
+import { CANONICAL_MENU_GROUPS, useDemoStore, MenuItem } from '@/store/demoStore';
 import { Button, Drawer, Input, Select, StatusBadge } from '@/components/ui/primitives';
 import { CrudWorkspace, DataTable, ColumnDef } from '@/components/ui/DataTable';
 
@@ -13,7 +13,7 @@ export default function MenusPage() {
   const [form, setForm] = useState({
     code: '',
     name: '',
-    group: '场景样板间',
+    group: CANONICAL_MENU_GROUPS[0] as string,
     path: '/templates/custom',
     terminal: 'PC',
     icon: 'LayoutGrid',
@@ -43,7 +43,7 @@ export default function MenusPage() {
     setForm({
       code: '',
       name: '',
-      group: '场景样板间',
+      group: CANONICAL_MENU_GROUPS[0],
       path: '/templates/custom',
       terminal: 'PC',
       icon: 'LayoutGrid',
@@ -78,9 +78,9 @@ export default function MenusPage() {
           <div className="w-40">
             <Select value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)}>
               <option value="全部">全部分组</option>
-              <option value="系统底座">系统底座</option>
-              <option value="场景样板间">场景样板间</option>
-              <option value="指挥中心">指挥中心</option>
+              {CANONICAL_MENU_GROUPS.map((group) => (
+                <option key={group} value={group}>{group}</option>
+              ))}
             </Select>
           </div>
         }
@@ -123,9 +123,9 @@ export default function MenusPage() {
         <div className="space-y-1.5">
           <label className="text-[var(--control-font-size)] font-medium text-slate-700">所属分组</label>
           <Select value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })}>
-            <option value="系统底座">系统底座</option>
-            <option value="场景样板间">场景样板间</option>
-            <option value="指挥中心">指挥中心</option>
+            {CANONICAL_MENU_GROUPS.map((group) => (
+              <option key={group} value={group}>{group}</option>
+            ))}
           </Select>
         </div>
         <div className="space-y-1.5">

@@ -86,6 +86,19 @@ export interface DemoState {
   activeUserId: string;
 }
 
+export const CANONICAL_MENU_GROUPS = [
+  '总览与系统',
+  '列表与台账',
+  '详情与流程',
+  '表单与向导',
+  '视图与排程',
+  '智能协作',
+  '结果与异常',
+  '基础组件'
+] as const;
+
+export const OVERVIEW_MENU_GROUP = '总览与系统';
+
 const STORAGE_KEY = `${seedContract.project.storageNamespace}_state`;
 const CHANNEL_NAME = `${seedContract.project.storageNamespace}_sync`;
 const CONTRACT_MENU_SIGNATURE = seedContract.menus

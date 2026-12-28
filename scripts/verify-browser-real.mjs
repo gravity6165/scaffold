@@ -239,7 +239,7 @@ try {
         hasSignature
       };
     }, storageKey);
-    const requiredLabels = ['概览入口', '表单页', '详情页', '列表页', '报表页', '结果与异常', '数据图表', '智能协作', '扩展场景', '基础组件', '系统底座'];
+    const requiredLabels = ['列表与台账', '详情与流程', '表单与向导', '视图与排程', '总览与系统', '智能协作', '结果与异常', '基础组件'];
     for (const label of requiredLabels) {
       if (!staleResult.sidebarText.includes(label)) {
         errors.push(`Stale localStorage migration failed: sidebar missing "${label}"`);

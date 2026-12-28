@@ -135,9 +135,9 @@ As an agent or engineer instantiating new business modules in this scaffold, I h
 
 ## Acceptance Criteria
 
-- PC Admin 侧栏按 11 个金蝶对齐分组组织 63 项菜单：`概览入口`（3）、`表单页`（5）、`详情页`（5）、`列表页`（5）、`报表页`（2）、`结果与异常`（5）、`数据图表`（7）、`智能协作`（4）、`扩展场景`（12）、`基础组件`（8）、`系统底座`（7）。
-- `概览入口` 明确拆分 `首页`（`/` 与 `/templates/dashboard-workbench`，数据概览工作台，默认 `/` 页签标签为 `首页`）与 `工作台`（`/templates/app-workbench`，无页头应用启动器工作台，含置顶应用、分类页签与启动器卡片）。
-- 核心业务页严格对齐金蝶 PC 规范：`表单页` 5 类、`详情页` 5 类（新增 `/templates/detail-tabs` 横向页签详情页与 `/templates/detail-vertical-nav` 纵向导航详情页）、`列表页` 5 类（新增 `/templates/list-embedded-form` 内嵌表单列表页）、`报表页` 2 类、`结果与异常` 5 类（扁平 5 页：`/templates/result-success`、`/templates/result-fail`、`/templates/exception-403`、`/templates/exception-404`、`/templates/exception-500`）。
+- PC Admin 侧栏按 8 个规范分组组织 63 项菜单：`总览与系统`（14，含新登记的 `/templates/config-tree`）、`列表与台账`（11）、`详情与流程`（7）、`表单与向导`（7）、`视图与排程`（11）、`智能协作`（4）、`结果与异常`（5）、`基础组件`（4），移除旧 `扩展场景` 杂项分组并完整保留全部既有 `/templates/*` 路由地址。
+- `总览与系统` 明确拆分 `首页`（`/` 与 `/templates/dashboard-workbench`，数据概览工作台，默认 `/` 页签标签为 `首页`）与 `工作台`（`/templates/app-workbench`，无页头应用启动器工作台，含置顶应用、分类页签与启动器卡片）。
+- 核心页面与独立能力分组清晰分离：`列表与台账` 含 8 类列表、2 类报表与文件管理，`详情与流程` 含 5 类详情页、抽屉速览与客户档案，`表单与向导` 含 5 类表单、主从单据与导入向导，`视图与排程` 含 4 类协作排程视图与 7 类图表，`智能协作`、`结果与异常`（扁平 5 页）与 `基础组件`（4 项组件示例）保持独立分组。
 - 7 页 `数据图表` 套件（`charts-bar`、`charts-line`、`charts-combo`、`charts-pie`、`charts-gauge`、`charts-radar-funnel`、`charts-relation`）与 `dashboard-analytics` 统一通过 ECharts `SpecChart` 渲染，严禁手写 SVG 图表，已移除旧路由 `/templates/components-charts`。
 - 追踪矩阵中所有路由与 QA 编号均与 `contracts/dual-end-contract.json`、磁盘 `page.tsx` 及 `qaStorage.ts` 保持双向一致。
 
