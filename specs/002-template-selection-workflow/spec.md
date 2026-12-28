@@ -48,19 +48,20 @@ Output JSON schema:
 | 内嵌表单列表页 | `1:N` List + Embedded Form | `list-embedded-form` | `/templates/list-embedded-form` | `verify-pc-ui-hygiene`, `verify-browser-real` |
 | 结果与异常（成功/失败/403/404/500） | `1:1` Result / Exception / Recovery | `result-success` / `result-fail` / `exception-403` / `404` / `500` | `/templates/result-success` / `result-fail` / `exception-403` / `404` / `500` | `verify-pc-ui-hygiene`, `verify-browser-real` |
 
-## PC v36 11-Group Kingdee Taxonomy (63 Menus)
+## PC 8-Group Canonical Taxonomy (63 Menus)
 
-- `概览入口` (101–103): `首页` (`/templates/dashboard-workbench`, 默认 `/` 页签标签为 `首页`)、`工作台` (`/templates/app-workbench`, 无页头应用启动器)、`数据概览` (`/templates/dashboard-analytics`)。
-- `表单页` (201–205): 基础表单页、向导式表单页、锚点式表单页、纵向页签表单页、模板预览式表单页。
-- `详情页` (301–305): 基础详情页、分栏式详情页、横向页签详情页（新）、纵向导航详情页（新）、流程式详情页。
-- `列表页` (401–405): 基础列表页、左树右表页、内嵌表单列表页（新）、通栏卡片列表页、卡片列表页。
-- `报表页` (501–502): 列表报表页、统计分析类报表页。
-- `结果与异常` (601–605): 成功结果、失败结果、403 无权限、404 页面不存在、500 服务器异常（扁平 5 项，已移除旧 `/templates/result`）。
-- 其余分组保持完整归位：`数据图表` (701–707, 7 项)、`智能协作` (801–804, 4 项)、`扩展场景` (901–912, 12 项)、`基础组件` (1001–1008, 8 项)、`系统底座` (1101–1107, 7 项)。
+- `列表与台账` (101–112, 12 项): `list-table`、`tree-ledger`、`list-embedded-form`、`list-horizontal`、`list-card-grid`、`list-grouped`、`list-filter-sidebar`、`list-inline-edit`、`report-basic`、`report-analytics`、`file-manager`、`config-tree`（新注册 `树形配置管理样板`）。
+- `详情与流程` (201–207, 7 项): `detail-basic`、`split-pane`、`detail-tabs`、`detail-vertical-nav`、`detail-workflow`、`detail-drawer-preview`、`entity-profile`。
+- `表单与向导` (301–307, 7 项): `form-basic`、`wizard`、`form-grouped-anchor`、`form-settings-tabs`、`form-template-preview`、`form-master-detail`、`import-wizard`。
+- `视图与排程` (401–411, 11 项): `kanban`、`calendar`、`gantt`、`timeline`、`charts-bar`、`charts-line`、`charts-combo`、`charts-pie`、`charts-gauge`、`charts-radar-funnel`、`charts-relation`。
+- `总览与系统` (501–513, 13 项): `dashboard-workbench`、`app-workbench`、`dashboard-analytics`、`auth-login`、`profile`、`permission-matrix`、`menus`、`roles`、`org`、`users`、`audit`、`billing-center`、`developer-keys`。
+- `智能协作` (601–604, 4 项): `helpdesk-inbox`、`agent-chat`、`voucher-verify`、`agent-approvals`。
+- `结果与异常` (701–705, 5 项): `result-success`、`result-fail`、`exception-403`、`exception-404`、`exception-500`（扁平 5 项，已移除旧 `/templates/result`）。
+- `基础组件` (801–804, 4 项): `components-forms`、`components-richtext`、`components-metrics`、`components-loading`。
 
 ## Acceptance Criteria
 
 - Given `"按标签筛选的卡片列表"`, `scripts/select-template.mjs` returns a valid JSON recommendation matching `list-card-grid` or `list-tag-filter` with matched keywords and required gates.
 - Given `"主从采购单据明细"`, `scripts/select-template.mjs` returns `form-master-detail` with 1:N full-page spec hints and Gate B / `verify-domain-model` requirements.
 - Given `"二维码扫码核销凭证"`, `scripts/select-template.mjs` returns `voucher-verify` with QR/Barcode-only spec hints and Gate D requirement.
-- PC v36 menu taxonomy contains 11 groups and 63 PC menus with `首页` vs `工作台` split and `结果与异常` flattened to 5 routes (`result-success`, `result-fail`, `exception-403`, `exception-404`, `exception-500`) registered cleanly in `contracts/dual-end-contract.json` and `specs/001-core-foundation/spec.md`.
+- PC menu taxonomy contains 8 canonical groups and 63 PC menus (including `config-tree` under `列表与台账`, `首页` vs `工作台` split under `总览与系统`, and `结果与异常` flattened to 5 routes) registered cleanly in `contracts/dual-end-contract.json` and `specs/001-core-foundation/spec.md`.
