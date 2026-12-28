@@ -85,8 +85,8 @@ const INITIAL_CLAUSES: ClauseDiffItem[] = [
 
 export default function ContractDiffTemplatePage() {
   const [clauses, setClauses] = useState<ClauseDiffItem[]>(INITIAL_CLAUSES);
-  const [baseVersion, setBaseVersion] = useState('v1.2（标准范本）');
-  const [targetVersion, setTargetVersion] = useState('v2.0（客户回传修订版）');
+  const [baseVersion, setBaseVersion] = useState('v1.2 (标准范本)');
+  const [targetVersion, setTargetVersion] = useState('v2.0 (客户回传修订版)');
   const [viewMode, setViewMode] = useState<'split' | 'inline'>('split');
   const [filterMode, setFilterMode] = useState<'all' | 'changed' | 'high-risk'>('all');
   const [summaryMsg, setSummaryMsg] = useState('');
@@ -147,13 +147,13 @@ export default function ContractDiffTemplatePage() {
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
           <span className="text-slate-500">基线版本</span>
           <Select value={baseVersion} onChange={(e) => setBaseVersion(e.target.value)} className="w-48">
-            <option value="v1.0（初稿）">v1.0（初稿）</option>
-            <option value="v1.2（标准范本）">v1.2（标准范本）</option>
+            <option value="v1.0 (初稿)">v1.0 (初稿)</option>
+            <option value="v1.2 (标准范本)">v1.2 (标准范本)</option>
           </Select>
           <span className="px-1 text-slate-400">对比</span>
           <Select value={targetVersion} onChange={(e) => setTargetVersion(e.target.value)} className="w-56">
-            <option value="v2.0（客户回传修订版）">v2.0（客户回传修订版）</option>
-            <option value="v2.1（法务复核版）">v2.1（法务复核版）</option>
+            <option value="v2.0 (客户回传修订版)">v2.0 (客户回传修订版)</option>
+            <option value="v2.1 (法务复核版)">v2.1 (法务复核版)</option>
           </Select>
         </div>
 

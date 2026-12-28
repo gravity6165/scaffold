@@ -48,7 +48,7 @@ interface PrintDocSpec {
 const PAPER_SPECS: Record<PaperSpecId, PaperMediaSpec> = {
   'invoice-half': {
     id: 'invoice-half',
-    label: '发票半页宽幅（240×140mm）',
+    label: '发票半页宽幅 (240×140mm)',
     shortLabel: '240×140mm',
     widthMm: 240,
     heightMm: 140,
@@ -57,7 +57,7 @@ const PAPER_SPECS: Record<PaperSpecId, PaperMediaSpec> = {
   },
   'a4-portrait': {
     id: 'a4-portrait',
-    label: 'A4 纵向（210×297mm）',
+    label: 'A4 纵向 (210×297mm)',
     shortLabel: 'A4 210×297mm',
     widthMm: 210,
     heightMm: 297,
@@ -66,7 +66,7 @@ const PAPER_SPECS: Record<PaperSpecId, PaperMediaSpec> = {
   },
   'a4-landscape': {
     id: 'a4-landscape',
-    label: 'A4 横向（297×210mm）',
+    label: 'A4 横向 (297×210mm)',
     shortLabel: 'A4 297×210mm',
     widthMm: 297,
     heightMm: 210,
@@ -75,7 +75,7 @@ const PAPER_SPECS: Record<PaperSpecId, PaperMediaSpec> = {
   },
   'thermal-80': {
     id: 'thermal-80',
-    label: '80mm 热敏小票（80mm 连续纸）',
+    label: '80mm 热敏小票 (80mm 连续纸)',
     shortLabel: '80mm 热敏',
     widthMm: 80,
     heightMm: null,
@@ -86,8 +86,8 @@ const PAPER_SPECS: Record<PaperSpecId, PaperMediaSpec> = {
 
 const DOC_PRESETS: Record<DocKind, PrintDocSpec> = {
   invoice: {
-    title: '增值税结算对账发票（预览联）',
-    subtitle: '智链运营中心 · 财务结算部',
+    title: '增值税结算对账发票 (预览联)',
+    subtitle: '智链运营中心 / 财务结算部',
     docNo: 'INV-20261227-0881',
     issueDate: '2026-12-27',
     defaultPaper: 'invoice-half',
@@ -103,30 +103,30 @@ const DOC_PRESETS: Record<DocKind, PrintDocSpec> = {
     ]
   },
   delivery: {
-    title: '标准送货单（客户签收联）',
-    subtitle: '智链运营中心 · 仓储发运部',
+    title: '标准送货单 (客户签收联)',
+    subtitle: '智链运营中心 / 仓储发运部',
     docNo: 'DN-20261227-0412',
     issueDate: '2026-12-27',
     defaultPaper: 'a4-landscape',
-    sellerName: '智链精密制造科技有限公司（苏州仓）',
-    sellerTaxId: '承运车牌：苏E·88291挂',
-    buyerName: '华东新能源整车制造有限公司（总装二厂）',
+    sellerName: '智链精密制造科技有限公司 (苏州仓)',
+    sellerTaxId: '承运车牌：苏E / 88291挂',
+    buyerName: '华东新能源整车制造有限公司 (总装二厂)',
     buyerTaxId: '收货月台：B区 3 号口',
     sealText: '仓储发运专用章',
     items: [
-      { code: 'CELL-LFP-280', name: '磷酸铁锂电芯（A品）', spec: '280Ah / 3.2V', unit: '支', qty: 480, unitPrice: 185, taxRate: 0.13 },
+      { code: 'CELL-LFP-280', name: '磷酸铁锂电芯 (A品)', spec: '280Ah / 3.2V', unit: '支', qty: 480, unitPrice: 185, taxRate: 0.13 },
       { code: 'BUS-AL-04', name: '模组铝巴连接片', spec: 'T2.0 激光焊规格', unit: '盒', qty: 60, unitPrice: 240, taxRate: 0.13 }
     ]
   },
   receipt: {
     title: '采购入库验收单',
-    subtitle: '智链运营中心 · 品质与仓储中心',
+    subtitle: '智链运营中心 / 品质与仓储中心',
     docNo: 'GR-20261227-0195',
     issueDate: '2026-12-27',
     defaultPaper: 'a4-portrait',
     sellerName: '恒泰电子连接器股份有限公司',
     sellerTaxId: '采购单号：PO-20261215-032',
-    buyerName: '智链精密制造科技有限公司（中心原料仓）',
+    buyerName: '智链精密制造科技有限公司 (中心原料仓)',
     buyerTaxId: '质检结论：全检合格放行',
     sealText: '入库验收专用章',
     items: [
@@ -136,11 +136,11 @@ const DOC_PRESETS: Record<DocKind, PrintDocSpec> = {
   },
   ticket: {
     title: '领料出库凭条',
-    subtitle: '智链运营中心 · 线边发料台',
+    subtitle: '智链运营中心 / 线边发料台',
     docNo: 'TK-20261227-0068',
     issueDate: '2026-12-27',
     defaultPaper: 'thermal-80',
-    sellerName: '中心原料仓 · 3号发料口',
+    sellerName: '中心原料仓 / 3号发料口',
     sellerTaxId: '班次：白班 B 组',
     buyerName: '总装线束 2 号产线',
     buyerTaxId: '领料人：周工',
@@ -197,6 +197,12 @@ export default function PrintDocumentPreviewTemplatePage() {
           }
           body {
             background: #ffffff !important;
+          }
+          [data-testid="print-document-sheet"] {
+            width: 100% !important;
+            min-height: auto !important;
+            box-shadow: none !important;
+            border: 0 !important;
           }
         }
       `}</style>
@@ -279,7 +285,7 @@ export default function PrintDocumentPreviewTemplatePage() {
           data-testid="print-paper-spec-badge"
           className="font-mono text-[12px] text-slate-500"
         >
-          {media.shortLabel} · {doc.docNo}
+          {media.shortLabel} / {doc.docNo}
         </span>
       </div>
 
@@ -441,7 +447,7 @@ export default function PrintDocumentPreviewTemplatePage() {
                     <span className="font-mono tabular-nums">{formatMoney(subTotal)}</span>
                   </div>
                   <div className="flex items-center justify-between text-slate-600">
-                    <span>增值税额（13%）</span>
+                    <span>增值税额 (13%)</span>
                     <span className="font-mono tabular-nums">{formatMoney(taxTotal)}</span>
                   </div>
                   <div className="flex items-center justify-between border-t border-slate-300 pt-1.5 text-[14px] font-bold text-slate-900">

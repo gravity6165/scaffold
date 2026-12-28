@@ -35,9 +35,9 @@ const INITIAL_INTERNAL_ROWS: LedgerRow[] = [
 ];
 
 const INITIAL_EXTERNAL_ROWS: LedgerRow[] = [
-  { id: 'ext-1', docNo: 'STMT-9901', counterparty: '华东精密组件有限公司', bizDate: '2026-12-04', summary: '网银回单 · 货款结算', amount: 128600, status: '未勾稽' },
-  { id: 'ext-2', docNo: 'STMT-9902', counterparty: '星辰新能源科技集团', bizDate: '2026-12-07', summary: '分笔付款 · 第一笔', amount: 50000, status: '未勾稽' },
-  { id: 'ext-3', docNo: 'STMT-9903', counterparty: '星辰新能源科技集团', bizDate: '2026-12-08', summary: '分笔付款 · 尾款', amount: 34200, status: '未勾稽' },
+  { id: 'ext-1', docNo: 'STMT-9901', counterparty: '华东精密组件有限公司', bizDate: '2026-12-04', summary: '网银回单 / 货款结算', amount: 128600, status: '未勾稽' },
+  { id: 'ext-2', docNo: 'STMT-9902', counterparty: '星辰新能源科技集团', bizDate: '2026-12-07', summary: '分笔付款 / 第一笔', amount: 50000, status: '未勾稽' },
+  { id: 'ext-3', docNo: 'STMT-9903', counterparty: '星辰新能源科技集团', bizDate: '2026-12-08', summary: '分笔付款 / 尾款', amount: 34200, status: '未勾稽' },
   { id: 'ext-4', docNo: 'STMT-9904', counterparty: '博远供应链管理中心', bizDate: '2026-12-11', summary: '月度运费对账回款', amount: 36200, status: '未勾稽' },
   { id: 'ext-5', docNo: 'STMT-9905', counterparty: '恒泰实业制造基地', bizDate: '2026-12-13', summary: '服务费对公转账', amount: 52000, status: '已勾稽', matchGroupId: 'MG-01' },
   { id: 'ext-6', docNo: 'STMT-9906', counterparty: '华东精密组件有限公司', bizDate: '2026-12-19', summary: '加急费实付回单', amount: 19000, status: '差异挂账', diffNote: '扣减质保尾差 ¥450' }
@@ -116,11 +116,11 @@ export default function ReconciliationSplitTemplatePage() {
     setSelectedLeft([]);
     setSelectedRight([]);
     setGroupSeq((n) => n + 1);
-    setFeedback(`已完成 ${gid} 勾稽核销（金额 ${formatCny(leftSum)}）`);
+    setFeedback(`已完成 ${gid} 勾稽核销 (金额 ${formatCny(leftSum)})`);
   };
 
   const handleSubmitDiff = () => {
-    const note = `${diffCategory}${diffReason.trim() ? `：${diffReason.trim()}` : ''}（差额 ${formatCny(selectedDiff)}）`;
+    const note = `${diffCategory}${diffReason.trim() ? `：${diffReason.trim()}` : ''} (差额 ${formatCny(selectedDiff)})`;
     setInternalRows((prev) =>
       prev.map((r) => (selectedLeft.includes(r.id) ? { ...r, status: '差异挂账', diffNote: note } : r))
     );
@@ -245,7 +245,7 @@ export default function ReconciliationSplitTemplatePage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className="rounded-[var(--control-radius)] border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
-            <h2 className="text-[13px] font-semibold text-slate-800">我方业务台账（应收/应付）</h2>
+            <h2 className="text-[13px] font-semibold text-slate-800">我方业务台账 (应收/应付)</h2>
             <span className="text-[12px] text-slate-500">支持多笔合并勾稽</span>
           </div>
           <div className="divide-y divide-slate-100" role="list">
@@ -279,7 +279,7 @@ export default function ReconciliationSplitTemplatePage() {
                       </div>
                       <div className="mt-0.5 text-[13px] font-medium text-slate-800">{row.counterparty}</div>
                       <div className="mt-0.5 text-[12px] text-slate-500">
-                        {row.bizDate} · {row.summary}
+                        {row.bizDate} / {row.summary}
                       </div>
                       {row.diffNote && <div className="mt-1 text-[12px] text-amber-700">{row.diffNote}</div>}
                     </div>
@@ -329,7 +329,7 @@ export default function ReconciliationSplitTemplatePage() {
                       </div>
                       <div className="mt-0.5 text-[13px] font-medium text-slate-800">{row.counterparty}</div>
                       <div className="mt-0.5 text-[12px] text-slate-500">
-                        {row.bizDate} · {row.summary}
+                        {row.bizDate} / {row.summary}
                       </div>
                       {row.diffNote && <div className="mt-1 text-[12px] text-amber-700">{row.diffNote}</div>}
                     </div>
@@ -358,7 +358,7 @@ export default function ReconciliationSplitTemplatePage() {
         }
       >
         <div className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-800">
-          当前选中差额：{formatCny(selectedDiff)}（我方 {formatCny(leftSum)} vs 对方 {formatCny(rightSum)}）
+          当前选中差额：{formatCny(selectedDiff)} (我方 {formatCny(leftSum)} vs 对方 {formatCny(rightSum)})
         </div>
         <FormField label="差异原因分类" required>
           <Select value={diffCategory} onChange={(e) => setDiffCategory(e.target.value)}>

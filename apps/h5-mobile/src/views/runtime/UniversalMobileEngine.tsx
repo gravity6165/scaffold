@@ -1196,8 +1196,6 @@ function BlueprintEntityFormScreen({
 type L2DualTabKey = 'create' | 'history';
 
 function getDefaultL2Tab(_entity: BlueprintEntitySchema): L2DualTabKey {
-  // Default: all workbench tiles land on 新增填报.
-  // To switch to smart default (master/alert -> 'history', transactional -> 'create'), adjust this 1-line policy.
   return 'create';
 }
 
@@ -1227,7 +1225,7 @@ function resolveLookupOptionsForField(
     return field.options.map((opt) => ({
       value: String(opt),
       label: String(opt),
-      subtitle: '系统枚举选项'
+      subtitle: '系统可选项'
     }));
   }
   const currentKey = String(entity.key ?? entity.id ?? '');
@@ -1315,16 +1313,12 @@ function BlueprintEntityDualTabScreen({
   const [detailRows, setDetailRows] = useState<DetailLineDraft[]>([]);
   const [uploadedMap, setUploadedMap] = useState<Record<string, Array<{ id: string; name: string; size: number }>>>({});
   const [errorMsg, setErrorMsg] = useState('');
-
-  // TPL-18 System Lookup BottomSheet state
   const [lookupField, setLookupField] = useState<{
     name: string;
     label: string;
     options: LookupOptionItem[];
   } | null>(null);
   const [lookupQuery, setLookupQuery] = useState('');
-
-  // TPL-19 1:N Add Detail BottomSheet state
   const [detailSheetOpen, setDetailSheetOpen] = useState(false);
   const [detailDraft, setDetailDraft] = useState<{ name: string; spec: string; qty: string; note: string }>({
     name: '',
@@ -1338,6 +1332,7 @@ function BlueprintEntityDualTabScreen({
     setLinkedMetaMap({});
     setRemark('');
     setDetailRows([]);
+    setUploadedMap({});
     setErrorMsg('');
   }, [entityKey, initialValues]);
 
@@ -1432,6 +1427,7 @@ function BlueprintEntityDualTabScreen({
     setLinkedMetaMap({});
     setRemark('');
     setDetailRows([]);
+    setUploadedMap({});
     setErrorMsg('');
     setActiveSubTab('history');
   };
@@ -1457,7 +1453,7 @@ function BlueprintEntityDualTabScreen({
         aria-label="业务操作切换"
         className="grid shrink-0 grid-cols-2 border-b border-[var(--m-divider)] bg-[var(--m-surface)]"
       >
-        <button
+        <Button variant="ghost"
           type="button"
           role="tab"
           aria-selected={activeSubTab === 'create'}
@@ -1474,8 +1470,8 @@ function BlueprintEntityDualTabScreen({
           {activeSubTab === 'create' ? (
             <span className="absolute bottom-0 left-1/2 h-[2.5px] w-14 -translate-x-1/2 rounded-full bg-[var(--brand-primary)]" />
           ) : null}
-        </button>
-        <button
+        </Button>
+        <Button variant="ghost"
           type="button"
           role="tab"
           aria-selected={activeSubTab === 'history'}
@@ -1495,7 +1491,7 @@ function BlueprintEntityDualTabScreen({
           {activeSubTab === 'history' ? (
             <span className="absolute bottom-0 left-1/2 h-[2.5px] w-14 -translate-x-1/2 rounded-full bg-[var(--brand-primary)]" />
           ) : null}
-        </button>
+        </Button>
       </div>
 
       {activeSubTab === 'create' ? (
@@ -1531,7 +1527,7 @@ function BlueprintEntityDualTabScreen({
                       </div>
                       {lookupOptions.length > 0 ? (
                         <div className="space-y-1">
-                          <button
+                          <Button variant="ghost"
                             type="button"
                             data-testid={`field-lookup-${field.name}`}
                             onClick={() => {
@@ -1544,7 +1540,7 @@ function BlueprintEntityDualTabScreen({
                               {strVal || `请选择${label}`}
                             </span>
                             <ChevronRight className="h-4 w-4 shrink-0 text-[var(--m-text-tertiary)]" />
-                          </button>
+                          </Button>
                           {linkedMeta ? (
                             <div
                               data-testid={`field-lookup-summary-${field.name}`}
@@ -1619,22 +1615,22 @@ function BlueprintEntityDualTabScreen({
                           <div className="min-w-0 flex-1">
                             <div className="truncate text-[13px] font-medium text-[var(--m-text-primary)]">{row.name}</div>
                             <div className="mt-0.5 text-[11px] text-[var(--m-text-secondary)]">
-                              {row.spec} · 数量 {row.qty}{row.note ? ` · ${row.note}` : ''}
+                              {row.spec} / 数量 {row.qty}{row.note ? ` / ${row.note}` : ''}
                             </div>
                           </div>
-                          <button
+                          <Button variant="ghost"
                             type="button"
                             aria-label="删除明细"
                             onClick={() => setDetailRows((prev) => prev.filter((item) => item.id !== row.id))}
                             className="shrink-0 rounded p-1 text-[var(--m-text-tertiary)] hover:text-[var(--h5-danger)]"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          </Button>
                         </div>
                       ))}
                     </div>
                   ) : null}
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     data-testid="form-add-detail-btn"
                     onClick={() => setDetailSheetOpen(true)}
@@ -1642,7 +1638,7 @@ function BlueprintEntityDualTabScreen({
                   >
                     <Plus className="h-4 w-4" />
                     <span>添加明细</span>
-                  </button>
+                  </Button>
                 </section>
               ) : null}
 
@@ -1752,7 +1748,7 @@ function BlueprintEntityDualTabScreen({
                           {file.name}
                         </span>
                       ))}
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         data-testid="upload-att-default"
                         onClick={() => handleUploadAttachment('default', '现场附件')}
@@ -1760,7 +1756,7 @@ function BlueprintEntityDualTabScreen({
                       >
                         <Plus className="h-4 w-4" />
                         <span>图片/文件</span>
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 )}
@@ -1859,14 +1855,14 @@ function BlueprintEntityDualTabScreen({
               filteredLookupOptions.map((opt) => {
                 const selected = lookupField && String(values[lookupField.name] ?? '') === opt.value;
                 return (
-                  <button
+                  <Button variant="ghost"
                     key={opt.value}
                     type="button"
                     data-testid={`lookup-option-${opt.value}`}
                     onClick={() => {
                       if (!lookupField) return;
                       setValues((prev) => ({ ...prev, [lookupField.name]: opt.value }));
-                      setLinkedMetaMap((prev) => ({ ...prev, [lookupField.name]: `${opt.label}（${opt.subtitle}）` }));
+                      setLinkedMetaMap((prev) => ({ ...prev, [lookupField.name]: `${opt.label} / ${opt.subtitle}` }));
                       setErrorMsg('');
                       setLookupField(null);
                     }}
@@ -1882,7 +1878,7 @@ function BlueprintEntityDualTabScreen({
                       <div className="mt-0.5 truncate text-[11px] text-[var(--m-text-secondary)]">{opt.subtitle}</div>
                     </div>
                     {selected ? <Check className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" /> : null}
-                  </button>
+                  </Button>
                 );
               })
             )}

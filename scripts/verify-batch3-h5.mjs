@@ -57,7 +57,6 @@ export function runChecks(source) {
   if (!source.includes('{tile.shortLabel || tile.label}')) {
     errors.push('Issue #42 violation: workbench tiles must render tile.shortLabel || tile.label');
   }
-  // New shift-left gates (2026-12-28 scaffold upgrade)
   if (!source.includes('whitespace-nowrap truncate')) {
     errors.push('Tile single-line violation: workbench tiles must use whitespace-nowrap truncate for single-line labels');
   }

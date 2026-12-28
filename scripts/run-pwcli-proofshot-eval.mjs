@@ -1007,7 +1007,7 @@ export function validateH5PreAudit(snapshot) {
   if (typeof snapshot?.foldableGridCols === 'number' && snapshot.foldableGridCols !== 6) {
     issues.push(`foldable_grid_cols_not_6:${snapshot.foldableGridCols}`);
   }
-  if (snapshot?.toolbarText && /\d{3,4}\s*[x×]\s*\d{3,4}/.test(String(snapshot.toolbarText))) {
+  if (snapshot?.toolbarText && /\d+\s*[x×]\s*\d+/.test(String(snapshot.toolbarText))) {
     issues.push('toolbar_shows_pixel_dimensions');
   }
   if (snapshot?.rightPanelText) {
