@@ -7,12 +7,8 @@ import { Button, PageHeader, StatusBadge } from '@/components/ui/primitives';
 import { useToast } from '@/components/ui/ToastProvider';
 import type { ActiveBlueprintBundle } from './blueprintBundle';
 import { useBlueprintStore, type BlueprintRuntimeStore } from './blueprintRuntimeStore';
-import {
-  formatCellValue,
-  inferRecordOwner,
-  inferRecordTitle,
-  resolveStatusLabel
-} from './surfaceHelpers';
+import { extractApprovalDetailFields, formatAuditTimestamp, localizeAuditAction, resolveRoleLabel } from './surfaceFormatters';
+import { formatCellValue, getFieldLabel, inferRecordOwner, inferRecordTitle, resolveStatusLabel } from './surfaceHelpers';
 import type { PendingApprovalRow } from './universalSurfaceTypes';
 
 export function BlueprintApprovalCenterPage({
@@ -57,9 +53,9 @@ export function BlueprintApprovalCenterPage({
       entityLabel: bundle.entityLabels[item.entityKey] || item.entityLabel || item.entityKey,
       recordId: item.record.id,
       title: item.title || inferRecordTitle(item.record),
-      owner: item.owner || inferRecordOwner(item.record),
+      owner: resolveRoleLabel(item.owner || inferRecordOwner(item.record), bundle.roles),
       status: resolveStatusLabel(item.entityKey, String(item.record.status ?? ''), bundle),
-      updatedAt: item.updatedAt || formatCellValue(item.record.updatedAt) || '-'
+      updatedAt: formatAuditTimestamp(item.updatedAt || item.record.updatedAt)
     }));
   }, [store, snapshot.revision, bundle]);
 
@@ -73,10 +69,10 @@ export function BlueprintApprovalCenterPage({
         entityKey: String(log.entityKey || ''),
         entityLabel: bundle.entityLabels[String(log.entityKey || '')] || String(log.entityKey || '审批单据'),
         recordId: String(log.recordId || '-'),
-        title: String(log.note || log.action || '已办理审批'),
-        owner: String(log.role || snapshot.activeRole || '当前角色'),
-        status: String(log.action || '已办理'),
-        updatedAt: String(log.timestamp || '-')
+        title: String(log.note || localizeAuditAction(log.action) || '已办理审批'),
+        owner: resolveRoleLabel(log.role || snapshot.activeRole || '当前角色', bundle.roles),
+        status: localizeAuditAction(log.action || '已办理'),
+        updatedAt: formatAuditTimestamp(log.timestamp)
       }));
   }, [snapshot.auditLogs, snapshot.revision, snapshot.activeRole, bundle]);
 
@@ -84,6 +80,18 @@ export function BlueprintApprovalCenterPage({
   const selectedRow = useMemo(
     () => activeList.find((r) => r.id === selectedId) ?? activeList[0] ?? null,
     [activeList, selectedId]
+  );
+
+  const selectedRecord = useMemo(() => {
+    if (!selectedRow) return undefined;
+    const rows = snapshot.records[selectedRow.entityKey];
+    if (!Array.isArray(rows)) return undefined;
+    return rows.find((item) => item.id === selectedRow.recordId);
+  }, [snapshot.records, selectedRow]);
+
+  const detailFields = useMemo(
+    () => extractApprovalDetailFields(selectedRecord, selectedRow ? bundle.entityFieldLabels?.[selectedRow.entityKey] : undefined, bundle.roles, getFieldLabel, formatCellValue, selectedRow?.recordId),
+    [selectedRecord, selectedRow, bundle]
   );
 
   if (isRoleUnauthorized) {
@@ -234,6 +242,17 @@ export function BlueprintApprovalCenterPage({
                 <StatusBadge status={selectedRow.status} />
               </div>
 
+              {detailFields.length > 0 && (
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3" data-testid="approval-detail-fields">
+                  {detailFields.map((field) => (
+                    <div key={field.key} className="rounded-[6px] border border-[var(--border-split)] bg-[var(--surface-subtle)] px-3 py-2">
+                      <div className="text-[12px] text-[var(--text-secondary)]">{field.label}</div>
+                      <div className="mt-0.5 break-words text-[13px] text-[var(--text-primary)]">{field.value}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {activeTab === 'pending' && (
                 <div className="space-y-3">
                   <textarea
@@ -264,4 +283,3 @@ export function BlueprintApprovalCenterPage({
     </div>
   );
 }
-

@@ -13,6 +13,7 @@ Resident execution contract for `demo-factory-scaffold`. Detailed review standar
 - **Shift-left red/green proof**: after fixing any bug or CI failure, add a fast automated gate check for that error class, temporarily revert the fix to prove red failure, then restore to prove green pass.
 - **Scaffold-only rule**: business instances are probes only; never hand-patch individual instances to hide scaffold gaps.
 - **Strict Generator / Evaluator separation**: the worker that writes code or builds an instance MUST NEVER run its own final E2E sign-off. An independent read-only Evaluator runs dynamic stateful browser checks + visual PNG inspection via `npm run eval:e2e` and issues binary `PASS/FAIL` (see `docs/real-e2e-verification-protocol.md`).
+- **Ephemeral Preview Cohort**: delete previously seen blind-test instances after each cycle, log used domains in `overnight-lab/used-domains.json`, and deploy fresh unseen instances.
 - **Immediate doc sync**: whenever the operator adjusts a workflow rule in chat, update `AGENTS.md`, `REVIEW.md`, or `docs/` in the same round.
 - **Plain-language reporting**: report outcomes and visual verification results in everyday language — no code diffs, SHAs, rollback commands, jargon dumps, or screenshot review homework.
 - **Circuit breakers**: max 12 rounds across P1–P4; 3 consecutive failures on the same gate = stop and report honestly.
@@ -31,6 +32,7 @@ Resident execution contract for `demo-factory-scaffold`. Detailed review standar
 - Visible JSX text obeys copy-wall rules (`verify-copy-wall.mjs`).
 - Every PC/H5 screen maps to `contracts/archetype-registry.json` / `contracts/mobile-ui-registry.json`.
 - 3-tier form container thresholds (`modal` / `drawer` / full-page or wizard): single source in `contracts/form-container-thresholds.json`, enforced in `UniversalSurfaceEngine.tsx` and `verify-archetype-runtime-parity.mjs`.
+- **Action-Surface Isolation**: no Approve/Reject/Agree buttons outside Approval Center; use `返回` instead of `返回列表` (`verify-visual-qa-redlines.mjs`).
 - Locked UI contract rules (naming `<= 6` CJK, `/approvals` route, detail page, calendar/list switcher): authoritative list in `REVIEW.md`.
 - Keep `AGENTS.md` <= 80 lines.
 

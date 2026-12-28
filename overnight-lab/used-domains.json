@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "1.0",
+  "updatedAt": "2026-12-28T00:40:14Z",
+  "description": "Previously deployed blind-test domain slugs and titles archived to avoid repeating seen instances on the preview hub.",
+  "domains": [
+    {
+      "slug": "agri-supply-trace",
+      "name": "农资供应链采购与产地溯源平台",
+      "industry": "现代农业与农资流通",
+      "retiredAt": "2026-12-27"
+    },
+    {
+      "slug": "construction-bidding",
+      "name": "建筑工程招投标与现场签证管理平台",
+      "industry": "建筑施工与造价管理",
+      "retiredAt": "2026-12-27"
+    },
+    {
+      "slug": "food-testing-lims",
+      "name": "食品检测实验室 LIMS 样品报告系统",
+      "industry": "第三方检验检测认证",
+      "retiredAt": "2026-12-27"
+    },
+    {
+      "slug": "hotel-revenue-pms",
+      "name": "精品酒店客房预订与收益管理系统",
+      "industry": "酒店住宿与收益管理",
+      "retiredAt": "2026-12-27"
+    },
+    {
+      "slug": "law-firm-cases",
+      "name": "律师事务所案件全流程管理系统",
+      "industry": "法律服务与诉讼代理",
+      "retiredAt": "2026-12-27"
+    },
+    {
+      "slug": "news-cms",
+      "name": "融媒体新闻采编与内容发布平台",
+      "industry": "数字媒体与新闻采编",
+      "retiredAt": "2026-12-27"
+    },
+    {
+      "slug": "online-exam-lms",
+      "name": "在线教育题库组卷与考试监考系统",
+      "industry": "职业培训与在线考试",
+      "retiredAt": "2026-12-27"
+    },
+    {
+      "slug": "pet-hospital-emr",
+      "name": "宠物医院诊疗病历与住院管理系统",
+      "industry": "宠物医疗与寄养住院",
+      "retiredAt": "2026-12-27"
+    },
+    {
+      "slug": "property-maintenance-billing",
+      "name": "智慧园区物业报修与收费管理系统",
+      "industry": "商业住宅物业管理",
+      "retiredAt": "2026-12-27"
+    },
+    {
+      "slug": "university-scheduling",
+      "name": "高校教务排课与教学资源管理系统",
+      "industry": "高等教育教务管理",
+      "retiredAt": "2026-12-27"
+    }
+  ]
+}

@@ -147,6 +147,15 @@ import type {
   PendingApprovalRow
 } from './universalSurfaceTypes';
 import { BlueprintApprovalCenterPage } from './BlueprintApprovalCenterPage';
+import {
+  formatAuditTimestamp,
+  isApprovalTransition,
+  isDuplicateRecordCodeField,
+  isSuperAdminRoleId,
+  localizeAuditAction,
+  resolveRoleLabel,
+  resolveSemanticButtonLabel
+} from './surfaceFormatters';
 const PENDING_STATUS_RE = /(?:pending|submitted|review|audit|verify|待审批|待审核|待复核|待核验|待造价|待财务|待总监)/i;
 
 const TERMINAL_STATUS_SET = new Set<string>([
@@ -393,88 +402,6 @@ interface AuditLogRow {
   action: string;
   summary: string;
   role: string;
-}
-
-function splitNumericUnitLabel(rawLabel: string): { label: string; unit: string | null } {
-  const s = String(rawLabel || '').trim();
-  if (!s) return { label: s, unit: null };
-  if (/(百分比|百分数)$/.test(s) && s.length > 3) {
-    return { label: s.replace(/(百分比|百分数)$/, ''), unit: '%' };
-  }
-  if (/摄氏度$/.test(s) && s.length > 3) {
-    return { label: s.replace(/摄氏度$/, ''), unit: '℃' };
-  }
-  if (/万元$/.test(s) && s.length > 2) {
-    return { label: s.replace(/万元$/, ''), unit: '万元' };
-  }
-  const yuanMatch = s.match(/^(.*(?:金额|总额|单价|费用|成本|预算|营收|利润|收入|价格))元$/);
-  if (yuanMatch && yuanMatch[1]) {
-    return { label: yuanMatch[1], unit: '元' };
-  }
-  return { label: s, unit: null };
-}
-
-const TRANSITION_ACTION_LABEL_MAP: Record<string, string> = {
-  submit_po: '提交审批',
-  approve_po: '审批通过',
-  reject_po: '驳回',
-  confirm_receipt: '确认入库',
-  submit_writeoff: '提交审批',
-  approve_writeoff: '审批通过',
-  reject_writeoff: '驳回',
-  complete_writeoff: '确认核销',
-  submit_shift: '提交复核',
-  reconcile_shift: '确认日结',
-  flag_discrepancy: '标记差异',
-  start_count: '开始盘点',
-  submit_count: '提交盘点',
-  approve_variance: '批准调账',
-  reject_variance: '退回重盘'
-};
-
-function isSuperAdminRoleId(roleId: string): boolean {
-  const normalized = roleId.trim().toLowerCase();
-  if (!normalized) return false;
-  return (
-    normalized === 'admin' ||
-    normalized === 'super' ||
-    normalized === 'role-super' ||
-    normalized === 'super_admin' ||
-    normalized === 'system_admin' ||
-    normalized === 'hq_admin' ||
-    normalized === 'owner'
-  );
-}
-
-function resolveSemanticButtonLabel(raw: string, maxLen = 10): string {
-  const key = raw.trim().toLowerCase();
-  if (TRANSITION_ACTION_LABEL_MAP[key]) {
-    return TRANSITION_ACTION_LABEL_MAP[key];
-  }
-  if (/^submit(?:_|$)/.test(key)) return '提交审批';
-  if (/^approve(?:_|$)/.test(key)) return '审批通过';
-  if (/^reject(?:_|$)/.test(key)) return '驳回';
-  if (/^confirm(?:_|$)/.test(key)) return '确认执行';
-  if (/^complete(?:_|$)/.test(key)) return '确认完成';
-  if (/^reconcile(?:_|$)/.test(key)) return '确认核对';
-  if (/^start(?:_|$)/.test(key)) return '开始执行';
-  if (/^close(?:_|$)/.test(key)) return '关闭单据';
-  if (/^cancel(?:_|$)/.test(key)) return '取消';
-  if (/^flag(?:_|$)/.test(key)) return '标记异常';
-  const cleaned = raw
-    .replace(/[（）【】()·—]/g, '')
-    .trim();
-  if (cleaned.length <= maxLen) {
-    return cleaned;
-  }
-  const compact = cleaned
-    .replace(/^(?:提交|发起|流转至)/, '')
-    .replace(/(?:处理|审批|流转)$/, '')
-    .trim();
-  if (compact.length > 0 && compact.length <= maxLen) {
-    return compact;
-  }
-  return cleaned;
 }
 
 function clampUiLabel(raw: string, maxLen: number): string {
@@ -1699,17 +1626,24 @@ function BlueprintEntityPageInner({
 
   const fieldSchemas = useMemo<UniversalFieldSchema[]>(() => {
     const sample = rawRecords[0] ?? {};
-    return entityFieldKeys
+    const draftFields = entityFieldKeys
       .filter((k) => k !== 'status')
-      .map((key) => {
-        const type = inferFieldType(key, sample[key]);
-        return {
-          key,
-          label: getFieldLabel(key, entityFieldLabels),
-          type,
-          required: key === 'title' || key === 'name'
-        };
-      });
+      .map((key) => ({
+        key,
+        label: getFieldLabel(key, entityFieldLabels),
+        type: inferFieldType(key, sample[key]),
+        required: key === 'title' || key === 'name'
+      }));
+    const hasExplicitRequired = draftFields.some((f) => f.required);
+    if (!hasExplicitRequired) {
+      const firstPrimaryText = draftFields.find(
+        (f) => (f.type === 'text' || f.type === 'textarea') && !CODE_FIELD_SET.has(f.key)
+      );
+      if (firstPrimaryText) {
+        firstPrimaryText.required = true;
+      }
+    }
+    return draftFields;
   }, [entityFieldKeys, rawRecords, entityFieldLabels]);
 
   const formArchetype = useMemo<FormArchetype>(
@@ -1879,7 +1813,6 @@ function BlueprintEntityPageInner({
     );
     if (validationErr) {
       setFormError(validationErr);
-      toast.error(validationErr);
       return;
     }
 
@@ -1903,7 +1836,6 @@ function BlueprintEntityPageInner({
       const result = store.createRecord(entityKey, draft);
       if (!result.ok) {
         setFormError(result.error);
-        toast.error(result.error);
         return;
       }
       toast.success(result.message);
@@ -1915,7 +1847,6 @@ function BlueprintEntityPageInner({
       const result = store.updateRecord(entityKey, activeRecordId, draft);
       if (!result.ok) {
         setFormError(result.error);
-        toast.error(result.error);
         return;
       }
       toast.success(result.message);
@@ -1938,15 +1869,6 @@ function BlueprintEntityPageInner({
       setActiveRecordId(null);
       setViewMode('list');
     }
-  };
-
-  const handleDecision = (id: string, decision: 'approved' | 'rejected') => {
-    const result = store.decideApproval(entityKey, id, decision);
-    if (!result.ok) {
-      toast.error(result.error);
-      return;
-    }
-    toast.success(result.message);
   };
 
   const handleTransition = (id: string, toStatus: string) => {
@@ -2366,9 +2288,7 @@ function BlueprintEntityPageInner({
           return;
         }
         if (targetStep > safeStep + 1) {
-          const err = '请按步骤依次完成当前阶段';
-          setFormError(err);
-          toast.error(err);
+          setFormError('请按步骤依次完成当前阶段');
           return;
         }
         const batchToCheck = safeStep === 0 ? firstBatch : secondBatch;
@@ -2376,7 +2296,6 @@ function BlueprintEntityPageInner({
         const stepErr = validateBlueprintFormBatch(batchToCheck, formValues, requirePrimary);
         if (stepErr) {
           setFormError(stepErr);
-          toast.error(stepErr);
           return;
         }
         setFormError('');
@@ -2393,10 +2312,10 @@ function BlueprintEntityPageInner({
           headerExtra={
             <Button onClick={backToList}>
               <ArrowLeft className="h-3.5 w-3.5" />
-              返回列表
+              返回
             </Button>
           }
-          errorBanner={undefined}
+          errorBanner={errorBannerNode}
           footerLeft={<Button onClick={backToList}>取消</Button>}
           footerActions={
             <>
@@ -2573,7 +2492,7 @@ function BlueprintEntityPageInner({
           headerActions={
             <Button onClick={backToList}>
               <ArrowLeft className="h-3.5 w-3.5" />
-              返回列表
+              返回
             </Button>
           }
           errorBanner={errorBannerNode}
@@ -2597,7 +2516,7 @@ function BlueprintEntityPageInner({
         headerActions={
           <Button onClick={backToList}>
             <ArrowLeft className="h-3.5 w-3.5" />
-            返回列表
+            返回
           </Button>
         }
         errorBanner={errorBannerNode}
@@ -2624,8 +2543,7 @@ function BlueprintEntityPageInner({
         if (k === 'status' || k === 'id') return false;
         const val = formatCellValue(activeRecord[k]).trim();
         if (val && detailTitle && val === detailTitle.trim() && /title|name|subject|topic/i.test(k)) return false;
-        if (val && detailCode && val === detailCode) return false;
-        if (CODE_FIELD_SET.has(k) && /code|no$/i.test(k) && val === detailCode) return false;
+        if (isDuplicateRecordCodeField(k, val, detailCode, entityKey)) return false;
         return true;
       })
       .map((key) => ({
@@ -2697,10 +2615,10 @@ function BlueprintEntityPageInner({
       .filter((log) => log.entityKey === entityKey && log.recordId === activeRecord.id)
       .map((log) => ({
         id: log.id,
-        timestamp: log.timestamp,
-        action: log.action,
+        timestamp: formatAuditTimestamp(log.timestamp),
+        action: localizeAuditAction(log.action),
         summary: log.summary,
-        role: log.role || '-'
+        role: resolveRoleLabel(log.role || '-', bundle.roles)
       }));
     const auditCols: ColumnDef<AuditLogRow>[] = [
       { key: 'timestamp', title: '操作时间', render: (r) => <span className="whitespace-nowrap tabular-nums text-[var(--text-secondary)]">{r.timestamp}</span> },
@@ -2839,19 +2757,17 @@ function BlueprintEntityPageInner({
       .filter((tr) => tr.from === currentStatus)
       .slice(0, 3);
 
-    const canApprove = isPending && store.canRoleDecideApproval(entityKey, activeRecord.id, 'approved');
-    const canReject = isPending && store.canRoleDecideApproval(entityKey, activeRecord.id, 'rejected');
     const roleFilteredTransitions = availableTransitions.filter(
       (tr) =>
-        !snapshot.activeRole ||
-        isSuperAdminRoleId(snapshot.activeRole) ||
-        !Array.isArray(tr.allowedRoles) ||
-        tr.allowedRoles.length === 0 ||
-        tr.allowedRoles.includes(snapshot.activeRole)
+        !isApprovalTransition(tr) &&
+        (!snapshot.activeRole ||
+          isSuperAdminRoleId(snapshot.activeRole) ||
+          !Array.isArray(tr.allowedRoles) ||
+          tr.allowedRoles.length === 0 ||
+          tr.allowedRoles.includes(snapshot.activeRole))
     );
     const permittedTransitions = roleFilteredTransitions;
-    const hasHeaderTransitionButtons =
-      (isPending && (canApprove || canReject)) || (!isPending && permittedTransitions.length > 0);
+    const hasHeaderTransitionButtons = !isPending && permittedTransitions.length > 0;
 
     return (
       <>
@@ -2870,44 +2786,18 @@ function BlueprintEntityPageInner({
             <>
               <Button onClick={backToList}>
                 <ArrowLeft className="h-3.5 w-3.5" />
-                返回列表
+                返回
               </Button>
               {canUpdate && isEditable && (
                 <Button onClick={() => openEditView(activeRecord)}>编辑</Button>
               )}
               {isPending ? (
-                <>
-                  {canReject && (
-                    <Button
-                      variant="danger"
-                      onClick={() => {
-                        const res = store.decideApproval(entityKey, activeRecord.id, 'rejected');
-                        if (!res.ok) toast.error(res.error);
-                        else toast.success(res.message);
-                      }}
-                    >
-                      驳回
-                    </Button>
-                  )}
-                  {canApprove && (
-                    <Button
-                      variant="primary"
-                      onClick={() => {
-                        const res = store.decideApproval(entityKey, activeRecord.id, 'approved');
-                        if (!res.ok) toast.error(res.error);
-                        else toast.success(res.message);
-                      }}
-                    >
-                      同意通过
-                    </Button>
-                  )}
-                  <Link
-                    href="/approvals"
-                    className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--border-color)] bg-[var(--surface-card)] px-3 text-[12px] font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
-                  >
-                    去审批中心处理
-                  </Link>
-                </>
+                <Link
+                  href="/approvals"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--border-color)] bg-[var(--surface-card)] px-3 text-[12px] font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
+                >
+                  去审批中心处理
+                </Link>
               ) : (
                 permittedTransitions.map((tr) => {
                   const actionRaw = (tr as { action?: string }).action || '';
@@ -2983,10 +2873,7 @@ function BlueprintEntityPageInner({
       exportFilename={entityLabel}
       rowActions={(row) => {
         const statusStr = String(row.status ?? '');
-        const isPending = isPendingApprovalStatus(statusStr);
         const isEditable = isEditableWorkflowStatus(statusStr, stateMachine);
-        const canApprove = isPending && store.canRoleDecideApproval(entityKey, row.id, 'approved');
-        const canReject = isPending && store.canRoleDecideApproval(entityKey, row.id, 'rejected');
         return (
           <>
             <Button variant="link" onClick={() => openDetailView(row)}>
@@ -2995,16 +2882,6 @@ function BlueprintEntityPageInner({
             {canUpdate && isEditable && (
               <Button variant="link" onClick={() => openEditView(row)}>
                 编辑
-              </Button>
-            )}
-            {canApprove && (
-              <Button variant="link" onClick={() => handleDecision(row.id, 'approved')}>
-                同意
-              </Button>
-            )}
-            {canReject && (
-              <Button variant="danger-link" onClick={() => handleDecision(row.id, 'rejected')}>
-                驳回
               </Button>
             )}
             {canDelete && isEditable && (
@@ -3150,10 +3027,10 @@ function BlueprintEntityPageInner({
                   const cardTitle = inferRecordTitle(rec);
                   const statusStr = String(rec.status ?? '');
                   const isPending = isPendingApprovalStatus(statusStr);
-                  const canApprove = isPending && store.canRoleDecideApproval(entityKey, rec.id, 'approved');
                   const nextTr = (stateMachine?.transitions ?? []).find(
                     (tr) =>
                       tr.from === statusStr &&
+                      !isApprovalTransition(tr) &&
                       (!Array.isArray(tr.allowedRoles) ||
                         tr.allowedRoles.length === 0 ||
                         tr.allowedRoles.includes(snapshot.activeRole))
@@ -3179,24 +3056,16 @@ function BlueprintEntityPageInner({
                         <Button variant="link" onClick={() => openDetailView(rec)}>
                           查看详情
                         </Button>
-                        {isPending ? (
-                          canApprove && (
-                            <Button variant="link" onClick={() => handleDecision(rec.id, 'approved')}>
-                              同意
-                            </Button>
-                          )
-                        ) : (
-                          nextTr && (
-                            <Button
-                              variant="link"
-                              onClick={() => handleTransition(rec.id, nextTr.to)}
-                            >
-                              {resolveSemanticButtonLabel(
-                                nextTr.label || resolveStatusLabel(entityKey, nextTr.to, bundle),
-                                10
-                              )}
-                            </Button>
-                          )
+                        {!isPending && nextTr && (
+                          <Button
+                            variant="link"
+                            onClick={() => handleTransition(rec.id, nextTr.to)}
+                          >
+                            {resolveSemanticButtonLabel(
+                              nextTr.label || (nextTr as { action?: string }).action || resolveStatusLabel(entityKey, nextTr.to, bundle),
+                              10
+                            )}
+                          </Button>
                         )}
                       </div>
                     </div>
@@ -3437,19 +3306,6 @@ function BlueprintOverviewPageInner({
     { label: '操作日志数', value: snapshot.auditLogs.length }
   ];
 
-  const handleDecision = (
-    entityKey: string,
-    recordId: string,
-    decision: 'approved' | 'rejected'
-  ) => {
-    const result = store.decideApproval(entityKey, recordId, decision);
-    if (!result.ok) {
-      toast.error(result.error);
-      return;
-    }
-    toast.success(result.message);
-  };
-
   const pendingColumns: ColumnDef<PendingApprovalRow>[] = [
     {
       key: 'recordId',
@@ -3635,33 +3491,14 @@ function BlueprintOverviewPageInner({
           columns={pendingColumns}
           data={pendingItems}
           emptyText="暂无待审批记录"
-          rowActions={(row) => {
-            const canApprove = store.canRoleDecideApproval(row.entityKey, row.recordId, 'approved');
-            const canReject = store.canRoleDecideApproval(row.entityKey, row.recordId, 'rejected');
-            if (!canApprove && !canReject) {
-              return <span className="text-[12px] text-[var(--text-secondary)]">仅可查看</span>;
-            }
-            return (
-              <>
-                {canApprove && (
-                  <Button
-                    variant="link"
-                    onClick={() => handleDecision(row.entityKey, row.recordId, 'approved')}
-                  >
-                    同意
-                  </Button>
-                )}
-                {canReject && (
-                  <Button
-                    variant="danger-link"
-                    onClick={() => handleDecision(row.entityKey, row.recordId, 'rejected')}
-                  >
-                    驳回
-                  </Button>
-                )}
-              </>
-            );
-          }}
+          rowActions={() => (
+            <Link
+              href="/approvals"
+              className="text-[12px] font-medium text-[var(--brand-primary)] hover:underline"
+            >
+              前往审批
+            </Link>
+          )}
         />
       </Card>
     </div>

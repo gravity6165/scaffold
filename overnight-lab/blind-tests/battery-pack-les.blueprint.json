@@ -1,0 +1,1903 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "battery-pack-les",
+  "name": "新能源电池PACK厂内线边拉动配送系统",
+  "shortName": "电芯LES",
+  "domain": {
+    "key": "battery-pack-les",
+    "name": "新能源电池PACK厂内线边拉动配送系统",
+    "description": "面向新能源电池PACK制造车间的高密度线边拉动配送系统，覆盖看板水位触发叫料、milk-run波次配载、电芯批次防错拣货、H5扫码签收与缺料替代审批闭环。",
+    "roles": [
+      {
+        "id": "line_caller",
+        "label": "线边叫料员",
+        "surfaces": [
+          "H5",
+          "PC"
+        ]
+      },
+      {
+        "id": "logistics_runner",
+        "label": "物流搬运员",
+        "surfaces": [
+          "H5",
+          "PC"
+        ]
+      },
+      {
+        "id": "warehouse_supervisor",
+        "label": "仓储主管",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "entities": [
+    {
+      "id": "line_station",
+      "name": "产线工位",
+      "shortName": "产线工位",
+      "entityKind": "master",
+      "aggregateRoot": true,
+      "topology": "tree",
+      "treeConfig": {
+        "parentField": "parentId"
+      },
+      "hasLineItems": false,
+      "fields": [
+        "stationCode",
+        "stationName",
+        "parentId",
+        "level",
+        "path",
+        "packLine",
+        "processZone",
+        "bufferCapacity",
+        "status"
+      ]
+    },
+    {
+      "id": "cell_sku",
+      "name": "电芯物料",
+      "shortName": "电芯物料",
+      "entityKind": "master",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        "skuCode",
+        "skuName",
+        "cellChemistry",
+        "capacityAh",
+        "voltageV",
+        "reorderPointQty",
+        "safetyBufferQty",
+        "packQty",
+        "substituteGroup",
+        "batchManaged",
+        "status"
+      ]
+    },
+    {
+      "id": "cell_lot",
+      "name": "电芯批次",
+      "shortName": "电芯批次",
+      "entityKind": "master",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        "lotNo",
+        "skuCode",
+        "grade",
+        "voltageGroup",
+        "mfgDate",
+        "expiryDate",
+        "supplierName",
+        "availableQty",
+        "quarantineQty",
+        "status"
+      ]
+    },
+    {
+      "id": "milkrun_route",
+      "name": "拉动路线",
+      "shortName": "拉动路线",
+      "entityKind": "master",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        "routeCode",
+        "routeName",
+        "cycleMinutes",
+        "tuggerNo",
+        "stopCount",
+        "maxPayloadKg",
+        "activeWindow",
+        "status"
+      ]
+    },
+    {
+      "id": "kanban_buffer",
+      "name": "线边水位",
+      "shortName": "线边水位",
+      "entityKind": "document",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        "kanbanCode",
+        "stationCode",
+        "skuCode",
+        "currentQty",
+        "reorderPointQty",
+        "maxBufferQty",
+        "pendingCallQty",
+        "bufferStatus",
+        "lastReplenishAt"
+      ]
+    },
+    {
+      "id": "call_material_order",
+      "name": "线边叫料单",
+      "shortName": "线边叫料",
+      "entityKind": "document",
+      "aggregateRoot": true,
+      "topology": "1:N",
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "items",
+          "name": "叫料明细",
+          "fields": [
+            "skuCode",
+            "requestedQty",
+            "targetLotNo",
+            "stationCode"
+          ]
+        }
+      ],
+      "fields": [
+        "callOrderNo",
+        "stationCode",
+        "skuCode",
+        "requestedQty",
+        "deliveredQty",
+        "routeCode",
+        "priorityLevel",
+        "triggerSource",
+        "lotNo",
+        "callerName",
+        "expectedArrivalAt",
+        "status"
+      ]
+    },
+    {
+      "id": "wave_dispatch",
+      "name": "波次配载单",
+      "shortName": "波次配载",
+      "entityKind": "document",
+      "aggregateRoot": true,
+      "topology": "1:N",
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "stops",
+          "name": "配送站序",
+          "fields": [
+            "stopSeq",
+            "stationCode",
+            "callOrderNo",
+            "plannedQty"
+          ]
+        }
+      ],
+      "fields": [
+        "waveNo",
+        "routeCode",
+        "tuggerNo",
+        "runnerName",
+        "orderCount",
+        "totalQty",
+        "totalWeightKg",
+        "departureAt",
+        "completedAt",
+        "status"
+      ]
+    },
+    {
+      "id": "cell_lot_pick",
+      "name": "批次拣货单",
+      "shortName": "批次拣货",
+      "entityKind": "document",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        "pickNo",
+        "waveNo",
+        "callOrderNo",
+        "skuCode",
+        "expectedLotNo",
+        "scannedLotNo",
+        "expectedQty",
+        "pickedQty",
+        "scanCount",
+        "mismatchFlag",
+        "pickerName",
+        "status"
+      ]
+    },
+    {
+      "id": "line_receipt",
+      "name": "线边签收单",
+      "shortName": "线边签收",
+      "entityKind": "document",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        "receiptNo",
+        "callOrderNo",
+        "waveNo",
+        "stationCode",
+        "lotNo",
+        "expectedQty",
+        "receivedQty",
+        "shortageQty",
+        "duplicateScanCount",
+        "receiverName",
+        "receiptTime",
+        "status"
+      ]
+    },
+    {
+      "id": "shortage_exception",
+      "name": "缺料异常单",
+      "shortName": "缺料异常",
+      "entityKind": "document",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        "exceptionNo",
+        "callOrderNo",
+        "stationCode",
+        "skuCode",
+        "shortageQty",
+        "originalLotNo",
+        "substituteLotNo",
+        "reasonCode",
+        "severity",
+        "reporterName",
+        "status"
+      ]
+    },
+    {
+      "id": "substitute_lot_approval",
+      "name": "替代批次审批",
+      "shortName": "替代审批",
+      "entityKind": "document",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        "approvalNo",
+        "exceptionNo",
+        "skuCode",
+        "originalLotNo",
+        "substituteLotNo",
+        "voltageDeltaMv",
+        "capacityDeltaPct",
+        "approverName",
+        "approvalNote",
+        "status"
+      ]
+    },
+    {
+      "id": "inventory_ledger_entry",
+      "name": "库存追溯台账",
+      "shortName": "追溯台账",
+      "entityKind": "ledger",
+      "requiresLedger": true,
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        "entryNo",
+        "lotNo",
+        "skuCode",
+        "stationCode",
+        "refDocNo",
+        "movementType",
+        "deltaQty",
+        "balanceQty",
+        "operatorName",
+        "occurredAt"
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "call_material_order",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "triggered",
+          "category": "active",
+          "label": "已触发"
+        },
+        {
+          "id": "wave_assigned",
+          "category": "active",
+          "label": "已配载"
+        },
+        {
+          "id": "picking",
+          "category": "active",
+          "label": "拣货中"
+        },
+        {
+          "id": "in_transit",
+          "category": "active",
+          "label": "配送中"
+        },
+        {
+          "id": "shortage_hold",
+          "category": "active",
+          "label": "缺料挂起"
+        },
+        {
+          "id": "received",
+          "category": "terminal",
+          "label": "已签收"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已取消"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "triggered",
+          "action": "trigger_call",
+          "allowedRoles": [
+            "line_caller",
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "triggered",
+          "to": "wave_assigned",
+          "action": "assign_wave",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "triggered",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "line_caller",
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "wave_assigned",
+          "to": "picking",
+          "action": "start_pick",
+          "allowedRoles": [
+            "logistics_runner"
+          ]
+        },
+        {
+          "from": "wave_assigned",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "picking",
+          "to": "in_transit",
+          "action": "depart",
+          "allowedRoles": [
+            "logistics_runner"
+          ]
+        },
+        {
+          "from": "picking",
+          "to": "shortage_hold",
+          "action": "report_shortage",
+          "allowedRoles": [
+            "logistics_runner",
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "shortage_hold",
+          "to": "picking",
+          "action": "resume_pick",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "shortage_hold",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "in_transit",
+          "to": "received",
+          "action": "confirm_receipt",
+          "allowedRoles": [
+            "line_caller"
+          ]
+        },
+        {
+          "from": "in_transit",
+          "to": "shortage_hold",
+          "action": "report_shortage",
+          "allowedRoles": [
+            "line_caller",
+            "warehouse_supervisor"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "wave_dispatch",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "released",
+          "category": "active",
+          "label": "已下发"
+        },
+        {
+          "id": "loading",
+          "category": "active",
+          "label": "装车中"
+        },
+        {
+          "id": "dispatched",
+          "category": "active",
+          "label": "在途配送"
+        },
+        {
+          "id": "completed",
+          "category": "terminal",
+          "label": "已完成"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已取消"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "released",
+          "action": "release_wave",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "released",
+          "to": "loading",
+          "action": "start_load",
+          "allowedRoles": [
+            "logistics_runner"
+          ]
+        },
+        {
+          "from": "loading",
+          "to": "dispatched",
+          "action": "dispatch",
+          "allowedRoles": [
+            "logistics_runner"
+          ]
+        },
+        {
+          "from": "dispatched",
+          "to": "completed",
+          "action": "complete_wave",
+          "allowedRoles": [
+            "logistics_runner",
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "released",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "cell_lot_pick",
+      "initialState": "pending",
+      "states": [
+        {
+          "id": "pending",
+          "category": "initial",
+          "label": "待拣货"
+        },
+        {
+          "id": "scanning",
+          "category": "active",
+          "label": "扫码核验"
+        },
+        {
+          "id": "exception_hold",
+          "category": "active",
+          "label": "批次异常"
+        },
+        {
+          "id": "verified",
+          "category": "terminal",
+          "label": "已核验"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已取消"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "pending",
+          "to": "scanning",
+          "action": "start_scan",
+          "allowedRoles": [
+            "logistics_runner"
+          ]
+        },
+        {
+          "from": "scanning",
+          "to": "verified",
+          "action": "verify_lot",
+          "allowedRoles": [
+            "logistics_runner"
+          ]
+        },
+        {
+          "from": "scanning",
+          "to": "exception_hold",
+          "action": "flag_mismatch",
+          "allowedRoles": [
+            "logistics_runner",
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "exception_hold",
+          "to": "scanning",
+          "action": "rescan",
+          "allowedRoles": [
+            "logistics_runner",
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "exception_hold",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "line_receipt",
+      "initialState": "pending",
+      "states": [
+        {
+          "id": "pending",
+          "category": "initial",
+          "label": "待签收"
+        },
+        {
+          "id": "partial_received",
+          "category": "active",
+          "label": "部分签收"
+        },
+        {
+          "id": "received",
+          "category": "terminal",
+          "label": "已签收"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已拒收"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "pending",
+          "to": "partial_received",
+          "action": "partial_receipt",
+          "allowedRoles": [
+            "line_caller"
+          ]
+        },
+        {
+          "from": "pending",
+          "to": "received",
+          "action": "confirm_receipt",
+          "allowedRoles": [
+            "line_caller"
+          ]
+        },
+        {
+          "from": "pending",
+          "to": "rejected",
+          "action": "reject",
+          "allowedRoles": [
+            "line_caller",
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "partial_received",
+          "to": "received",
+          "action": "confirm_receipt",
+          "allowedRoles": [
+            "line_caller",
+            "warehouse_supervisor"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "shortage_exception",
+      "initialState": "reported",
+      "states": [
+        {
+          "id": "reported",
+          "category": "initial",
+          "label": "已上报"
+        },
+        {
+          "id": "investigating",
+          "category": "active",
+          "label": "排查中"
+        },
+        {
+          "id": "pending_sub_approval",
+          "category": "active",
+          "label": "待替代审批"
+        },
+        {
+          "id": "resolved",
+          "category": "terminal",
+          "label": "已闭环"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已取消"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "reported",
+          "to": "investigating",
+          "action": "investigate",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "investigating",
+          "to": "pending_sub_approval",
+          "action": "submit_substitute",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "investigating",
+          "to": "resolved",
+          "action": "resolve_replenish",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "pending_sub_approval",
+          "to": "resolved",
+          "action": "approve_substitute",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "pending_sub_approval",
+          "to": "rejected",
+          "action": "reject",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "reported",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "line_caller",
+            "warehouse_supervisor"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "substitute_lot_approval",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "pending_approval",
+          "category": "active",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已批准"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已取消"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_approval",
+          "action": "submit_for_approval",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "rejected",
+          "action": "reject",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": [
+    {
+      "role": "line_caller",
+      "label": "线边叫料员",
+      "permissions": [
+        {
+          "entity": "line_station",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "cell_sku",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "kanban_buffer",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "call_material_order",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "trigger_call",
+            "cancel",
+            "confirm_receipt",
+            "report_shortage"
+          ]
+        },
+        {
+          "entity": "line_receipt",
+          "actions": [
+            "create",
+            "read",
+            "partial_receipt",
+            "confirm_receipt",
+            "reject"
+          ]
+        },
+        {
+          "entity": "shortage_exception",
+          "actions": [
+            "create",
+            "read",
+            "cancel"
+          ]
+        },
+        {
+          "entity": "inventory_ledger_entry",
+          "actions": [
+            "read"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "logistics_runner",
+      "label": "物流搬运员",
+      "permissions": [
+        {
+          "entity": "line_station",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "cell_sku",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "cell_lot",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "milkrun_route",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "call_material_order",
+          "actions": [
+            "read",
+            "start_pick",
+            "depart",
+            "report_shortage"
+          ]
+        },
+        {
+          "entity": "wave_dispatch",
+          "actions": [
+            "read",
+            "start_load",
+            "dispatch",
+            "complete_wave"
+          ]
+        },
+        {
+          "entity": "cell_lot_pick",
+          "actions": [
+            "read",
+            "update",
+            "start_scan",
+            "verify_lot",
+            "flag_mismatch",
+            "rescan"
+          ]
+        },
+        {
+          "entity": "line_receipt",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "shortage_exception",
+          "actions": [
+            "create",
+            "read"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "warehouse_supervisor",
+      "label": "仓储主管",
+      "permissions": [
+        {
+          "entity": "line_station",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "cell_sku",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "cell_lot",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "milkrun_route",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "kanban_buffer",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "call_material_order",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "trigger_call",
+            "assign_wave",
+            "resume_pick",
+            "report_shortage",
+            "cancel"
+          ]
+        },
+        {
+          "entity": "wave_dispatch",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "release_wave",
+            "complete_wave",
+            "cancel"
+          ]
+        },
+        {
+          "entity": "cell_lot_pick",
+          "actions": [
+            "read",
+            "flag_mismatch",
+            "rescan",
+            "cancel"
+          ]
+        },
+        {
+          "entity": "line_receipt",
+          "actions": [
+            "read",
+            "confirm_receipt",
+            "reject"
+          ]
+        },
+        {
+          "entity": "shortage_exception",
+          "actions": [
+            "read",
+            "update",
+            "investigate",
+            "submit_substitute",
+            "resolve_replenish",
+            "approve_substitute",
+            "reject",
+            "cancel"
+          ]
+        },
+        {
+          "entity": "substitute_lot_approval",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_for_approval",
+            "approve",
+            "reject",
+            "cancel"
+          ]
+        },
+        {
+          "entity": "inventory_ledger_entry",
+          "actions": [
+            "read"
+          ]
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "WF-01",
+      "name": "替代批次审批",
+      "actors": [
+        "warehouse_supervisor"
+      ],
+      "entities": [
+        "substitute_lot_approval",
+        "shortage_exception",
+        "cell_lot"
+      ],
+      "sourceState": "pending_approval",
+      "targetState": "approved",
+      "transitionAction": "approve"
+    },
+    {
+      "id": "WF-02",
+      "name": "缺料异常闭环",
+      "actors": [
+        "line_caller",
+        "logistics_runner",
+        "warehouse_supervisor"
+      ],
+      "entities": [
+        "shortage_exception",
+        "call_material_order"
+      ],
+      "sourceState": "pending_sub_approval",
+      "targetState": "resolved",
+      "transitionAction": "approve_substitute"
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "les-dashboard",
+      "moduleName": "拉动总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "warehouse_supervisor",
+        "line_caller",
+        "logistics_runner"
+      ],
+      "entities": [
+        "kanban_buffer",
+        "call_material_order",
+        "wave_dispatch",
+        "shortage_exception"
+      ]
+    },
+    {
+      "moduleId": "line-stations",
+      "moduleName": "产线工位",
+      "route": "/line-stations",
+      "floorplan": "list",
+      "primaryEntity": "line_station",
+      "mutationScope": "write",
+      "templateCapability": "tree-table",
+      "roles": [
+        "warehouse_supervisor",
+        "line_caller",
+        "logistics_runner"
+      ],
+      "entities": [
+        "line_station"
+      ]
+    },
+    {
+      "moduleId": "cell-skus",
+      "moduleName": "电芯物料",
+      "route": "/cell-skus",
+      "floorplan": "list",
+      "primaryEntity": "cell_sku",
+      "mutationScope": "write",
+      "templateCapability": "list-crud",
+      "roles": [
+        "warehouse_supervisor",
+        "line_caller",
+        "logistics_runner"
+      ],
+      "entities": [
+        "cell_sku"
+      ]
+    },
+    {
+      "moduleId": "cell-lots",
+      "moduleName": "电芯批次",
+      "route": "/cell-lots",
+      "floorplan": "list",
+      "primaryEntity": "cell_lot",
+      "mutationScope": "write",
+      "templateCapability": "list-crud",
+      "roles": [
+        "warehouse_supervisor",
+        "logistics_runner"
+      ],
+      "entities": [
+        "cell_lot"
+      ]
+    },
+    {
+      "moduleId": "milkrun-routes",
+      "moduleName": "拉动路线",
+      "route": "/milkrun-routes",
+      "floorplan": "list",
+      "primaryEntity": "milkrun_route",
+      "mutationScope": "write",
+      "templateCapability": "list-crud",
+      "roles": [
+        "warehouse_supervisor",
+        "logistics_runner"
+      ],
+      "entities": [
+        "milkrun_route"
+      ]
+    },
+    {
+      "moduleId": "kanban-buffers",
+      "moduleName": "线边水位",
+      "route": "/kanban-buffers",
+      "floorplan": "list",
+      "primaryEntity": "kanban_buffer",
+      "mutationScope": "write",
+      "templateCapability": "list-inline-edit",
+      "roles": [
+        "warehouse_supervisor",
+        "line_caller"
+      ],
+      "entities": [
+        "kanban_buffer"
+      ]
+    },
+    {
+      "moduleId": "call-material-orders",
+      "moduleName": "线边叫料",
+      "route": "/call-material-orders",
+      "floorplan": "list",
+      "primaryEntity": "call_material_order",
+      "mutationScope": "write",
+      "templateCapability": "scenario-kanban",
+      "roles": [
+        "warehouse_supervisor",
+        "line_caller",
+        "logistics_runner"
+      ],
+      "entities": [
+        "call_material_order"
+      ]
+    },
+    {
+      "moduleId": "wave-dispatches",
+      "moduleName": "波次配载",
+      "route": "/wave-dispatches",
+      "floorplan": "list",
+      "primaryEntity": "wave_dispatch",
+      "mutationScope": "write",
+      "templateCapability": "form-master-detail",
+      "roles": [
+        "warehouse_supervisor",
+        "logistics_runner"
+      ],
+      "entities": [
+        "wave_dispatch"
+      ]
+    },
+    {
+      "moduleId": "cell-lot-picks",
+      "moduleName": "批次拣货",
+      "route": "/cell-lot-picks",
+      "floorplan": "list",
+      "primaryEntity": "cell_lot_pick",
+      "mutationScope": "write",
+      "templateCapability": "voucher-verify",
+      "roles": [
+        "warehouse_supervisor",
+        "logistics_runner"
+      ],
+      "entities": [
+        "cell_lot_pick"
+      ]
+    },
+    {
+      "moduleId": "line-receipts",
+      "moduleName": "线边签收",
+      "route": "/line-receipts",
+      "floorplan": "list",
+      "primaryEntity": "line_receipt",
+      "mutationScope": "write",
+      "templateCapability": "list-crud",
+      "roles": [
+        "warehouse_supervisor",
+        "line_caller",
+        "logistics_runner"
+      ],
+      "entities": [
+        "line_receipt"
+      ]
+    },
+    {
+      "moduleId": "shortage-exceptions",
+      "moduleName": "缺料异常",
+      "route": "/shortage-exceptions",
+      "floorplan": "list",
+      "primaryEntity": "shortage_exception",
+      "mutationScope": "write",
+      "templateCapability": "advanced-detail",
+      "roles": [
+        "warehouse_supervisor",
+        "line_caller",
+        "logistics_runner"
+      ],
+      "entities": [
+        "shortage_exception"
+      ]
+    },
+    {
+      "moduleId": "substitute-lot-approvals",
+      "moduleName": "替代审批",
+      "route": "/substitute-lot-approvals",
+      "floorplan": "list",
+      "primaryEntity": "substitute_lot_approval",
+      "mutationScope": "write",
+      "templateCapability": "step-wizard",
+      "roles": [
+        "warehouse_supervisor"
+      ],
+      "entities": [
+        "substitute_lot_approval"
+      ]
+    },
+    {
+      "moduleId": "inventory-ledger-entries",
+      "moduleName": "追溯台账",
+      "route": "/inventory-ledger-entries",
+      "floorplan": "list",
+      "primaryEntity": "inventory_ledger_entry",
+      "mutationScope": "none",
+      "templateCapability": "list-crud",
+      "roles": [
+        "warehouse_supervisor",
+        "line_caller"
+      ],
+      "entities": [
+        "inventory_ledger_entry"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-todo",
+      "label": "待办",
+      "route": "/todo"
+    },
+    {
+      "id": "tab-messages",
+      "label": "消息",
+      "route": "/messages"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "移动工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "ops-portal",
+      "roles": [
+        "line_caller",
+        "logistics_runner",
+        "warehouse_supervisor"
+      ],
+      "entities": [
+        "kanban_buffer",
+        "call_material_order"
+      ]
+    },
+    {
+      "moduleId": "m-todo",
+      "moduleName": "待办中心",
+      "scenario": "todo",
+      "route": "/todo",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "line_caller",
+        "logistics_runner",
+        "warehouse_supervisor"
+      ],
+      "entities": [
+        "call_material_order",
+        "wave_dispatch",
+        "substitute_lot_approval"
+      ]
+    },
+    {
+      "moduleId": "m-messages",
+      "moduleName": "异常消息",
+      "scenario": "messages",
+      "route": "/messages",
+      "templateCapability": "notification-center",
+      "roles": [
+        "line_caller",
+        "logistics_runner",
+        "warehouse_supervisor"
+      ],
+      "entities": [
+        "shortage_exception"
+      ]
+    },
+    {
+      "moduleId": "m-profile",
+      "moduleName": "我的",
+      "scenario": "profile",
+      "route": "/profile",
+      "templateCapability": "profile-center",
+      "roles": [
+        "line_caller",
+        "logistics_runner",
+        "warehouse_supervisor"
+      ],
+      "entities": [
+        "line_station"
+      ]
+    },
+    {
+      "moduleId": "m-call-new",
+      "moduleName": "线边叫料",
+      "scenario": "form",
+      "route": "/call-material-orders/new",
+      "templateCapability": "line-item-subtable-form",
+      "roles": [
+        "line_caller",
+        "warehouse_supervisor"
+      ],
+      "entities": [
+        "call_material_order"
+      ]
+    },
+    {
+      "moduleId": "m-pick-scan",
+      "moduleName": "批次扫码",
+      "scenario": "scan",
+      "route": "/cell-lot-picks/scan",
+      "templateCapability": "device-scan",
+      "roles": [
+        "logistics_runner"
+      ],
+      "entities": [
+        "cell_lot_pick",
+        "cell_lot"
+      ]
+    },
+    {
+      "moduleId": "m-receipt-scan",
+      "moduleName": "扫码签收",
+      "scenario": "scan",
+      "route": "/line-receipts/scan",
+      "templateCapability": "batch-scan-split",
+      "roles": [
+        "line_caller"
+      ],
+      "entities": [
+        "line_receipt",
+        "call_material_order"
+      ]
+    },
+    {
+      "moduleId": "m-shortage-new",
+      "moduleName": "缺料上报",
+      "scenario": "form",
+      "route": "/shortage-exceptions/new",
+      "templateCapability": "photo-evidence",
+      "roles": [
+        "line_caller",
+        "logistics_runner",
+        "warehouse_supervisor"
+      ],
+      "entities": [
+        "shortage_exception"
+      ]
+    },
+    {
+      "moduleId": "m-sub-approval",
+      "moduleName": "替代审批",
+      "scenario": "approval",
+      "route": "/substitute-lot-approvals/approve",
+      "templateCapability": "approval-decision",
+      "roles": [
+        "warehouse_supervisor"
+      ],
+      "entities": [
+        "substitute_lot_approval"
+      ]
+    },
+    {
+      "moduleId": "m-kanban",
+      "moduleName": "水位查询",
+      "scenario": "list",
+      "route": "/kanban-buffers",
+      "templateCapability": "frozen-column-table",
+      "roles": [
+        "line_caller",
+        "warehouse_supervisor"
+      ],
+      "entities": [
+        "kanban_buffer"
+      ]
+    },
+    {
+      "moduleId": "m-wave-detail",
+      "moduleName": "波次追踪",
+      "scenario": "detail",
+      "route": "/wave-dispatches/detail",
+      "templateCapability": "document-flow-detail",
+      "roles": [
+        "logistics_runner",
+        "warehouse_supervisor"
+      ],
+      "entities": [
+        "wave_dispatch"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-call-new",
+      "label": "线边叫料",
+      "group": "拉动执行",
+      "roles": [
+        "line_caller",
+        "warehouse_supervisor"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/call-material-orders/new",
+      "targetEntity": "call_material_order"
+    },
+    {
+      "tileId": "tile-receipt-scan",
+      "label": "扫码签收",
+      "group": "拉动执行",
+      "roles": [
+        "line_caller"
+      ],
+      "dutyType": "scan_verify",
+      "targetRoute": "/line-receipts/scan",
+      "targetEntity": "line_receipt"
+    },
+    {
+      "tileId": "tile-kanban",
+      "label": "水位查询",
+      "group": "拉动执行",
+      "roles": [
+        "line_caller",
+        "warehouse_supervisor"
+      ],
+      "dutyType": "query_list",
+      "targetRoute": "/kanban-buffers",
+      "targetEntity": "kanban_buffer"
+    },
+    {
+      "tileId": "tile-pick-scan",
+      "label": "批次扫码",
+      "group": "配载搬运",
+      "roles": [
+        "logistics_runner"
+      ],
+      "dutyType": "scan_verify",
+      "targetRoute": "/cell-lot-picks/scan",
+      "targetEntity": "cell_lot_pick"
+    },
+    {
+      "tileId": "tile-wave-detail",
+      "label": "波次追踪",
+      "group": "配载搬运",
+      "roles": [
+        "logistics_runner",
+        "warehouse_supervisor"
+      ],
+      "dutyType": "view_detail",
+      "targetRoute": "/wave-dispatches/detail",
+      "targetEntity": "wave_dispatch"
+    },
+    {
+      "tileId": "tile-shortage-new",
+      "label": "缺料上报",
+      "group": "异常处理",
+      "roles": [
+        "line_caller",
+        "logistics_runner",
+        "warehouse_supervisor"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/shortage-exceptions/new",
+      "targetEntity": "shortage_exception"
+    },
+    {
+      "tileId": "tile-sub-approval",
+      "label": "替代审批",
+      "group": "异常处理",
+      "roles": [
+        "warehouse_supervisor"
+      ],
+      "dutyType": "approval",
+      "targetRoute": "/substitute-lot-approvals/approve",
+      "targetEntity": "substitute_lot_approval"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "line_station",
+      "to": "kanban_buffer",
+      "type": "1:N"
+    },
+    {
+      "from": "cell_sku",
+      "to": "cell_lot",
+      "type": "1:N"
+    },
+    {
+      "from": "cell_sku",
+      "to": "kanban_buffer",
+      "type": "1:N"
+    },
+    {
+      "from": "kanban_buffer",
+      "to": "call_material_order",
+      "type": "1:N"
+    },
+    {
+      "from": "milkrun_route",
+      "to": "wave_dispatch",
+      "type": "1:N"
+    },
+    {
+      "from": "wave_dispatch",
+      "to": "call_material_order",
+      "type": "1:N"
+    },
+    {
+      "from": "wave_dispatch",
+      "to": "cell_lot_pick",
+      "type": "1:N"
+    },
+    {
+      "from": "call_material_order",
+      "to": "line_receipt",
+      "type": "1:N"
+    },
+    {
+      "from": "call_material_order",
+      "to": "shortage_exception",
+      "type": "1:N"
+    },
+    {
+      "from": "shortage_exception",
+      "to": "substitute_lot_approval",
+      "type": "1:1"
+    },
+    {
+      "from": "cell_lot",
+      "to": "inventory_ledger_entry",
+      "type": "1:N"
+    }
+  ],
+  "demoScripts": [
+    {
+      "id": "DS-01",
+      "name": "看板触发叫料至波次扫码签收闭环",
+      "steps": [
+        {
+          "stepId": "DS01-S1",
+          "role": "line_caller",
+          "surface": "H5",
+          "action": "在水位查询发现模组A工位低于再订货点，提交线边叫料单",
+          "statePreset": "call_material_order.status = draft"
+        },
+        {
+          "stepId": "DS01-S2",
+          "role": "warehouse_supervisor",
+          "surface": "PC",
+          "action": "将线边叫料单编入milk-run波次并下发",
+          "statePreset": "wave_dispatch.status = draft"
+        },
+        {
+          "stepId": "DS01-S3",
+          "role": "logistics_runner",
+          "surface": "H5",
+          "action": "扫描电芯批次条码完成批次核验并发车",
+          "statePreset": "cell_lot_pick.status = pending"
+        },
+        {
+          "stepId": "DS01-S4",
+          "role": "line_caller",
+          "surface": "H5",
+          "action": "扫码签收电芯并回写库存追溯台账",
+          "statePreset": "line_receipt.status = pending"
+        }
+      ]
+    },
+    {
+      "id": "DS-02",
+      "name": "缺料异常上报与替代批次审批回滚",
+      "steps": [
+        {
+          "stepId": "DS02-S1",
+          "role": "logistics_runner",
+          "surface": "H5",
+          "action": "拣货发现原批次库存不足，上报缺料异常",
+          "statePreset": "shortage_exception.status = reported"
+        },
+        {
+          "stepId": "DS02-S2",
+          "role": "warehouse_supervisor",
+          "surface": "PC",
+          "action": "发起同压差组替代批次审批并批准",
+          "statePreset": "substitute_lot_approval.status = pending_approval"
+        },
+        {
+          "stepId": "DS02-S3",
+          "role": "line_caller",
+          "surface": "PC",
+          "action": "在追溯台账核验替代批次入线记录",
+          "statePreset": "inventory_ledger_entry"
+        }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "AC-01",
+      "summary": "重复扫码签收幂等拦截",
+      "roles": [
+        "line_caller"
+      ],
+      "expected": "同一 line_receipt 重复扫码时 duplicateScanCount 递增，但库存台账与 receivedQty 不得重复累加"
+    },
+    {
+      "id": "AC-02",
+      "summary": "电芯批次错配强制拦截",
+      "roles": [
+        "logistics_runner",
+        "warehouse_supervisor"
+      ],
+      "expected": "scannedLotNo 与 expectedLotNo 不一致时 mismatchFlag=true 并流转至 exception_hold，禁止发车"
+    },
+    {
+      "id": "AC-03",
+      "summary": "H5 与 PC 状态实时一致性",
+      "roles": [
+        "line_caller",
+        "logistics_runner",
+        "warehouse_supervisor"
+      ],
+      "expected": "H5 提交签收或上报缺料后，PC 看板与列表状态同步更新，刷新不丢状态"
+    },
+    {
+      "id": "AC-04",
+      "summary": "缺料异常回滚与替代批次审批",
+      "roles": [
+        "logistics_runner",
+        "warehouse_supervisor"
+      ],
+      "expected": "缺料挂起后叫料单禁止直接签收，须经 substitute_lot_approval 批准替代批次后恢复拣货"
+    },
+    {
+      "id": "AC-05",
+      "summary": "并发线边取消与搬运拣货竞态",
+      "roles": [
+        "line_caller",
+        "logistics_runner",
+        "warehouse_supervisor"
+      ],
+      "expected": "线边叫料单进入 picking/in_transit 后 line_caller 无权取消，仅允许仓储主管处置或走退回流程"
+    }
+  ],
+  "businessRules": [
+    {
+      "id": "BR-01",
+      "rule": "线边水位低于 reorderPointQty 时触发叫料，叫料量不超过 maxBufferQty - currentQty。"
+    },
+    {
+      "id": "BR-02",
+      "rule": "电芯批次必须严格匹配压差与容量分组，mismatchFlag 为 true 时禁止进入 verified 或 in_transit。"
+    },
+    {
+      "id": "BR-03",
+      "rule": "同一签收单重复扫码必须幂等去重，严禁重复增加 receivedQty 与库存追溯台账。"
+    },
+    {
+      "id": "BR-04",
+      "rule": "叫料单一旦进入 picking/in_transit，line_caller 禁止取消，防止并发搬运冲突。"
+    },
+    {
+      "id": "BR-05",
+      "rule": "替代批次审批须记录电压差(voltageDeltaMv)与容量差(capacityDeltaPct)，仅仓储主管可批准。"
+    },
+    {
+      "id": "BR-06",
+      "rule": "inventory_ledger_entry 为只读不可变追溯台账，禁止任何角色手动编辑或删除。"
+    }
+  ],
+  "rowScopeRules": [
+    {
+      "role": "line_caller",
+      "scope": "assigned_pack_line"
+    },
+    {
+      "role": "logistics_runner",
+      "scope": "assigned_milkrun_route"
+    },
+    {
+      "role": "warehouse_supervisor",
+      "scope": "all_plant"
+    }
+  ],
+  "orchestrations": [
+    {
+      "id": "ORC-01",
+      "name": "水位触发叫料",
+      "sourceEntity": "kanban_buffer",
+      "targetEntity": "call_material_order",
+      "trigger": "on_reorder_hit",
+      "mode": "kanban_pull"
+    },
+    {
+      "id": "ORC-02",
+      "name": "叫料编入波次",
+      "sourceEntity": "call_material_order",
+      "targetEntity": "wave_dispatch",
+      "trigger": "on_assign_wave",
+      "mode": "wave_batch"
+    },
+    {
+      "id": "ORC-03",
+      "name": "波次生成拣货",
+      "sourceEntity": "wave_dispatch",
+      "targetEntity": "cell_lot_pick",
+      "trigger": "on_release",
+      "mode": "botp_pull"
+    },
+    {
+      "id": "ORC-04",
+      "name": "签收写入台账",
+      "sourceEntity": "line_receipt",
+      "targetEntity": "inventory_ledger_entry",
+      "trigger": "on_receipt_confirmed",
+      "mode": "ledger_post"
+    },
+    {
+      "id": "ORC-05",
+      "name": "缺料发起替代审批",
+      "sourceEntity": "shortage_exception",
+      "targetEntity": "substitute_lot_approval",
+      "trigger": "on_submit_substitute",
+      "mode": "workflow_trigger"
+    }
+  ],
+  "terminology": {
+    "line_station": "产线工位",
+    "cell_sku": "电芯物料",
+    "cell_lot": "电芯批次",
+    "milkrun_route": "拉动路线",
+    "kanban_buffer": "线边水位",
+    "call_material_order": "线边叫料单",
+    "wave_dispatch": "波次配载单",
+    "cell_lot_pick": "批次拣货单",
+    "line_receipt": "线边签收单",
+    "shortage_exception": "缺料异常单",
+    "substitute_lot_approval": "替代批次审批",
+    "inventory_ledger_entry": "库存追溯台账"
+  },
+  "forbiddenTerms": [
+    "SLA",
+    "动态分锅引擎",
+    "由蓝图自动生成",
+    "自动重算"
+  ],
+  "seedDictionary": {
+    "stationNames": [
+      "PACK-A线模组堆叠工位",
+      "PACK-A线激光焊接工位",
+      "PACK-B线BMS装配工位",
+      "PACK-B线EOL测试工位",
+      "PACK-C线箱体入箱工位"
+    ],
+    "skuNames": [
+      "LFP-280Ah磷酸铁锂电芯",
+      "NCM-156Ah高镍三元电芯",
+      "LFP-314Ah储能刀片电芯",
+      "NCM-120Ah快充方形电芯"
+    ],
+    "supplierNames": [
+      "宁德时代新能源",
+      "亿纬锂能基地",
+      "中创新航常州",
+      "国轩高科合肥"
+    ],
+    "peopleNames": [
+      "陈志强",
+      "林晓婷",
+      "王建军",
+      "张伟东",
+      "赵雪梅",
+      "周明辉"
+    ]
+  }
+}

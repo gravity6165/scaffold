@@ -132,7 +132,7 @@ jobs:
             npm run instantiate -- --blueprint "$BP" --out "$INST_DIR"
 
             NEXT_PUBLIC_BASE_PATH="/$SLUG" npm --prefix "$INST_DIR/apps/pc-admin" run build
-            npm --prefix "$INST_DIR/apps/h5-mobile" run build
+            VITE_BASE_PATH="/$SLUG/h5/" npm --prefix "$INST_DIR/apps/h5-mobile" run build
 
             test -d "$INST_DIR/apps/pc-admin/out"
             test -d "$INST_DIR/apps/h5-mobile/dist"
@@ -142,16 +142,29 @@ jobs:
             cp -a "$INST_DIR/apps/h5-mobile/dist/." "$HUB_DIST/$SLUG/h5/"
 
             python3 - "$BP" "$SLUG" >> "$MANIFEST_JSON" <<'PYEOF'
-          import json, sys
+          import json, re, sys
           bp_path, slug = sys.argv[1], sys.argv[2]
           with open(bp_path, encoding="utf-8") as f:
               data = json.load(f)
           domain = data.get("domain") or {}
+          raw_name = str(data.get("shortName") or data.get("name") or slug).strip()
+          name = re.sub(r"双端演示系统.*$", "", raw_name).strip()
+          industry = str(data.get("industry") or domain.get("industry") or "").strip()
+          desc = str(domain.get("description") or "").strip()
+          desc = re.sub(r"^.*?双端演示系统[，,、\s]*", "", desc)
+          desc = re.sub(r"等核心业务流程[。.]?$", "", desc)
+          desc = re.sub(r"^覆盖", "", desc).strip(" ，,。.")
+          if len(desc) > 56:
+              desc = desc.split("。", 1)[0].strip()
+              if len(desc) > 56:
+                  desc = desc.split("，", 1)[0].strip()
+              if len(desc) > 56:
+                  desc = desc[:55].rstrip("，,、 ") + "…"
           print(json.dumps({
               "slug": slug,
-              "name": str(data.get("name") or slug),
-              "industry": str(data.get("industry") or ""),
-              "description": str(domain.get("description") or ""),
+              "name": name,
+              "industry": industry,
+              "description": desc,
           }, ensure_ascii=False))
           PYEOF
 
@@ -199,6 +212,7 @@ jobs:
               industry = html.escape(item["industry"])
               desc = html.escape(item["description"])
               badge = f'<span class="tag">{industry}</span>' if industry else ""
+              desc_html = f'<p>{desc}</p>' if desc else ""
               cards.append(f"""
                 <article class="card">
                   <div class="card-top">
@@ -206,10 +220,10 @@ jobs:
                     {badge}
                   </div>
                   <h2>{name}</h2>
-                  <p>{desc}</p>
+                  {desc_html}
                   <div class="actions">
-                    <a class="btn primary" href="/{slug}/">PC 管理端</a>
-                    <a class="btn" href="/{slug}/h5/">H5 移动端</a>
+                    <a class="btn primary" href="/{slug}/" target="_blank" rel="noopener noreferrer">PC 管理端</a>
+                    <a class="btn" href="/{slug}/h5/" target="_blank" rel="noopener noreferrer">H5 移动端</a>
                   </div>
                 </article>""")
 
@@ -298,7 +312,7 @@ jobs:
               <main class="wrap">
                 <header>
                   <h1>Demo Factory · 盲测预览总控台</h1>
-                  <p class="sub">共 {len(items)} 个独立业务实例（PC 管理端 <code>/&lt;slug&gt;/</code> · H5 移动端 <code>/&lt;slug&gt;/h5/</code>）</p>
+                  <p class="sub">共 {len(items)} 个全新业务实例</p>
                 </header>
                 <section class="grid">
                   {"".join(cards)}

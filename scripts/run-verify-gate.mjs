@@ -58,7 +58,11 @@ const scripts = [
   'scripts/verify-batch3-h5.mjs',
   'scripts/verify-round-a-rsi.mjs',
   'scripts/verify-formal-invariants.mjs',
+  'scripts/verify-runtime-safety.mjs',
+  'scripts/verify-seed-hygiene.mjs --self-test',
   'scripts/verify-archetype-runtime-parity.mjs',
+  'scripts/verify-form-and-alias-gaps.mjs',
+  'scripts/verify-visual-qa-redlines.mjs',
   'scripts/verify-interaction-keyframes.mjs',
   'scripts/run-autonomous-critic.mjs'
 ];
@@ -78,14 +82,15 @@ for (const gate of config.plugins) {
   }
 }
 
-function runOne(scriptRel) {
+function runOne(scriptEntry) {
   return new Promise((resolve) => {
-    const args = [path.join(root, scriptRel)];
-    if (selfTest) {
+    const [scriptRel, ...fixedArgs] = scriptEntry.trim().split(/\s+/);
+    const args = [path.join(root, scriptRel), ...fixedArgs];
+    if (selfTest && !fixedArgs.includes('--self-test')) {
       args.push('--self-test');
     }
     const child = spawn(process.execPath, args, { stdio: 'inherit' });
-    child.on('exit', (code) => resolve({ scriptRel, code: code ?? 1 }));
+    child.on('exit', (code) => resolve({ scriptRel: scriptEntry, code: code ?? 1 }));
   });
 }
 
