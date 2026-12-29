@@ -61,5 +61,6 @@ Resident execution contract for `demo-factory-scaffold`. Detailed review standar
 - Decision trail: `overnight-lab/rsi-decision-log.tsv`
 - Local issue queue: `overnight-lab/issue-sync-queue.md`
 - Detailed review rubric: `REVIEW.md`
+- Core design principles: `docs/design-principles.md`
 - E2E & Evaluator protocol: `docs/real-e2e-verification-protocol.md`
 - Form container contract: `contracts/form-container-thresholds.json`

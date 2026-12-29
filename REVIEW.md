@@ -5,6 +5,7 @@ Detailed review-only standards, archetype selection criteria, Good/Bad checklist
 ## Authoritative References
 
 - Repository constitution: `.specify/memory/constitution.md`
+- Core design principles: `docs/design-principles.md`
 - Sharpened workflow prompt: `docs/sharpened-workflow-prompt.md`
 - Real E2E & Evaluator protocol: `docs/real-e2e-verification-protocol.md`
 - PC archetype contract: `contracts/archetype-registry.json`
@@ -30,8 +31,8 @@ Governance boundaries and Generator/Evaluator separation live in `AGENTS.md`. Fu
 
 - **System naming**: `name` / `shortName` must be `<= 6` Chinese characters (no sidebar wrapping or truncation).
 - **Form container thresholds (single source: `contracts/form-container-thresholds.json`)**:
-  - `ModalForm`: `<= 4` fields (1-col for `<= 2`, 2-col for `3–4`), overlay over live list with translucent backdrop and icon-only `×`.
-  - `DrawerForm`: `5–6` fields, **default 1 column per row**, overlay over live list with translucent backdrop and icon-only `×`.
+  - `ModalForm`: `<= 4` fields, **strictly 1 column per row (no multi-column)**, overlay over live list with translucent backdrop and icon-only `×`.
+  - `DrawerForm`: `5–6` fields, **strictly 1 column per row (no multi-column)**, overlay over live list with translucent backdrop and icon-only `×`.
   - Full-page / Wizard: `>= 7` fields (or any entity with sub-tables).
 - **Approvals static route**: auto-generate a real `/approvals` static page whenever a blueprint declares `workflows` (or `stateMachines`) so sidebar links produce zero 404s.
 - **Detail page**: zero duplicated title/ID in `Descriptions`, no orphan `-` badge when status is empty, distinct `title` vs `summary` seed pools, and hide empty `Tabs` card when `tabs.length <= 1`.
