@@ -7,6 +7,8 @@ export const CHINESE_FIELD_LABELS = {
   petWeightKg: '宠物体重(kg)',
   dosageForm: '药品剂型',
   dailyRate: '日寄养费',
+  monthlyFee: '月服务费',
+  petId: '宠物档案',
   hourlyRate: '小时单价',
   serviceAreaSqm: '服务面积(㎡)',
   mileageKm: '行驶里程(km)',

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "updatedAt": "2026-12-28T00:40:14Z",
+  "updatedAt": "2026-12-29T07:35:00Z",
   "description": "Previously deployed blind-test domain slugs and titles archived to avoid repeating seen instances on the preview hub.",
   "domains": [
     {
@@ -62,6 +62,30 @@
       "name": "高校教务排课与教学资源管理系统",
       "industry": "高等教育教务管理",
       "retiredAt": "2026-12-27"
+    },
+    {
+      "slug": "auto-harness-aps",
+      "name": "汽车线束离散制造有限产能排产与急单插单系统",
+      "industry": "汽车零部件离散制造 APS",
+      "retiredAt": "2026-12-29"
+    },
+    {
+      "slug": "battery-pack-les",
+      "name": "新能源电池PACK厂内线边拉动配送系统",
+      "industry": "新能源电池厂内物流 LES",
+      "retiredAt": "2026-12-29"
+    },
+    {
+      "slug": "cross-border-home-oms",
+      "name": "跨境家居多币种OMS与库存逆向冲销系统",
+      "industry": "跨境电商家居 OMS",
+      "retiredAt": "2026-12-29"
+    },
+    {
+      "slug": "pharma-b2b-crm",
+      "name": "医药企业 B2B 客户分级与合规拜访管理系统",
+      "industry": "医药企业 B2B 学术推广与合规拜访",
+      "retiredAt": "2026-12-29"
     }
   ]
 }

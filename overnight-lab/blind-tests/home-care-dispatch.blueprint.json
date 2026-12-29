@@ -1,0 +1,784 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "home-care-dispatch",
+  "name": "社区家政保洁与居家照护派单系统",
+  "shortName": "家政照护",
+  "domain": {
+    "id": "home-care-dispatch",
+    "key": "home-care-dispatch",
+    "name": "社区家政保洁与居家照护派单系统",
+    "requiresLedger": false,
+    "description": "面向社区家政保洁与居家养老上门服务的双端调度系统：覆盖家庭档案、服务项目价目、预约派单、周期照护合同（1:N 服务项）、上门核销打卡与客诉赔付审批。",
+    "roles": [
+      {
+        "id": "dispatcher",
+        "label": "派单调度员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "caregiver",
+        "label": "家政护理员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "qa_inspector",
+        "label": "质检回访员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "station_manager",
+        "label": "站点站长",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "client_family",
+        "label": "雇主端",
+        "surfaces": [
+          "H5"
+        ]
+      }
+    ]
+  },
+  "entities": [
+    {
+      "id": "household_archive",
+      "name": "社区家庭档案",
+      "shortName": "家庭档案",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        "householdCode",
+        "contactName",
+        "communityName",
+        "serviceAreaSqm",
+        "careLevel",
+        "status"
+      ]
+    },
+    {
+      "id": "service_sku_catalog",
+      "name": "家政照护服务目录",
+      "shortName": "服务目录",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        "serviceCode",
+        "serviceName",
+        "durationMinutes",
+        "hourlyRate",
+        "status"
+      ]
+    },
+    {
+      "id": "dispatch_order",
+      "name": "上门服务派单",
+      "shortName": "上门派单",
+      "entityKind": "document",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        "dispatchNo",
+        "householdCode",
+        "serviceDate",
+        "checkInCode",
+        "caregiverName",
+        "status"
+      ]
+    },
+    {
+      "id": "care_contract",
+      "name": "周期居家照护合同",
+      "shortName": "照护合同",
+      "entityKind": "document",
+      "topology": "1:N",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "fields": [
+        "contractNo",
+        "householdCode",
+        "carePlanName",
+        "monthlyFee",
+        "status"
+      ],
+      "lineItems": {
+        "entity": "care_contract_item",
+        "fields": [
+          "serviceCode",
+          "serviceName",
+          "weeklyVisits",
+          "unitPrice",
+          "subtotalAmount"
+        ]
+      }
+    },
+    {
+      "id": "complaint_claim",
+      "name": "客诉赔付审批单",
+      "shortName": "客诉赔付",
+      "entityKind": "document",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        "claimNo",
+        "dispatchNo",
+        "issueSummary",
+        "compensationAmount",
+        "status"
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "dispatch_order",
+      "initialState": "unassigned",
+      "states": [
+        {
+          "id": "unassigned",
+          "category": "initial",
+          "label": "待派单"
+        },
+        {
+          "id": "dispatched",
+          "category": "active",
+          "label": "已派单"
+        },
+        {
+          "id": "verified",
+          "category": "terminal",
+          "label": "已核销完工"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "unassigned",
+          "to": "dispatched",
+          "action": "assign",
+          "allowedRoles": [
+            "dispatcher"
+          ]
+        },
+        {
+          "from": "dispatched",
+          "to": "verified",
+          "action": "verify",
+          "allowedRoles": [
+            "caregiver"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "care_contract",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "active",
+          "category": "active",
+          "label": "履约中"
+        },
+        {
+          "id": "closed",
+          "category": "terminal",
+          "label": "已结案"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "active",
+          "action": "activate",
+          "allowedRoles": [
+            "dispatcher",
+            "station_manager"
+          ]
+        },
+        {
+          "from": "active",
+          "to": "closed",
+          "action": "close",
+          "allowedRoles": [
+            "station_manager"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "complaint_claim",
+      "initialState": "submitted",
+      "states": [
+        {
+          "id": "submitted",
+          "category": "initial",
+          "label": "待审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已赔付"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "submitted",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "station_manager"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "rejected",
+          "action": "reject",
+          "allowedRoles": [
+            "station_manager"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": [
+    {
+      "role": "dispatcher",
+      "permissions": [
+        {
+          "entity": "household_archive",
+          "actions": [
+            "read",
+            "create",
+            "update"
+          ]
+        },
+        {
+          "entity": "service_sku_catalog",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "dispatch_order",
+          "actions": [
+            "read",
+            "create",
+            "update"
+          ]
+        },
+        {
+          "entity": "care_contract",
+          "actions": [
+            "read",
+            "create",
+            "update"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "caregiver",
+      "permissions": [
+        {
+          "entity": "household_archive",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "dispatch_order",
+          "actions": [
+            "read",
+            "update"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "qa_inspector",
+      "permissions": [
+        {
+          "entity": "dispatch_order",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "complaint_claim",
+          "actions": [
+            "read",
+            "create"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "station_manager",
+      "permissions": [
+        {
+          "entity": "service_sku_catalog",
+          "actions": [
+            "read",
+            "create",
+            "update"
+          ]
+        },
+        {
+          "entity": "care_contract",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "complaint_claim",
+          "actions": [
+            "read",
+            "approve",
+            "reject"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "client_family",
+      "permissions": [
+        {
+          "entity": "dispatch_order",
+          "actions": [
+            "read",
+            "create"
+          ]
+        },
+        {
+          "entity": "care_contract",
+          "actions": [
+            "read"
+          ]
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "WF-HC-01",
+      "name": "上门服务核销打卡",
+      "actors": [
+        "caregiver"
+      ],
+      "entities": [
+        "dispatch_order"
+      ],
+      "sourceState": "dispatched",
+      "targetState": "verified",
+      "transitionAction": "verify"
+    },
+    {
+      "id": "WF-HC-02",
+      "name": "站长客诉赔付审批",
+      "actors": [
+        "station_manager"
+      ],
+      "entities": [
+        "complaint_claim"
+      ],
+      "sourceState": "submitted",
+      "targetState": "approved",
+      "transitionAction": "approve"
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "hc-dashboard",
+      "moduleName": "站点运营概览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "dispatcher",
+        "caregiver",
+        "qa_inspector",
+        "station_manager"
+      ],
+      "entities": [
+        "dispatch_order",
+        "care_contract",
+        "complaint_claim"
+      ]
+    },
+    {
+      "moduleId": "hc-approvals",
+      "moduleName": "审批中心",
+      "route": "/approvals",
+      "floorplan": "worklist",
+      "primaryEntity": "*",
+      "mutationScope": "approve",
+      "templateCapability": "agent-approvals",
+      "roles": [
+        "station_manager"
+      ],
+      "entities": [
+        "complaint_claim"
+      ]
+    },
+    {
+      "moduleId": "hc-dispatch",
+      "moduleName": "上门派单",
+      "route": "/dispatch/orders",
+      "floorplan": "list_report",
+      "primaryEntity": "dispatch_order",
+      "mutationScope": "create",
+      "templateCapability": "scenario-kanban",
+      "roles": [
+        "dispatcher",
+        "caregiver",
+        "qa_inspector"
+      ],
+      "entities": [
+        "dispatch_order"
+      ]
+    },
+    {
+      "moduleId": "hc-contracts",
+      "moduleName": "照护合同",
+      "route": "/contracts/care",
+      "floorplan": "list_report",
+      "primaryEntity": "care_contract",
+      "mutationScope": "create",
+      "templateCapability": "form-master-detail",
+      "roles": [
+        "dispatcher",
+        "station_manager"
+      ],
+      "entities": [
+        "care_contract"
+      ]
+    },
+    {
+      "moduleId": "hc-claims",
+      "moduleName": "客诉赔付",
+      "route": "/qa/claims",
+      "floorplan": "list_report",
+      "primaryEntity": "complaint_claim",
+      "mutationScope": "create",
+      "templateCapability": "list-crud",
+      "roles": [
+        "qa_inspector",
+        "station_manager"
+      ],
+      "entities": [
+        "complaint_claim"
+      ]
+    },
+    {
+      "moduleId": "hc-households",
+      "moduleName": "家庭档案",
+      "route": "/master/households",
+      "floorplan": "list_report",
+      "primaryEntity": "household_archive",
+      "mutationScope": "create",
+      "templateCapability": "list-crud",
+      "roles": [
+        "dispatcher",
+        "caregiver",
+        "station_manager"
+      ],
+      "entities": [
+        "household_archive"
+      ]
+    },
+    {
+      "moduleId": "hc-services",
+      "moduleName": "服务目录",
+      "route": "/master/services",
+      "floorplan": "list_report",
+      "primaryEntity": "service_sku_catalog",
+      "mutationScope": "create",
+      "templateCapability": "list-inline-edit",
+      "roles": [
+        "dispatcher",
+        "station_manager"
+      ],
+      "entities": [
+        "service_sku_catalog"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-hc-workbench",
+      "moduleName": "家政移动工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "dispatcher",
+        "caregiver",
+        "qa_inspector",
+        "station_manager",
+        "client_family"
+      ],
+      "entities": [
+        "dispatch_order",
+        "care_contract",
+        "complaint_claim"
+      ]
+    },
+    {
+      "moduleId": "m-hc-inbox",
+      "moduleName": "待办工单",
+      "scenario": "todo-inbox",
+      "route": "/inbox",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "dispatcher",
+        "caregiver",
+        "station_manager"
+      ],
+      "entities": [
+        "dispatch_order",
+        "complaint_claim"
+      ]
+    },
+    {
+      "moduleId": "m-hc-notifications",
+      "moduleName": "站点消息",
+      "scenario": "notifications",
+      "route": "/notifications",
+      "templateCapability": "notification-center",
+      "roles": [
+        "dispatcher",
+        "caregiver",
+        "qa_inspector",
+        "station_manager",
+        "client_family"
+      ],
+      "entities": [
+        "dispatch_order"
+      ]
+    },
+    {
+      "moduleId": "m-hc-profile",
+      "moduleName": "个人中心",
+      "scenario": "profile",
+      "route": "/profile",
+      "templateCapability": "profile-center",
+      "roles": [
+        "dispatcher",
+        "caregiver",
+        "qa_inspector",
+        "station_manager",
+        "client_family"
+      ],
+      "entities": [
+        "household_archive"
+      ]
+    },
+    {
+      "moduleId": "m-hc-approval",
+      "moduleName": "赔付审批",
+      "scenario": "approval-action",
+      "route": "/approvals/action",
+      "templateCapability": "approval-decision",
+      "roles": [
+        "station_manager"
+      ],
+      "entities": [
+        "complaint_claim"
+      ]
+    },
+    {
+      "moduleId": "m-hc-checkin",
+      "moduleName": "上门核销",
+      "scenario": "dispatch-checkin",
+      "route": "/dispatch/orders/new",
+      "templateCapability": "basic-entry-form",
+      "roles": [
+        "dispatcher",
+        "caregiver",
+        "client_family"
+      ],
+      "entities": [
+        "dispatch_order"
+      ]
+    },
+    {
+      "moduleId": "m-hc-contract",
+      "moduleName": "签订合同",
+      "scenario": "contract-edit",
+      "route": "/contracts/care/edit",
+      "templateCapability": "line-item-subtable-form",
+      "roles": [
+        "dispatcher",
+        "station_manager"
+      ],
+      "entities": [
+        "care_contract"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-hc-checkin",
+      "label": "上门核销",
+      "group": "上门调度",
+      "roles": [
+        "dispatcher",
+        "caregiver",
+        "client_family"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/dispatch/orders/new",
+      "targetEntity": "dispatch_order"
+    },
+    {
+      "tileId": "tile-hc-contract",
+      "label": "签订合同",
+      "group": "照护签约",
+      "roles": [
+        "dispatcher",
+        "station_manager"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/contracts/care/edit",
+      "targetEntity": "care_contract"
+    },
+    {
+      "tileId": "tile-hc-approve",
+      "label": "赔付审批",
+      "group": "站长审批",
+      "roles": [
+        "station_manager"
+      ],
+      "dutyType": "approve_document",
+      "targetRoute": "/approvals/action",
+      "targetEntity": "complaint_claim"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "household_archive",
+      "to": "dispatch_order",
+      "foreignKey": "householdCode",
+      "type": "1:N"
+    },
+    {
+      "from": "household_archive",
+      "to": "care_contract",
+      "foreignKey": "householdCode",
+      "type": "1:N"
+    }
+  ],
+  "orchestrations": [
+    {
+      "id": "ORC-HC-01",
+      "name": "签约激活生成首次上门派单",
+      "sourceEntity": "care_contract",
+      "targetEntity": "dispatch_order",
+      "trigger": "on_activate",
+      "mode": "create_draft"
+    }
+  ],
+  "acceptanceScenarios": [
+    "派单并完成上门核销",
+    "1:N 周期照护合同明细汇总",
+    "站长审批中心处理客诉赔付"
+  ],
+  "demoScripts": [
+    {
+      "id": "DS-HC-01",
+      "name": "社区家政保洁与居家照护派单核销全流程",
+      "steps": [
+        {
+          "stepId": "H1",
+          "role": "dispatcher",
+          "surface": "PC",
+          "action": "签订周期居家照护合同并下发首次上门派单",
+          "statePreset": "care_contract.status = active"
+        },
+        {
+          "stepId": "H2",
+          "role": "caregiver",
+          "surface": "H5",
+          "action": "上门输入核销码完成服务签到完工",
+          "statePreset": "dispatch_order.status = verified"
+        },
+        {
+          "stepId": "H3",
+          "role": "station_manager",
+          "surface": "PC",
+          "action": "在审批中心审批客诉赔付单",
+          "statePreset": "complaint_claim.status = approved"
+        }
+      ]
+    }
+  ],
+  "businessRules": [
+    "服务上门须核销确认",
+    "客诉赔付统一收口审批中心"
+  ],
+  "terminology": {
+    "dispatch": "上门派单",
+    "checkin": "核销打卡",
+    "contract": "照护合同",
+    "claim": "客诉赔付"
+  },
+  "forbiddenTerms": [
+    "月子中心",
+    "母婴",
+    "产康",
+    "理赔",
+    "保单",
+    "汽修",
+    "宠物"
+  ]
+}
