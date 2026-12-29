@@ -112,6 +112,28 @@ export function checkApprovalDetailRendering(filePath, content) {
   return [];
 }
 
+export function checkH5MultiSegmentHashGuard(filePath, content) {
+  const hasRedirect = /window\.location\.replace/.test(content) && /#/.test(content);
+  if (!hasRedirect) {
+    return [`${filePath}: missing multi-segment route hash redirect guard for relative base './'`];
+  }
+  return [];
+}
+
+export function checkH5EngineParity(filePath, content) {
+  const violations = [];
+  if (!/raw\.hasConditionalBranch\s*===\s*true/.test(content)) {
+    violations.push(`${filePath}: isEntityExplicitWizard must honor raw.hasConditionalBranch === true`);
+  }
+  if (!/raw\.lineItems/.test(content)) {
+    violations.push(`${filePath}: inferEntitiesFromBundle must normalize raw.lineItems into subTables`);
+  }
+  if (!/raw\.tileId/.test(content)) {
+    violations.push(`${filePath}: resolveTiles must read raw.tileId from MOBILE_WORKBENCH_TILES`);
+  }
+  return violations;
+}
+
 export function auditRoot(rootDir) {
   const violations = [];
   const runtimeDir = path.join(rootDir, 'apps', 'pc-admin', 'src', 'components', 'runtime');
@@ -160,6 +182,18 @@ export function auditRoot(rootDir) {
     violations.push(...checkApprovalLabelDisambiguation(fmtRel, fs.readFileSync(fmtPath, 'utf8')));
   }
 
+  const h5IndexRel = path.join('apps', 'h5-mobile', 'index.html');
+  const h5IndexPath = path.join(rootDir, h5IndexRel);
+  if (fs.existsSync(h5IndexPath)) {
+    violations.push(...checkH5MultiSegmentHashGuard(h5IndexRel, fs.readFileSync(h5IndexPath, 'utf8')));
+  }
+
+  const h5EngineRel = path.join('apps', 'h5-mobile', 'src', 'views', 'runtime', 'UniversalMobileEngine.tsx');
+  const h5EnginePath = path.join(rootDir, h5EngineRel);
+  if (fs.existsSync(h5EnginePath)) {
+    violations.push(...checkH5EngineParity(h5EngineRel, fs.readFileSync(h5EnginePath, 'utf8')));
+  }
+
   return violations;
 }
 
@@ -190,6 +224,10 @@ function runSelfTest() {
     'surfaceFormatters.ts',
     'export function extractApprovalDetailFields() { return items; }'
   );
+  const redH5HashGuard = checkH5MultiSegmentHashGuard('apps/h5-mobile/index.html', '<html><head><title>App</title></head></html>');
+  const greenH5HashGuard = checkH5MultiSegmentHashGuard('apps/h5-mobile/index.html', "<script>window.location.replace('/#' + p);</script>");
+  const redH5Engine = checkH5EngineParity('UniversalMobileEngine.tsx', 'function resolveTiles() { return raw.id; }');
+  const greenH5Engine = checkH5EngineParity('UniversalMobileEngine.tsx', 'if (raw.hasConditionalBranch === true) return true; const li = raw.lineItems; const id = raw.tileId;');
   const redSeedTokens = checkSeedNoRawTokensOrCcyCollision('sales_order', [
     { grossAmountOrderCcy: 'CNY', fieldChanged: 'fieldChanged-01' }
   ]);
@@ -229,7 +267,9 @@ function runSelfTest() {
     redApproval: redApproval.length > 0,
     redHeaderCodeParity: redHeaderCodeParity.length > 0,
     redLabelDisambig: redLabelDisambig.length > 0,
-    redSeedTokens: redSeedTokens.length >= 2
+    redSeedTokens: redSeedTokens.length >= 2,
+    redH5HashGuard: redH5HashGuard.length > 0,
+    redH5Engine: redH5Engine.length === 3
   };
   const greenChecks = {
     greenBackToList: greenBackToList.length === 0,
@@ -238,7 +278,9 @@ function runSelfTest() {
     greenApproval: greenApproval.length === 0,
     greenHeaderCodeParity: greenHeaderCodeParity.length === 0,
     greenLabelDisambig: greenLabelDisambig.length === 0,
-    greenSeedTokens: greenSeedTokens.length === 0
+    greenSeedTokens: greenSeedTokens.length === 0,
+    greenH5HashGuard: greenH5HashGuard.length === 0,
+    greenH5Engine: greenH5Engine.length === 0
   };
 
   const allRed = Object.values(redChecks).every(Boolean);

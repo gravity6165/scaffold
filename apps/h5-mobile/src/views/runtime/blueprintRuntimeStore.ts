@@ -51,6 +51,9 @@ export interface BlueprintEntitySchema {
   attachments?: BlueprintAttachmentSchema[];
   subTables?: BlueprintSubTableSchema[];
   when?: ConditionExpr | null;
+  hasConditionalBranch?: boolean;
+  formArchetype?: string;
+  templateId?: string;
 }
 
 export interface BlueprintDepartmentEntry {
