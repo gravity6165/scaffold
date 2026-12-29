@@ -105,7 +105,9 @@ export function auditGateIntegrity({
   }
 
   const runnerSrc = fs.readFileSync(runnerAbs, 'utf8');
-  const collected = extractCollectedScriptsFromRunner(runnerSrc);
+  const registryAbs = path.join(rootDir, 'scripts/lib/gate-registry.mjs');
+  const registrySrc = fs.existsSync(registryAbs) ? fs.readFileSync(registryAbs, 'utf8') : '';
+  const collected = extractCollectedScriptsFromRunner(runnerSrc + '\n' + registrySrc);
 
   let acceptedEntries = [];
   if (!fs.existsSync(ledgerAbs)) {

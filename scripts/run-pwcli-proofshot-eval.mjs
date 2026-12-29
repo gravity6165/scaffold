@@ -1037,6 +1037,31 @@ export function validateClientSafeTour(tourPayload) {
   return { ok: issues.length === 0, issues: Array.from(new Set(issues)) };
 }
 
+export function validateDomStructureRedlines(snapshot = {}) {
+  const issues = [];
+  if (!snapshot || typeof snapshot !== 'object') {
+    return { ok: false, issues: ['dom_snapshot_invalid'] };
+  }
+  if (Number(snapshot.nestedDialogCount || 0) > 0) {
+    issues.push('dom_nested_dialog:' + snapshot.nestedDialogCount);
+  }
+  if (snapshot.hasFormAndTableTiledTogether === true) {
+    issues.push('dom_form_table_tiled');
+  }
+  if (Number(snapshot.untabbedTableCount || 0) > 1) {
+    issues.push('dom_untabbed_dual_tables:' + snapshot.untabbedTableCount);
+  }
+  if (snapshot.surface === 'h5') {
+    if (snapshot.h5L2HasBottomTabBar === true) {
+      issues.push('dom_h5_l2_bottom_tabbar');
+    }
+    if (Number(snapshot.h5ResetButtonCount || 0) > 1) {
+      issues.push('dom_h5_duplicate_reset:' + snapshot.h5ResetButtonCount);
+    }
+  }
+  return { ok: issues.length === 0, issues };
+}
+
 export function validateDeptRbacNegative(probeResult) {
   const issues = [];
   if (!probeResult || typeof probeResult !== 'object') {
@@ -1450,6 +1475,53 @@ function runSelfTest(args) {
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+
+  const domBadPc = validateDomStructureRedlines({
+    surface: 'pc',
+    nestedDialogCount: 1,
+    hasFormAndTableTiledTogether: true,
+    untabbedTableCount: 2,
+    h5L2HasBottomTabBar: false,
+    h5ResetButtonCount: 0,
+  });
+  const domBadH5 = validateDomStructureRedlines({
+    surface: 'h5',
+    nestedDialogCount: 0,
+    hasFormAndTableTiledTogether: false,
+    untabbedTableCount: 1,
+    h5L2HasBottomTabBar: true,
+    h5ResetButtonCount: 2,
+  });
+  cases.push({
+    name: 'RED DOM structure redlines reject nested dialog, form+table tiling, untabbed dual tables, and H5 L2 tabbar/dup reset',
+    ok: !domBadPc.ok
+      && domBadPc.issues.some((i) => i.startsWith('dom_nested_dialog:'))
+      && domBadPc.issues.includes('dom_form_table_tiled')
+      && domBadPc.issues.some((i) => i.startsWith('dom_untabbed_dual_tables:'))
+      && !domBadH5.ok
+      && domBadH5.issues.includes('dom_h5_l2_bottom_tabbar')
+      && domBadH5.issues.some((i) => i.startsWith('dom_h5_duplicate_reset:')),
+  });
+  const domGoodPc = validateDomStructureRedlines({
+    surface: 'pc',
+    nestedDialogCount: 0,
+    hasFormAndTableTiledTogether: false,
+    untabbedTableCount: 1,
+    h5L2HasBottomTabBar: false,
+    h5ResetButtonCount: 0,
+  });
+  const domGoodH5 = validateDomStructureRedlines({
+    surface: 'h5',
+    nestedDialogCount: 0,
+    hasFormAndTableTiledTogether: false,
+    untabbedTableCount: 1,
+    h5L2HasBottomTabBar: false,
+    h5ResetButtonCount: 1,
+  });
+  cases.push({
+    name: 'GREEN DOM structure redlines accept clean PC and H5 snapshots',
+    ok: domGoodPc.ok && domGoodH5.ok,
+  });
 
   let failed = 0;
   for (const c of cases) {
