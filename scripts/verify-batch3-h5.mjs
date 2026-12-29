@@ -180,6 +180,40 @@ function scanAllBlueprints() {
   return { errors, checked };
 }
 
+
+export function runIssue80DetailPurityChecks({ engineSource, helperSource }) {
+  const errors = [];
+  if (!engineSource || !engineSource.includes("from './fieldDisplayHelpers'")) {
+    errors.push('Issue #80 violation: UniversalMobileEngine must import resolveH5FieldLabel and formatH5FieldValue from ./fieldDisplayHelpers');
+  }
+  if (!engineSource || !engineSource.includes('formatFieldValue(val, key, statusEnums, entityKey)')) {
+    errors.push('Issue #80 violation: BlueprintDetailScreen must format all field values via formatFieldValue(val, key, statusEnums, entityKey)');
+  }
+  if (!engineSource || !engineSource.includes('resolveFieldLabel(k, entity, entityFieldLabels, sub.fields)')) {
+    errors.push('Issue #80 violation: BlueprintDetailScreen subTable rows must pass sub.fields to resolveFieldLabel');
+  }
+  if (!engineSource || !engineSource.includes('formatFieldValue(v, k, statusEnums, entityKey)')) {
+    errors.push('Issue #80 violation: BlueprintApprovalScreen and subTable rows must format values via formatFieldValue(v, k, statusEnums, entityKey)');
+  }
+  if (!helperSource) {
+    errors.push('Issue #80 violation: apps/h5-mobile/src/views/runtime/fieldDisplayHelpers.ts is missing');
+  } else {
+    if (/return key;/.test(helperSource) && !helperSource.includes('CJK_RE.test(key)')) {
+      errors.push('Issue #80 violation: fieldDisplayHelpers must not return raw non-CJK key');
+    }
+    if (!helperSource.includes('translateCamelCaseToChinese(key)')) {
+      errors.push('Issue #80 violation: resolveH5FieldLabel must fall back to translateCamelCaseToChinese(key)');
+    }
+    if (!helperSource.includes('sanitizeFakeEnumValue(raw, fieldKey)')) {
+      errors.push('Issue #80 violation: formatH5FieldValue must sanitize <camelCase>-01 fake enum values');
+    }
+    if (!helperSource.includes('dailyCapacityMinutes') || !helperSource.includes('equipmentState')) {
+      errors.push('Issue #80 violation: COMMON_FIELD_LABEL_MAP must include dailyCapacityMinutes and equipmentState');
+    }
+  }
+  return errors;
+}
+
 function runSelfTest() {
   const badSample = `
     <div data-testid="profile-role-btn-admin">切换角色</div>
@@ -263,7 +297,23 @@ function runSelfTest() {
     process.exit(1);
   }
 
-  console.log(`SELF-TEST PASSED verify-batch3-h5 (red=${redErrors.length}+${redChromeErrors.length}+${redBpErrors.length} caught, green=0)`);
+  const redIssue80Errors = runIssue80DetailPurityChecks({
+    engineSource: 'function resolveFieldLabel(key) { return key; } function formatFieldValue(v) { return String(v); }',
+    helperSource: 'export function resolveH5FieldLabel(key) { return key; }',
+  });
+  if (redIssue80Errors.length < 7) {
+    console.error(`SELF-TEST FAILED: expected >=7 Issue #80 red errors, got ${redIssue80Errors.length}`);
+    process.exit(1);
+  }
+  const greenIssue80Errors = runIssue80DetailPurityChecks({
+    engineSource: "import { formatH5FieldValue, resolveH5FieldLabel } from './fieldDisplayHelpers'; formatFieldValue(val, key, statusEnums, entityKey); resolveFieldLabel(k, entity, entityFieldLabels, sub.fields); formatFieldValue(v, k, statusEnums, entityKey);",
+    helperSource: "const CJK_RE = /[\u4e00-\u9fff]/; const m = { dailyCapacityMinutes: '日可用产能(分钟)', equipmentState: '设备状态' }; if (CJK_RE.test(key)) return key; return translateCamelCaseToChinese(key); sanitizeFakeEnumValue(raw, fieldKey);",
+  });
+  if (greenIssue80Errors.length > 0) {
+    console.error(`SELF-TEST FAILED: expected Issue #80 green sample to pass, got: ${greenIssue80Errors.join('; ')}`);
+    process.exit(1);
+  }
+  console.log(`SELF-TEST PASSED verify-batch3-h5 (red=${redErrors.length}+${redChromeErrors.length}+${redBpErrors.length}+${redIssue80Errors.length} caught, green=0)`);
 }
 
 if (process.argv.includes('--self-test')) {
@@ -272,6 +322,7 @@ if (process.argv.includes('--self-test')) {
 }
 
 const targetPath = path.join(ROOT, 'apps/h5-mobile/src/views/runtime/UniversalMobileEngine.tsx');
+const helperPath = path.join(ROOT, 'apps/h5-mobile/src/views/runtime/fieldDisplayHelpers.ts');
 const toolbarPath = path.join(ROOT, 'apps/h5-mobile/src/device/DeviceToolbar.tsx');
 const directorPath = path.join(ROOT, 'apps/h5-mobile/src/device/DirectorConsole.tsx');
 const printPreviewPath = path.join(ROOT, 'apps/pc-admin/src/app/(admin)/templates/print-document-preview/page.tsx');
@@ -285,6 +336,12 @@ errors.push(
     directorSource: fs.existsSync(directorPath) ? fs.readFileSync(directorPath, 'utf8') : null,
     printPreviewSource: fs.existsSync(printPreviewPath) ? fs.readFileSync(printPreviewPath, 'utf8') : null,
     routesTilesSource: fs.existsSync(routesTilesPath) ? fs.readFileSync(routesTilesPath, 'utf8') : null,
+  })
+);
+errors.push(
+  ...runIssue80DetailPurityChecks({
+    engineSource: source,
+    helperSource: fs.existsSync(helperPath) ? fs.readFileSync(helperPath, 'utf8') : null,
   })
 );
 const bpScan = scanAllBlueprints();
