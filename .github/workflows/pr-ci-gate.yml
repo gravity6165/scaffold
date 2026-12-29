@@ -36,31 +36,14 @@ jobs:
       - name: Install workspace dependencies
         run: npm ci
 
-      - name: Run mechanical gate checks
-        run: |
-          set -euo pipefail
-          npm run verify:kernel
-          node scripts/verify-workflow-lock.mjs --self-test
-          node scripts/verify-archetype-runtime-parity.mjs --self-test
-          node scripts/verify-archetype-runtime-parity.mjs
-          node scripts/verify-copy-wall.mjs
-          node scripts/verify-visual-qa-redlines.mjs --self-test
-          node scripts/verify-visual-qa-redlines.mjs
-          node scripts/verify-retired-slug-guard.mjs --self-test
-          node scripts/verify-retired-slug-guard.mjs
-          node scripts/verify-blind-tests-compile.mjs
-          node scripts/verify-h5-ui-hygiene.mjs
-          node scripts/verify-batch3-h5.mjs
-          node scripts/verify-seed-domain-purity.mjs --self-test
-          npm run eval:e2e:self-test
+      - name: Verify PR Evidence Receipt
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/verify-pr-evidence.mjs
 
-      - name: Typecheck and build PC + H5
-        run: |
-          set -euo pipefail
-          npx --workspace=apps/pc-admin tsc --noEmit
-          npx --workspace=apps/h5-mobile tsc --noEmit
-          npm run build:pc
-          npm run build:h5
+      - name: Run unified hard gate (100% aligned with local)
+        run: npm run ci:local
 
   runtime-e2e-node22:
     name: Dynamic E2E & Evidence (Node 22)
