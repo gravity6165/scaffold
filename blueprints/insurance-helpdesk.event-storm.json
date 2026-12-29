@@ -1,0 +1,174 @@
+{
+  "schemaVersion": "2.0.0",
+  "blueprintId": "insurance-helpdesk",
+  "domainName": "保险客服工单协同系统",
+  "scope": "面向综合险企的非ERP客服工单全链路协同模型（4基础主档 + 4业务单据，requiresLedger: false）：覆盖客户会话AI识别抽单、6字段严格单列抽屉复核建单、多部门协办流转、客户回访归档与领导督办升级。",
+  "pivotalNodes": [
+    {
+      "nodeId": "IH-NODE-01",
+      "stageOrder": 1,
+      "stageName": "会话接待与AI抽单",
+      "domainEvent": "ChatSessionTicketExtracted",
+      "aggregateEntity": "chat_session",
+      "targetDocumentEntity": "chat_session",
+      "actorRoles": [
+        "cs_agent"
+      ],
+      "command": "ExtractTicketFromChat",
+      "stockImpact": "none",
+      "glImpact": "none",
+      "ledgerEffectSummary": "非ERP客服域(requiresLedger=false)，无库存与总账影响",
+      "writebacks": [],
+      "summary": "客服在会话台与投保人沟通，触发AI识别聊天记录并提取保单号、诉求类型与摘要。"
+    },
+    {
+      "nodeId": "IH-NODE-02",
+      "stageOrder": 2,
+      "stageName": "坐席复核快捷建单",
+      "domainEvent": "QuickTicketDispatched",
+      "aggregateEntity": "quick_service_ticket",
+      "targetDocumentEntity": "quick_service_ticket",
+      "actorRoles": [
+        "cs_agent"
+      ],
+      "command": "DispatchQuickTicket",
+      "stockImpact": "none",
+      "glImpact": "none",
+      "ledgerEffectSummary": "非ERP客服域(requiresLedger=false)，仅记录派单与SLA时限",
+      "writebacks": [],
+      "summary": "坐席在6字段严格单列抽屉复核AI识别结果并确认派发至责任部门。"
+    },
+    {
+      "nodeId": "IH-NODE-03",
+      "stageOrder": 3,
+      "stageName": "跨部门协办与回访归档",
+      "domainEvent": "ServiceTicketArchived",
+      "aggregateEntity": "service_ticket",
+      "targetDocumentEntity": "service_ticket",
+      "actorRoles": [
+        "dept_specialist",
+        "compliance_officer",
+        "cs_agent"
+      ],
+      "command": "ArchiveServiceTicket",
+      "stockImpact": "none",
+      "glImpact": "none",
+      "ledgerEffectSummary": "非ERP客服域(requiresLedger=false)，留存协办轨迹与客户1-5星回访评价",
+      "writebacks": [],
+      "summary": "理赔/保全/核保/消保部门协办处理，办结后经客服回访记录满意度方可归档。"
+    },
+    {
+      "nodeId": "IH-NODE-04",
+      "stageOrder": 4,
+      "stageName": "领导转派升级与督办审批",
+      "domainEvent": "TicketSupervisionApproved",
+      "aggregateEntity": "ticket_supervision",
+      "targetDocumentEntity": "ticket_supervision",
+      "actorRoles": [
+        "service_supervisor",
+        "compliance_officer"
+      ],
+      "command": "ApproveTicketSupervision",
+      "stockImpact": "none",
+      "glImpact": "none",
+      "ledgerEffectSummary": "非ERP客服域(requiresLedger=false)，督办与升级审批写入只读审计日志",
+      "writebacks": [],
+      "summary": "运营主管对超时或重大投诉工单执行转派、升级或督办，升级特批统一走审批箱。"
+    }
+  ],
+  "policies": [
+    {
+      "policyId": "IH-POL-01",
+      "name": "会话识别自动生成快捷工单草稿",
+      "wheneverEvent": "ChatSessionTicketExtracted",
+      "triggerEvent": "ChatSessionTicketExtracted",
+      "triggerCommand": "DispatchQuickTicket",
+      "sourceEntity": "chat_session",
+      "targetEntity": "quick_service_ticket",
+      "downstreamEntity": "quick_service_ticket",
+      "mappingRule": "AI识别聊天记录后回填6个核心字段至单列抽屉草稿，由坐席复核后派发。",
+      "excessPolicy": "strict_single_column_drawer"
+    },
+    {
+      "policyId": "IH-POL-02",
+      "name": "多保单多证据自动升级综合协办工单",
+      "wheneverEvent": "QuickTicketDispatched",
+      "triggerEvent": "QuickTicketDispatched",
+      "triggerCommand": "ArchiveServiceTicket",
+      "sourceEntity": "quick_service_ticket",
+      "targetEntity": "service_ticket",
+      "downstreamEntity": "service_ticket",
+      "mappingRule": "涉及跨部门协办或多份证据材料的工单进入独立主从表单并强制客服回访归档。",
+      "excessPolicy": "mandatory_callback_before_archive"
+    },
+    {
+      "policyId": "IH-POL-03",
+      "name": "超时或监管投诉触发督办与升级审批",
+      "wheneverEvent": "ServiceTicketArchived",
+      "triggerEvent": "ServiceTicketArchived",
+      "triggerCommand": "ApproveTicketSupervision",
+      "sourceEntity": "service_ticket",
+      "targetEntity": "ticket_supervision",
+      "downstreamEntity": "ticket_supervision",
+      "mappingRule": "临期超时或监管投诉工单生成督办单，升级特批强制流转审批中心。",
+      "excessPolicy": "approval_center_isolation"
+    }
+  ],
+  "readModels": [
+    {
+      "id": "service_ticket",
+      "name": "保险客服工单SLA与归档统计看板",
+      "sourceLedgers": [
+        "service_ticket",
+        "ticket_supervision"
+      ],
+      "grain": "ticketCategory + assignedDeptId + status",
+      "keyMetrics": [
+        "ticketCount",
+        "slaComplianceRate",
+        "avgCallbackRating",
+        "escalationCount"
+      ]
+    }
+  ],
+  "hotSpots": [
+    {
+      "id": "IH-HS-01",
+      "title": "未回访直接关闭工单导致二次投诉",
+      "risk": "部门办结后未经客户满意度确认即归档，容易引发监管升级投诉。",
+      "mitigation": "状态机强制经过 pending_callback 节点并记录 1-5 星回访评价后方可归档。"
+    },
+    {
+      "id": "IH-HS-02",
+      "title": "AI识别建单表单过宽或多列拥挤",
+      "risk": "弹窗或抽屉多列排布导致坐席复核漏看关键保单号与时限。",
+      "mitigation": "quick_service_ticket 固定 6 个核心字段并由契约与门禁锁死严格单列抽屉。"
+    }
+  ],
+  "gateChecklist": [
+    {
+      "id": "IH-ES-01",
+      "rule": "明确非ERP保险客服域边界（requiresLedger=false），零会计流水与库存台账实体",
+      "evidencePath": "blueprints/insurance-helpdesk.blueprint.json",
+      "verified": true
+    },
+    {
+      "id": "IH-ES-02",
+      "rule": "4个主档与4个单据全部具备独立PC list_report菜单且无复合标题",
+      "evidencePath": "blueprints/insurance-helpdesk.blueprint.json",
+      "verified": true
+    },
+    {
+      "id": "IH-ES-03",
+      "rule": "快捷建单6字段严格单列抽屉，复杂协办工单1:N主从表单页，审批动作隔离在审批中心",
+      "evidencePath": "blueprints/insurance-helpdesk.rules.json",
+      "verified": true
+    },
+    {
+      "id": "IH-ES-04",
+      "rule": "4个业务单据状态机全部终态可达且零死路",
+      "evidencePath": "blueprints/insurance-helpdesk.blueprint.json",
+      "verified": true
+    }
+  ]
+}
