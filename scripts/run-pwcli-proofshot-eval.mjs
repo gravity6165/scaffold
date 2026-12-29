@@ -857,6 +857,23 @@ async function runEvaluation(args) {
           }
         } catch {}
 
+        const h5DetailLeaks = detectH5Issue80Leaks(h5DetailText);
+        const h5WorkbenchLeaks = detectH5Issue80Leaks(h5HeaderInfo.workbenchText);
+        const h5Issue80Codes = [];
+        if (h5DetailLeaks.rawCamelKeys.length > 0) {
+          h5Issue80Codes.push(`detail_raw_camel_keys:${h5DetailLeaks.rawCamelKeys.slice(0, 5).join(',')}`);
+        }
+        if (h5DetailLeaks.fakeEnumValues.length > 0) {
+          h5Issue80Codes.push(`detail_raw_fallback_values:${h5DetailLeaks.fakeEnumValues.slice(0, 5).join(',')}`);
+        }
+        if (h5WorkbenchLeaks.rawCamelKeys.length > 0) {
+          h5Issue80Codes.push(`workbench_raw_camel_keys:${h5WorkbenchLeaks.rawCamelKeys.slice(0, 5).join(',')}`);
+        }
+        if (h5WorkbenchLeaks.fakeEnumValues.length > 0) {
+          h5Issue80Codes.push(`workbench_raw_fallback_values:${h5WorkbenchLeaks.fakeEnumValues.slice(0, 5).join(',')}`);
+        }
+        record('h5_issue80_detail_no_raw_leaks', h5Issue80Codes.length === 0, `detailChars=${h5DetailText.length} workbenchChars=${String(h5HeaderInfo.workbenchText || '').length} issues=${h5Issue80Codes.join(',') || 'none'}`);
+
         const h5Audit = validateH5PreAudit({
           headerTitle: h5HeaderInfo.headerTitle,
           headerOverflow: h5HeaderInfo.headerOverflow,
@@ -943,6 +960,106 @@ async function runEvaluation(args) {
   }
 }
 
+const H5_ALLOWED_CAMEL_KEYS = new Set(['localStorage', 'sessionStorage', 'dataUrl', 'appId', 'userId', 'kW', 'kWh', 'mV', 'Ah']);
+const H5_RAW_CAMEL_RE = /[a-z][a-z0-9]+[A-Z][a-zA-Z0-9]+/g;
+const H5_FAKE_ENUM_RE = /[a-zA-Z]+-0\d\b/g;
+const FORBIDDEN_TOUR_TERMS = ['话术', '讲解词', '卖点', '逼单', '痛点', 'demo脚本', '内部备注', '演示者'];
+const FORBIDDEN_TOUR_FIELDS = ['talkingPoint', 'talkingPoints', 'speakerNotes', 'pitch', 'internalNote', 'internalNotes', 'script'];
+const TOUR_PIXEL_DIM_RE = /\d{3,4}\s*[x×]\s*\d{3,4}/i;
+
+export function detectH5Issue80Leaks(text) {
+  const src = String(text || '');
+  if (!src) return { rawCamelKeys: [], fakeEnumValues: [] };
+  const camelMatches = src.match(H5_RAW_CAMEL_RE) || [];
+  const rawCamelKeys = Array.from(new Set(camelMatches.filter((k) => !H5_ALLOWED_CAMEL_KEYS.has(k))));
+  const enumMatches = src.match(H5_FAKE_ENUM_RE) || [];
+  const fakeEnumValues = Array.from(new Set(enumMatches));
+  return { rawCamelKeys, fakeEnumValues };
+}
+
+export function validateClientSafeTour(tourPayload) {
+  const issues = [];
+  const steps = Array.isArray(tourPayload)
+    ? tourPayload
+    : (Array.isArray(tourPayload?.steps) ? tourPayload.steps : []);
+
+  if (steps.length < 3 || steps.length > 5) {
+    issues.push(`tour_step_count_out_of_range:${steps.length}`);
+  }
+
+  const checkText = (scope, value) => {
+    const txt = String(value || '');
+    if (!txt) return;
+    const lower = txt.toLowerCase();
+    for (const term of FORBIDDEN_TOUR_TERMS) {
+      if (lower.includes(term.toLowerCase())) {
+        issues.push(`tour_forbidden_term:${scope}:${term}`);
+      }
+    }
+    if (TOUR_PIXEL_DIM_RE.test(txt)) {
+      const m = txt.match(TOUR_PIXEL_DIM_RE);
+      issues.push(`tour_raw_pixel_dimension:${scope}:${m ? m[0] : 'unknown'}`);
+    }
+  };
+
+  if (tourPayload && !Array.isArray(tourPayload) && typeof tourPayload === 'object') {
+    for (const key of ['title', 'subtitle', 'overlayText', 'description', 'note', 'notes']) {
+      if (tourPayload[key]) checkText(`overlay.${key}`, tourPayload[key]);
+    }
+    for (const key of FORBIDDEN_TOUR_FIELDS) {
+      if (tourPayload[key] !== undefined && String(tourPayload[key] || '').trim()) {
+        issues.push(`tour_forbidden_field:overlay.${key}`);
+        checkText(`overlay.${key}`, tourPayload[key]);
+      }
+    }
+  }
+
+  steps.forEach((step, idx) => {
+    if (!step || typeof step !== 'object') {
+      issues.push(`tour_invalid_step:${idx}`);
+      return;
+    }
+    const label = `step[${idx}]`;
+    for (const key of FORBIDDEN_TOUR_FIELDS) {
+      if (step[key] !== undefined && String(step[key] || '').trim()) {
+        issues.push(`tour_forbidden_field:${label}.${key}`);
+        checkText(`${label}.${key}`, step[key]);
+      }
+    }
+    for (const key of ['title', 'label', 'description', 'overlayText', 'caption', 'hint', 'summary', 'note', 'notes']) {
+      if (step[key]) checkText(`${label}.${key}`, step[key]);
+    }
+    if (step.surface) checkText(`${label}.surface`, step.surface);
+    if (step.route) checkText(`${label}.route`, step.route);
+    if (step.targetRoute) checkText(`${label}.targetRoute`, step.targetRoute);
+  });
+
+  return { ok: issues.length === 0, issues: Array.from(new Set(issues)) };
+}
+
+export function validateDeptRbacNegative(probeResult) {
+  const issues = [];
+  if (!probeResult || typeof probeResult !== 'object') {
+    return { ok: false, issues: ['rbac_probe_missing'] };
+  }
+  const activeDept = String(probeResult.activeDept || '').trim();
+  const targetDept = String(probeResult.targetDept || '').trim();
+  if (activeDept && targetDept && activeDept === targetDept) {
+    issues.push('rbac_probe_not_cross_dept');
+  }
+  if (probeResult.allowed !== false) {
+    issues.push('dept_rbac_access_not_denied');
+  }
+  const unauthorizedRows = probeResult.unauthorizedRows;
+  if (typeof unauthorizedRows !== 'number' || Number.isNaN(unauthorizedRows) || unauthorizedRows !== 0) {
+    issues.push(`dept_rbac_row_leak:${unauthorizedRows}`);
+  }
+  if (probeResult.unauthorizedWriteBlocked !== true) {
+    issues.push('dept_rbac_write_not_blocked');
+  }
+  return { ok: issues.length === 0, issues };
+}
+
 export function validateH5PreAudit(snapshot) {
   const issues = [];
   const headerTitle = String(snapshot?.headerTitle || '').trim();
@@ -964,6 +1081,15 @@ export function validateH5PreAudit(snapshot) {
   if (/动态数\s*0\b/.test(workbenchText) || /\b0\s*动态数/.test(workbenchText)) {
     issues.push('zero_activity_kpi_placeholder');
   }
+  if (workbenchText) {
+    const wbLeaks = detectH5Issue80Leaks(workbenchText);
+    if (wbLeaks.rawCamelKeys.length > 0) {
+      issues.push(`workbench_raw_camel_keys:${wbLeaks.rawCamelKeys.slice(0, 5).join(',')}`);
+    }
+    if (wbLeaks.fakeEnumValues.length > 0) {
+      issues.push(`workbench_raw_fallback_values:${wbLeaks.fakeEnumValues.slice(0, 5).join(',')}`);
+    }
+  }
   if (approvalText) {
     if (approvalText.includes('系统用户')) {
       issues.push('fake_fallback_system_user');
@@ -979,15 +1105,12 @@ export function validateH5PreAudit(snapshot) {
     }
   }
   if (detailText) {
-    const rawDetailCamel = detailText.match(/\b[a-z][a-zA-Z0-9]*[A-Z][a-zA-Z0-9]*\b/g) || [];
-    const allowedDetailCamel = new Set(['localStorage', 'sessionStorage', 'dataUrl', 'appId', 'userId', 'kW', 'kWh', 'mV', 'Ah']);
-    const leakedDetail = Array.from(new Set(rawDetailCamel.filter((k) => !allowedDetailCamel.has(k))));
-    if (leakedDetail.length > 0) {
-      issues.push(`detail_raw_camel_keys:${leakedDetail.slice(0, 5).join(',')}`);
+    const detailLeaks = detectH5Issue80Leaks(detailText);
+    if (detailLeaks.rawCamelKeys.length > 0) {
+      issues.push(`detail_raw_camel_keys:${detailLeaks.rawCamelKeys.slice(0, 5).join(',')}`);
     }
-    const rawFallbackVals = detailText.match(/\b[a-z][a-zA-Z0-9]*-\d{2}\b/g) || [];
-    if (rawFallbackVals.length > 0) {
-      issues.push(`detail_raw_fallback_values:${Array.from(new Set(rawFallbackVals)).slice(0, 5).join(',')}`);
+    if (detailLeaks.fakeEnumValues.length > 0) {
+      issues.push(`detail_raw_fallback_values:${detailLeaks.fakeEnumValues.slice(0, 5).join(',')}`);
     }
   }
   if (l2TabBarVisible) {
@@ -1135,6 +1258,118 @@ function runSelfTest(args) {
         resetButtonCount: 1,
         l2DualTab: { hasCreateTab: true, hasHistoryTab: true, canSwitchTabs: true },
         l2TabBarVisible: false,
+      }).ok === true,
+    },
+    {
+      name: 'RED Issue #80 detector catches raw camelCase and -01/-02 fake enums on workbench and detail text',
+      ok: (() => {
+        const wb = validateH5PreAudit({
+          headerTitle: '线束APS排产',
+          workbenchText: '待审批 4 dailyCapacityMinutes equipmentState-01',
+          detailText: '产线详情 lineStatus-02 maxLoadRate 85%',
+          l2TabBarVisible: false,
+        });
+        const liveDetail = detectH5Issue80Leaks('设备状态 equipmentState-01 日产能 dailyCapacityMinutes');
+        return !wb.ok &&
+          wb.issues.some((i) => i.startsWith('workbench_raw_camel_keys:')) &&
+          wb.issues.some((i) => i.startsWith('workbench_raw_fallback_values:')) &&
+          wb.issues.some((i) => i.startsWith('detail_raw_camel_keys:')) &&
+          wb.issues.some((i) => i.startsWith('detail_raw_fallback_values:')) &&
+          liveDetail.rawCamelKeys.includes('dailyCapacityMinutes') &&
+          liveDetail.fakeEnumValues.includes('equipmentState-01');
+      })(),
+    },
+    {
+      name: 'GREEN Issue #80 detector passes clean Chinese workbench and detail text',
+      ok: (() => {
+        const r = validateH5PreAudit({
+          headerTitle: '线束APS排产',
+          workbenchText: '待审批 4 总记录 24 今日排产正常',
+          detailText: '产线与设备主档详情 日产能 300 分钟 设备状态 正常运行',
+          l2TabBarVisible: false,
+        });
+        const clean = detectH5Issue80Leaks('产线与设备主档详情 日产能 300 分钟 设备状态 正常运行');
+        return r.ok && clean.rawCamelKeys.length === 0 && clean.fakeEnumValues.length === 0;
+      })(),
+    },
+    {
+      name: 'RED Client-Safe Tour rejects internal pitch terms, raw pixel dimensions, and out-of-range step counts',
+      ok: (() => {
+        const badTerms = validateClientSafeTour({
+          overlayText: '演示者内部备注：本页核心卖点用于逼单和解决客户痛点',
+          steps: [
+            { title: '讲解词：切到手机端 390×844', surface: 'h5', targetRoute: '/workbench' },
+            { title: '话术引导与demo脚本', surface: 'pc', targetRoute: '/dashboard', talkingPoint: '重点强调ROI' },
+            { title: '桌面端 1440×900 总览', surface: 'pc', targetRoute: '/orders' },
+          ],
+        });
+        const badCount = validateClientSafeTour({
+          steps: [{ title: '单步预览', surface: 'pc', targetRoute: '/dashboard' }],
+        });
+        return !badTerms.ok &&
+          badTerms.issues.some((i) => i.includes('话术')) &&
+          badTerms.issues.some((i) => i.includes('讲解词')) &&
+          badTerms.issues.some((i) => i.includes('卖点')) &&
+          badTerms.issues.some((i) => i.includes('逼单')) &&
+          badTerms.issues.some((i) => i.includes('痛点')) &&
+          badTerms.issues.some((i) => i.includes('demo脚本')) &&
+          badTerms.issues.some((i) => i.includes('内部备注')) &&
+          badTerms.issues.some((i) => i.includes('演示者')) &&
+          badTerms.issues.some((i) => i.startsWith('tour_raw_pixel_dimension:')) &&
+          badTerms.issues.some((i) => i.startsWith('tour_forbidden_field:')) &&
+          !badCount.ok &&
+          badCount.issues.includes('tour_step_count_out_of_range:1');
+      })(),
+    },
+    {
+      name: 'GREEN Client-Safe Tour accepts clean 4-step tour with surface/dept/role switches and routes',
+      ok: validateClientSafeTour({
+        title: '双端业务体验导览',
+        steps: [
+          { title: '经营总览', surface: 'pc', dept: 'dept_sales', role: 'director', targetRoute: '/dashboard' },
+          { title: '销售订单列表', surface: 'pc', dept: 'dept_sales', role: 'sales_rep', targetRoute: '/orders' },
+          { title: '移动工作台', surface: 'h5', dept: 'dept_ops', role: 'operator', targetRoute: '/workbench' },
+          { title: '审批中心', surface: 'h5', dept: 'dept_finance', role: 'approver', targetRoute: '/approvals' },
+        ],
+      }).ok === true,
+    },
+    {
+      name: 'RED activeDept negative RBAC rejects allowed access, row leaks, or unblocked writes',
+      ok: (() => {
+        const allowed = validateDeptRbacNegative({
+          activeDept: 'dept_sales',
+          targetDept: 'dept_claims',
+          allowed: true,
+          unauthorizedRows: 0,
+          unauthorizedWriteBlocked: true,
+        });
+        const leaked = validateDeptRbacNegative({
+          activeDept: 'dept_sales',
+          targetDept: 'dept_claims',
+          allowed: false,
+          unauthorizedRows: 3,
+          unauthorizedWriteBlocked: true,
+        });
+        const unblocked = validateDeptRbacNegative({
+          activeDept: 'dept_sales',
+          targetDept: 'dept_claims',
+          allowed: false,
+          unauthorizedRows: 0,
+          unauthorizedWriteBlocked: false,
+        });
+        return !allowed.ok && allowed.issues.includes('dept_rbac_access_not_denied') &&
+          !leaked.ok && leaked.issues.includes('dept_rbac_row_leak:3') &&
+          !unblocked.ok && unblocked.issues.includes('dept_rbac_write_not_blocked');
+      })(),
+    },
+    {
+      name: 'GREEN activeDept negative RBAC passes fail-closed cross-department denial',
+      ok: validateDeptRbacNegative({
+        activeDept: 'dept_sales',
+        targetDept: 'dept_claims',
+        allowed: false,
+        unauthorizedRows: 0,
+        unauthorizedWriteBlocked: true,
       }).ok === true,
     },
   ];

@@ -53,6 +53,12 @@ export interface BlueprintEntitySchema {
   when?: ConditionExpr | null;
 }
 
+export interface BlueprintDepartmentEntry {
+  id: string;
+  name?: string;
+  label?: string;
+}
+
 export interface BlueprintTransitionRule {
   entity?: string;
   entityKey?: string;
@@ -61,6 +67,7 @@ export interface BlueprintTransitionRule {
   action?: string;
   label?: string;
   allowedRoles?: string[];
+  allowedDepts?: string[];
   guard?: string;
   guardCondition?: ConditionExpr;
   requireAttachments?: string[];
@@ -77,6 +84,7 @@ export interface BlueprintStateMachine {
     action?: string;
     label?: string;
     allowedRoles?: string[];
+    allowedDepts?: string[];
     guard?: string;
     guardCondition?: ConditionExpr;
     requireAttachments?: string[];
@@ -110,6 +118,7 @@ export interface BlueprintAuditLog {
   action: string;
   summary: string;
   role?: string;
+  dept?: string;
   note?: string;
 }
 
@@ -125,7 +134,12 @@ export interface BlueprintBundleInput {
   navigation?: unknown[];
   mobileTiles?: unknown[];
   roles?: readonly BlueprintRoleEntry[] | string[];
+  departments?: readonly BlueprintDepartmentEntry[] | string[];
+  org?: {
+    departments?: readonly BlueprintDepartmentEntry[] | string[];
+  };
   initialRole?: string;
+  initialDept?: string;
   initialClock?: string;
   storageKey?: string;
 }
@@ -142,6 +156,7 @@ export interface PendingApprovalItem {
   owner?: string;
   updatedAt?: string;
   allowedRoles?: string[];
+  allowedDepts?: string[];
   approveAllowedRoles?: string[];
   rejectAllowedRoles?: string[];
 }
@@ -150,6 +165,7 @@ export interface BlueprintRuntimeSnapshot {
   revision: number;
   records: Record<string, BlueprintRecord[]>;
   activeRole: string;
+  activeDept: string;
   simulatedClock: string;
   auditLogs: BlueprintAuditLog[];
 }
@@ -159,6 +175,7 @@ export interface BlueprintRuntimeStore {
   readonly storageKey: string;
   readonly bundle: BlueprintBundleInput;
   readonly activeRole: string;
+  readonly activeDept: string;
   readonly simulatedClock: string;
   readonly auditLogs: BlueprintAuditLog[];
   subscribe: (listener: () => void) => () => void;
@@ -188,9 +205,68 @@ export interface BlueprintRuntimeStore {
     decision: 'approved' | 'rejected' | 'approve' | 'reject',
     note?: string
   ) => MutationResult;
+  canAccessWithScope: (
+    role: string,
+    dept: string,
+    allowedRoles?: readonly string[],
+    allowedDepts?: readonly string[]
+  ) => boolean;
+  filterRecordsByDept: <T extends BlueprintRecord>(
+    records: readonly T[],
+    dept?: string
+  ) => T[];
   setActiveRole: (role: string) => void;
+  setActiveDept: (deptId: string) => void;
   setSimulatedClock: (clock: string) => void;
   resetAll: () => void;
+  resetData: () => void;
+}
+
+export const RUNTIME_SYNC_CHANNEL = 'demo-factory-runtime-sync';
+
+export function canAccessWithScope(
+  role: string,
+  dept: string,
+  allowedRoles?: readonly string[],
+  allowedDepts?: readonly string[]
+): boolean {
+  const normalizedRole = typeof role === 'string' ? role.trim() : '';
+  const normalizedDept = typeof dept === 'string' ? dept.trim() : '';
+  if (Array.isArray(allowedRoles) && allowedRoles.length > 0) {
+    if (!normalizedRole || !allowedRoles.includes(normalizedRole)) {
+      return false;
+    }
+  }
+  if (Array.isArray(allowedDepts) && allowedDepts.length > 0) {
+    if (!normalizedDept || !allowedDepts.includes(normalizedDept)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function filterRecordsByDept<T extends BlueprintRecord>(
+  records: readonly T[],
+  activeDept: string
+): T[] {
+  const normalizedDept = typeof activeDept === 'string' ? activeDept.trim() : '';
+  if (!normalizedDept || normalizedDept === 'all') {
+    return records.slice();
+  }
+  return records.filter((record) => {
+    const deptVal =
+      typeof record.deptId === 'string' && record.deptId.trim().length > 0
+        ? record.deptId.trim()
+        : typeof record.assignedDeptId === 'string' && record.assignedDeptId.trim().length > 0
+          ? record.assignedDeptId.trim()
+          : typeof record.departmentId === 'string' && record.departmentId.trim().length > 0
+            ? record.departmentId.trim()
+            : '';
+    if (!deptVal) {
+      return true;
+    }
+    return deptVal === normalizedDept;
+  });
 }
 
 const STORE_STATUS_LABEL_MAP: Record<string, string> = {
@@ -351,6 +427,23 @@ function resolveInitialRole(bundle: BlueprintBundleInput): string {
   return 'admin';
 }
 
+function resolveInitialDept(bundle: BlueprintBundleInput): string {
+  if (typeof bundle.initialDept === 'string' && bundle.initialDept.trim().length > 0) {
+    return bundle.initialDept.trim();
+  }
+  const depts = bundle.departments ?? bundle.org?.departments;
+  if (Array.isArray(depts) && depts.length > 0) {
+    const first = depts[0] as BlueprintDepartmentEntry | string;
+    if (typeof first === 'string' && first.trim().length > 0) {
+      return first.trim();
+    }
+    if (first && typeof first === 'object' && typeof first.id === 'string' && first.id.trim().length > 0) {
+      return first.id.trim();
+    }
+  }
+  return 'all';
+}
+
 function resolveRoleLabel(bundle: BlueprintBundleInput, roleId: string): string {
   const roles = bundle.roles;
   if (Array.isArray(roles)) {
@@ -408,6 +501,7 @@ function collectTransitions(bundle: BlueprintBundleInput): BlueprintTransitionRu
           action: tr.action,
           label: tr.label,
           allowedRoles: tr.allowedRoles,
+          allowedDepts: tr.allowedDepts,
           guard: tr.guard,
           guardCondition: tr.guardCondition,
           requireAttachments: tr.requireAttachments,
@@ -549,6 +643,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
   const slug = String(bundle.slug ?? bundle.id ?? 'default').trim() || 'default';
   const storageKey = bundle.storageKey || `blueprint:${slug}:runtime:v1`;
   const initialRole = resolveInitialRole(bundle);
+  const initialDept = resolveInitialDept(bundle);
   const initialClock = bundle.initialClock || DEFAULT_CLOCK;
 
   const entityMap = new Map<string, BlueprintEntitySchema>();
@@ -574,6 +669,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
       revision: 1,
       records: normalizeSeedRecords(bundle.seed),
       activeRole: initialRole,
+      activeDept: initialDept,
       simulatedClock: initialClock,
       auditLogs: []
     };
@@ -597,6 +693,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
         revision: typeof parsed.revision === 'number' ? parsed.revision : 1,
         records: normalizeSeedRecords(parsed.records),
         activeRole: typeof parsed.activeRole === 'string' && parsed.activeRole.trim().length > 0 ? parsed.activeRole : initialRole,
+        activeDept: typeof parsed.activeDept === 'string' && parsed.activeDept.trim().length > 0 ? parsed.activeDept : initialDept,
         simulatedClock: typeof parsed.simulatedClock === 'string' && parsed.simulatedClock.trim().length > 0 ? parsed.simulatedClock : initialClock,
         auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : []
       };
@@ -608,25 +705,134 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
   const serverSnapshot: BlueprintRuntimeSnapshot = buildFreshSnapshot();
   let snapshot: BlueprintRuntimeSnapshot = serverSnapshot;
   let hydrated = false;
+  let syncBound = false;
   const listeners = new Set<() => void>();
+
+  function isSnapshotDifferent(a: BlueprintRuntimeSnapshot, b: BlueprintRuntimeSnapshot): boolean {
+    return (
+      a.revision !== b.revision ||
+      a.activeRole !== b.activeRole ||
+      a.activeDept !== b.activeDept ||
+      a.simulatedClock !== b.simulatedClock ||
+      a.auditLogs.length !== b.auditLogs.length ||
+      JSON.stringify(a.records) !== JSON.stringify(b.records)
+    );
+  }
+
+  function syncFromStorage(): void {
+    const loaded = loadInitialSnapshot();
+    if (isSnapshotDifferent(loaded, snapshot)) {
+      snapshot = loaded;
+      listeners.forEach((listener) => listener());
+    }
+  }
+
+  function postSyncMessage(type: 'SYNC' | 'RESET', revision?: number): void {
+    if (typeof BroadcastChannel === 'undefined') {
+      return;
+    }
+    try {
+      const channel = new BroadcastChannel(RUNTIME_SYNC_CHANNEL);
+      channel.postMessage({ type, storageKey, revision: revision ?? snapshot.revision });
+      channel.close();
+    } catch {
+      return;
+    }
+  }
+
+  function bindCrossContextSync(): void {
+    if (syncBound || typeof window === 'undefined') {
+      return;
+    }
+    syncBound = true;
+    window.addEventListener('storage', (event) => {
+      if (event.key !== storageKey && event.key !== null) {
+        return;
+      }
+      if (event.newValue === null) {
+        snapshot = buildFreshSnapshot();
+        listeners.forEach((listener) => listener());
+        return;
+      }
+      syncFromStorage();
+    });
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        const channel = new BroadcastChannel(RUNTIME_SYNC_CHANNEL);
+        channel.onmessage = (event: MessageEvent) => {
+          const data = event.data as { type?: string; storageKey?: string } | null;
+          if (!data || (data.storageKey && data.storageKey !== storageKey)) {
+            return;
+          }
+          if (data.type === 'RESET') {
+            snapshot = buildFreshSnapshot();
+            listeners.forEach((listener) => listener());
+            return;
+          }
+          syncFromStorage();
+        };
+      } catch {
+        undefined;
+      }
+    }
+    window.addEventListener('message', (event: MessageEvent) => {
+      if (event.origin && event.origin !== window.location.origin) {
+        return;
+      }
+      const data = event.data as {
+        type?: string;
+        role?: string;
+        dept?: string;
+        route?: string;
+      } | null;
+      if (!data || data.type !== 'DEMO_TOUR_SYNC') {
+        return;
+      }
+      const nextRole = typeof data.role === 'string' && data.role.trim().length > 0 ? data.role.trim() : snapshot.activeRole;
+      const nextDept = typeof data.dept === 'string' && data.dept.trim().length > 0 ? data.dept.trim() : snapshot.activeDept;
+      if (nextRole !== snapshot.activeRole || nextDept !== snapshot.activeDept) {
+        commit({
+          ...snapshot,
+          revision: snapshot.revision + 1,
+          activeRole: nextRole,
+          activeDept: nextDept
+        });
+      }
+      if (typeof data.route === 'string' && data.route.trim().length > 0) {
+        window.dispatchEvent(new CustomEvent('demo-tour-route', { detail: { route: data.route.trim() } }));
+      }
+    });
+  }
 
   function hydrateFromStorage(): void {
     if (hydrated) {
       return;
     }
     hydrated = true;
+    bindCrossContextSync();
     const storage = getStorage();
     if (!storage) {
       return;
     }
-    const loaded = loadInitialSnapshot();
-    const changed =
-      loaded.revision !== snapshot.revision ||
-      loaded.activeRole !== snapshot.activeRole ||
-      loaded.simulatedClock !== snapshot.simulatedClock ||
-      loaded.auditLogs.length !== snapshot.auditLogs.length ||
-      JSON.stringify(loaded.records) !== JSON.stringify(snapshot.records);
-    if (changed) {
+    let loaded = loadInitialSnapshot();
+    if (typeof window !== 'undefined') {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const queryRole = params.get('role')?.trim();
+        const queryDept = params.get('dept')?.trim();
+        if (queryRole || queryDept) {
+          loaded = {
+            ...loaded,
+            activeRole: queryRole || loaded.activeRole,
+            activeDept: queryDept || loaded.activeDept
+          };
+          persistSnapshot(loaded);
+        }
+      } catch {
+        undefined;
+      }
+    }
+    if (isSnapshotDifferent(loaded, snapshot)) {
       snapshot = loaded;
       listeners.forEach((listener) => listener());
     }
@@ -647,6 +853,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
   function commit(next: BlueprintRuntimeSnapshot): void {
     snapshot = next;
     persistSnapshot(next);
+    postSyncMessage('SYNC', next.revision);
     listeners.forEach((listener) => listener());
   }
 
@@ -665,7 +872,8 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
       recordId,
       action,
       summary,
-      role: snapshot.activeRole
+      role: snapshot.activeRole,
+      dept: snapshot.activeDept
     };
     if (note && note.trim().length > 0) {
       entry.note = note.trim();
@@ -998,6 +1206,13 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
           blockedBy: 'role_forbidden'
         };
       }
+      if (!canAccessWithScope(snapshot.activeRole, snapshot.activeDept, undefined, matchedRule.allowedDepts)) {
+        return {
+          ok: false,
+          error: `当前部门无权执行该状态流转`,
+          blockedBy: 'dept_forbidden'
+        };
+      }
       if (matchedRule.guardCondition && !evaluateCondition(matchedRule.guardCondition, current)) {
         return {
           ok: false,
@@ -1279,6 +1494,18 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
     });
   }
 
+  function setActiveDept(deptId: string): void {
+    const nextDept = deptId.trim();
+    if (!nextDept || nextDept === snapshot.activeDept) {
+      return;
+    }
+    commit({
+      ...snapshot,
+      revision: snapshot.revision + 1,
+      activeDept: nextDept
+    });
+  }
+
   function setSimulatedClock(clock: string): void {
     const nextClock = clock.trim();
     if (!nextClock || nextClock === snapshot.simulatedClock) {
@@ -1301,6 +1528,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
       }
     }
     snapshot = buildFreshSnapshot();
+    postSyncMessage('RESET', snapshot.revision);
     listeners.forEach((listener) => listener());
   }
 
@@ -1310,6 +1538,9 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
     bundle,
     get activeRole(): string {
       return snapshot.activeRole;
+    },
+    get activeDept(): string {
+      return snapshot.activeDept;
     },
     get simulatedClock(): string {
       return snapshot.simulatedClock;
@@ -1339,9 +1570,15 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
     listPendingApprovals,
     canRoleDecideApproval,
     decideApproval,
+    canAccessWithScope,
+    filterRecordsByDept<T extends BlueprintRecord>(records: readonly T[], dept?: string): T[] {
+      return filterRecordsByDept(records, dept ?? snapshot.activeDept);
+    },
     setActiveRole,
+    setActiveDept,
     setSimulatedClock,
-    resetAll
+    resetAll,
+    resetData: resetAll
   };
 }
 

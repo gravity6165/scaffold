@@ -18,6 +18,10 @@
   "fullPageOrWizard": {
     "minFields": 7,
     "wizardMinFields": 10,
+    "wizardSwitchRule": "hasConditionalBranch",
     "forceOnSubTables": true
-  }
+  },
+  "h5LongFormBranchless": "same-page-collapsible",
+  "h5ConditionalBranch": "step-wizard",
+  "pcTemplateSkeletonFreeze": true
 }

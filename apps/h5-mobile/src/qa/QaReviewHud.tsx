@@ -18,6 +18,23 @@ import {
   QaSpotIssue
 } from './qaStorage';
 
+type AlignmentStatus = '保留' | '修改' | '删除' | '待定';
+
+interface AlignmentEntry {
+  route: string;
+  status: AlignmentStatus;
+  note: string;
+  updatedAt: string;
+}
+
+const ALIGNMENT_STORAGE_KEY = 'demo_factory_h5_customer_alignment';
+const ALIGNMENT_STATUSES: Array<{ value: AlignmentStatus; testId: string; activeClass: string }> = [
+  { value: '保留', testId: 'qa-align-status-keep', activeClass: 'border-h5-success bg-h5-success text-white' },
+  { value: '修改', testId: 'qa-align-status-modify', activeClass: 'border-brand bg-brand text-white' },
+  { value: '删除', testId: 'qa-align-status-remove', activeClass: 'border-h5-danger bg-h5-danger text-white' },
+  { value: '待定', testId: 'qa-align-status-tbd', activeClass: 'border-h5-warning bg-h5-warning text-white' }
+];
+
 export function QaReviewHud({
   onSelectPortal
 }: {
@@ -25,10 +42,14 @@ export function QaReviewHud({
 }) {
   const [active, setActive] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [hudMode, setHudMode] = useState<'qa' | 'align'>('qa');
   const [showPassed, setShowPassed] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const [states, setStates] = useState<Record<string, QaItemState>>({});
   const [inbox, setInbox] = useState<QaSpotIssue[]>([]);
+  const [alignmentMap, setAlignmentMap] = useState<Record<string, AlignmentEntry>>({});
+  const [alignNote, setAlignNote] = useState('');
+  const [alignExported, setAlignExported] = useState(false);
   const [failModalOpen, setFailModalOpen] = useState(false);
   const [failNote, setFailNote] = useState('');
   const [inboxOpen, setInboxOpen] = useState(false);
@@ -59,6 +80,11 @@ export function QaReviewHud({
       setStates(loadedStates);
       const iRaw = window.localStorage.getItem(QA_STORAGE_KEYS.inbox);
       setInbox(iRaw ? JSON.parse(iRaw) : []);
+      const aRaw = window.localStorage.getItem(ALIGNMENT_STORAGE_KEY);
+      const parsedAlign = aRaw ? (JSON.parse(aRaw) as Record<string, AlignmentEntry>) : {};
+      setAlignmentMap(parsedAlign);
+      const currentRoute = window.location.pathname || '/';
+      setAlignNote(parsedAlign[currentRoute]?.note || '');
       const oRaw = window.localStorage.getItem(QA_STORAGE_KEYS.hudOffset);
       if (oRaw) {
         const parsed = JSON.parse(oRaw);
@@ -128,6 +154,71 @@ export function QaReviewHud({
     setInbox(next);
     window.localStorage.setItem(QA_STORAGE_KEYS.inbox, JSON.stringify(next));
     broadcast();
+  };
+
+  const saveAlignment = (next: Record<string, AlignmentEntry>) => {
+    setAlignmentMap(next);
+    window.localStorage.setItem(ALIGNMENT_STORAGE_KEY, JSON.stringify(next));
+    broadcast();
+  };
+
+  const setCurrentAlignmentStatus = (status: AlignmentStatus) => {
+    const route = window.location.pathname || '/';
+    const next: Record<string, AlignmentEntry> = {
+      ...alignmentMap,
+      [route]: {
+        route,
+        status,
+        note: alignNote.trim(),
+        updatedAt: new Date().toISOString()
+      }
+    };
+    saveAlignment(next);
+  };
+
+  const saveCurrentAlignmentNote = () => {
+    const route = window.location.pathname || '/';
+    const existing = alignmentMap[route];
+    const next: Record<string, AlignmentEntry> = {
+      ...alignmentMap,
+      [route]: {
+        route,
+        status: existing?.status || '待定',
+        note: alignNote.trim(),
+        updatedAt: new Date().toISOString()
+      }
+    };
+    saveAlignment(next);
+  };
+
+  const exportAlignmentChecklist = async () => {
+    const entries = Object.values(alignmentMap);
+    const lines = [
+      '| 路由 | 状态 | 备注 |',
+      '| --- | --- | --- |',
+      ...entries.map((item) => `| ${item.route} | ${item.status} | ${(item.note || '').replace(/\|/g, '/').replace(/\n/g, ' ')} |`)
+    ];
+    const markdown = lines.join('\n');
+    try {
+      await navigator.clipboard.writeText(markdown);
+    } catch {
+      undefined;
+    }
+    try {
+      const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'alignment-checklist.md';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch {
+      undefined;
+    }
+    setAlignExported(true);
+    setTimeout(() => setAlignExported(false), 1500);
   };
 
   if (!active) {
@@ -411,7 +502,90 @@ export function QaReviewHud({
         </div>
       </div>
 
-      {isComplete ? (
+      <div className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-m-inset p-1 text-sm">
+        <Button
+          type="button"
+          variant={hudMode === 'qa' ? 'outline' : 'ghost'}
+          size="sm"
+          data-testid="qa-mode-qa"
+          onClick={() => setHudMode('qa')}
+          className={`h-7 rounded-md font-medium ${hudMode === 'qa' ? 'border-m-border bg-m-surface text-m-primary shadow-sm' : 'text-m-secondary hover:text-m-primary'}`}
+        >
+          内部验收
+        </Button>
+        <Button
+          type="button"
+          variant={hudMode === 'align' ? 'outline' : 'ghost'}
+          size="sm"
+          data-testid="qa-mode-align"
+          onClick={() => setHudMode('align')}
+          className={`h-7 rounded-md font-medium ${hudMode === 'align' ? 'border-brand-border bg-m-surface text-brand shadow-sm' : 'text-m-secondary hover:text-m-primary'}`}
+        >
+          对客对齐
+        </Button>
+      </div>
+
+      {hudMode === 'align' ? (
+        <div data-testid="qa-align-panel" className="mb-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <span className="truncate font-medium text-m-primary">
+              {typeof window !== 'undefined' ? window.location.pathname || '/' : '/'}
+            </span>
+            <span className="shrink-0 rounded-full bg-m-inset px-2 py-0.5 text-11 text-m-secondary">
+              已标 {Object.keys(alignmentMap).length} 项
+            </span>
+          </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {ALIGNMENT_STATUSES.map((item) => {
+              const routeKey = typeof window !== 'undefined' ? window.location.pathname || '/' : '/';
+              const selected = alignmentMap[routeKey]?.status === item.value;
+              return (
+                <Button
+                  key={item.value}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid={item.testId}
+                  onClick={() => setCurrentAlignmentStatus(item.value)}
+                  className={`h-8 rounded-md border px-1 text-sm font-medium ${selected ? item.activeClass : 'border-m-border bg-m-surface text-m-primary hover:bg-m-inset'}`}
+                >
+                  {item.value}
+                </Button>
+              );
+            })}
+          </div>
+          <Textarea
+            data-testid="qa-align-note-textarea"
+            value={alignNote}
+            onChange={(e) => setAlignNote(e.target.value)}
+            rows={2}
+            placeholder="填写当前页面的简短调整备注"
+            className="rounded-md border-m-border bg-m-surface p-2 text-sm"
+          />
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="qa-align-save-btn"
+              onClick={saveCurrentAlignmentNote}
+              className="h-8 rounded-md border-m-border bg-m-surface px-3 text-sm text-m-primary hover:bg-m-inset"
+            >
+              保存备注
+            </Button>
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              data-testid="qa-align-export-btn"
+              onClick={exportAlignmentChecklist}
+              className="h-8 rounded-md bg-brand px-3 text-sm font-medium text-white hover:bg-brand-hover"
+            >
+              {alignExported ? '已导出' : '导出对齐清单'}
+            </Button>
+          </div>
+        </div>
+      ) : isComplete ? (
         <div data-testid="qa-complete-view" className="mb-3 space-y-3 rounded-xl border border-h5-success/30 bg-h5-success-soft/70 p-4 text-center">
           <div className="text-base font-semibold text-h5-success">
             验收完毕，{passedCount} 通过，{failedCount} 不通过
