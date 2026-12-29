@@ -317,6 +317,29 @@ export function extractSnapshotYaml(stdout, workDir, sinceMs = 0) {
   return { file: linked || '', yaml: '' };
 }
 
+async function clickButtonFresh(cli, pattern, stage, matcher = null) {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const freshSnap = await cli.snapshot();
+    const btn = matcher
+      ? matcher(freshSnap.refs.buttons)
+      : freshSnap.refs.buttons.find((b) => pattern.test(String(b.label || '').trim()));
+    if (!btn) {
+      return { clicked: false, btn: null, snap: freshSnap };
+    }
+    try {
+      await cli.click(btn.ref);
+      return { clicked: true, btn, snap: freshSnap };
+    } catch (err) {
+      const msg = String(err?.message || err);
+      if (attempt === 0 && /Ref\s+e\d+\s+not found/i.test(msg)) {
+        continue;
+      }
+      throw new Error(`${stage} click failed (label="${btn.label}" ref=${btn.ref}): ${msg}`);
+    }
+  }
+  return { clicked: false, btn: null, snap: await cli.snapshot() };
+}
+
 function runCommandAsync(cmd, args, cwd, timeoutMs = 30000) {
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -583,7 +606,7 @@ async function runEvaluation(args) {
       for (const item of uniqueLinks.slice(0, args.maxRoutes)) {
         const target = new URL(item.url, baseUrl).toString();
         await cli.goto(target);
-        const snap = await cli.snapshot();
+        let snap = await cli.snapshot();
         const fp = normalizeFingerprint(snap.yaml);
         const distinct = checkRouteNotFallback(item.cleanUrl, homeText, fp);
         record(`pc_route_ok:${item.cleanUrl}`, distinct, `label="${item.label}" distinct=${distinct}`);
@@ -592,15 +615,25 @@ async function runEvaluation(args) {
           const candidateTab = snap.refs.tabs.find((t) => !/^全部/.test(t.label));
           if (candidateTab) {
             filterTabChecked = true;
-            await cli.click(candidateTab.ref);
-            const afterSnap = await cli.snapshot();
-            record(`dynamic_filter_tab_switch:${item.cleanUrl}`, afterSnap.yaml.length > 0, `tab="${candidateTab.label}"`);
+            try {
+              await cli.click(candidateTab.ref);
+            } catch (err) {
+              if (/Ref\s+e\d+\s+not found/i.test(String(err?.message || err))) {
+                snap = await cli.snapshot();
+                const retryTab = snap.refs.tabs.find((t) => t.label === candidateTab.label)
+                  || snap.refs.tabs.find((t) => !/^全部/.test(t.label));
+                if (retryTab) await cli.click(retryTab.ref);
+              } else {
+                throw err;
+              }
+            }
+            snap = await cli.snapshot();
+            record(`dynamic_filter_tab_switch:${item.cleanUrl}`, snap.yaml.length > 0, `tab="${candidateTab.label}"`);
           }
         }
 
         if (!calendarChecked) {
           const calBtn = snap.refs.buttons.find((b) => /日历|calendar/i.test(b.label));
-          const listBtn = snap.refs.buttons.find((b) => /列表|list/i.test(b.label));
           if (calBtn) {
             calendarChecked = true;
             await cli.click(calBtn.ref);
@@ -608,15 +641,19 @@ async function runEvaluation(args) {
             await cli.screenshot(calShot);
             screenshots.push(calShot);
             record(`dynamic_calendar_toggle:${item.cleanUrl}`, true, `clicked="${calBtn.label}"`);
-            if (listBtn) await cli.click(listBtn.ref);
+            snap = await cli.snapshot();
+            const listBtn = snap.refs.buttons.find((b) => /列表|list/i.test(b.label));
+            if (listBtn) {
+              await cli.click(listBtn.ref);
+              snap = await cli.snapshot();
+            }
           }
         }
 
         let triedForm = false;
         if (!formSubmitChecked && item.cleanUrl !== '/approvals') {
-          const createBtn = snap.refs.buttons.find((b) => /新增|发起|登记|新建/.test(b.label));
-          if (createBtn) {
-            await cli.click(createBtn.ref);
+          const createAction = await clickButtonFresh(cli, /新增|发起|登记|新建/, 'form_open');
+          if (createAction.clicked) {
             const formSnap = await cli.snapshot();
             if (formSnap.refs.textboxes.length > 0) {
               triedForm = true;
@@ -657,7 +694,7 @@ async function runEvaluation(args) {
                 submitBtn = pickFormSubmitButton(activeFormSnap.refs.buttons);
               }
               if (submitBtn) {
-                await cli.click(submitBtn.ref);
+                await clickButtonFresh(cli, null, 'form_submit', pickFormSubmitButton);
                 const afterSubmitSnap = await cli.snapshot();
                 const submittedOk = afterSubmitSnap.yaml !== activeFormSnap.yaml;
                 record(`dynamic_form_submit:${item.cleanUrl}`, submittedOk, `submit="${submitBtn.label}"`);
@@ -671,19 +708,15 @@ async function runEvaluation(args) {
               } else {
                 record(`dynamic_form_open:${item.cleanUrl}`, true, `fields=${formSnap.refs.textboxes.length}`);
               }
-              const cancelBtn = activeFormSnap.refs.buttons.find((b) => /取消|关闭/.test(b.label))
-                || formSnap.refs.buttons.find((b) => /取消|关闭/.test(b.label));
-              if (cancelBtn) await cli.click(cancelBtn.ref).catch(() => {});
+              await clickButtonFresh(cli, /取消|关闭/, 'form_cancel').catch(() => {});
             }
           }
         }
 
         if (!detailWorkflowChecked && item.cleanUrl !== '/approvals') {
-          const currentSnap = triedForm ? await cli.snapshot() : snap;
-          const viewBtn = currentSnap.refs.buttons.find((b) => /^查看$/.test(b.label.trim()));
-          if (viewBtn) {
+          const viewAction = await clickButtonFresh(cli, /^查看$/, 'detail_open');
+          if (viewAction.clicked) {
             detailWorkflowChecked = true;
-            await cli.click(viewBtn.ref);
             const detailSnap = await cli.snapshot();
             const detailShot = path.join(outDir, `${args.label}-04-detail.png`);
             await cli.screenshot(detailShot);

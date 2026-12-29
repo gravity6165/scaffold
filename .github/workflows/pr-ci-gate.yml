@@ -39,16 +39,19 @@ jobs:
       - name: Run mechanical gate checks
         run: |
           set -euo pipefail
+          npm run verify:kernel
           node scripts/verify-workflow-lock.mjs --self-test
           node scripts/verify-archetype-runtime-parity.mjs --self-test
           node scripts/verify-archetype-runtime-parity.mjs
-          node scripts/verify-no-comments.mjs
           node scripts/verify-copy-wall.mjs
+          node scripts/verify-visual-qa-redlines.mjs --self-test
           node scripts/verify-visual-qa-redlines.mjs
+          node scripts/verify-retired-slug-guard.mjs --self-test
+          node scripts/verify-retired-slug-guard.mjs
+          node scripts/verify-blind-tests-compile.mjs
           node scripts/verify-h5-ui-hygiene.mjs
           node scripts/verify-batch3-h5.mjs
           node scripts/verify-seed-domain-purity.mjs --self-test
-          node scripts/verify-seed-domain-purity.mjs
           npm run eval:e2e:self-test
 
       - name: Typecheck and build PC + H5

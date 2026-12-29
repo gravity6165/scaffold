@@ -9,7 +9,10 @@ const DEFAULT_CEILINGS = [
   { file: 'scripts/compose/routes-and-tiles.mjs', maxLines: 300, kind: 'module', forbidImport: 'compose-from-blueprint' },
   { file: 'scripts/compose/acceptance-spec.mjs', maxLines: 300, kind: 'module', forbidImport: 'compose-from-blueprint' },
   { file: 'apps/pc-admin/src/components/runtime/universalSurfaceTypes.ts', maxLines: 180, kind: 'module', forbidImport: 'UniversalSurfaceEngine' },
-  { file: 'apps/pc-admin/src/components/runtime/BlueprintApprovalCenterPage.tsx', maxLines: 300, kind: 'module', forbidImport: 'UniversalSurfaceEngine' }
+  { file: 'apps/pc-admin/src/components/runtime/BlueprintApprovalCenterPage.tsx', maxLines: 300, kind: 'module', forbidImport: 'UniversalSurfaceEngine' },
+  { file: 'apps/pc-admin/src/components/runtime/listFilterHelpers.ts', maxLines: 300, kind: 'module', forbidImport: 'UniversalSurfaceEngine' },
+  { file: 'apps/pc-admin/src/components/runtime/BlueprintListFilterToolbar.tsx', maxLines: 300, kind: 'module', forbidImport: 'UniversalSurfaceEngine' },
+  { file: 'apps/h5-mobile/src/views/runtime/UniversalMobileEngine.tsx', maxLines: 4280, kind: 'monolith' }
 ];
 
 function parseArgValue(prefix) {
@@ -81,7 +84,7 @@ function checkBoundaries(root, ceilings) {
     const lines = countLines(content);
     stats.push({ file: rule.file, lines, maxLines: rule.maxLines });
     if (lines > rule.maxLines) {
-      errors.push(`CEILING EXCEEDED ${rule.file}: ${lines} > ${rule.maxLines} (+${lines - rule.maxLines})`);
+      errors.push(`CEILING EXCEEDED ${rule.file}: ${lines} > ${rule.maxLines} (+${lines - rule.maxLines}) — extract a sibling helper/component in the same directory instead of growing this file`);
     }
     if (rule.forbidImport) {
       const importRe = new RegExp(`from\\s+['"][^'"]*${rule.forbidImport}[^'"]*['"]`);

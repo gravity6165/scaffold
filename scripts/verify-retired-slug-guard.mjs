@@ -72,6 +72,36 @@ function collectTargetFiles(rootDir) {
   return files.sort();
 }
 
+export function checkActiveBlindTestsAgainstRetired(rootDir, retiredSlugs) {
+  const retiredSet = new Set((retiredSlugs || []).map((s) => String(s || '').trim().toLowerCase()).filter(Boolean));
+  const btDir = path.join(rootDir, 'overnight-lab', 'blind-tests');
+  if (!fs.existsSync(btDir) || retiredSet.size === 0) {
+    return [];
+  }
+  const errors = [];
+  for (const entry of fs.readdirSync(btDir).sort()) {
+    if (!entry.endsWith('.blueprint.json')) continue;
+    const fileSlug = entry.replace(/\.blueprint\.json$/i, '').toLowerCase();
+    if (retiredSet.has(fileSlug)) {
+      errors.push(
+        `overnight-lab/blind-tests/${entry} uses retired slug "${fileSlug}" from overnight-lab/used-domains.json — delete the old blueprint and rotate in a fresh domain`
+      );
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(fs.readFileSync(path.join(btDir, entry), 'utf8'));
+      const bpId = String(parsed?.id || '').trim().toLowerCase();
+      if (bpId && retiredSet.has(bpId)) {
+        errors.push(
+          `overnight-lab/blind-tests/${entry} declares retired id "${bpId}" from overnight-lab/used-domains.json — rotate in a fresh domain`
+        );
+      }
+    } catch {
+    }
+  }
+  return errors;
+}
+
 export function runRetiredSlugGuard(rootDir = ROOT) {
   const retiredSlugs = loadRetiredSlugs(rootDir);
   if (retiredSlugs.length === 0) {
@@ -87,6 +117,7 @@ export function runRetiredSlugGuard(rootDir = ROOT) {
       errors.push(`${rel}:${hit.line} hardcodes retired blueprint "${hit.slug}.blueprint.json"`);
     }
   }
+  errors.push(...checkActiveBlindTestsAgainstRetired(rootDir, retiredSlugs));
   const prCiPath = path.join(rootDir, '.github', 'workflows', 'pr-ci-gate.yml');
   if (!fs.existsSync(prCiPath)) {
     errors.push('.github/workflows/pr-ci-gate.yml is missing');
@@ -124,10 +155,26 @@ function runSelfTest() {
   const greenCiProbe = checkPrCiDynamicProbe(
     'BLUEPRINTS=(overnight-lab/blind-tests/*.blueprint.json)\nPROBE_BP="${BLUEPRINTS[0]}"\nnode scripts/instantiate-demo.mjs --blueprint "$PROBE_BP" --out /tmp/probe'
   );
+  const tmpDir = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'retired-slug-st-'));
+  let redActiveBlindOk = false;
+  let greenActiveBlindOk = false;
+  try {
+    const btTmp = path.join(tmpDir, 'overnight-lab', 'blind-tests');
+    fs.mkdirSync(btTmp, { recursive: true });
+    fs.writeFileSync(path.join(btTmp, 'agri-supply-trace.blueprint.json'), '{"id":"agri-supply-trace"}');
+    const redActive = checkActiveBlindTestsAgainstRetired(tmpDir, probeSlugs);
+    redActiveBlindOk = redActive.length === 1;
+    fs.unlinkSync(path.join(btTmp, 'agri-supply-trace.blueprint.json'));
+    fs.writeFileSync(path.join(btTmp, 'fresh-service.blueprint.json'), '{"id":"fresh-service"}');
+    const greenActive = checkActiveBlindTestsAgainstRetired(tmpDir, probeSlugs);
+    greenActiveBlindOk = greenActive.length === 0;
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
   const liveResult = runRetiredSlugGuard(ROOT);
-  const ok = redRetiredOk && greenRetiredOk && redCiProbe.ok === false && greenCiProbe.ok === true && liveResult.ok;
+  const ok = redRetiredOk && greenRetiredOk && redCiProbe.ok === false && greenCiProbe.ok === true && redActiveBlindOk && greenActiveBlindOk && liveResult.ok;
   console.log(
-    `${ok ? 'PASS' : 'FAIL'} verify-retired-slug-guard self-test (redSlug=${redRetiredOk} greenSlug=${greenRetiredOk} redCi=${!redCiProbe.ok} greenCi=${greenCiProbe.ok} live=${liveResult.ok})`
+    `${ok ? 'PASS' : 'FAIL'} verify-retired-slug-guard self-test (redSlug=${redRetiredOk} greenSlug=${greenRetiredOk} redCi=${!redCiProbe.ok} greenCi=${greenCiProbe.ok} redActiveBlind=${redActiveBlindOk} greenActiveBlind=${greenActiveBlindOk} live=${liveResult.ok})`
   );
   if (!liveResult.ok) {
     for (const err of liveResult.errors) {

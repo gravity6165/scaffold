@@ -34,7 +34,7 @@ import { CHART_SELECTION_GUIDE, selectChartTypeFromGuide } from '@/components/ch
 import formContainerThresholds from '@contracts/form-container-thresholds.json';
 
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -91,6 +91,12 @@ import {
 } from '@/components/ui/primitives';
 import { useToast } from '@/components/ui/ToastProvider';
 import { evaluateCondition, type ConditionExpr } from './evaluateCondition';
+import {
+  deriveListFilters,
+  matchesDateFilter,
+  type DateQuickRange
+} from './listFilterHelpers';
+import { BlueprintListFilterToolbar } from './BlueprintListFilterToolbar';
 import {
   ACTIVE_BLUEPRINT_BUNDLE,
   type ActiveBlueprintBundle,
@@ -1460,6 +1466,18 @@ function BlueprintEntityPageInner({
   const [activeRecordId, setActiveRecordId] = useState<string | null>(null);
   const [keyword, setKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState('__all__');
+  const [enumFilters, setEnumFilters] = useState<Record<string, string>>({});
+  const [dateQuickRange, setDateQuickRange] = useState<DateQuickRange>('__all__');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
+  useEffect(() => {
+    setEnumFilters({});
+    setDateQuickRange('__all__');
+    setDateFrom('');
+    setDateTo('');
+    setShowMoreFilters(false);
+  }, [entityKey]);
   const [selectedTreeId, setSelectedTreeId] = useState('__all__');
   const [treeSearch, setTreeSearch] = useState('');
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
@@ -1651,6 +1669,11 @@ function BlueprintEntityPageInner({
     [matchingPcRoute, surfaceEntry, entityKey, fieldSchemas.length, subTableSchemas.length]
   );
 
+  const derivedListFilters = useMemo(
+    () => deriveListFilters(fieldSchemas, rawRecords),
+    [fieldSchemas, rawRecords]
+  );
+
   const isTreeTopology = listArchetype === 'tree';
   const groupField = useMemo(() => resolveGroupField(rawRecords), [rawRecords]);
   const treeNodes = useMemo(
@@ -1709,6 +1732,23 @@ function BlueprintEntityPageInner({
       if (statusFilter !== '__all__' && String(row.status ?? '') !== statusFilter) {
         return false;
       }
+      for (const [filterKey, filterVal] of Object.entries(enumFilters)) {
+        if (filterVal && filterVal !== '__all__' && String(row[filterKey] ?? '').trim() !== filterVal) {
+          return false;
+        }
+      }
+      if (
+        derivedListFilters.primaryDate &&
+        !matchesDateFilter(
+          row[derivedListFilters.primaryDate.key],
+          dateQuickRange,
+          dateFrom,
+          dateTo,
+          derivedListFilters.primaryDate.anchorDate
+        )
+      ) {
+        return false;
+      }
       if (!q) {
         return true;
       }
@@ -1718,7 +1758,19 @@ function BlueprintEntityPageInner({
           : false
       );
     });
-  }, [rawRecords, isTreeTopology, selectedTreeId, groupField, statusFilter, keyword]);
+  }, [
+    rawRecords,
+    isTreeTopology,
+    selectedTreeId,
+    groupField,
+    statusFilter,
+    enumFilters,
+    derivedListFilters.primaryDate,
+    dateQuickRange,
+    dateFrom,
+    dateTo,
+    keyword
+  ]);
 
   const kpis = useMemo<KpiMetric[]>(() => {
     const statusBuckets = statusEnumOptions.slice(0, 2);
@@ -2843,22 +2895,60 @@ function BlueprintEntityPageInner({
     );
   }
 
+  const extraActiveFilterCount = useMemo(() => {
+    let count = 0;
+    for (const extra of derivedListFilters.extraEnums) {
+      const val = enumFilters[extra.key];
+      if (val && val !== '__all__') {
+        count += 1;
+      }
+    }
+    if (dateFrom || dateTo) {
+      count += 1;
+    }
+    return count;
+  }, [derivedListFilters.extraEnums, enumFilters, dateFrom, dateTo]);
+
+  const hasAnyActiveFilter =
+    keyword.trim().length > 0 ||
+    statusFilter !== '__all__' ||
+    dateQuickRange !== '__all__' ||
+    dateFrom.length > 0 ||
+    dateTo.length > 0 ||
+    Object.values(enumFilters).some((v) => v && v !== '__all__');
+
+  const handleResetFilters = () => {
+    setKeyword('');
+    setStatusFilter('__all__');
+    setEnumFilters({});
+    setDateQuickRange('__all__');
+    setDateFrom('');
+    setDateTo('');
+  };
+
   const filterToolbar = (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="w-56">
-        <Input
-          value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
-          placeholder={`搜索${entityLabel}`}
-        />
-      </div>
-      <SegmentedFilter
-        options={segmentedOptions}
-        value={statusFilter}
-        onChange={setStatusFilter}
-        ariaLabel="状态筛选"
-      />
-    </div>
+    <BlueprintListFilterToolbar
+      entityLabel={entityLabel}
+      keyword={keyword}
+      onKeywordChange={setKeyword}
+      segmentedOptions={segmentedOptions}
+      statusFilter={statusFilter}
+      onStatusFilterChange={setStatusFilter}
+      derivedListFilters={derivedListFilters}
+      enumFilters={enumFilters}
+      onEnumFilterChange={(key, value) => setEnumFilters((prev) => ({ ...prev, [key]: value }))}
+      dateQuickRange={dateQuickRange}
+      onDateQuickRangeChange={setDateQuickRange}
+      dateFrom={dateFrom}
+      onDateFromChange={setDateFrom}
+      dateTo={dateTo}
+      onDateToChange={setDateTo}
+      showMoreFilters={showMoreFilters}
+      onToggleMoreFilters={() => setShowMoreFilters((prev) => !prev)}
+      extraActiveFilterCount={extraActiveFilterCount}
+      hasAnyActiveFilter={hasAnyActiveFilter}
+      onResetFilters={handleResetFilters}
+    />
   );
 
   const tableNode = (

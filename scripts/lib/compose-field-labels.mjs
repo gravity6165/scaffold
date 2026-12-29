@@ -7,6 +7,8 @@ export const CHINESE_FIELD_LABELS = {
   petWeightKg: '宠物体重(kg)',
   dosageForm: '药品剂型',
   dailyRate: '日寄养费',
+  monthlyFee: '月服务费',
+  petId: '宠物档案',
   hourlyRate: '小时单价',
   serviceAreaSqm: '服务面积(㎡)',
   mileageKm: '行驶里程(km)',
@@ -583,6 +585,32 @@ export const CHINESE_FIELD_LABELS = {
 };
 
 export const FIELD_TOKEN_ZH_MAP = {
+  pet: '宠物',
+  monthly: '月度',
+  hourly: '小时',
+  weekly: '每周',
+  clinic: '门诊',
+  boarding: '寄养',
+  cage: '笼位',
+  breed: '品种',
+  species: '种类',
+  vaccine: '疫苗',
+  dosage: '剂量',
+  vet: '兽医',
+  bay: '工位',
+  rework: '返工',
+  waiver: '减免',
+  care: '照护',
+  caregiver: '护理员',
+  household: '家庭',
+  community: '社区',
+  dispatch: '派单',
+  fuel: '油量',
+  mileage: '里程',
+  labor: '工时',
+  insurer: '承保方',
+  accident: '事故',
+  fee: '费',
   id: 'ID',
   no: '编号',
   code: '编码',
@@ -957,7 +985,8 @@ export function tokenizeAndTranslateFieldKey(fieldKey) {
     const token = FIELD_TOKEN_ZH_MAP[part.toLowerCase()];
     if (token) mapped.push(token);
   }
-  return mapped.join('');
+  const joined = mapped.join('');
+  return hasCjk(joined) ? joined : '';
 }
 
 export function resolveFieldLabel(field, fieldKey) {
