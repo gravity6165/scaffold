@@ -1,0 +1,116 @@
+{
+  "schemaVersion": "2.1.0",
+  "blueprintId": "insurance-helpdesk",
+  "requiresLedger": false,
+  "evidenceSources": [
+    {
+      "sourceId": "EV-IH-01",
+      "kind": "domain_sop",
+      "reference": "综合险企客服工单标准作业流程（会话AI识别 -> 6字段单列抽屉复核建单 -> 多部门协办 -> 客服回访归档 -> 领导督办升级）"
+    },
+    {
+      "sourceId": "EV-IH-02",
+      "kind": "regulatory_standard",
+      "reference": "保险消保投诉闭环与SLA时效管理指引（强制回访满意度、升级审批留痕与只读审计）"
+    },
+    {
+      "sourceId": "EV-IH-03",
+      "kind": "non_erp_invariant",
+      "reference": "domain.requiresLedger=false 非ERP客服工单域约束（严禁引入库存流水/总账分录）"
+    }
+  ],
+  "policyRules": [
+    {
+      "ruleId": "POL-IH-DRAWER-01",
+      "title": "快捷建单6字段严格单列抽屉规则",
+      "affectedEntities": [
+        "quick_service_ticket",
+        "chat_session"
+      ],
+      "ruleSummary": "quick_service_ticket 固定 6 个核心字段（policyId/ticketCategory/urgencyLevel/assignedDeptId/issueSummary/expectedDueAt），PC端严格以单列抽屉展示复核。"
+    },
+    {
+      "ruleId": "POL-IH-CALLBACK-01",
+      "title": "综合工单强制回访归档规则",
+      "affectedEntities": [
+        "service_ticket",
+        "ticket_sla_rule"
+      ],
+      "ruleSummary": "service_ticket 部门办结进入 pending_callback，须由客服坐席填写 callbackRating（1-5星）后方可流转至 archived。"
+    },
+    {
+      "ruleId": "POL-IH-PROOF-01",
+      "title": "综合协办工单聊天记录凭证必传规则",
+      "affectedEntities": [
+        "service_ticket"
+      ],
+      "ruleSummary": "service_ticket 提交派发前须至少上传 1 份 chatTranscriptProof 聊天记录或证明材料。"
+    },
+    {
+      "ruleId": "POL-IH-SUPERVISION-01",
+      "title": "领导升级审批隔离规则",
+      "affectedEntities": [
+        "ticket_supervision"
+      ],
+      "ruleSummary": "涉及监管投诉升级或通融特批的督办单须进入 pending_approval，在审批中心由主管或消保专员批准并写入审计日志。"
+    }
+  ],
+  "referenceOracleRules": [
+    {
+      "entity": "quick_service_ticket",
+      "ledgerEffect": "none",
+      "invariants": [
+        "fields.length == 6 and drawer defaultColumns == 1"
+      ]
+    },
+    {
+      "entity": "service_ticket",
+      "ledgerEffect": "none",
+      "invariants": [
+        "chatTranscriptProof.length >= 1 before post",
+        "transition to archived requires pending_callback and callbackRating in 1..5"
+      ]
+    },
+    {
+      "entity": "ticket_supervision",
+      "ledgerEffect": "none",
+      "invariants": [
+        "approve and reject restricted to service_supervisor and compliance_officer in approval center"
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "sampleId": "SMP-IH-01",
+      "description": "车险理赔进度争议AI识别建单样本",
+      "docType": "quick_service_ticket",
+      "docNo": "QST-20261229-001",
+      "ticketCategory": "理赔争议",
+      "urgencyLevel": "加急"
+    },
+    {
+      "sampleId": "SMP-IH-02",
+      "description": "寿险保全退保跨部门协办与回访归档样本",
+      "docType": "service_ticket",
+      "docNo": "SVT-20261229-001",
+      "ticketCategory": "保全变更",
+      "callbackRating": 5
+    }
+  ],
+  "hiddenBlindScenarios": [
+    {
+      "scenarioId": "BLIND-IH-01",
+      "invariant": "综合协办工单未传凭证禁止派发",
+      "title": "缺失聊天记录凭证拦截派发",
+      "setup": "cs_agent 创建 service_ticket，chatTranscriptProof 为空，尝试执行 post。",
+      "expectedOutcome": "硬拦截 post 操作并提示上传至少 1 份聊天记录或证明材料。"
+    },
+    {
+      "scenarioId": "BLIND-IH-02",
+      "invariant": "部门办结不可跳过回访直接归档",
+      "title": "跳过回访直达归档被状态机拦截",
+      "setup": "dept_specialist 在 in_progress 状态尝试直接流转至 archived。",
+      "expectedOutcome": "状态机拒绝非法转移，必须先 resolve 至 pending_callback 再由客服完成回访归档。"
+    }
+  ]
+}
