@@ -2315,7 +2315,7 @@ function BlueprintEntityPageInner({
               返回
             </Button>
           }
-          errorBanner={errorBannerNode}
+          errorBanner={undefined}
           footerLeft={<Button onClick={backToList}>取消</Button>}
           footerActions={
             <>

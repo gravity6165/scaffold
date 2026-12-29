@@ -50,7 +50,7 @@ if (isSelfTest) {
   if (checkPcEngine('function BlueprintApprovalCenterPage() {}').length === 0) process.exit(1);
   if (checkInstantiateMeta('function instantiate() {}').length === 0) process.exit(1);
   if (checkInstantiateMeta("function writeBlueprintLayoutMetadata(){} function pickBrandColor(){} icon: '/favicon.svg'").length === 0) process.exit(1);
-  const realPc = fs.readFileSync(path.join(root, 'apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx'), 'utf8');
+  const realPc = fs.readFileSync(path.join(root, 'apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'apps/pc-admin/src/components/runtime/BlueprintApprovalCenterPage.tsx'), 'utf8');
   const realInst = fs.readFileSync(path.join(root, 'scripts/instantiate-demo.mjs'), 'utf8');
   const errs = [...checkPcEngine(realPc), ...checkInstantiateMeta(realInst)];
   if (errs.length > 0) {
@@ -61,7 +61,7 @@ if (isSelfTest) {
   process.exit(0);
 }
 
-const realPc = fs.readFileSync(path.join(root, 'apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx'), 'utf8');
+const realPc = fs.readFileSync(path.join(root, 'apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'apps/pc-admin/src/components/runtime/BlueprintApprovalCenterPage.tsx'), 'utf8');
 const realInst = fs.readFileSync(path.join(root, 'scripts/instantiate-demo.mjs'), 'utf8');
 const errors = [...checkPcEngine(realPc), ...checkInstantiateMeta(realInst)];
 if (errors.length > 0) {
