@@ -497,6 +497,9 @@ function partitionWizardSteps(
 
 function isEntityExplicitWizard(entity: BlueprintEntitySchema): boolean {
   const raw = entity as unknown as Record<string, unknown>;
+  if (raw.hasConditionalBranch === true) {
+    return true;
+  }
   const templateId = String(raw.templateId ?? '').trim().toUpperCase();
   const archetype = String(raw.formArchetype ?? raw.archetype ?? '').trim().toLowerCase();
   return templateId === 'TPL-30' || archetype === 'step-wizard';
@@ -549,6 +552,42 @@ function inferEntitiesFromBundle(bundle: ActiveBlueprintBundleInput): BlueprintE
       : [];
   const seed = bundle.initialSeed ?? {};
   const entityMap = new Map<string, BlueprintEntitySchema>();
+  const surfaceList = Array.isArray(bundle.surfaceManifest) ? (bundle.surfaceManifest as unknown[]) : [];
+  for (const rawEntry of surfaceList) {
+    if (!isRecord(rawEntry)) continue;
+    const key = String(rawEntry.entityId ?? rawEntry.id ?? '').trim();
+    if (!key) continue;
+    const prev = entityMap.get(key);
+    const isH5Entry = String(rawEntry.surface ?? '') === 'h5';
+    if (prev && !isH5Entry && prev.subTables && prev.subTables.length > 0 && prev.hasConditionalBranch) {
+      continue;
+    }
+    const fields = normalizeFieldList(rawEntry.fields);
+    const subTables = Array.isArray(rawEntry.subTables) && rawEntry.subTables.length > 0
+      ? (rawEntry.subTables as BlueprintEntitySchema['subTables'])
+      : prev?.subTables;
+    const attachments = Array.isArray(rawEntry.attachments) && rawEntry.attachments.length > 0
+      ? (rawEntry.attachments as BlueprintEntitySchema['attachments'])
+      : prev?.attachments;
+    const hasBranch = rawEntry.hasConditionalBranch === true || prev?.hasConditionalBranch === true;
+    const formArchetype = typeof rawEntry.formArchetype === 'string' && rawEntry.formArchetype
+      ? rawEntry.formArchetype
+      : (prev?.formArchetype ?? (hasBranch ? 'step-wizard' : undefined));
+    entityMap.set(key, {
+      key,
+      id: key,
+      label: String(rawEntry.entityLabel ?? labels[key] ?? prev?.label ?? key).trim(),
+      codePrefix: prev?.codePrefix ?? key.toUpperCase().slice(0, 4),
+      topology: typeof rawEntry.topology === 'string' ? rawEntry.topology : prev?.topology,
+      temporalMode: typeof rawEntry.temporalMode === 'string' ? rawEntry.temporalMode : prev?.temporalMode,
+      hasConditionalBranch: hasBranch,
+      formArchetype,
+      templateId: hasBranch || formArchetype === 'step-wizard' ? 'TPL-30' : prev?.templateId,
+      fields: fields.length > 0 ? fields : (prev?.fields ?? []),
+      attachments,
+      subTables
+    });
+  }
 
   for (const raw of manifestEntities) {
     if (!isRecord(raw)) {
@@ -563,9 +602,29 @@ function inferEntitiesFromBundle(bundle: ActiveBlueprintBundleInput): BlueprintE
     const attachments = Array.isArray(raw.attachments)
       ? (raw.attachments as BlueprintEntitySchema['attachments'])
       : undefined;
-    const subTables = Array.isArray(raw.subTables)
+    const rawLineItems = raw.lineItems;
+    const derivedLineItemSubTables: BlueprintEntitySchema['subTables'] = Array.isArray(rawLineItems)
+      ? (rawLineItems as unknown[])
+          .filter(isRecord)
+          .map((item, idx) => ({
+            id: String(item.id ?? item.entity ?? item.name ?? `line_items_${idx + 1}`).trim(),
+            name: String(item.name ?? item.entity ?? `明细项${idx + 1}`).trim(),
+            label: String(item.label ?? item.title ?? item.name ?? '明细行').trim(),
+            fields: normalizeFieldList(item.fields ?? item.columns)
+          }))
+      : isRecord(rawLineItems)
+        ? [
+            {
+              id: String(rawLineItems.id ?? rawLineItems.entity ?? rawLineItems.name ?? 'line_items').trim(),
+              name: String(rawLineItems.name ?? rawLineItems.entity ?? '明细行').trim(),
+              label: String(rawLineItems.label ?? rawLineItems.title ?? '明细行').trim(),
+              fields: normalizeFieldList(rawLineItems.fields ?? rawLineItems.columns)
+            }
+          ]
+        : undefined;
+    const subTables = Array.isArray(raw.subTables) && raw.subTables.length > 0
       ? (raw.subTables as BlueprintEntitySchema['subTables'])
-      : undefined;
+      : derivedLineItemSubTables;
     entityMap.set(key, {
       key,
       id: key,
@@ -574,6 +633,9 @@ function inferEntitiesFromBundle(bundle: ActiveBlueprintBundleInput): BlueprintE
       topology: typeof raw.topology === 'string' ? raw.topology : undefined,
       temporalMode: typeof raw.temporalMode === 'string' ? raw.temporalMode : undefined,
       initialStatus: typeof raw.initialStatus === 'string' ? raw.initialStatus : undefined,
+      hasConditionalBranch: raw.hasConditionalBranch === true,
+      formArchetype: typeof raw.formArchetype === 'string' ? raw.formArchetype : (raw.hasConditionalBranch === true ? 'step-wizard' : undefined),
+      templateId: typeof raw.templateId === 'string' ? raw.templateId : (raw.hasConditionalBranch === true ? 'TPL-30' : undefined),
       fields,
       attachments,
       subTables
@@ -754,7 +816,7 @@ function resolveTiles(
     if (!isRecord(raw)) {
       continue;
     }
-    const id = String(raw.id ?? raw.key ?? raw.entityKey ?? '').trim();
+    const id = String(raw.id ?? raw.tileId ?? raw.key ?? raw.entityKey ?? raw.targetEntity ?? '').trim();
     const entityKey = String(raw.entityKey ?? raw.entity ?? raw.targetEntity ?? id).trim();
     const rawLabel = String(raw.label ?? raw.title ?? raw.name ?? '').trim();
     const label = rawLabel && rawLabel !== entityKey ? rawLabel : entityLabels[entityKey] || rawLabel || entityKey;
@@ -762,17 +824,20 @@ function resolveTiles(
       continue;
     }
     const resolvedLabel = label || entityKey;
-    const category =
-      typeof raw.category === 'string' && raw.category.trim()
-        ? raw.category.trim()
-        : inferTileCategory(entityKey, resolvedLabel);
+    const rawCat = typeof raw.category === 'string' && raw.category.trim()
+      ? raw.category.trim()
+      : (typeof raw.group === 'string' && raw.group.trim() ? raw.group.trim() : '');
+    const category = rawCat || inferTileCategory(entityKey, resolvedLabel);
+    const rawRoute = typeof raw.route === 'string' && raw.route.trim()
+      ? raw.route.trim()
+      : (typeof raw.targetRoute === 'string' && raw.targetRoute.trim() ? raw.targetRoute.trim() : undefined);
     tiles.push({
       id,
       label: resolvedLabel,
       shortLabel: deriveShortTileLabel(resolvedLabel, raw.shortLabel),
       entityKey,
       category,
-      route: typeof raw.route === 'string' ? raw.route : undefined
+      route: rawRoute
     });
   }
 
@@ -3171,13 +3236,22 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
   const syncBrowserUrl = useCallback((nextTab: L1TabKey, nextL2: L2ViewState) => {
     if (typeof window === 'undefined') return;
     const nextPath = buildH5Path(nextTab, nextL2);
-    const current = window.location.pathname.replace(/\/+$/, '') || '/';
-    if (current !== nextPath) {
-      try {
-        window.history.pushState(null, '', nextPath);
-      } catch {
+    const nextSegments = nextPath.split('/').filter(Boolean);
+    const useHash = nextSegments.length >= 2 || window.location.pathname.includes('/h5/') || window.location.hash.startsWith('#/');
+    try {
+      if (useHash) {
+        const nextHash = `#${nextPath}`;
+        if (window.location.hash !== nextHash) {
+          window.history.pushState(null, '', `${window.location.pathname}${window.location.search}${nextHash}`);
+        }
         return;
       }
+      const current = window.location.pathname.replace(/\/+$/, '') || '/';
+      if (current !== nextPath) {
+        window.history.pushState(null, '', nextPath);
+      }
+    } catch {
+      return;
     }
   }, []);
 

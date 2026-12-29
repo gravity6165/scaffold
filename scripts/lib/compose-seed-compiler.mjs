@@ -56,7 +56,7 @@ export function inferFieldTypeFromName(name) {
   if ((lower.endsWith('currency') || lower.endsWith('ccy')) && !/(?:amount|amt|cost|price|diff|refundable|fee|tax|balance|debit|credit)/.test(lower)) {
     return 'string';
   }
-  if (/(?:^|_)(?:qty|quantity|count|sec|secs|second|seconds|minutes|minute|amount|amt|rate|pct|percent|cost|price|hours|grams|weight|kcal|rating|version|versionno|lockversion|level|days|temp|offset|deductible|threshold|score|sizekb|age|capacity|capacityah|volumecbm|voltagev)$/i.test(raw) || /(?:Qty|Quantity|Count|Sec|Secs|Second|Seconds|Minutes|Minute|Amount|Amt|Rate|Pct|Percent|Cost|Price|Hours|Grams|Weight|Kcal|Rating|Version|VersionNo|LockVersion|Level|Days|Temp|Offset|Deductible|Threshold|Score|SizeKb|Age|Capacity|CapacityAh|VolumeCbm|VoltageV)$/.test(raw) || /(?:amount|amt|cost|price|diff|refundable|fee|debit|credit)(?:order|base|quote|settlement)?ccy$/i.test(raw)) {
+  if (/(?:^|_)(?:qty|quantity|count|sec|secs|second|seconds|minutes|minute|amount|amt|rate|pct|percent|cost|price|hours|grams|weight|kcal|rating|version|versionno|lockversion|level|days|temp|offset|deductible|threshold|score|sizekb|age|capacity|capacityah|volumecbm|voltagev|sqm|m2|km|mg|kg|visits)$/i.test(raw) || /(?:Qty|Quantity|Count|Sec|Secs|Second|Seconds|Minutes|Minute|Amount|Amt|Rate|Pct|Percent|Cost|Price|Hours|Grams|Weight|Kcal|Rating|Version|VersionNo|LockVersion|Level|Days|Temp|Offset|Deductible|Threshold|Score|SizeKb|Age|Capacity|CapacityAh|VolumeCbm|VoltageV|Sqm|M2|Km|Mg|Kg|Visits)$/.test(raw) || /(?:amount|amt|cost|price|diff|refundable|fee|debit|credit)(?:order|base|quote|settlement)?ccy$/i.test(raw)) {
     return 'number';
   }
   if (/total[a-z0-9_]*(?:sec|secs|second|seconds|minutes|minute)$/i.test(raw)) {
@@ -71,7 +71,7 @@ export function inferFieldTypeFromName(name) {
   if (lower.endsWith('date') || lower === 'effectivefrom' || lower === 'effectiveto') {
     return 'date';
   }
-  if (lower.includes('qty') || lower.includes('count') || lower.includes('amount') || lower.includes('price') || lower.includes('rate') || lower.includes('hours') || lower.includes('grams') || lower.includes('weight') || lower.includes('kcal') || lower.includes('rating') || lower.includes('version') || lower.includes('level') || lower.includes('days') || lower.includes('temp') || lower.includes('offset') || lower.includes('deductible') || lower.includes('threshold') || lower.includes('percent') || lower.includes('pct') || lower.includes('cost') || lower.includes('score') || lower.includes('sizekb') || lower.includes('age')) {
+  if (lower.includes('qty') || lower.includes('count') || lower.includes('amount') || lower.includes('price') || lower.includes('rate') || lower.includes('hours') || lower.includes('grams') || lower.includes('weight') || lower.includes('kcal') || lower.includes('rating') || lower.includes('version') || lower.includes('level') || lower.includes('days') || lower.includes('temp') || lower.includes('offset') || lower.includes('deductible') || lower.includes('threshold') || lower.includes('percent') || lower.includes('pct') || lower.includes('cost') || lower.includes('score') || lower.includes('sizekb')) {
     return 'number';
   }
   return 'string';
@@ -395,7 +395,7 @@ const DEFAULT_SEED_POOLS = {
   paymentMethods: ['对公银行转账', '承兑汇票', '银企直连', '企业网银'],
   notificationChannels: ['短信通知', '微信服务号', '电话回访', '站内消息'],
   addresses: ['上海市静安区南京西路1266号', '北京市朝阳区建国路88号', '深圳市南山区科技园南区12号', '杭州市西湖区文三路259号', '苏州市工业园区苏州大道东388号', '广州市天河区珠江新城华夏路16号'],
-  diagnosisCodes: ['J18.9 肺炎', 'K35.8 急性阑尾炎', 'O82.0 剖宫产术', 'S06.0 轻微脑震荡', 'M51.2 腰椎间盘突出', 'I10 原发性高血压'],
+  diagnosisCodes: ['J18.9 肺炎', 'K35.8 急性阑尾炎', 'J06.9 急性上呼吸道感染', 'S06.0 轻微脑震荡', 'M51.2 腰椎间盘突出', 'I10 原发性高血压'],
   questionCategories: ['过敏与忌口', '口味偏好', '分娩与恢复', '喂养计划', '作息与加餐'],
   answerValues: ['无明确食物过敏', '偏好清淡少油少盐', '顺产产后第3天', '纯母乳喂养需催乳汤', '晚间需要温热加餐'],
   dietaryDefectReasons: ['外包装轻微破损', '实测温度略高', '批次效期不足三分之二', '外观色泽不符合一级标准', '数量短缺待补发'],
@@ -456,7 +456,7 @@ function detectDomainKind(blueprint) {
   if (/(?:insur|claim|policy)/i.test(probe)) {
     return 'insurance';
   }
-  if (/(?:retail|supermarket|grocery|store|pos|mart|shop|超市|零售|门店|便利店|商超)/i.test(probe)) {
+  if (/(?:retail|supermarket|grocery|store|pos|mart|shop|超市|零售|门店|便利店|商超)/i.test(probe) && !/(?:auto.?service|car.?repair|auto.?repair|pet.?clinic|vet|boarding|home.?care|housekeep|汽修|汽车快修|美容养护|宠物医院|寄养|家政|保洁|居家照护)/i.test(probe)) {
     return 'retail';
   }
   if (/(?:agri|agricultur|farm|crop|seed|fertiliz|pesticide|农资|农业|种植|产地|粮油|果蔬)/i.test(probe)) {
@@ -644,6 +644,9 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     }
     if (lower.includes('taxrate')) {
       return rowIndex % 2 === 0 ? 0.13 : 0.06;
+    }
+    if (/(?:daily|hourly|nightly|monthly|unit|room|cage|bed|service|labor)rate/i.test(lower)) {
+      return 80 + (h % 20) * 15;
     }
     if (lower.includes('rate')) {
       return Number((0.6 + (h % 40) * 0.01).toFixed(2));
@@ -1044,7 +1047,7 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     return pickFromPool(sitePool, rowIndex, '华南研发中心');
   }
   if (lower.includes('diagnosis')) {
-    return pickFromPool(DEFAULT_SEED_POOLS.diagnosisCodes, rowIndex, 'O82.0 剖宫产术');
+    return pickFromPool(DEFAULT_SEED_POOLS.diagnosisCodes, rowIndex, 'J06.9 急性上呼吸道感染');
   }
   if (lower.includes('questioncategory')) {
     return pickFromPool(DEFAULT_SEED_POOLS.questionCategories, rowIndex, '口味偏好');
@@ -1072,8 +1075,40 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   if (lower.includes('relationtype')) {
     return pickFromPool(DEFAULT_SEED_POOLS.relations, rowIndex, '本人');
   }
+  if (lower === 'species' || lower.endsWith('species')) {
+    return ['犬类', '猫类', '异宠'][rowIndex % 3];
+  }
+  if (lower.includes('breed')) {
+    return ['金毛寻回犬', '英国短毛猫', '柯基犬', '布偶猫', '泰迪犬'][rowIndex % 5];
+  }
+  if (lower.includes('dosageform')) {
+    return ['片剂', '口服液', '注射液', '外用滴剂'][rowIndex % 4];
+  }
+  if (lower.includes('platenumber') || lower === 'plate') {
+    return ['沪A·82K19', '京B·63M08', '粤B·91D52', '浙A·37H64', '苏E·54N21'][rowIndex % 5];
+  }
+  if (lower.includes('brandmodel')) {
+    return ['比亚迪宋PLUS', '丰田凯美瑞', '特斯拉Model Y', '大众迈腾', '理想L7'][rowIndex % 5];
+  }
+  if (lower.includes('visittype')) {
+    return ['初诊检查', '疫苗接种', '复诊换药', '术后复查'][rowIndex % 4];
+  }
+  if (lower.includes('scheduledslot')) {
+    return ['上午 09:00-11:00', '下午 14:00-16:00', '傍晚 17:00-19:00'][rowIndex % 3];
+  }
+  if (lower.includes('maintenancepackage')) {
+    return ['全合成小保养套餐', '深度积碳清洗套餐', '四轮定位与刹车养护', '空调系统杀菌保养'][rowIndex % 4];
+  }
+  if (lower.includes('accidentarea')) {
+    return ['前保险杠及左翼子板', '右侧车门及后视镜', '后备箱盖及后包围'][rowIndex % 3];
+  }
+  if (lower.includes('feedingplan')) {
+    return ['早晚各一顿低敏处方粮', '定时定量幼宠营养餐', '术后流食分三次喂养'][rowIndex % 3];
+  }
   if (lower.includes('spec')) {
-    const specPool = isAgriDomain ? DEFAULT_SEED_POOLS.agriSpecs : DEFAULT_SEED_POOLS.erpSpecs;
+    const specPool = isAgriDomain
+      ? DEFAULT_SEED_POOLS.agriSpecs
+      : (isErpDomain ? DEFAULT_SEED_POOLS.erpSpecs : ['标准型-A', '增强型-B', '通用型-C', '适配款-D']);
     return pickFromPool(specPool, rowIndex, specPool[0]);
   }
   if (lower.includes('bin')) {
@@ -1188,8 +1223,10 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
     if (/company|org|vendor|supplier|contractor|corp|agency|dept|department|school|hospital|hotel|firm|court/.test(lower)) {
       return orgNames[rowIndex % orgNames.length];
     }
-    const labelZh = resolveSeedFieldLabel(norm, name).replace(/名称$/g, '').trim() || '业务事项';
-    return `${qualifiers[rowIndex % qualifiers.length]}${labelZh}（#${String(idx).padStart(2, '0')}）`;
+    const labelZh = resolveSeedFieldLabel(norm, name).replace(/名称$/g, '').trim();
+    const cleanEntityName = labelZh && labelZh !== '业务事项' ? labelZh : '标准服务方案';
+    const tierTags = ['标准版', '进阶版', '尊享版', '常规项', '专项项', '优先项'];
+    return `${tierTags[rowIndex % tierTags.length]}${cleanEntityName}`;
   }
   if (/(?:remark|note|notes|memo|comment|备注)/i.test(name)) {
     return pickFromPool(isDietaryDomain ? DEFAULT_SEED_POOLS.notes : DEFAULT_SEED_POOLS.neutralNotes, rowIndex, isDietaryDomain ? '已与产妇及家属确认无误' : '已完成信息核验');
@@ -1215,8 +1252,12 @@ function defaultValueForField(field, entityId, rowIndex, smStates, seedContext =
   const resolvedFallbackLabel = /[\u4e00-\u9fff]/.test(String(fieldLabel || ''))
     ? String(fieldLabel).replace(/\s+/g, '')
     : (resolveSeedFieldLabel(norm, name) || '').replace(/\s+/g, '');
-  const cleanLabel = /[\u4e00-\u9fff]/.test(resolvedFallbackLabel) ? resolvedFallbackLabel : '业务项';
-  return `${cleanLabel}-${String(idx).padStart(2, '0')}`;
+  if (/[\u4e00-\u9fff]/.test(resolvedFallbackLabel) && !['业务项', '业务事项'].includes(resolvedFallbackLabel)) {
+    const shortPrefix = ['常规', '专项', '加急', '标准', '定制', '复核'][rowIndex % 6];
+    return `${shortPrefix}${resolvedFallbackLabel}`;
+  }
+  const fallbackDescriptors = ['常规标准', '优先处理', '专项核验', '周期巡检', '复核归档', '现场确认'];
+  return fallbackDescriptors[rowIndex % fallbackDescriptors.length];
 }
 
 function defaultAttachmentType(acceptedTypes, attIdx) {
@@ -1672,7 +1713,14 @@ export function generateSeedData(blueprint) {
     const temporalMode = entity && typeof entity.temporalMode === 'string' ? entity.temporalMode.trim() : '';
     const isTree = topology === 'tree';
     const isEffectiveDated = topology === 'effective-dated' || temporalMode === 'effective-dated' || temporalMode === 'versioned';
-    const subTables = entity && Array.isArray(entity.subTables) ? entity.subTables : [];
+    const rawLineItems = entity && entity.lineItems;
+    const subTables = entity && Array.isArray(entity.subTables) && entity.subTables.length > 0
+      ? entity.subTables
+      : (Array.isArray(rawLineItems)
+        ? rawLineItems
+        : (rawLineItems && typeof rawLineItems === 'object'
+          ? [{ id: rawLineItems.id || rawLineItems.entity || rawLineItems.name || 'line_items', name: rawLineItems.name || rawLineItems.entity || '明细行', fields: rawLineItems.fields || rawLineItems.columns || [] }]
+          : []));
     const attachments = entity && Array.isArray(entity.attachments) ? entity.attachments : [];
     const treeParentField = (entity && entity.treeConfig && typeof entity.treeConfig.parentField === 'string')
       ? entity.treeConfig.parentField.trim()

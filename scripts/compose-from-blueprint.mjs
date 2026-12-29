@@ -115,11 +115,35 @@ function normalizeSurfaceField(field) {
   return entry;
 }
 
-function normalizeSurfaceSubTables(subTables) {
-  if (!Array.isArray(subTables)) {
+function resolveEntitySubTables(entity) {
+  if (!entity || typeof entity !== 'object') {
     return [];
   }
-  return subTables.map((st) => {
+  if (Array.isArray(entity.subTables) && entity.subTables.length > 0) {
+    return entity.subTables;
+  }
+  const li = entity.lineItems;
+  if (Array.isArray(li)) {
+    return li;
+  }
+  if (li && typeof li === 'object') {
+    return [{ id: li.id || li.entity || li.name || 'line_items', name: li.name || li.entity || '明细行', label: li.label || li.title || '明细行', fields: li.fields || li.columns || [] }];
+  }
+  return [];
+}
+
+function normalizeSurfaceSubTables(subTables, lineItems) {
+  const list = Array.isArray(subTables) && subTables.length > 0
+    ? subTables
+    : (Array.isArray(lineItems)
+      ? lineItems
+      : (lineItems && typeof lineItems === 'object'
+        ? [{ id: lineItems.id || lineItems.entity || lineItems.name || 'line_items', name: lineItems.name || lineItems.entity || '明细行', label: lineItems.label || lineItems.title || '明细行', fields: lineItems.fields || lineItems.columns || [] }]
+        : []));
+  if (!Array.isArray(list)) {
+    return [];
+  }
+  return list.map((st) => {
     if (!st || typeof st !== 'object') {
       const subId = String(st || '').trim();
       return { id: subId, name: subId, label: subId, fields: [], columns: [] };
@@ -329,7 +353,7 @@ function generateTypesTs(blueprint) {
         emittedKeys.add('versionHistory');
       }
     }
-    const subTables = entity && Array.isArray(entity.subTables) ? entity.subTables : [];
+    const subTables = resolveEntitySubTables(entity);
     for (const subTable of subTables) {
       const subKey = typeof subTable === 'string'
         ? subTable.trim()
@@ -428,7 +452,7 @@ function generateEnumsTs(blueprint) {
         fieldMap[key] = resolveFieldLabel(field, key);
       }
     }
-    const subTables = entity && Array.isArray(entity.subTables) ? entity.subTables : [];
+    const subTables = resolveEntitySubTables(entity);
     for (const subTable of subTables) {
       const subKey = typeof subTable === 'string'
         ? subTable.trim()
@@ -1058,7 +1082,9 @@ export function compileBlueprintV2({ root, blueprintPath, outDir, checkOnly = fa
       topology: ent.topology || '1:1',
       temporalMode: ent.temporalMode || 'none',
       fields: entFields,
-      subTables: normalizeSurfaceSubTables(ent.subTables),
+      hasConditionalBranch: ent.hasConditionalBranch === true,
+      formArchetype: ent.formArchetype || (ent.hasConditionalBranch === true || String(b?.templateCapability || '') === 'step-wizard' ? 'step-wizard' : undefined),
+      subTables: normalizeSurfaceSubTables(ent.subTables, ent.lineItems),
       attachments: Array.isArray(ent.attachments) ? ent.attachments : [],
       when: ent.when || null,
       lockedShellPath: resolveShellPath(b, 'pc')
@@ -1076,7 +1102,9 @@ export function compileBlueprintV2({ root, blueprintPath, outDir, checkOnly = fa
       topology: ent.topology || '1:1',
       temporalMode: ent.temporalMode || 'none',
       fields: entFields,
-      subTables: normalizeSurfaceSubTables(ent.subTables),
+      hasConditionalBranch: ent.hasConditionalBranch === true,
+      formArchetype: ent.formArchetype || (ent.hasConditionalBranch === true || String(b?.templateCapability || '') === 'step-wizard' ? 'step-wizard' : undefined),
+      subTables: normalizeSurfaceSubTables(ent.subTables, ent.lineItems),
       attachments: Array.isArray(ent.attachments) ? ent.attachments : [],
       when: ent.when || null,
       lockedShellPath: resolveShellPath(b, 'h5')

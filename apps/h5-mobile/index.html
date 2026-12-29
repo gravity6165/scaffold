@@ -6,6 +6,27 @@
     <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <title>智链移动端演示</title>
+    <script>
+      (function () {
+        var p = window.location.pathname || '/';
+        if (p.indexOf('/assets/') !== -1 || /\.[^/]+$/.test(p)) return;
+        var h5Idx = p.indexOf('/h5/');
+        if (h5Idx !== -1) {
+          var base = p.slice(0, h5Idx + 4);
+          var sub = p.slice(h5Idx + 3);
+          var subSegs = sub.split('/').filter(Boolean);
+          if (subSegs.length >= 2) {
+            window.location.replace(base + '#' + sub + (window.location.search || ''));
+          }
+          return;
+        }
+        if (/\/h5\/?$/.test(p)) return;
+        var segs = p.split('/').filter(Boolean);
+        if (segs.length >= 2) {
+          window.location.replace('/#' + p + (window.location.search || ''));
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

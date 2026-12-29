@@ -21,7 +21,7 @@ export function normalizeFingerprint(text) {
 export function detectInstanceDomain(hintText) {
   const probe = String(hintText || '').toLowerCase();
   if (/(?:postpartum|dietary|diet|meal|maternal|月子|膳食)/.test(probe)) return 'dietary';
-  if (/(?:retail|supermarket|grocery|store|pos|mart|shop|超市|零售|门店|便利店|商超)/.test(probe)) return 'retail';
+  if (/(?:retail|supermarket|grocery|store|pos|mart|shop|超市|零售|门店|便利店|商超)/.test(probe) && !/(?:auto.?service|car.?repair|auto.?repair|pet.?clinic|vet|boarding|home.?care|housekeep|汽修|汽车快修|美容养护|宠物医院|寄养|家政|保洁|居家照护)/.test(probe)) return 'retail';
   if (/(?:agri|agricultur|farm|crop|seed|fertiliz|pesticide|农资|农业|种植|产地|粮油|果蔬)/.test(probe)) return 'agri';
   if (/(?:insur|claim|policy|保险|理赔|保单)/.test(probe)) return 'insurance';
   if (/(?:\bsrm\b|supplier.?rel|supplier.?portal|rfq|sourcing|vendor.?score|供应商协同|寻源|询报价|招投标|供方)/.test(probe)) return 'srm';
@@ -89,6 +89,12 @@ export function checkSeedInvariants(seedObj, domainKind = 'general', options = {
         }
         if (typeof fv === 'string' && /^[a-z][a-zA-Z0-9]*-\d{2}$/.test(fv)) {
           errors.push(`raw_camel_fallback_value:${entityId}[${i}]:${fk}=${fv}`);
+        }
+        if (typeof fv === 'string' && /^[\u4e00-\u9fff]{1,12}-0[1-9]$/.test(fv.trim())) {
+          errors.push(`fake_zh_enum_suffix:${entityId}[${i}]:${fk}=${fv}`);
+        }
+        if (typeof fv === 'string' && /(?:华东业务事项|华北业务事项|华南业务事项|业务项-\d{2})/.test(fv)) {
+          errors.push(`generic_placeholder_leak:${entityId}[${i}]:${fk}=${fv}`);
         }
       }
       const serialized = JSON.stringify(r);

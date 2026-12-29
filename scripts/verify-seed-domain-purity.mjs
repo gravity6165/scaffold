@@ -148,8 +148,27 @@ function runSelfTest() {
   const fieldSpecRed = !hasCjk(resolveFieldLabel({ name: 'unmappedCustomXyz' }, 'unmappedCustomXyz'));
   const fieldSpecGreen = hasCjk(resolveFieldLabel({ name: 'unmappedCustomXyz', label: '自定义业务项' }, 'unmappedCustomXyz'));
   const fieldSpecLabelOk = fieldSpecRed && fieldSpecGreen;
-  const passed = redOk && greenOk && forbiddenOk && insOk && domainOk && fieldTypeOk && camelFallbackOk && fieldSpecLabelOk;
-  console.log(`${passed ? 'PASS' : 'FAIL'} seed-domain-purity self-test (red=${redOk} green=${greenOk} forbidden=${forbiddenOk} ins=${insOk} domain=${domainOk} fieldType=${fieldTypeOk} camelFallback=${camelFallbackOk} fieldSpecLabel=${fieldSpecLabelOk})`);
+  const fakeZhEnumRed = checkSeedInvariants({ visit: [{ visitType: '拜访类型-01' }] }, 'general').some((e) => e.includes('fake_zh_enum_suffix'));
+  const placeholderRed = checkSeedInvariants({ order: [{ itemName: '华东业务事项（#01）' }] }, 'general').some((e) => e.includes('generic_placeholder_leak'));
+  const serviceDomainOk = detectInstanceDomain('auto-service-shop 汽车快修与美容养护门店系统') === 'general'
+    && inferFieldTypeFromName('dosageForm') === 'string'
+    && inferFieldTypeFromName('maintenancePackage') === 'string'
+    && inferFieldTypeFromName('mileageKm') === 'number'
+    && inferFieldTypeFromName('serviceAreaSqm') === 'number'
+    && !resolveFieldLabel('plateNumber', 'plateNumber').includes('餐盘')
+    && !resolveFieldLabel('intakeCategory', 'intakeCategory').includes('进食');
+  const serviceMiniSeed = generateSeedData({
+    slug: 'pet-clinic-test',
+    name: '宠物医院测试',
+    entities: [{ id: 'pet_record', name: '宠物档案', fields: ['species', 'dailyRate', 'visitType'] }]
+  });
+  const serviceRow = Array.isArray(serviceMiniSeed.pet_record) ? serviceMiniSeed.pet_record[0] : null;
+  const serviceSeedOk = Boolean(serviceRow)
+    && !String(serviceRow.species || '').includes('500g')
+    && Number(serviceRow.dailyRate) >= 50
+    && !/-[0-9]{2}$/.test(String(serviceRow.visitType || ''));
+  const passed = redOk && greenOk && forbiddenOk && insOk && domainOk && fieldTypeOk && camelFallbackOk && fieldSpecLabelOk && fakeZhEnumRed && placeholderRed && serviceDomainOk && serviceSeedOk;
+  console.log(`${passed ? 'PASS' : 'FAIL'} seed-domain-purity self-test (red=${redOk} green=${greenOk} forbidden=${forbiddenOk} ins=${insOk} domain=${domainOk} fieldType=${fieldTypeOk} camelFallback=${camelFallbackOk} fieldSpecLabel=${fieldSpecLabelOk} fakeZhEnumRed=${fakeZhEnumRed} placeholderRed=${placeholderRed} serviceDomain=${serviceDomainOk} serviceSeed=${serviceSeedOk})`);
   process.exit(passed ? 0 : 1);
 }
 
