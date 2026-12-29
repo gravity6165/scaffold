@@ -10,6 +10,12 @@ import {
   checkRuntimeRbacSource,
   checkStateMachineReachability
 } from './verify-formal-invariants.mjs';
+import {
+  buildGapReport,
+  createGapEntry,
+  parseJsonCliFlags,
+  writeGapReport
+} from './lib/gate-gap-report.mjs';
 
 const root = process.cwd();
 const args = process.argv.slice(2);
@@ -17,6 +23,7 @@ const runSelfTest = args.includes('--self-test') || args.includes('--benchmark')
 const skipMissingDist = args.includes('--skip-missing-dist');
 const outIdx = args.indexOf('--out');
 const outFile = outIdx >= 0 ? args[outIdx + 1] : null;
+const { jsonStdout, jsonOut } = parseJsonCliFlags(args);
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -553,9 +560,48 @@ async function runBaselineAudit() {
     scorecards: allCards
   };
 
+  const criticGaps = [];
+  for (const s of failed) {
+    for (const f of s.findings || []) {
+      criticGaps.push(
+        createGapEntry({
+          gate: 'run-autonomous-critic',
+          type: 'failed',
+          location: f.route ? `${s.target} (${f.route})` : String(s.target),
+          check: String(f.rule || 'critic-rule'),
+          status: 'suspected_bug',
+          detail: `${f.selector || ''}: ${f.reason || ''}`.trim()
+        })
+      );
+    }
+  }
+  const gapReport = buildGapReport({
+    tool: 'run-autonomous-critic',
+    mode: 'baseline',
+    results: allCards.map((c) => ({
+      gate: String(c.target),
+      status: c.status === 'PASS' ? 'passed' : 'failed',
+      findingsCount: (c.findings || []).length
+    })),
+    gaps: criticGaps,
+    meta: {
+      staticPassed: report.staticPassed,
+      staticTargets: report.staticTargets,
+      domPassed: report.domPassed,
+      domTargets: report.domTargets
+    }
+  });
+  report.gapReport = gapReport;
+
   if (outFile) {
     fs.mkdirSync(path.dirname(path.resolve(root, outFile)), { recursive: true });
     fs.writeFileSync(path.resolve(root, outFile), JSON.stringify(report, null, 2) + '\n', 'utf8');
+  }
+  const gapJson = writeGapReport(gapReport, jsonOut);
+  if (jsonStdout) {
+    process.stdout.write(gapJson);
+    if (failed.length > 0) process.exit(1);
+    return;
   }
   console.log(
     `CRITIC BASELINE ${report.status}: static=${report.staticPassed}/${report.staticTargets}, liveDom=${report.domPassed}/${report.domTargets} (${domCards.map((d) => d.target).join(', ')})`
