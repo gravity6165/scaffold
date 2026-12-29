@@ -237,8 +237,8 @@ export function validateOverlayLayout(layout, thresholds = FORM_THRESHOLDS) {
       errors.push(`drawer_columns_expected_${thresholds.drawer.defaultColumns}_got_${cols}`);
     }
   } else if (layout.formArchetype === 'modal') {
-    if (cols < 1 || cols > 2) {
-      errors.push(`modal_columns_expected_1_to_2_got_${cols}`);
+    if (cols !== thresholds.modal.defaultColumns) {
+      errors.push(`modal_columns_expected_${thresholds.modal.defaultColumns}_got_${cols}`);
     }
   }
   return { ok: errors.length === 0, errors };
@@ -1089,9 +1089,10 @@ function runSelfTest(args) {
     { name: 'parseEvalJson extracts playwright-cli Result JSON', ok: parseEvalJson('### Result\n"{\"found\":true,\"columnCount\":1}"')?.found === true },
     { name: 'parseEvalJson ignores trailing Ran Playwright code js fence', ok: parseEvalJson('### Result\n"{\"headerTitle\":\"线束APS排产\"}"\n### Ran Playwright code\n```js\nawait page.evaluate("() => ({})");\n```')?.headerTitle === '线束APS排产' },
     { name: 'RED overlay validator rejects 2-column drawer', ok: validateOverlayLayout({ found: true, formArchetype: 'drawer', liveListBehind: true, backdropTranslucent: true, columnCount: 2 }).ok === false },
-    { name: 'RED overlay validator rejects missing live list behind backdrop', ok: validateOverlayLayout({ found: true, formArchetype: 'modal', liveListBehind: false, backdropTranslucent: true, columnCount: 2 }).ok === false },
+    { name: 'RED overlay validator rejects 2-column modal', ok: validateOverlayLayout({ found: true, formArchetype: 'modal', liveListBehind: true, backdropTranslucent: true, columnCount: 2 }).ok === false },
+    { name: 'RED overlay validator rejects missing live list behind backdrop', ok: validateOverlayLayout({ found: true, formArchetype: 'modal', liveListBehind: false, backdropTranslucent: true, columnCount: 1 }).ok === false },
     { name: 'GREEN overlay validator accepts 1-column drawer over live list', ok: validateOverlayLayout({ found: true, formArchetype: 'drawer', liveListBehind: true, backdropTranslucent: true, columnCount: 1 }).ok === true },
-    { name: 'GREEN overlay validator accepts 2-column modal over live list', ok: validateOverlayLayout({ found: true, formArchetype: 'modal', liveListBehind: true, backdropTranslucent: true, columnCount: 2 }).ok === true },
+    { name: 'GREEN overlay validator accepts 1-column modal over live list', ok: validateOverlayLayout({ found: true, formArchetype: 'modal', liveListBehind: true, backdropTranslucent: true, columnCount: 1 }).ok === true },
     { name: 'extractSnapshotYaml reads inline fenced yaml', ok: extractSnapshotYaml('### Snapshot\n```yaml\n- link "工作台" [ref=e1]:\n  - /url: /dashboard/\n```', '/tmp').yaml.includes('/dashboard/') },
     { name: 'extractSnapshotYaml reads raw accessibility yaml', ok: extractSnapshotYaml('- link "首页" [ref=e1]:\n  - /url: /home/', '/tmp').yaml.includes('/home/') },
     { name: 'RED h5 pre-audit catches empty activity and raw camel keys', ok: validateH5PreAudit({ headerTitle: '汽车线束离散制造有限产能排产与急单插单系统', headerOverflow: true, workbenchText: '动态数 0 当前暂无操作记录', approvalText: '发起人：系统用户 receiptNo callOrderNo waveNo 常规业务流转审批申请', l2TabBarVisible: true }).ok === false },

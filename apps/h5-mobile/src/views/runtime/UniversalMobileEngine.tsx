@@ -1903,28 +1903,26 @@ function BlueprintEntityDualTabScreen({
               className="h-9 text-[13px]"
             />
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1">
-              <label className="text-[12px] font-medium text-[var(--m-text-primary)]">规格型号</label>
-              <Input
-                data-testid="detail-draft-spec"
-                value={detailDraft.spec}
-                onChange={(e) => setDetailDraft((prev) => ({ ...prev, spec: e.target.value }))}
-                placeholder="例如：800V 屏蔽"
-                className="h-9 text-[13px]"
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-[12px] font-medium text-[var(--m-text-primary)]">数量</label>
-              <Input
-                data-testid="detail-draft-qty"
-                type="number"
-                value={detailDraft.qty}
-                onChange={(e) => setDetailDraft((prev) => ({ ...prev, qty: e.target.value }))}
-                placeholder="1"
-                className="h-9 text-[13px]"
-              />
-            </div>
+          <div className="space-y-1">
+            <label className="text-[12px] font-medium text-[var(--m-text-primary)]">规格型号</label>
+            <Input
+              data-testid="detail-draft-spec"
+              value={detailDraft.spec}
+              onChange={(e) => setDetailDraft((prev) => ({ ...prev, spec: e.target.value }))}
+              placeholder="例如：800V 屏蔽"
+              className="h-9 text-[13px]"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[12px] font-medium text-[var(--m-text-primary)]">数量</label>
+            <Input
+              data-testid="detail-draft-qty"
+              type="number"
+              value={detailDraft.qty}
+              onChange={(e) => setDetailDraft((prev) => ({ ...prev, qty: e.target.value }))}
+              placeholder="1"
+              className="h-9 text-[13px]"
+            />
           </div>
           <div className="space-y-1">
             <label className="text-[12px] font-medium text-[var(--m-text-primary)]">备注</label>

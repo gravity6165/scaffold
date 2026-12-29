@@ -1,13 +1,11 @@
 {
   "modal": {
     "maxFields": 4,
-    "singleColumnMaxFields": 2,
-    "twoColumnMinFields": 3,
-    "twoColumnMaxFields": 4,
+    "defaultColumns": 1,
+    "singleColumnMaxFields": 4,
     "requireTranslucentBackdrop": true,
     "closeButton": "icon-only-x",
-    "maxWidthSingleColPx": 460,
-    "maxWidthTwoColPx": 600
+    "maxWidthPx": 460
   },
   "drawer": {
     "minFields": 5,

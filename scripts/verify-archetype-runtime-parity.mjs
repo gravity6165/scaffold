@@ -123,14 +123,24 @@ export function checkArchetypeRuntimeParity({
   return errors;
 }
 
-export function checkFormContainerSingleSource(pcEngineSrc) {
+export function checkFormContainerSingleSource(pcEngineSrc, thresholds) {
   const errors = [];
+  const contract = thresholds ?? JSON.parse(fs.readFileSync(path.join(root, 'contracts/form-container-thresholds.json'), 'utf8'));
+  if (!contract?.modal || contract.modal.defaultColumns !== 1) {
+    errors.push(`contracts/form-container-thresholds.json must enforce modal.defaultColumns === 1 (got ${contract?.modal?.defaultColumns})`);
+  }
+  if (!contract?.drawer || contract.drawer.defaultColumns !== 1) {
+    errors.push(`contracts/form-container-thresholds.json must enforce drawer.defaultColumns === 1 (got ${contract?.drawer?.defaultColumns})`);
+  }
+  if ('twoColumnMinFields' in (contract?.modal || {}) || 'twoColumnMaxFields' in (contract?.modal || {}) || 'maxWidthTwoColPx' in (contract?.modal || {})) {
+    errors.push('contracts/form-container-thresholds.json must not declare multi-column modal thresholds');
+  }
   if (!pcEngineSrc.includes("'@contracts/form-container-thresholds.json'") && !pcEngineSrc.includes('"@contracts/form-container-thresholds.json"')) {
     errors.push('UniversalSurfaceEngine.tsx must import @contracts/form-container-thresholds.json');
   }
   const requiredRefs = [
     'modal.maxFields',
-    'modal.singleColumnMaxFields',
+    'modal.defaultColumns',
     'drawer.minFields',
     'drawer.maxFields',
     'drawer.defaultColumns',
@@ -276,11 +286,19 @@ function runSelfTest() {
     failures.push('Hardcoded form container threshold negative fixture was NOT caught');
   }
 
+  const twoColModalErrs = checkFormContainerSingleSource(data.pcEngineSrc, {
+    modal: { maxFields: 4, defaultColumns: 2 },
+    drawer: { minFields: 5, maxFields: 6, defaultColumns: 1 }
+  });
+  if (!twoColModalErrs.some((e) => e.includes('modal.defaultColumns === 1'))) {
+    failures.push('Multi-column modal contract negative fixture was NOT caught');
+  }
+
   if (failures.length > 0) {
     console.error(`verify-archetype-runtime-parity SELF-TEST FAILED:\n- ${failures.join('\n- ')}`);
     process.exit(1);
   }
-  console.log('verify-archetype-runtime-parity SELF-TEST OK (6/6 red caught including unregistered alias & renderer mismatch, 2/2 green passed including declared alias)');
+  console.log('verify-archetype-runtime-parity SELF-TEST OK (7/7 red caught including multi-column modal contract, 2/2 green passed including declared alias)');
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
