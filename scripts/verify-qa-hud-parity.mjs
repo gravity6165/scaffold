@@ -73,7 +73,13 @@ const REQUIRED_TOKENS = [
   '不通过',
   '待验收',
   '验收完毕',
-  'origX -'
+  'origX -',
+  '对客对齐',
+  '保留',
+  '修改',
+  '删除',
+  '待定',
+  '导出对齐清单'
 ];
 
 export function checkParity(
@@ -117,7 +123,7 @@ const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve
 if (isMain) {
   if (process.argv.includes('--self-test')) {
     const validSnippet =
-      "<div data-testid=\"qa-review-hud\" /><div data-testid=\"qa-hud-drag-handle\" /><button data-testid=\"qa-hud-reset\" />status !== 'pass' 已通过 不通过 待验收 验收完毕 origX - dx";
+      "<div data-testid=\"qa-review-hud\" /><div data-testid=\"qa-hud-drag-handle\" /><button data-testid=\"qa-hud-reset\" />status !== 'pass' 已通过 不通过 待验收 验收完毕 origX - dx 对客对齐 保留 修改 删除 待定 导出对齐清单";
     const validStorage =
       "manifestState: 'demo_factory_pc_qa_manifest_state', inbox: 'demo_factory_pc_qa_inbox'";
     const volatileStorageV7 =
@@ -133,14 +139,28 @@ if (isMain) {
       { pc: true, h5: true }
     );
     const missingDoneRes = checkParity(
-      "<div data-testid=\"qa-review-hud\" /><div data-testid=\"qa-hud-drag-handle\" /><button data-testid=\"qa-hud-reset\" />status !== 'pass' 已通过 不通过 待验收 origX - dx",
+      "<div data-testid=\"qa-review-hud\" /><div data-testid=\"qa-hud-drag-handle\" /><button data-testid=\"qa-hud-reset\" />status !== 'pass' 已通过 不通过 待验收 origX - dx 对客对齐 保留 修改 删除 待定 导出对齐清单",
       validSnippet,
       validStorage,
       validStorage,
       { pc: true, h5: true }
     );
+    const missingAlignExportRes = checkParity(
+      "<div data-testid=\"qa-review-hud\" /><div data-testid=\"qa-hud-drag-handle\" /><button data-testid=\"qa-hud-reset\" />status !== 'pass' 已通过 不通过 待验收 验收完毕 origX - dx 对客对齐 保留 修改 删除 待定",
+      validSnippet,
+      validStorage,
+      validStorage,
+      { pc: true, h5: true }
+    );
+    const missingAlignStatusRes = checkParity(
+      validSnippet,
+      "<div data-testid=\"qa-review-hud\" /><div data-testid=\"qa-hud-drag-handle\" /><button data-testid=\"qa-hud-reset\" />status !== 'pass' 已通过 不通过 待验收 验收完毕 origX - dx 对客对齐 保留 修改 待定 导出对齐清单",
+      validStorage,
+      validStorage,
+      { pc: true, h5: true }
+    );
     const missingSkipPassRes = checkParity(
-      '<div data-testid="qa-review-hud" /><div data-testid="qa-hud-drag-handle" /><button data-testid="qa-hud-reset" />已通过 不通过 待验收 验收完毕 origX - dx',
+      '<div data-testid="qa-review-hud" /><div data-testid="qa-hud-drag-handle" /><button data-testid="qa-hud-reset" />已通过 不通过 待验收 验收完毕 origX - dx 对客对齐 保留 修改 删除 待定 导出对齐清单',
       validSnippet,
       validStorage,
       validStorage,
@@ -185,6 +205,8 @@ if (isMain) {
     if (
       asymmetricRes.missingInH5.length === 0 ||
       !missingDoneRes.missingTokensInPc.includes('验收完毕') ||
+      !missingAlignExportRes.missingTokensInPc.includes('导出对齐清单') ||
+      !missingAlignStatusRes.missingTokensInH5.includes('删除') ||
       !missingSkipPassRes.hudErrors.some((e) => e.includes("status !== 'pass'")) ||
       !overviewRes.hudErrors.some((e) => e.includes('qa-hud-overview')) ||
       !grabCounterRes.hudErrors.some((e) => e.includes('cursor-grab')) ||
@@ -197,6 +219,8 @@ if (isMain) {
       console.error('SELF-TEST FAILED: verify-qa-hud-parity missed drift', {
         asymmetricRes,
         missingDoneRes,
+        missingAlignExportRes,
+        missingAlignStatusRes,
         missingSkipPassRes,
         overviewRes,
         grabCounterRes,
@@ -206,7 +230,7 @@ if (isMain) {
       });
       process.exit(1);
     }
-    console.log('SELF-TEST PASSED: verify-qa-hud-parity enforced stable unversioned localStorage keys, skip-passed guard, 验收完毕, zero qa-hud-overview, zero cursor-grab on counters, and PC+H5 parity');
+    console.log('SELF-TEST PASSED: verify-qa-hud-parity enforced stable unversioned localStorage keys, skip-passed guard, 验收完毕, customer alignment statuses, 导出对齐清单, zero qa-hud-overview, zero cursor-grab on counters, and PC+H5 parity');
     process.exit(0);
   }
 

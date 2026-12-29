@@ -120,6 +120,35 @@ export function checkArchetypeRuntimeParity({
   }
   const formErrors = checkFormContainerSingleSource(pcEngineSrc);
   errors.push(...formErrors);
+  const h5FormErrors = checkH5FormConditionParity(h5EngineSrc);
+  errors.push(...h5FormErrors);
+  return errors;
+}
+
+export function checkH5FormConditionParity(h5EngineSrc) {
+  const errors = [];
+  const hasValueImport = /import\s*\{[^}]*\bevaluateCondition\b[^}]*\}\s*from\s*['"]\.\/evaluateCondition['"]/.test(h5EngineSrc);
+  if (!hasValueImport) {
+    errors.push('UniversalMobileEngine.tsx must import evaluateCondition as a runtime value from ./evaluateCondition');
+  }
+  const evalCalls = countCallSites(h5EngineSrc, 'evaluateCondition');
+  if (evalCalls < 3) {
+    errors.push(`UniversalMobileEngine.tsx must call evaluateCondition() at >=3 sites for visibleWhen/requiredWhen/readOnlyWhen (found ${evalCalls})`);
+  }
+  for (const token of ['visibleWhen', 'requiredWhen', 'readOnlyWhen']) {
+    if (!h5EngineSrc.includes(token)) {
+      errors.push(`UniversalMobileEngine.tsx missing dynamic condition handling for "${token}"`);
+    }
+  }
+  if (!h5EngineSrc.includes('function hasConditionalBranch')) {
+    errors.push('UniversalMobileEngine.tsx missing hasConditionalBranch() helper');
+  }
+  if (!h5EngineSrc.includes("'step-wizard'") && !h5EngineSrc.includes('"step-wizard"')) {
+    errors.push('UniversalMobileEngine.tsx missing data-form-archetype="step-wizard" TPL-30 renderer');
+  }
+  if (!h5EngineSrc.includes('data-progressive-disclosure="collapsible"')) {
+    errors.push('UniversalMobileEngine.tsx missing data-progressive-disclosure="collapsible" for branchless long forms');
+  }
   return errors;
 }
 
@@ -134,6 +163,18 @@ export function checkFormContainerSingleSource(pcEngineSrc, thresholds) {
   }
   if ('twoColumnMinFields' in (contract?.modal || {}) || 'twoColumnMaxFields' in (contract?.modal || {}) || 'maxWidthTwoColPx' in (contract?.modal || {})) {
     errors.push('contracts/form-container-thresholds.json must not declare multi-column modal thresholds');
+  }
+  if (contract?.fullPageOrWizard?.wizardSwitchRule !== 'hasConditionalBranch') {
+    errors.push(`contracts/form-container-thresholds.json must set fullPageOrWizard.wizardSwitchRule === "hasConditionalBranch" (got ${contract?.fullPageOrWizard?.wizardSwitchRule})`);
+  }
+  if (contract?.h5LongFormBranchless !== 'same-page-collapsible') {
+    errors.push(`contracts/form-container-thresholds.json must set h5LongFormBranchless === "same-page-collapsible" (got ${contract?.h5LongFormBranchless})`);
+  }
+  if (contract?.h5ConditionalBranch !== 'step-wizard') {
+    errors.push(`contracts/form-container-thresholds.json must set h5ConditionalBranch === "step-wizard" (got ${contract?.h5ConditionalBranch})`);
+  }
+  if (contract?.pcTemplateSkeletonFreeze !== true) {
+    errors.push(`contracts/form-container-thresholds.json must set pcTemplateSkeletonFreeze === true (got ${contract?.pcTemplateSkeletonFreeze})`);
   }
   if (!pcEngineSrc.includes("'@contracts/form-container-thresholds.json'") && !pcEngineSrc.includes('"@contracts/form-container-thresholds.json"')) {
     errors.push('UniversalSurfaceEngine.tsx must import @contracts/form-container-thresholds.json');
@@ -294,11 +335,27 @@ function runSelfTest() {
     failures.push('Multi-column modal contract negative fixture was NOT caught');
   }
 
+  const missingWizardRuleErrs = checkFormContainerSingleSource(data.pcEngineSrc, {
+    modal: { maxFields: 4, defaultColumns: 1 },
+    drawer: { minFields: 5, maxFields: 6, defaultColumns: 1 },
+    fullPageOrWizard: { minFields: 7, wizardMinFields: 10 }
+  });
+  if (!missingWizardRuleErrs.some((e) => e.includes('wizardSwitchRule'))) {
+    failures.push('Missing wizardSwitchRule negative fixture was NOT caught');
+  }
+
+  const missingEvalH5Errs = checkH5FormConditionParity(
+    "import type { ConditionExpr } from './evaluateCondition'; export function X() { return null; }"
+  );
+  if (!missingEvalH5Errs.some((e) => e.includes('runtime value')) || !missingEvalH5Errs.some((e) => e.includes('step-wizard'))) {
+    failures.push('Type-only evaluateCondition / missing wizard H5 negative fixture was NOT caught');
+  }
+
   if (failures.length > 0) {
     console.error(`verify-archetype-runtime-parity SELF-TEST FAILED:\n- ${failures.join('\n- ')}`);
     process.exit(1);
   }
-  console.log('verify-archetype-runtime-parity SELF-TEST OK (7/7 red caught including multi-column modal contract, 2/2 green passed including declared alias)');
+  console.log('verify-archetype-runtime-parity SELF-TEST OK (9/9 red caught including multi-column modal & H5 condition/wizard parity, 2/2 green passed including declared alias)');
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;

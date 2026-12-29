@@ -35,7 +35,7 @@ import {
 import { MobileBottomSheet } from '../../components/mobile/overlays/MobileBottomSheet';
 import { DevicePreview } from '../../device';
 import { useH5Store, type ApprovalItem } from '../../store/h5Store';
-import type { ConditionExpr } from './evaluateCondition';
+import { evaluateCondition, type ConditionExpr } from './evaluateCondition';
 import {
   createBlueprintRuntimeStore,
   useBlueprintStore,
@@ -403,11 +403,175 @@ function normalizeRoles(rawRoles: readonly unknown[] | undefined): NormalizedRol
   return result.length > 0 ? result : [{ id: 'admin', label: '管理员' }];
 }
 
-function normalizeFieldList(rawFields: unknown): BlueprintFieldSchema[] {
+interface RuntimeFieldDescriptor extends BlueprintFieldSchema {
+  visibleWhen?: ConditionExpr;
+  requiredWhen?: ConditionExpr;
+  readOnlyWhen?: ConditionExpr;
+  stepGroup?: string | number;
+  conditionalSubTable?: string;
+}
+
+function asConditionExpr(value: unknown): ConditionExpr | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as ConditionExpr)
+    : undefined;
+}
+
+function extractConditionRefs(expr: ConditionExpr | undefined, acc: Set<string> = new Set()): Set<string> {
+  if (!expr || typeof expr !== 'object') {
+    return acc;
+  }
+  if ('all' in expr && Array.isArray(expr.all)) {
+    for (const child of expr.all) {
+      extractConditionRefs(child, acc);
+    }
+    return acc;
+  }
+  if ('any' in expr && Array.isArray(expr.any)) {
+    for (const child of expr.any) {
+      extractConditionRefs(child, acc);
+    }
+    return acc;
+  }
+  if ('not' in expr && expr.not) {
+    extractConditionRefs(expr.not, acc);
+    return acc;
+  }
+  if ('field' in expr && typeof expr.field === 'string' && expr.field.trim()) {
+    acc.add(expr.field.trim());
+  }
+  return acc;
+}
+
+function hasCrossFieldCondition(field: RuntimeFieldDescriptor): boolean {
+  const selfName = String(field.name ?? '').trim();
+  const refs = new Set<string>();
+  extractConditionRefs(field.visibleWhen ?? field.when, refs);
+  extractConditionRefs(field.requiredWhen, refs);
+  for (const ref of refs) {
+    if (ref !== selfName) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function hasConditionalBranch(fields: readonly RuntimeFieldDescriptor[]): boolean {
+  if (!Array.isArray(fields) || fields.length === 0) {
+    return false;
+  }
+  for (const field of fields) {
+    if (hasCrossFieldCondition(field)) {
+      return true;
+    }
+    if (field.stepGroup !== undefined && field.stepGroup !== null && String(field.stepGroup).trim() !== '') {
+      return true;
+    }
+    if (typeof field.conditionalSubTable === 'string' && field.conditionalSubTable.trim() !== '') {
+      return true;
+    }
+  }
+  return false;
+}
+
+function resolveFieldVisibility(field: RuntimeFieldDescriptor, formValues: Record<string, unknown>): boolean {
+  return evaluateCondition(field.visibleWhen ?? field.when, formValues);
+}
+
+function resolveFieldRequired(field: RuntimeFieldDescriptor, formValues: Record<string, unknown>): boolean {
+  if (field.requiredWhen !== undefined) {
+    return evaluateCondition(field.requiredWhen, formValues);
+  }
+  return Boolean(field.required);
+}
+
+function resolveFieldReadOnly(field: RuntimeFieldDescriptor, formValues: Record<string, unknown>): boolean {
+  if (field.readOnlyWhen !== undefined) {
+    return evaluateCondition(field.readOnlyWhen, formValues);
+  }
+  return false;
+}
+
+function getFieldOptionValue(opt: string | { label: string; value: string }): string {
+  return typeof opt === 'string' ? opt : opt.value;
+}
+
+function getFieldOptionLabel(opt: string | { label: string; value: string }): string {
+  return typeof opt === 'string' ? opt : opt.label;
+}
+
+function splitProgressiveFields(
+  visibleFields: readonly RuntimeFieldDescriptor[],
+  formValues: Record<string, unknown>
+): { primary: RuntimeFieldDescriptor[]; supplemental: RuntimeFieldDescriptor[] } {
+  if (visibleFields.length < 6) {
+    return { primary: [...visibleFields], supplemental: [] };
+  }
+  const primarySet = new Set<string>();
+  const requiredFields = visibleFields.filter((f) => resolveFieldRequired(f, formValues));
+  if (requiredFields.length > 0 && requiredFields.length <= 4) {
+    for (const f of requiredFields) {
+      primarySet.add(f.name);
+    }
+  }
+  for (const f of visibleFields) {
+    if (primarySet.size >= 4) {
+      break;
+    }
+    primarySet.add(f.name);
+  }
+  const primary: RuntimeFieldDescriptor[] = [];
+  const supplemental: RuntimeFieldDescriptor[] = [];
+  for (const f of visibleFields) {
+    if (primarySet.has(f.name)) {
+      primary.push(f);
+    } else {
+      supplemental.push(f);
+    }
+  }
+  return { primary, supplemental };
+}
+
+function partitionWizardSteps(
+  fields: readonly RuntimeFieldDescriptor[]
+): { step1: RuntimeFieldDescriptor[]; step2: RuntimeFieldDescriptor[] } {
+  const step1: RuntimeFieldDescriptor[] = [];
+  const step2: RuntimeFieldDescriptor[] = [];
+  for (const field of fields) {
+    const groupStr = field.stepGroup !== undefined && field.stepGroup !== null ? String(field.stepGroup).trim() : '';
+    if (groupStr === '2' || groupStr === 'detail' || groupStr === 'conditional') {
+      step2.push(field);
+    } else if (groupStr === '1' || groupStr === 'base') {
+      step1.push(field);
+    } else if (hasCrossFieldCondition(field) || (typeof field.conditionalSubTable === 'string' && field.conditionalSubTable.trim() !== '')) {
+      step2.push(field);
+    } else {
+      step1.push(field);
+    }
+  }
+  if (step1.length === 0 && step2.length > 0) {
+    const pivot = Math.max(1, Math.ceil(step2.length / 2));
+    return { step1: step2.slice(0, pivot), step2: step2.slice(pivot) };
+  }
+  if (step2.length === 0 && step1.length > 2) {
+    const pivot = Math.max(1, Math.ceil(step1.length / 2));
+    return { step1: step1.slice(0, pivot), step2: step1.slice(pivot) };
+  }
+  return { step1, step2 };
+}
+
+function isEntityExplicitWizard(entity: BlueprintEntitySchema): boolean {
+  const raw = entity as unknown as Record<string, unknown>;
+  const templateId = String(raw.templateId ?? '').trim().toUpperCase();
+  const archetype = String(raw.formArchetype ?? raw.archetype ?? '').trim().toLowerCase();
+  return templateId === 'TPL-30' || archetype === 'step-wizard';
+}
+
+function normalizeFieldList(rawFields: unknown): RuntimeFieldDescriptor[] {
   if (!Array.isArray(rawFields)) {
     return [];
   }
-  const fields: BlueprintFieldSchema[] = [];
+  const fields: RuntimeFieldDescriptor[] = [];
   for (const item of rawFields) {
     if (typeof item === 'string' && item.trim()) {
       const name = item.trim();
@@ -417,12 +581,22 @@ function normalizeFieldList(rawFields: unknown): BlueprintFieldSchema[] {
       if (!name) {
         continue;
       }
+      const whenExpr = asConditionExpr(item.when);
+      const visibleWhen = asConditionExpr(item.visibleWhen) ?? whenExpr;
+      const requiredWhen = asConditionExpr(item.requiredWhen);
+      const readOnlyWhen = asConditionExpr(item.readOnlyWhen);
       fields.push({
         name,
         label: String(item.label ?? name).trim(),
         type: typeof item.type === 'string' ? item.type : 'text',
         required: Boolean(item.required),
         defaultValue: item.defaultValue,
+        when: whenExpr,
+        visibleWhen,
+        requiredWhen,
+        readOnlyWhen,
+        stepGroup: typeof item.stepGroup === 'string' || typeof item.stepGroup === 'number' ? item.stepGroup : undefined,
+        conditionalSubTable: typeof item.conditionalSubTable === 'string' ? item.conditionalSubTable : undefined,
         options: Array.isArray(item.options)
           ? (item.options as Array<string | { label: string; value: string }>)
           : undefined
@@ -927,8 +1101,11 @@ function SchemaModeContent({
             type: f.type,
             required: f.required,
             defaultValue: f.defaultValue,
-            options: f.options
-          })),
+            options: f.options,
+            visibleWhen: f.visibleWhen,
+            requiredWhen: f.requiredWhen,
+            readOnlyWhen: f.readOnlyWhen
+          })) as BlueprintFieldSchema[],
           attachments: schema.attachments?.map((a) => ({
             id: a.key,
             name: a.label,
@@ -979,18 +1156,20 @@ function BlueprintEntityFormScreen({
 }) {
   const { showToast } = useMobileToast();
   const entityKey = String(entity.key ?? entity.id ?? '');
-  const fields = useMemo<BlueprintFieldSchema[]>(() => {
-    const raw = Array.isArray(entity.fields) ? entity.fields : [];
-    const normalized = raw.map((f) =>
-      typeof f === 'string' ? { name: f, label: f, type: 'text' } : f
-    );
+  const fields = useMemo<RuntimeFieldDescriptor[]>(() => {
+    const normalized = normalizeFieldList(entity.fields);
     return normalized.length > 0
       ? normalized
       : [{ name: 'title', label: '标题', type: 'text', required: true }];
   }, [entity.fields]);
   const attachments = useMemo(() => (Array.isArray(entity.attachments) ? entity.attachments : []), [entity.attachments]);
+  const isWizardMode = useMemo(
+    () => isEntityExplicitWizard(entity) || hasConditionalBranch(fields),
+    [entity, fields]
+  );
+  const wizardBuckets = useMemo(() => partitionWizardSteps(fields), [fields]);
 
-  const [values, setValues] = useState<Record<string, unknown>>(() => {
+  const computeInitialValues = useCallback(() => {
     const base: Record<string, unknown> = { ...(initialDraft ?? {}) };
     for (const f of fields) {
       if (base[f.name] === undefined && f.defaultValue !== undefined) {
@@ -998,9 +1177,64 @@ function BlueprintEntityFormScreen({
       }
     }
     return base;
-  });
+  }, [fields, initialDraft]);
+
+  const [values, setValues] = useState<Record<string, unknown>>(computeInitialValues);
   const [uploadedMap, setUploadedMap] = useState<Record<string, UniversalMobileAttachmentRecord[]>>({});
   const [errorMsg, setErrorMsg] = useState<string>('');
+  const [wizardStep, setWizardStep] = useState<number>(0);
+  const [supplementalOpen, setSupplementalOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    setValues(computeInitialValues());
+    setUploadedMap({});
+    setErrorMsg('');
+    setWizardStep(0);
+    setSupplementalOpen(false);
+  }, [entityKey, computeInitialValues]);
+
+  const visibleFields = useMemo(
+    () => fields.filter((f) => resolveFieldVisibility(f, values)),
+    [fields, values]
+  );
+  const step1VisibleFields = useMemo(
+    () => wizardBuckets.step1.filter((f) => resolveFieldVisibility(f, values)),
+    [wizardBuckets.step1, values]
+  );
+  const step2VisibleFields = useMemo(
+    () => wizardBuckets.step2.filter((f) => resolveFieldVisibility(f, values)),
+    [wizardBuckets.step2, values]
+  );
+  const progressiveSplit = useMemo(
+    () => splitProgressiveFields(visibleFields, values),
+    [visibleFields, values]
+  );
+  const hasEmptyRequiredInSupplemental = useMemo(
+    () =>
+      progressiveSplit.supplemental.some((f) => {
+        if (!resolveFieldRequired(f, values)) return false;
+        const val = values[f.name];
+        return val === undefined || val === null || String(val).trim() === '';
+      }),
+    [progressiveSplit.supplemental, values]
+  );
+  const isSupplementalExpanded = supplementalOpen || hasEmptyRequiredInSupplemental;
+
+  const validateFields = (targets: readonly RuntimeFieldDescriptor[]): boolean => {
+    for (const field of targets) {
+      if (!resolveFieldVisibility(field, values)) continue;
+      if (!resolveFieldRequired(field, values)) continue;
+      const val = values[field.name];
+      if (val === undefined || val === null || String(val).trim() === '') {
+        const lbl = resolveFieldLabel(field.name, entity, entityFieldLabels);
+        const msg = `请填写必填项：${lbl}`;
+        setErrorMsg(msg);
+        showToast(msg, 'warning');
+        return false;
+      }
+    }
+    return true;
+  };
 
   const handleUploadAttachment = (attId: string, attLabel: string) => {
     setUploadedMap((prev) => {
@@ -1015,7 +1249,26 @@ function BlueprintEntityFormScreen({
     setErrorMsg('');
   };
 
+  const handleNextStep = () => {
+    if (wizardStep === 0 && !validateFields(step1VisibleFields)) {
+      return;
+    }
+    if (wizardStep === 1 && !validateFields(step2VisibleFields)) {
+      return;
+    }
+    setErrorMsg('');
+    setWizardStep((prev) => Math.min(2, prev + 1));
+  };
+
+  const handlePrevStep = () => {
+    setErrorMsg('');
+    setWizardStep((prev) => Math.max(0, prev - 1));
+  };
+
   const handleSubmit = () => {
+    if (!validateFields(visibleFields)) {
+      return;
+    }
     const payload: Record<string, unknown> = { ...values };
     for (const att of attachments) {
       const list = uploadedMap[att.id] ?? [];
@@ -1028,17 +1281,191 @@ function BlueprintEntityFormScreen({
       return;
     }
     setErrorMsg('');
+    setWizardStep(0);
+    setSupplementalOpen(false);
     showToast(result.message, 'success');
     onSuccess(result.data);
   };
 
+  const renderFieldControl = (field: RuntimeFieldDescriptor) => {
+    const label = resolveFieldLabel(field.name, entity, entityFieldLabels);
+    const rawVal = values[field.name];
+    const strVal = rawVal === undefined || rawVal === null ? '' : String(rawVal);
+    const isRequired = resolveFieldRequired(field, values);
+    const isReadOnly = resolveFieldReadOnly(field, values);
+    const options = Array.isArray(field.options) ? field.options : [];
+
+    return (
+      <div key={field.name} data-field-name={field.name} className="space-y-1.5">
+        <div className="flex items-center justify-between text-[12px]">
+          <span className="font-medium text-[var(--m-text-primary)]">
+            {label}
+            {isRequired ? (
+              <span className="ml-1 text-[var(--h5-danger)]">*</span>
+            ) : null}
+          </span>
+        </div>
+        {field.type === 'select' && options.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {options.map((opt) => {
+              const optVal = getFieldOptionValue(opt);
+              const optLbl = getFieldOptionLabel(opt);
+              const active = strVal === optVal;
+              return (
+                <Button
+                  key={optVal}
+                  type="button"
+                  variant="ghost"
+                  disabled={isReadOnly}
+                  data-testid={`field-${field.name}-option-${optVal}`}
+                  onClick={() => {
+                    if (isReadOnly) return;
+                    setValues((prev) => ({ ...prev, [field.name]: optVal }));
+                    setErrorMsg('');
+                  }}
+                  className={cn(
+                    'h-9 rounded-md border px-3 text-[13px]',
+                    active
+                      ? 'border-[var(--brand-primary)] bg-[var(--brand-primary-soft)] font-semibold text-[var(--brand-primary)]'
+                      : 'border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[var(--m-text-secondary)]'
+                  )}
+                >
+                  {optLbl}
+                </Button>
+              );
+            })}
+          </div>
+        ) : field.type === 'textarea' ? (
+          <Textarea
+            data-testid={`field-${field.name}`}
+            value={strVal}
+            readOnly={isReadOnly}
+            disabled={isReadOnly}
+            onChange={(e) => {
+              if (isReadOnly) return;
+              setValues((prev) => ({ ...prev, [field.name]: e.target.value }));
+              setErrorMsg('');
+            }}
+            placeholder={`请输入${label}`}
+            className="min-h-[84px] resize-none border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[13px] text-[var(--m-text-primary)]"
+          />
+        ) : field.type === 'boolean' ? (
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { label: '是', val: true },
+              { label: '否', val: false }
+            ].map((opt) => {
+              const active = Boolean(rawVal) === opt.val;
+              return (
+                <Button
+                  key={opt.label}
+                  type="button"
+                  variant="ghost"
+                  disabled={isReadOnly}
+                  onClick={() => {
+                    if (isReadOnly) return;
+                    setValues((prev) => ({ ...prev, [field.name]: opt.val }));
+                  }}
+                  className={cn(
+                    'h-9 rounded-md border text-[13px]',
+                    active
+                      ? 'border-[var(--brand-primary)] bg-[var(--brand-primary-soft)] font-semibold text-[var(--brand-primary)]'
+                      : 'border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[var(--m-text-secondary)]'
+                  )}
+                >
+                  {opt.label}
+                </Button>
+              );
+            })}
+          </div>
+        ) : (
+          <Input
+            data-testid={`field-${field.name}`}
+            type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
+            value={strVal}
+            readOnly={isReadOnly}
+            disabled={isReadOnly}
+            onChange={(e) => {
+              if (isReadOnly) return;
+              const nextVal = field.type === 'number' && e.target.value !== '' ? Number(e.target.value) : e.target.value;
+              setValues((prev) => ({ ...prev, [field.name]: nextVal }));
+              setErrorMsg('');
+            }}
+            placeholder={`请输入${label}`}
+            className="h-10 border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[13px] text-[var(--m-text-primary)]"
+          />
+        )}
+      </div>
+    );
+  };
+
+  const wizardSteps = [
+    { index: 0, title: '基础信息' },
+    { index: 1, title: '条件明细' },
+    { index: 2, title: '核对提交' }
+  ];
+
   return (
-    <div data-testid="blueprint-entity-form" className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
+    <div
+      data-testid="blueprint-entity-form"
+      data-form-archetype={isWizardMode ? 'step-wizard' : 'single-page'}
+      className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]"
+    >
       <MobileNavBar
         title={`新增${entity.label ?? entityKey}`}
         onBack={onBack}
         className="shrink-0"
       />
+
+      {isWizardMode ? (
+        <div
+          data-testid="wizard-step-bar"
+          className="grid shrink-0 grid-cols-3 gap-1 border-b border-[var(--m-divider)] bg-[var(--m-surface)] px-3 py-2.5"
+        >
+          {wizardSteps.map((step) => {
+            const active = wizardStep === step.index;
+            const completed = wizardStep > step.index;
+            return (
+              <Button
+                key={step.index}
+                type="button"
+                variant="ghost"
+                data-testid={`wizard-step-${step.index + 1}`}
+                onClick={() => {
+                  if (step.index <= wizardStep) {
+                    setErrorMsg('');
+                    setWizardStep(step.index);
+                  }
+                }}
+                className="flex h-auto flex-col items-center gap-1 px-1 py-0.5 hover:bg-transparent"
+              >
+                <span
+                  className={cn(
+                    'flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums',
+                    active
+                      ? 'bg-[var(--brand-primary)] text-[var(--m-surface)]'
+                      : completed
+                        ? 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)]'
+                        : 'bg-[var(--m-surface-inset)] text-[var(--m-text-tertiary)]'
+                  )}
+                >
+                  {completed ? <Check className="h-3.5 w-3.5" /> : step.index + 1}
+                </span>
+                <span
+                  className={cn(
+                    'text-[11px]',
+                    active
+                      ? 'font-semibold text-[var(--brand-primary)]'
+                      : 'text-[var(--m-text-secondary)]'
+                  )}
+                >
+                  {step.title}
+                </span>
+              </Button>
+            );
+          })}
+        </div>
+      ) : null}
 
       <main className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-3 py-3">
         <div className="space-y-3">
@@ -1052,78 +1479,88 @@ function BlueprintEntityFormScreen({
             </div>
           ) : null}
 
-          <section className="space-y-3 rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3">
-            {fields.map((field) => {
-              const label = resolveFieldLabel(field.name, entity, entityFieldLabels);
-              const rawVal = values[field.name];
-              const strVal = rawVal === undefined || rawVal === null ? '' : String(rawVal);
-
-              return (
-                <div key={field.name} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-[12px]">
-                    <span className="font-medium text-[var(--m-text-primary)]">
-                      {label}
-                      {field.required ? (
-                        <span className="ml-1 text-[var(--h5-danger)]">*</span>
-                      ) : null}
-                    </span>
+          {isWizardMode ? (
+            wizardStep === 0 ? (
+              <section
+                data-testid="wizard-panel-step-1"
+                className="space-y-3 rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3"
+              >
+                <div className="text-[13px] font-semibold text-[var(--m-text-primary)]">基础信息</div>
+                {step1VisibleFields.map(renderFieldControl)}
+              </section>
+            ) : wizardStep === 1 ? (
+              <section
+                data-testid="wizard-panel-step-2"
+                className="space-y-3 rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3"
+              >
+                <div className="text-[13px] font-semibold text-[var(--m-text-primary)]">条件明细</div>
+                {step2VisibleFields.length > 0 ? (
+                  step2VisibleFields.map(renderFieldControl)
+                ) : (
+                  <div className="rounded-md bg-[var(--m-surface-inset)] px-3 py-4 text-center text-[12px] text-[var(--m-text-secondary)]">
+                    当前分支无需额外补充明细，可直接进入下一步核对
                   </div>
-                  {field.type === 'textarea' ? (
-                    <Textarea
-                      data-testid={`field-${field.name}`}
-                      value={strVal}
-                      onChange={(e) => {
-                        setValues((prev) => ({ ...prev, [field.name]: e.target.value }));
-                        setErrorMsg('');
-                      }}
-                      placeholder={`请输入${label}`}
-                      className="min-h-[84px] resize-none border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[13px] text-[var(--m-text-primary)]"
-                    />
-                  ) : field.type === 'boolean' ? (
-                    <div className="grid grid-cols-2 gap-2">
-                      {[
-                        { label: '是', val: true },
-                        { label: '否', val: false }
-                      ].map((opt) => {
-                        const active = Boolean(rawVal) === opt.val;
-                        return (
-                          <Button
-                            key={opt.label}
-                            type="button"
-                            variant="ghost"
-                            onClick={() => setValues((prev) => ({ ...prev, [field.name]: opt.val }))}
-                            className={cn(
-                              'h-9 rounded-md border text-[13px]',
-                              active
-                                ? 'border-[var(--brand-primary)] bg-[var(--brand-primary-soft)] font-semibold text-[var(--brand-primary)]'
-                                : 'border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[var(--m-text-secondary)]'
-                            )}
-                          >
-                            {opt.label}
-                          </Button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <Input
-                      data-testid={`field-${field.name}`}
-                      type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
-                      value={strVal}
-                      onChange={(e) => {
-                        const nextVal = field.type === 'number' && e.target.value !== '' ? Number(e.target.value) : e.target.value;
-                        setValues((prev) => ({ ...prev, [field.name]: nextVal }));
-                        setErrorMsg('');
-                      }}
-                      placeholder={`请输入${label}`}
-                      className="h-10 border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[13px] text-[var(--m-text-primary)]"
-                    />
-                  )}
+                )}
+              </section>
+            ) : (
+              <section
+                data-testid="wizard-panel-step-3"
+                className="space-y-2.5 rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3"
+              >
+                <div className="text-[13px] font-semibold text-[var(--m-text-primary)]">核对提交</div>
+                <div className="divide-y divide-[var(--m-divider)] rounded-md border border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)]">
+                  {visibleFields.map((field) => {
+                    const label = resolveFieldLabel(field.name, entity, entityFieldLabels);
+                    const rawVal = values[field.name];
+                    const displayVal = rawVal === undefined || rawVal === null || rawVal === '' ? '未填写' : typeof rawVal === 'boolean' ? (rawVal ? '是' : '否') : String(rawVal);
+                    return (
+                      <div key={field.name} className="flex items-center justify-between gap-3 px-3 py-2 text-[12px]">
+                        <span className="text-[var(--m-text-secondary)]">{label}</span>
+                        <span className="max-w-[60%] break-words text-right font-medium text-[var(--m-text-primary)]">{displayVal}</span>
+                      </div>
+                    );
+                  })}
                 </div>
-              );
-            })}
-          </section>
+              </section>
+            )
+          ) : (
+            <>
+              <section className="space-y-3 rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3">
+                {progressiveSplit.primary.map(renderFieldControl)}
+              </section>
 
-          {attachments.length > 0 ? (
+              {progressiveSplit.supplemental.length > 0 ? (
+                <section
+                  data-progressive-disclosure="collapsible"
+                  data-expanded={String(isSupplementalExpanded)}
+                  className="rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)]"
+                >
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    data-testid="progressive-disclosure-toggle"
+                    onClick={() => setSupplementalOpen((prev) => !prev)}
+                    className="flex h-11 w-full items-center justify-between px-3 text-[13px] font-semibold text-[var(--m-text-primary)] hover:bg-transparent"
+                  >
+                    <span>补充信息</span>
+                    <ChevronRight
+                      className={cn(
+                        'h-4 w-4 text-[var(--m-text-tertiary)] transition-transform',
+                        isSupplementalExpanded ? 'rotate-90' : ''
+                      )}
+                    />
+                  </Button>
+                  {isSupplementalExpanded ? (
+                    <div className="space-y-3 border-t border-[var(--m-divider)] p-3">
+                      {progressiveSplit.supplemental.map(renderFieldControl)}
+                    </div>
+                  ) : null}
+                </section>
+              ) : null}
+            </>
+          )}
+
+          {attachments.length > 0 && (!isWizardMode || wizardStep === 1) ? (
             <section className="space-y-2.5 rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3">
               <div className="text-[13px] font-semibold text-[var(--m-text-primary)]">
                 附件材料
@@ -1178,16 +1615,53 @@ function BlueprintEntityFormScreen({
       </main>
 
       <footer className="safe-pb shrink-0 border-t border-[var(--m-border-subtle)] bg-[var(--m-chrome-bg)] px-3 py-2.5">
-        <MobileButton
-          tone="primary"
-          size="large"
-          block
-          data-testid="entity-form-submit-btn"
-          onClick={handleSubmit}
-          className="h-11 rounded-lg text-[14px] font-semibold"
-        >
-          提交
-        </MobileButton>
+        {isWizardMode ? (
+          <div className="flex items-center gap-2">
+            {wizardStep > 0 ? (
+              <MobileButton
+                tone="default"
+                size="large"
+                data-testid="wizard-prev-btn"
+                onClick={handlePrevStep}
+                className="h-11 flex-1 rounded-lg text-[14px] font-semibold"
+              >
+                上一步
+              </MobileButton>
+            ) : null}
+            {wizardStep < 2 ? (
+              <MobileButton
+                tone="primary"
+                size="large"
+                data-testid="wizard-next-btn"
+                onClick={handleNextStep}
+                className="h-11 flex-1 rounded-lg text-[14px] font-semibold"
+              >
+                下一步
+              </MobileButton>
+            ) : (
+              <MobileButton
+                tone="primary"
+                size="large"
+                data-testid="entity-form-submit-btn"
+                onClick={handleSubmit}
+                className="h-11 flex-1 rounded-lg text-[14px] font-semibold"
+              >
+                提交
+              </MobileButton>
+            )}
+          </div>
+        ) : (
+          <MobileButton
+            tone="primary"
+            size="large"
+            block
+            data-testid="entity-form-submit-btn"
+            onClick={handleSubmit}
+            className="h-11 rounded-lg text-[14px] font-semibold"
+          >
+            提交
+          </MobileButton>
+        )}
       </footer>
     </div>
   );
@@ -1327,6 +1801,15 @@ function BlueprintEntityDualTabScreen({
     note: ''
   });
 
+  const [wizardStep, setWizardStep] = useState(0);
+  const [supplementalOpen, setSupplementalOpen] = useState(false);
+
+  const isWizardMode = useMemo(
+    () => isEntityExplicitWizard(entity) || hasConditionalBranch(fields),
+    [entity, fields]
+  );
+  const wizardBuckets = useMemo(() => partitionWizardSteps(fields), [fields]);
+
   useEffect(() => {
     setValues(initialValues);
     setLinkedMetaMap({});
@@ -1334,6 +1817,8 @@ function BlueprintEntityDualTabScreen({
     setDetailRows([]);
     setUploadedMap({});
     setErrorMsg('');
+    setWizardStep(0);
+    setSupplementalOpen(false);
   }, [entityKey, initialValues]);
 
   useEffect(() => {
@@ -1342,14 +1827,40 @@ function BlueprintEntityDualTabScreen({
     }
   }, [initialTab, entityKey]);
 
+  const visibleFields = useMemo(
+    () => fields.filter((f) => resolveFieldVisibility(f, values)),
+    [fields, values]
+  );
   const basicFields = useMemo(
-    () => fields.filter((f) => f.type !== 'textarea' && !/(?:reason|remark|note|description|comment)/i.test(f.name)),
-    [fields]
+    () => visibleFields.filter((f) => f.type !== 'textarea' && !/(?:reason|remark|note|description|comment)/i.test(f.name)),
+    [visibleFields]
   );
   const reasonFields = useMemo(
-    () => fields.filter((f) => f.type === 'textarea' || /(?:reason|remark|note|description|comment)/i.test(f.name)),
-    [fields]
+    () => visibleFields.filter((f) => f.type === 'textarea' || /(?:reason|remark|note|description|comment)/i.test(f.name)),
+    [visibleFields]
   );
+  const step1VisibleFields = useMemo(
+    () => wizardBuckets.step1.filter((f) => resolveFieldVisibility(f, values)),
+    [wizardBuckets.step1, values]
+  );
+  const step2VisibleFields = useMemo(
+    () => wizardBuckets.step2.filter((f) => resolveFieldVisibility(f, values)),
+    [wizardBuckets.step2, values]
+  );
+  const progressiveSplit = useMemo(
+    () => splitProgressiveFields(basicFields, values),
+    [basicFields, values]
+  );
+  const hasEmptyRequiredInSupplemental = useMemo(
+    () =>
+      progressiveSplit.supplemental.some((f) => {
+        if (!resolveFieldRequired(f, values)) return false;
+        const val = values[f.name];
+        return val === undefined || val === null || String(val).trim() === '';
+      }),
+    [progressiveSplit.supplemental, values]
+  );
+  const isSupplementalExpanded = supplementalOpen || hasEmptyRequiredInSupplemental;
 
   const filteredLookupOptions = useMemo(() => {
     if (!lookupField) return [];
@@ -1396,15 +1907,39 @@ function BlueprintEntityDualTabScreen({
     showToast('已添加明细项', 'success');
   };
 
-  const handleSubmit = () => {
-    for (const field of fields) {
-      if (!field.required) continue;
+  const validateDualTabFields = (targets: readonly RuntimeFieldDescriptor[]): boolean => {
+    for (const field of targets) {
+      if (!resolveFieldVisibility(field, values)) continue;
+      if (!resolveFieldRequired(field, values)) continue;
       const val = values[field.name];
       if (val === undefined || val === null || String(val).trim() === '') {
         const lbl = resolveFieldLabel(field.name, entity, entityFieldLabels);
         setErrorMsg(`请填写必填项：${lbl}`);
-        return;
+        return false;
       }
+    }
+    return true;
+  };
+
+  const handleNextStep = () => {
+    if (wizardStep === 0 && !validateDualTabFields(step1VisibleFields)) {
+      return;
+    }
+    if (wizardStep === 1 && !validateDualTabFields(step2VisibleFields)) {
+      return;
+    }
+    setErrorMsg('');
+    setWizardStep((prev) => Math.min(2, prev + 1));
+  };
+
+  const handlePrevStep = () => {
+    setErrorMsg('');
+    setWizardStep((prev) => Math.max(0, prev - 1));
+  };
+
+  const handleSubmit = () => {
+    if (!validateDualTabFields(visibleFields)) {
+      return;
     }
     const payload: Record<string, unknown> = { ...values };
     if (remark.trim() && !payload.reason && !payload.remark) {
@@ -1429,10 +1964,157 @@ function BlueprintEntityDualTabScreen({
     setDetailRows([]);
     setUploadedMap({});
     setErrorMsg('');
+    setWizardStep(0);
+    setSupplementalOpen(false);
     setActiveSubTab('history');
   };
 
+  const renderDualTabField = (field: RuntimeFieldDescriptor) => {
+    const label = resolveFieldLabel(field.name, entity, entityFieldLabels);
+    const rawVal = values[field.name];
+    const strVal = rawVal === undefined || rawVal === null ? '' : String(rawVal);
+    const lookupOptions = resolveLookupOptionsForField(field, entity, allEntities, store);
+    const linkedMeta = linkedMetaMap[field.name];
+    const isRequired = resolveFieldRequired(field, values);
+    const isReadOnly = resolveFieldReadOnly(field, values);
+    const options = Array.isArray(field.options) ? field.options : [];
+
+    return (
+      <div key={field.name} data-field-name={field.name} className="space-y-1.5">
+        <div className="flex items-center justify-between text-[12px]">
+          <span className="font-medium text-[var(--m-text-primary)]">
+            {label}
+            {isRequired ? <span className="ml-1 text-[var(--h5-danger)]">*</span> : null}
+          </span>
+        </div>
+        {lookupOptions.length > 0 ? (
+          <div className="space-y-1">
+            <Button
+              variant="ghost"
+              type="button"
+              disabled={isReadOnly}
+              data-testid={`field-lookup-${field.name}`}
+              onClick={() => {
+                if (isReadOnly) return;
+                setLookupQuery('');
+                setLookupField({ name: field.name, label, options: lookupOptions });
+              }}
+              className="flex h-10 w-full items-center justify-between rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] px-3 text-left text-[13px] transition-colors active:bg-[var(--m-surface)]"
+            >
+              <span className={cn('truncate', strVal ? 'text-[var(--m-text-primary)]' : 'text-[var(--m-text-tertiary)]')}>
+                {strVal || `请选择${label}`}
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--m-text-tertiary)]" />
+            </Button>
+            {linkedMeta ? (
+              <div
+                data-testid={`field-lookup-summary-${field.name}`}
+                className="rounded-md bg-[var(--m-surface-inset)] px-2.5 py-1 text-[11px] text-[var(--m-text-secondary)]"
+              >
+                关联信息：{linkedMeta}
+              </div>
+            ) : null}
+          </div>
+        ) : field.type === 'select' && options.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {options.map((opt) => {
+              const optVal = getFieldOptionValue(opt);
+              const optLbl = getFieldOptionLabel(opt);
+              const active = strVal === optVal;
+              return (
+                <Button
+                  key={optVal}
+                  type="button"
+                  variant="ghost"
+                  disabled={isReadOnly}
+                  data-testid={`field-${field.name}-option-${optVal}`}
+                  onClick={() => {
+                    if (isReadOnly) return;
+                    setValues((prev) => ({ ...prev, [field.name]: optVal }));
+                    setErrorMsg('');
+                  }}
+                  className={cn(
+                    'h-9 rounded-md border px-3 text-[13px]',
+                    active
+                      ? 'border-[var(--brand-primary)] bg-[var(--brand-primary-soft)] font-semibold text-[var(--brand-primary)]'
+                      : 'border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[var(--m-text-secondary)]'
+                  )}
+                >
+                  {optLbl}
+                </Button>
+              );
+            })}
+          </div>
+        ) : field.type === 'boolean' ? (
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { label: '是', val: true },
+              { label: '否', val: false }
+            ].map((opt) => {
+              const active = Boolean(rawVal) === opt.val;
+              return (
+                <Button
+                  key={opt.label}
+                  type="button"
+                  variant="ghost"
+                  disabled={isReadOnly}
+                  onClick={() => {
+                    if (isReadOnly) return;
+                    setValues((prev) => ({ ...prev, [field.name]: opt.val }));
+                  }}
+                  className={cn(
+                    'h-9 rounded-md border text-[13px]',
+                    active
+                      ? 'border-[var(--brand-primary)] bg-[var(--brand-primary-soft)] font-semibold text-[var(--brand-primary)]'
+                      : 'border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[var(--m-text-secondary)]'
+                  )}
+                >
+                  {opt.label}
+                </Button>
+              );
+            })}
+          </div>
+        ) : field.type === 'textarea' ? (
+          <Textarea
+            data-testid={`field-${field.name}`}
+            value={strVal}
+            readOnly={isReadOnly}
+            disabled={isReadOnly}
+            onChange={(e) => {
+              if (isReadOnly) return;
+              setValues((prev) => ({ ...prev, [field.name]: e.target.value.slice(0, 200) }));
+              setErrorMsg('');
+            }}
+            placeholder={`请输入${label}`}
+            className="min-h-[84px] resize-none rounded-lg border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[13px] text-[var(--m-text-primary)]"
+          />
+        ) : (
+          <Input
+            data-testid={`field-${field.name}`}
+            type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
+            value={strVal}
+            readOnly={isReadOnly}
+            disabled={isReadOnly}
+            onChange={(e) => {
+              if (isReadOnly) return;
+              const nextVal = field.type === 'number' && e.target.value !== '' ? Number(e.target.value) : e.target.value;
+              setValues((prev) => ({ ...prev, [field.name]: nextVal }));
+              setErrorMsg('');
+            }}
+            placeholder={`请输入${label}`}
+            className="h-10 rounded-lg border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[13px] text-[var(--m-text-primary)]"
+          />
+        )}
+      </div>
+    );
+  };
+
   const rows = store.listRecords(entityKey);
+  const wizardSteps = [
+    { index: 0, title: '基础信息' },
+    { index: 1, title: '条件明细' },
+    { index: 2, title: '核对提交' }
+  ];
 
   return (
     <div
@@ -1496,7 +2178,61 @@ function BlueprintEntityDualTabScreen({
 
       {activeSubTab === 'create' ? (
         <>
-          <main data-testid="l2-create-panel" className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-3 py-3">
+          {isWizardMode ? (
+            <div
+              data-testid="wizard-step-bar"
+              className="grid shrink-0 grid-cols-3 gap-1 border-b border-[var(--m-divider)] bg-[var(--m-surface)] px-3 py-2.5"
+            >
+              {wizardSteps.map((step) => {
+                const active = wizardStep === step.index;
+                const completed = wizardStep > step.index;
+                return (
+                  <Button
+                    key={step.index}
+                    type="button"
+                    variant="ghost"
+                    data-testid={`wizard-step-${step.index + 1}`}
+                    onClick={() => {
+                      if (step.index <= wizardStep) {
+                        setErrorMsg('');
+                        setWizardStep(step.index);
+                      }
+                    }}
+                    className="flex h-auto flex-col items-center gap-1 px-1 py-0.5 hover:bg-transparent"
+                  >
+                    <span
+                      className={cn(
+                        'flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums',
+                        active
+                          ? 'bg-[var(--brand-primary)] text-[var(--m-surface)]'
+                          : completed
+                            ? 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)]'
+                            : 'bg-[var(--m-surface-inset)] text-[var(--m-text-tertiary)]'
+                      )}
+                    >
+                      {completed ? <Check className="h-3.5 w-3.5" /> : step.index + 1}
+                    </span>
+                    <span
+                      className={cn(
+                        'text-[11px]',
+                        active
+                          ? 'font-semibold text-[var(--brand-primary)]'
+                          : 'text-[var(--m-text-secondary)]'
+                      )}
+                    >
+                      {step.title}
+                    </span>
+                  </Button>
+                );
+              })}
+            </div>
+          ) : null}
+
+          <main
+            data-testid="l2-create-panel"
+            data-form-archetype={isWizardMode ? 'step-wizard' : 'single-page'}
+            className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-3 py-3"
+          >
             <div className="space-y-3">
               {errorMsg ? (
                 <div
@@ -1508,91 +2244,87 @@ function BlueprintEntityDualTabScreen({
                 </div>
               ) : null}
 
-              <section className="space-y-3 rounded-xl border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3.5">
-                <div className="text-[14px] font-semibold text-[var(--m-text-primary)]">基本信息</div>
-                {basicFields.map((field) => {
-                  const label = resolveFieldLabel(field.name, entity, entityFieldLabels);
-                  const rawVal = values[field.name];
-                  const strVal = rawVal === undefined || rawVal === null ? '' : String(rawVal);
-                  const lookupOptions = resolveLookupOptionsForField(field, entity, allEntities, store);
-                  const linkedMeta = linkedMetaMap[field.name];
-
-                  return (
-                    <div key={field.name} className="space-y-1.5">
-                      <div className="flex items-center justify-between text-[12px]">
-                        <span className="font-medium text-[var(--m-text-primary)]">
-                          {label}
-                          {field.required ? <span className="ml-1 text-[var(--h5-danger)]">*</span> : null}
-                        </span>
+              {isWizardMode ? (
+                wizardStep === 0 ? (
+                  <section
+                    data-testid="wizard-panel-step-1"
+                    className="space-y-3 rounded-xl border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3.5"
+                  >
+                    <div className="text-[14px] font-semibold text-[var(--m-text-primary)]">基础信息</div>
+                    {step1VisibleFields.map(renderDualTabField)}
+                  </section>
+                ) : wizardStep === 1 ? (
+                  <section
+                    data-testid="wizard-panel-step-2"
+                    className="space-y-3 rounded-xl border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3.5"
+                  >
+                    <div className="text-[14px] font-semibold text-[var(--m-text-primary)]">条件明细</div>
+                    {step2VisibleFields.length > 0 ? (
+                      step2VisibleFields.map(renderDualTabField)
+                    ) : (
+                      <div className="rounded-md bg-[var(--m-surface-inset)] px-3 py-4 text-center text-[12px] text-[var(--m-text-secondary)]">
+                        当前分支无需额外补充明细，可直接进入下一步核对
                       </div>
-                      {lookupOptions.length > 0 ? (
-                        <div className="space-y-1">
-                          <Button variant="ghost"
-                            type="button"
-                            data-testid={`field-lookup-${field.name}`}
-                            onClick={() => {
-                              setLookupQuery('');
-                              setLookupField({ name: field.name, label, options: lookupOptions });
-                            }}
-                            className="flex h-10 w-full items-center justify-between rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] px-3 text-left text-[13px] transition-colors active:bg-[var(--m-surface)]"
-                          >
-                            <span className={cn('truncate', strVal ? 'text-[var(--m-text-primary)]' : 'text-[var(--m-text-tertiary)]')}>
-                              {strVal || `请选择${label}`}
-                            </span>
-                            <ChevronRight className="h-4 w-4 shrink-0 text-[var(--m-text-tertiary)]" />
-                          </Button>
-                          {linkedMeta ? (
-                            <div
-                              data-testid={`field-lookup-summary-${field.name}`}
-                              className="rounded-md bg-[var(--m-surface-inset)] px-2.5 py-1 text-[11px] text-[var(--m-text-secondary)]"
-                            >
-                              关联信息：{linkedMeta}
-                            </div>
-                          ) : null}
-                        </div>
-                      ) : field.type === 'boolean' ? (
-                        <div className="grid grid-cols-2 gap-2">
-                          {[
-                            { label: '是', val: true },
-                            { label: '否', val: false }
-                          ].map((opt) => {
-                            const active = Boolean(rawVal) === opt.val;
-                            return (
-                              <Button
-                                key={opt.label}
-                                type="button"
-                                variant="ghost"
-                                onClick={() => setValues((prev) => ({ ...prev, [field.name]: opt.val }))}
-                                className={cn(
-                                  'h-9 rounded-md border text-[13px]',
-                                  active
-                                    ? 'border-[var(--brand-primary)] bg-[var(--brand-primary-soft)] font-semibold text-[var(--brand-primary)]'
-                                    : 'border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[var(--m-text-secondary)]'
-                                )}
-                              >
-                                {opt.label}
-                              </Button>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <Input
-                          data-testid={`field-${field.name}`}
-                          type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
-                          value={strVal}
-                          onChange={(e) => {
-                            const nextVal = field.type === 'number' && e.target.value !== '' ? Number(e.target.value) : e.target.value;
-                            setValues((prev) => ({ ...prev, [field.name]: nextVal }));
-                            setErrorMsg('');
-                          }}
-                          placeholder={`请输入${label}`}
-                          className="h-10 rounded-lg border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[13px] text-[var(--m-text-primary)]"
-                        />
-                      )}
+                    )}
+                  </section>
+                ) : (
+                  <section
+                    data-testid="wizard-panel-step-3"
+                    className="space-y-2.5 rounded-xl border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3.5"
+                  >
+                    <div className="text-[14px] font-semibold text-[var(--m-text-primary)]">核对提交</div>
+                    <div className="divide-y divide-[var(--m-divider)] rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)]">
+                      {visibleFields.map((field) => {
+                        const label = resolveFieldLabel(field.name, entity, entityFieldLabels);
+                        const rawVal = values[field.name];
+                        const displayVal = rawVal === undefined || rawVal === null || rawVal === '' ? '未填写' : typeof rawVal === 'boolean' ? (rawVal ? '是' : '否') : String(rawVal);
+                        return (
+                          <div key={field.name} className="flex items-center justify-between gap-3 px-3 py-2 text-[12px]">
+                            <span className="text-[var(--m-text-secondary)]">{label}</span>
+                            <span className="max-w-[60%] break-words text-right font-medium text-[var(--m-text-primary)]">{displayVal}</span>
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
-              </section>
+                  </section>
+                )
+              ) : (
+                <>
+                  <section className="space-y-3 rounded-xl border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3.5">
+                    <div className="text-[14px] font-semibold text-[var(--m-text-primary)]">基本信息</div>
+                    {progressiveSplit.primary.map(renderDualTabField)}
+                  </section>
+
+                  {progressiveSplit.supplemental.length > 0 ? (
+                    <section
+                      data-progressive-disclosure="collapsible"
+                      data-expanded={String(isSupplementalExpanded)}
+                      className="rounded-xl border border-[var(--m-border-subtle)] bg-[var(--m-surface)]"
+                    >
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        data-testid="progressive-disclosure-toggle"
+                        onClick={() => setSupplementalOpen((prev) => !prev)}
+                        className="flex h-11 w-full items-center justify-between px-3.5 text-[14px] font-semibold text-[var(--m-text-primary)] hover:bg-transparent"
+                      >
+                        <span>补充信息</span>
+                        <ChevronRight
+                          className={cn(
+                            'h-4 w-4 text-[var(--m-text-tertiary)] transition-transform',
+                            isSupplementalExpanded ? 'rotate-90' : ''
+                          )}
+                        />
+                      </Button>
+                      {isSupplementalExpanded ? (
+                        <div className="space-y-3 border-t border-[var(--m-divider)] p-3.5">
+                          {progressiveSplit.supplemental.map(renderDualTabField)}
+                        </div>
+                      ) : null}
+                    </section>
+                  ) : null}
+                </>
+              )}
 
               {hasDetailRepeater ? (
                 <section
@@ -1765,16 +2497,53 @@ function BlueprintEntityDualTabScreen({
           </main>
 
           <footer className="safe-pb shrink-0 border-t border-[var(--m-border-subtle)] bg-[var(--m-chrome-bg)] px-3 py-2.5">
-            <MobileButton
-              tone="primary"
-              size="large"
-              block
-              data-testid="entity-form-submit-btn"
-              onClick={handleSubmit}
-              className="h-11 rounded-lg text-[14px] font-semibold"
-            >
-              提交申请
-            </MobileButton>
+            {isWizardMode ? (
+              <div className="flex items-center gap-2">
+                {wizardStep > 0 ? (
+                  <MobileButton
+                    tone="default"
+                    size="large"
+                    data-testid="wizard-prev-btn"
+                    onClick={handlePrevStep}
+                    className="h-11 flex-1 rounded-lg text-[14px] font-semibold"
+                  >
+                    上一步
+                  </MobileButton>
+                ) : null}
+                {wizardStep < 2 ? (
+                  <MobileButton
+                    tone="primary"
+                    size="large"
+                    data-testid="wizard-next-btn"
+                    onClick={handleNextStep}
+                    className="h-11 flex-1 rounded-lg text-[14px] font-semibold"
+                  >
+                    下一步
+                  </MobileButton>
+                ) : (
+                  <MobileButton
+                    tone="primary"
+                    size="large"
+                    data-testid="entity-form-submit-btn"
+                    onClick={handleSubmit}
+                    className="h-11 flex-1 rounded-lg text-[14px] font-semibold"
+                  >
+                    提交申请
+                  </MobileButton>
+                )}
+              </div>
+            ) : (
+              <MobileButton
+                tone="primary"
+                size="large"
+                block
+                data-testid="entity-form-submit-btn"
+                onClick={handleSubmit}
+                className="h-11 rounded-lg text-[14px] font-semibold"
+              >
+                提交申请
+              </MobileButton>
+            )}
           </footer>
         </>
       ) : (

@@ -19,14 +19,35 @@ import {
   QaSpotIssue
 } from './qaStorage';
 
+type AlignmentStatus = '保留' | '修改' | '删除' | '待定';
+
+interface AlignmentEntry {
+  route: string;
+  status: AlignmentStatus;
+  note: string;
+  updatedAt: string;
+}
+
+const ALIGNMENT_STORAGE_KEY = 'demo_factory_pc_customer_alignment';
+const ALIGNMENT_STATUSES: Array<{ value: AlignmentStatus; testId: string; activeClass: string }> = [
+  { value: '保留', testId: 'qa-align-status-keep', activeClass: 'bg-emerald-600 text-white border-emerald-600' },
+  { value: '修改', testId: 'qa-align-status-modify', activeClass: 'bg-blue-600 text-white border-blue-600' },
+  { value: '删除', testId: 'qa-align-status-remove', activeClass: 'bg-red-600 text-white border-red-600' },
+  { value: '待定', testId: 'qa-align-status-tbd', activeClass: 'bg-amber-500 text-white border-amber-500' }
+];
+
 export function QaReviewHud() {
   const router = useRouter();
   const [active, setActive] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [hudMode, setHudMode] = useState<'qa' | 'align'>('qa');
   const [showPassed, setShowPassed] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const [states, setStates] = useState<Record<string, QaItemState>>({});
   const [inbox, setInbox] = useState<QaSpotIssue[]>([]);
+  const [alignmentMap, setAlignmentMap] = useState<Record<string, AlignmentEntry>>({});
+  const [alignNote, setAlignNote] = useState('');
+  const [alignExported, setAlignExported] = useState(false);
   const [failModalOpen, setFailModalOpen] = useState(false);
   const [failNote, setFailNote] = useState('');
   const [inboxOpen, setInboxOpen] = useState(false);
@@ -57,6 +78,11 @@ export function QaReviewHud() {
       setStates(loadedStates);
       const iRaw = window.localStorage.getItem(QA_STORAGE_KEYS.inbox);
       setInbox(iRaw ? JSON.parse(iRaw) : []);
+      const aRaw = window.localStorage.getItem(ALIGNMENT_STORAGE_KEY);
+      const parsedAlign = aRaw ? (JSON.parse(aRaw) as Record<string, AlignmentEntry>) : {};
+      setAlignmentMap(parsedAlign);
+      const currentRoute = window.location.pathname || '/';
+      setAlignNote(parsedAlign[currentRoute]?.note || '');
       const oRaw = window.localStorage.getItem(QA_STORAGE_KEYS.hudOffset);
       if (oRaw) {
         const parsed = JSON.parse(oRaw);
@@ -124,6 +150,71 @@ export function QaReviewHud() {
     setInbox(next);
     window.localStorage.setItem(QA_STORAGE_KEYS.inbox, JSON.stringify(next));
     broadcast();
+  };
+
+  const saveAlignment = (next: Record<string, AlignmentEntry>) => {
+    setAlignmentMap(next);
+    window.localStorage.setItem(ALIGNMENT_STORAGE_KEY, JSON.stringify(next));
+    broadcast();
+  };
+
+  const setCurrentAlignmentStatus = (status: AlignmentStatus) => {
+    const route = window.location.pathname || '/';
+    const next: Record<string, AlignmentEntry> = {
+      ...alignmentMap,
+      [route]: {
+        route,
+        status,
+        note: alignNote.trim(),
+        updatedAt: new Date().toISOString()
+      }
+    };
+    saveAlignment(next);
+  };
+
+  const saveCurrentAlignmentNote = () => {
+    const route = window.location.pathname || '/';
+    const existing = alignmentMap[route];
+    const next: Record<string, AlignmentEntry> = {
+      ...alignmentMap,
+      [route]: {
+        route,
+        status: existing?.status || '待定',
+        note: alignNote.trim(),
+        updatedAt: new Date().toISOString()
+      }
+    };
+    saveAlignment(next);
+  };
+
+  const exportAlignmentChecklist = async () => {
+    const entries = Object.values(alignmentMap);
+    const lines = [
+      '| 路由 | 状态 | 备注 |',
+      '| --- | --- | --- |',
+      ...entries.map((item) => `| ${item.route} | ${item.status} | ${(item.note || '').replace(/\|/g, '/').replace(/\n/g, ' ')} |`)
+    ];
+    const markdown = lines.join('\n');
+    try {
+      await navigator.clipboard.writeText(markdown);
+    } catch {
+      undefined;
+    }
+    try {
+      const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'alignment-checklist.md';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch {
+      undefined;
+    }
+    setAlignExported(true);
+    setTimeout(() => setAlignExported(false), 1500);
   };
 
   if (!active) {
@@ -399,7 +490,80 @@ export function QaReviewHud() {
         </div>
       </div>
 
-      {isComplete ? (
+      <div className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 text-[12px]">
+        <button
+          type="button"
+          data-testid="qa-mode-qa"
+          onClick={() => setHudMode('qa')}
+          className={`h-7 rounded-md font-medium ${hudMode === 'qa' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+        >
+          内部验收
+        </button>
+        <button
+          type="button"
+          data-testid="qa-mode-align"
+          onClick={() => setHudMode('align')}
+          className={`h-7 rounded-md font-medium ${hudMode === 'align' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+        >
+          对客对齐
+        </button>
+      </div>
+
+      {hudMode === 'align' ? (
+        <div data-testid="qa-align-panel" className="mb-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2 text-[12px]">
+            <span className="truncate font-medium text-slate-700">
+              {typeof window !== 'undefined' ? window.location.pathname || '/' : '/'}
+            </span>
+            <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
+              已标 {Object.keys(alignmentMap).length} 项
+            </span>
+          </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {ALIGNMENT_STATUSES.map((item) => {
+              const routeKey = typeof window !== 'undefined' ? window.location.pathname || '/' : '/';
+              const selected = alignmentMap[routeKey]?.status === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  data-testid={item.testId}
+                  onClick={() => setCurrentAlignmentStatus(item.value)}
+                  className={`h-8 rounded-md border text-[12px] font-medium ${selected ? item.activeClass : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
+                >
+                  {item.value}
+                </button>
+              );
+            })}
+          </div>
+          <textarea
+            data-testid="qa-align-note-textarea"
+            value={alignNote}
+            onChange={(e) => setAlignNote(e.target.value)}
+            rows={2}
+            placeholder="填写当前页面的简短调整备注"
+            className="w-full rounded-md border border-slate-200 bg-white p-2 text-[12px]"
+          />
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              data-testid="qa-align-save-btn"
+              onClick={saveCurrentAlignmentNote}
+              className="h-8 rounded-md border border-slate-200 bg-white px-3 text-[12px] text-slate-700 hover:bg-slate-50"
+            >
+              保存备注
+            </button>
+            <button
+              type="button"
+              data-testid="qa-align-export-btn"
+              onClick={exportAlignmentChecklist}
+              className="h-8 rounded-md bg-blue-600 px-3 text-[12px] font-medium text-white hover:bg-blue-700"
+            >
+              {alignExported ? '已导出' : '导出对齐清单'}
+            </button>
+          </div>
+        </div>
+      ) : isComplete ? (
         <div data-testid="qa-complete-view" className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-center space-y-3">
           <div className="text-[14px] font-semibold text-emerald-800">
             验收完毕，{passedCount} 通过，{failedCount} 不通过

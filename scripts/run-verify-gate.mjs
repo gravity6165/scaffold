@@ -53,7 +53,8 @@ const PURE_STATIC_GATES = {
   'scripts/verify-batch3-h5.mjs': ['apps/h5-mobile', 'contracts'],
   'scripts/verify-seed-domain-purity.mjs': ['blueprints', 'overnight-lab/blind-tests', 'scripts/lib'],
   'scripts/verify-core-mutations.mjs': ['scripts/lib'],
-  'scripts/verify-monolith-boundaries.mjs': ['scripts/compose', 'scripts/compose-from-blueprint.mjs', 'apps/pc-admin/src/components/runtime']
+  'scripts/verify-monolith-boundaries.mjs': ['scripts/compose', 'scripts/compose-from-blueprint.mjs', 'apps/pc-admin/src/components/runtime'],
+  'scripts/verify-template-freeze.mjs': ['apps/pc-admin/src/app/(admin)/templates', 'apps/h5-mobile/src/views/runtime', 'contracts']
 };
 
 export function normalizePluginGates(parsed = {}) {
@@ -122,7 +123,8 @@ export function getGateScripts(config = loadConfig()) {
     'scripts/verify-blind-tests-compile.mjs',
     'scripts/verify-gate-integrity.mjs',
     'scripts/verify-core-mutations.mjs',
-    'scripts/verify-monolith-boundaries.mjs'
+    'scripts/verify-monolith-boundaries.mjs',
+    'scripts/verify-template-freeze.mjs'
   ];
 
   if (config.surfaces.pc) {
