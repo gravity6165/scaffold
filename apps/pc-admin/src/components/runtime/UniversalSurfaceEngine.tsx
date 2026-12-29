@@ -2054,9 +2054,7 @@ function BlueprintEntityPageInner({
               formArchetype === 'drawer'
                 ? (formContainerThresholds.drawer.defaultColumns as 1 | 2 | 3)
                 : formArchetype === 'modal'
-                  ? visibleFormFields.length <= formContainerThresholds.modal.singleColumnMaxFields
-                    ? 1
-                    : 2
+                  ? (formContainerThresholds.modal.defaultColumns as 1 | 2 | 3)
                   : 3
             }
           >
@@ -2368,8 +2366,7 @@ function BlueprintEntityPageInner({
     }
 
     if (formArchetype === 'modal' && sections.length >= 1) {
-      const modalColumns = visibleFormFields.length <= formContainerThresholds.modal.singleColumnMaxFields ? 1 : 2;
-      const modalMaxW = modalColumns === 1 ? 'max-w-[460px]' : 'max-w-[600px]';
+      const modalColumns = formContainerThresholds.modal.defaultColumns;
       overlayFormNode = (
         <div
           data-form-archetype="modal"
@@ -2381,7 +2378,7 @@ function BlueprintEntityPageInner({
             if (e.target === e.currentTarget) backToList();
           }}
         >
-          <div className={`flex max-h-[88vh] w-full ${modalMaxW} flex-col overflow-hidden rounded-[8px] border border-[var(--border-color)] bg-[var(--surface-card)] shadow-xl`}>
+          <div className="flex max-h-[88vh] w-full max-w-[460px] flex-col overflow-hidden rounded-[8px] border border-[var(--border-color)] bg-[var(--surface-card)] shadow-xl">
             <div className="flex items-center justify-between border-b border-[var(--border-split)] px-5 py-3">
               <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">{formTitle}</h2>
               <button
