@@ -137,13 +137,16 @@ export function checkH5EngineParity(filePath, content) {
 export function checkPcListAutoFilters(filePath, content) {
   const violations = [];
   if (!/\bderiveListFilters\b/.test(content)) {
-    violations.push(`${filePath}: PC list toolbar must auto-derive enum/date filters via deriveListFilters()`);
+    violations.push(`${filePath}: PC list toolbar must auto-derive enum/date filters via deriveListFilters() in listFilterHelpers.ts`);
   }
   if (!/list-more-filters-toggle/.test(content)) {
-    violations.push(`${filePath}: PC list toolbar must provide collapsible "更多筛选" toggle`);
+    violations.push(`${filePath}: PC list toolbar must render BlueprintListFilterToolbar with collapsible "更多筛选" toggle`);
   }
   if (!/list-reset-filters/.test(content)) {
-    violations.push(`${filePath}: PC list toolbar must provide one-click "重置筛选" action`);
+    violations.push(`${filePath}: PC list toolbar must render BlueprintListFilterToolbar with one-click "重置筛选" action`);
+  }
+  if (!/createdAt/.test(content) || !/updatedAt/.test(content)) {
+    violations.push(`${filePath}: deriveListFilters() must fall back to createdAt/updatedAt when no explicit business date column exists`);
   }
   return violations;
 }
@@ -212,10 +215,13 @@ export function auditRoot(rootDir) {
   const pcEnginePath = path.join(rootDir, pcEngineRel);
   const pcToolbarRel = path.join('apps', 'pc-admin', 'src', 'components', 'runtime', 'BlueprintListFilterToolbar.tsx');
   const pcToolbarPath = path.join(rootDir, pcToolbarRel);
+  const pcHelperRel = path.join('apps', 'pc-admin', 'src', 'components', 'runtime', 'listFilterHelpers.ts');
+  const pcHelperPath = path.join(rootDir, pcHelperRel);
   if (fs.existsSync(pcEnginePath)) {
     const combinedPcFilterSource =
       fs.readFileSync(pcEnginePath, 'utf8') +
-      (fs.existsSync(pcToolbarPath) ? '\n' + fs.readFileSync(pcToolbarPath, 'utf8') : '');
+      (fs.existsSync(pcToolbarPath) ? '\n' + fs.readFileSync(pcToolbarPath, 'utf8') : '') +
+      (fs.existsSync(pcHelperPath) ? '\n' + fs.readFileSync(pcHelperPath, 'utf8') : '');
     violations.push(...checkPcListAutoFilters(pcEngineRel, combinedPcFilterSource));
   }
 
@@ -254,7 +260,7 @@ function runSelfTest() {
   const redH5Engine = checkH5EngineParity('UniversalMobileEngine.tsx', 'function resolveTiles() { return raw.id; }');
   const greenH5Engine = checkH5EngineParity('UniversalMobileEngine.tsx', 'if (raw.hasConditionalBranch === true) return true; const li = raw.lineItems; const id = raw.tileId;');
   const redPcListFilters = checkPcListAutoFilters('UniversalSurfaceEngine.tsx', '<Input /><SegmentedFilter />');
-  const greenPcListFilters = checkPcListAutoFilters('UniversalSurfaceEngine.tsx', 'const f = deriveListFilters(a, b); const x = "list-more-filters-toggle list-reset-filters";');
+  const greenPcListFilters = checkPcListAutoFilters('UniversalSurfaceEngine.tsx', 'const f = deriveListFilters(a, b); const x = "list-more-filters-toggle list-reset-filters createdAt updatedAt";');
   const redSeedTokens = checkSeedNoRawTokensOrCcyCollision('sales_order', [
     { grossAmountOrderCcy: 'CNY', fieldChanged: 'fieldChanged-01' }
   ]);
@@ -297,7 +303,7 @@ function runSelfTest() {
     redSeedTokens: redSeedTokens.length >= 2,
     redH5HashGuard: redH5HashGuard.length > 0,
     redH5Engine: redH5Engine.length === 3,
-    redPcListFilters: redPcListFilters.length === 3
+    redPcListFilters: redPcListFilters.length === 4
   };
   const greenChecks = {
     greenBackToList: greenBackToList.length === 0,

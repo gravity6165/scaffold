@@ -21,3 +21,14 @@ Adversarial audit blind spots: `docs/adversarial-audit-checklist.md`.
 - `npm run verify:self-test` — run all gate self-tests + workflow lock + E2E oracle self-tests
 - `npm run health` — print composite 0–100 health scorecard
 - `node scripts/instantiate-demo.mjs --blueprint <path> --out <dir>` — compile dual-end instance
+
+## Rule Enforcement Matrix
+
+| Rule | Enforced By |
+|---|---|
+| Never keep retired blueprints in `overnight-lab/blind-tests/` or hardcode retired slugs | `scripts/verify-retired-slug-guard.mjs` (runs in PR CI) |
+| PC list pages must auto-derive enum/date filters + collapsible "更多筛选" + reset | `apps/pc-admin/src/components/runtime/listFilterHelpers.ts` + `BlueprintListFilterToolbar.tsx` + `scripts/verify-visual-qa-redlines.mjs` |
+| H5 relative base `./` multi-segment hash guard, conditional wizard, 1:N `lineItems`, and tile `label` | `apps/h5-mobile/index.html` + `UniversalMobileEngine.tsx` + `scripts/verify-visual-qa-redlines.mjs` |
+| Zero untranslated camelCase keys, bare `ID` labels, or `-01` fake enums | `scripts/lib/compose-field-labels.mjs` (`hasCjk` guard) + `scripts/verify-seed-domain-purity.mjs` (kernel + PR CI) |
+| Never grow monolith runtime files past ceiling; extract sibling modules | `scripts/verify-monolith-boundaries.mjs` (`npm run verify:kernel` + PR CI) |
+| Zero code comments in runtime/script files | `scripts/verify-no-comments.mjs` (`npm run verify:kernel` + PR CI) |
