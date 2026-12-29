@@ -20,12 +20,6 @@
       "linkedCheck": "node scripts/verify-from-base-ref.mjs"
     },
     {
-      "script": "scripts/verify-monolith-boundaries.mjs",
-      "status": "accepted",
-      "reason": "Currently failing pre-existing ceiling on scripts/compose/routes-and-tiles.mjs (306/300 lines after PR #81); tracked for follow-up split before collecting.",
-      "linkedCheck": "node scripts/verify-monolith-boundaries.mjs"
-    },
-    {
       "script": "scripts/verify-silent.mjs",
       "status": "accepted",
       "reason": "Wrapper script that spawns run-verify-gate.mjs; collecting it inside run-verify-gate.mjs would cause infinite recursion.",

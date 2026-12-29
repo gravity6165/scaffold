@@ -79,7 +79,11 @@ if (isSelfTest) {
 }
 
 const comp = fs.readFileSync(path.join(root, 'scripts/compose-from-blueprint.mjs'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'scripts/lib/compose-seed-compiler.mjs'), 'utf8');
-const pc = fs.readFileSync(path.join(root, 'apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx'), 'utf8');
+const pc = [
+  'apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx',
+  'apps/pc-admin/src/components/runtime/surfaceFormatters.ts',
+  'apps/pc-admin/src/components/runtime/surfaceHelpers.ts'
+].map((rel) => fs.readFileSync(path.join(root, rel), 'utf8')).join('\n');
 const h5 = fs.readFileSync(path.join(root, 'apps/h5-mobile/src/views/runtime/UniversalMobileEngine.tsx'), 'utf8');
 
 const allErrors = [

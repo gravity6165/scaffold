@@ -87,7 +87,7 @@ export default function ConfigTreeTemplatePage() {
   return (
     <div className="flex flex-col gap-[var(--layout-gap)]">
       <PageHeader
-        title="树形配置管理样板"
+        title="树形配置管理"
         actions={
           <Button
             variant="primary"
