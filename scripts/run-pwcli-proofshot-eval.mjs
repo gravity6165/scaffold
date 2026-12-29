@@ -583,7 +583,7 @@ async function runEvaluation(args) {
       for (const item of uniqueLinks.slice(0, args.maxRoutes)) {
         const target = new URL(item.url, baseUrl).toString();
         await cli.goto(target);
-        const snap = await cli.snapshot();
+        let snap = await cli.snapshot();
         const fp = normalizeFingerprint(snap.yaml);
         const distinct = checkRouteNotFallback(item.cleanUrl, homeText, fp);
         record(`pc_route_ok:${item.cleanUrl}`, distinct, `label="${item.label}" distinct=${distinct}`);
@@ -593,14 +593,13 @@ async function runEvaluation(args) {
           if (candidateTab) {
             filterTabChecked = true;
             await cli.click(candidateTab.ref);
-            const afterSnap = await cli.snapshot();
-            record(`dynamic_filter_tab_switch:${item.cleanUrl}`, afterSnap.yaml.length > 0, `tab="${candidateTab.label}"`);
+            snap = await cli.snapshot();
+            record(`dynamic_filter_tab_switch:${item.cleanUrl}`, snap.yaml.length > 0, `tab="${candidateTab.label}"`);
           }
         }
 
         if (!calendarChecked) {
           const calBtn = snap.refs.buttons.find((b) => /日历|calendar/i.test(b.label));
-          const listBtn = snap.refs.buttons.find((b) => /列表|list/i.test(b.label));
           if (calBtn) {
             calendarChecked = true;
             await cli.click(calBtn.ref);
@@ -608,7 +607,12 @@ async function runEvaluation(args) {
             await cli.screenshot(calShot);
             screenshots.push(calShot);
             record(`dynamic_calendar_toggle:${item.cleanUrl}`, true, `clicked="${calBtn.label}"`);
-            if (listBtn) await cli.click(listBtn.ref);
+            snap = await cli.snapshot();
+            const listBtn = snap.refs.buttons.find((b) => /列表|list/i.test(b.label));
+            if (listBtn) {
+              await cli.click(listBtn.ref);
+              snap = await cli.snapshot();
+            }
           }
         }
 
