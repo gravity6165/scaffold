@@ -36,6 +36,7 @@ import { MobileBottomSheet } from '../../components/mobile/overlays/MobileBottom
 import { DevicePreview } from '../../device';
 import { useH5Store, type ApprovalItem } from '../../store/h5Store';
 import { evaluateCondition, type ConditionExpr } from './evaluateCondition';
+import { formatH5FieldValue, resolveH5FieldLabel } from './fieldDisplayHelpers';
 import {
   createBlueprintRuntimeStore,
   useBlueprintStore,
@@ -311,72 +312,6 @@ const STATUS_BADGE_MAP: Record<string, string> = {
   draft: 'border-[var(--m-border-subtle)] bg-[var(--m-surface-inset)] text-[var(--m-text-secondary)]'
 };
 
-const COMMON_FIELD_LABEL_MAP: Record<string, string> = {
-  id: '单据编号',
-  code: '编码',
-  title: '标题',
-  name: '名称',
-  subject: '主题',
-  status: '状态',
-  applicant: '申请人',
-  owner: '负责人',
-  manager: '经理',
-  department: '部门',
-  createdBy: '创建人',
-  updatedBy: '更新人',
-  createdAt: '创建时间',
-  updatedAt: '更新时间',
-  effectiveDate: '生效日期',
-  effectiveFrom: '生效时间',
-  effectiveTo: '失效时间',
-  expiryDate: '到期日期',
-  startDate: '开始日期',
-  endDate: '结束日期',
-  dueDate: '截止日期',
-  submitDate: '提交日期',
-  approvalDate: '审批日期',
-  paymentDate: '付款日期',
-  version: '版本',
-  versionNo: '版本号',
-  remark: '备注',
-  remarks: '备注',
-  note: '说明',
-  notes: '说明',
-  description: '描述',
-  opinion: '审批意见',
-  reason: '原因',
-  amount: '金额',
-  totalAmount: '总金额',
-  appliedAmount: '申报金额',
-  approvedAmount: '核定金额',
-  paidAmount: '已付金额',
-  contractAmount: '合同金额',
-  contractNo: '合同编号',
-  contractName: '合同名称',
-  projectId: '项目编号',
-  projectCode: '项目编码',
-  projectName: '项目名称',
-  paymentDocNo: '请款单编号',
-  billingPeriod: '结算周期',
-  siteProgressPhotos: '现场进度影像',
-  orderNo: '单号',
-  changeOrderNo: '变更单编号',
-  claimNo: '索赔单编号',
-  settlementNo: '结算单编号',
-  invoiceNo: '发票编号',
-  subcontractor: '分包商',
-  subcontractorName: '分包商名称',
-  supplier: '供应商',
-  supplierName: '供应商名称',
-  customerName: '客户名称',
-  currency: '币种',
-  taxRate: '税率',
-  priority: '优先级',
-  category: '分类',
-  type: '类型',
-  location: '地点',
-  progress: '进度'
-};
 
 const CLOCK_PRESETS = ['2026-07-01T09:00:00Z', '2026-07-15T14:30:00Z', '2026-08-01T10:00:00Z'];
 
@@ -1014,22 +949,10 @@ function resolveStatusLabel(
 function resolveFieldLabel(
   key: string,
   entity: BlueprintEntitySchema,
-  entityFieldLabels?: Readonly<Record<string, string>>
+  entityFieldLabels?: Readonly<Record<string, string>>,
+  extraFields?: readonly (string | BlueprintFieldSchema)[]
 ): string {
-  const mapped = entityFieldLabels?.[key];
-  if (typeof mapped === 'string' && mapped.trim() && /[\u4e00-\u9fff]/.test(mapped)) {
-    return mapped.trim();
-  }
-  const fields = Array.isArray(entity.fields) ? entity.fields : [];
-  for (const field of fields) {
-    if (typeof field !== 'string' && field.name === key && field.label && field.label.trim()) {
-      return field.label.trim();
-    }
-  }
-  if (COMMON_FIELD_LABEL_MAP[key]) {
-    return COMMON_FIELD_LABEL_MAP[key];
-  }
-  return key;
+  return resolveH5FieldLabel(key, entity, entityFieldLabels, extraFields);
 }
 
 function getWorkspaceTitle(bundle: ActiveBlueprintBundleInput): string {
@@ -1059,20 +982,13 @@ function resolveEntity(entities: BlueprintEntitySchema[], entityKey: string): Bl
   );
 }
 
-function formatFieldValue(value: unknown): string {
-  if (value === undefined || value === null || value === '') {
-    return '-';
-  }
-  if (typeof value === 'boolean') {
-    return value ? '是' : '否';
-  }
-  if (Array.isArray(value)) {
-    return `${value.length} 项`;
-  }
-  if (typeof value === 'object') {
-    return JSON.stringify(value);
-  }
-  return String(value);
+function formatFieldValue(
+  value: unknown,
+  fieldKey?: string,
+  statusEnums?: Readonly<Record<string, unknown>>,
+  entityKey?: string
+): string {
+  return formatH5FieldValue(value, fieldKey, (status) => resolveStatusLabel(status, statusEnums, entityKey));
 }
 
 function SchemaModeContent({
@@ -2772,7 +2688,7 @@ function BlueprintApprovalScreen({
     .map(([k, v]) => ({
       key: k,
       label: resolveFieldLabel(k, entity, entityFieldLabels),
-      value: String(v)
+      value: formatFieldValue(v, k, statusEnums, entityKey)
     }))
     .filter((item) => /[\u4e00-\u9fff]/.test(item.label))
     .slice(0, 3);
@@ -3022,8 +2938,9 @@ function BlueprintDetailScreen({
   );
   const hasDeclaredFields = declaredFieldKeys.size > 0;
   const syntheticMetaKeys = new Set(['parentId', 'level', 'path']);
+  const subTableKeys = new Set(subTables.map((sub) => sub.id).filter(Boolean));
   const displayEntries = Object.entries(record).filter(([key]) => {
-    if (key === 'versionHistory' || key === 'attachments') {
+    if (key === 'versionHistory' || key === 'attachments' || subTableKeys.has(key)) {
       return false;
     }
     if (hasDeclaredFields && syntheticMetaKeys.has(key) && !declaredFieldKeys.has(key)) {
@@ -3065,9 +2982,7 @@ function BlueprintDetailScreen({
                 <div key={key} className="flex items-start justify-between gap-3 py-2 text-[12px]">
                   <span className="shrink-0 text-[var(--m-text-secondary)]">{resolveFieldLabel(key, entity, entityFieldLabels)}</span>
                   <span className="min-w-0 break-all text-right text-[var(--m-text-primary)]">
-                    {key === 'status' && typeof val === 'string'
-                      ? resolveStatusLabel(val, statusEnums, entityKey)
-                      : formatFieldValue(val)}
+                    {formatFieldValue(val, key, statusEnums, entityKey)}
                   </span>
                 </div>
               ))}
@@ -3098,7 +3013,7 @@ function BlueprintDetailScreen({
                       >
                         {Object.entries(row)
                           .slice(0, 4)
-                          .map(([k, v]) => `${resolveFieldLabel(k, entity, entityFieldLabels)}: ${formatFieldValue(v)}`)
+                          .map(([k, v]) => `${resolveFieldLabel(k, entity, entityFieldLabels, sub.fields)}: ${formatFieldValue(v, k, statusEnums, entityKey)}`)
                           .join(' / ')}
                       </div>
                     ))}
