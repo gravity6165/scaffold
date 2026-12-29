@@ -145,8 +145,11 @@ function runSelfTest() {
     && inferFieldTypeFromName('planVersionNo') === 'number';
   const camelFallbackErrs = checkSeedInvariants({ work_center_line: [{ equipmentState: 'equipmentState-01' }] }, 'manufacturing');
   const camelFallbackOk = camelFallbackErrs.some((e) => e.includes('raw_camel_fallback_value') && e.includes('equipmentState-01'));
-  const passed = redOk && greenOk && forbiddenOk && insOk && domainOk && fieldTypeOk && camelFallbackOk;
-  console.log(`${passed ? 'PASS' : 'FAIL'} seed-domain-purity self-test (red=${redOk} green=${greenOk} forbidden=${forbiddenOk} ins=${insOk} domain=${domainOk} fieldType=${fieldTypeOk} camelFallback=${camelFallbackOk})`);
+  const fieldSpecRed = !hasCjk(resolveFieldLabel({ name: 'unmappedCustomXyz' }, 'unmappedCustomXyz'));
+  const fieldSpecGreen = hasCjk(resolveFieldLabel({ name: 'unmappedCustomXyz', label: '自定义业务项' }, 'unmappedCustomXyz'));
+  const fieldSpecLabelOk = fieldSpecRed && fieldSpecGreen;
+  const passed = redOk && greenOk && forbiddenOk && insOk && domainOk && fieldTypeOk && camelFallbackOk && fieldSpecLabelOk;
+  console.log(`${passed ? 'PASS' : 'FAIL'} seed-domain-purity self-test (red=${redOk} green=${greenOk} forbidden=${forbiddenOk} ins=${insOk} domain=${domainOk} fieldType=${fieldTypeOk} camelFallback=${camelFallbackOk} fieldSpecLabel=${fieldSpecLabelOk})`);
   process.exit(passed ? 0 : 1);
 }
 

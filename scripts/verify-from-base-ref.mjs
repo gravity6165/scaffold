@@ -11,7 +11,7 @@ const DEFAULT_GATES = [
   'scripts/verify-formal-invariants.mjs'
 ];
 
-const DEFAULT_RULES = ['REVIEW.md', 'AGENTS.md'];
+const DEFAULT_RULES = ['docs/design-principles.md', 'AGENTS.md'];
 
 function parseArgs(argv) {
   const opts = {

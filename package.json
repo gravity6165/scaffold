@@ -23,7 +23,8 @@
     "verify:b0:self-test": "node scripts/verify-domain-modeling-srp.mjs --self-test",
     "eval:e2e": "node scripts/run-pwcli-proofshot-eval.mjs",
     "eval:e2e:self-test": "node scripts/run-pwcli-proofshot-eval.mjs --self-test",
-    "health": "node scripts/demo-health-score.mjs"
+    "health": "node scripts/demo-health-score.mjs",
+    "verify:kernel": "node scripts/run-verify-gate.mjs --full --profile kernel --json"
   },
   "devDependencies": {
     "playwright-core": "1.48.2"
