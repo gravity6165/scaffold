@@ -300,6 +300,7 @@ export function InboxView({
                     <Button
                       type="button"
                       variant="ghost"
+                      data-testid={`blueprint-approval-${item.id}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         onOpenDetail(item);
