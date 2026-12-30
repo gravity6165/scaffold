@@ -1,0 +1,6 @@
+phase	date_utc	decision_or_experiment	measured_metric	baseline_or_result	verdict	evidence_ref
+Phase 0	2026-12-30	Baseline verify-*.mjs footprint (45 scripts)	total_bytes	939660 B (917.6 KiB); >40 KiB scripts: 6 verify-* + 1 E2E (79990 B)	RECORDED	scripts/verify-*.mjs
+Phase 0	2026-12-30	Baseline Tier 0 verify:kernel (9 gates, 3 runs)	median_ms	1748 ms (runs: 1809 / 1716 / 1748 ms, exit=0)	PASS_UNDER_3500MS	npm run verify:kernel
+Phase 0	2026-12-30	Baseline ci:local 16 mechanical checks (serial)	total_ms	57573 ms (blind-tests-compile=48249 ms [83.8%]; other 15=9324 ms)	BOTTLENECK_IDENTIFIED	scripts/run-ci-local.mjs
+Phase 0	2026-12-30	Mutation proof: ec6e411 early-return before useMemo	violations_caught	1 violation (hook_after_early_return at L34 after L23)	RED_CONFIRMED	tests/fixtures/ec6e411-hooks-order-regression.tsx
+Phase 0	2026-12-30	Create Tier 0/1/2 verification contract	tier_contract	TESTING_SURFACES.md created; Rollback Policy A locked	DONE	TESTING_SURFACES.md
