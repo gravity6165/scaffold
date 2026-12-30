@@ -95,7 +95,7 @@ function buildGates(archetypeId) {
   if (archetypeId.startsWith('dashboard-')) {
     gates.push('Gate E (Spec-Driven Business KPI Wall)');
   }
-  gates.push('verify-browser-real.mjs');
+  gates.push('run-pwcli-proofshot-eval.mjs');
   return gates;
 }
 

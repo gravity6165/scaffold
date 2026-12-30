@@ -258,6 +258,94 @@ export function auditGateIntegrity({
     }
   }
 
+
+  const OVERSIZED_LIMIT_BYTES = 40 * 1024;
+  let parsedLedger = {};
+  if (fs.existsSync(ledgerAbs)) {
+    try { parsedLedger = JSON.parse(fs.readFileSync(ledgerAbs, 'utf8')); } catch {}
+  }
+  const oversizedAllow = new Map(
+    (Array.isArray(parsedLedger.oversizedAllowlist) ? parsedLedger.oversizedAllowlist : [])
+      .filter((e) => e && typeof e.script === 'string')
+      .map((e) => [e.script.trim(), Number(e.maxBytes) || OVERSIZED_LIMIT_BYTES])
+  );
+  const tierTaggedInRegistry = new Set();
+  const tierRe = /script:\s*['"`](scripts\/verify-[a-z0-9-]+\.mjs)[^'"`]*['"`][^}]*tier:\s*['"`]([a-z0-9-]+)['"`]/gi;
+  let tm;
+  while ((tm = tierRe.exec(registrySrc)) !== null) {
+    tierTaggedInRegistry.add(tm[1]);
+  }
+  const playwrightScripts = [];
+  const allScripts = fs.existsSync(scriptsDir)
+    ? fs.readdirSync(scriptsDir).filter((n) => /^(?:verify|run)-.*\.mjs$/.test(n)).sort().map((n) => `scripts/${n}`)
+    : [];
+
+  for (const relPath of allScripts) {
+    const absPath = path.join(rootDir, relPath);
+    const stat = fs.statSync(absPath);
+    const src = fs.readFileSync(absPath, 'utf8');
+    if (/\bplaywright(?:-core)?\b/.test(src) && /\b(?:chromium|launch)\b/.test(src) && relPath !== 'scripts/verify-gate-integrity.mjs') {
+      playwrightScripts.push(relPath);
+    }
+    if (stat.size > OVERSIZED_LIMIT_BYTES) {
+      const cap = oversizedAllow.get(relPath);
+      if (!cap) {
+        gaps.push(createGapEntry({
+          gate: 'verify-gate-integrity',
+          type: 'blind_spot',
+          location: relPath,
+          check: 'oversized-script-registered',
+          status: 'suspected_bug',
+          detail: `${relPath} is ${stat.size} B (> 40 KiB) and is not registered in ${ledgerRelPath} oversizedAllowlist`
+        }));
+      } else if (stat.size > cap) {
+        gaps.push(createGapEntry({
+          gate: 'verify-gate-integrity',
+          type: 'blind_spot',
+          location: relPath,
+          check: 'oversized-script-ceiling',
+          status: 'suspected_bug',
+          detail: `${relPath} grew to ${stat.size} B, exceeding registered ceiling ${cap} B`
+        }));
+      }
+    }
+  }
+
+  const allowedPlaywright = new Set([
+    'scripts/run-pwcli-proofshot-eval.mjs',
+    'scripts/verify-live-smoke.mjs',
+    ...(Array.isArray(parsedLedger.playwrightAllowlist) ? parsedLedger.playwrightAllowlist.map((e) => String(e?.script || '').trim()).filter(Boolean) : [])
+  ]);
+  for (const pwScript of playwrightScripts) {
+    if (!allowedPlaywright.has(pwScript)) {
+      gaps.push(createGapEntry({
+        gate: 'verify-gate-integrity',
+        type: 'blind_spot',
+        location: pwScript,
+        check: 'single-playwright-script',
+        status: 'suspected_bug',
+        detail: `Unauthorized Playwright verification script ${pwScript}; consolidate into run-pwcli-proofshot-eval.mjs or verify-live-smoke.mjs`
+      }));
+    }
+  }
+
+  if (registrySrc.length > 0) {
+    for (const relPath of verifyFiles) {
+      const waiver = validWaivers.get(relPath);
+      const hasWaiverTier = Boolean(waiver && typeof waiver.tier === 'string' && waiver.tier.trim().length > 0);
+      if (!tierTaggedInRegistry.has(relPath) && !hasWaiverTier) {
+        gaps.push(createGapEntry({
+          gate: 'verify-gate-integrity',
+          type: 'blind_spot',
+          location: relPath,
+          check: 'tier-required',
+          status: 'suspected_bug',
+          detail: `${relPath} has no explicit tier label in gate-registry.mjs or gate-accepted.json`
+        }));
+      }
+    }
+  }
+
   return {
     gaps,
     stats: {
@@ -344,6 +432,22 @@ function runSelfTest({ jsonStdout, jsonOut }) {
     cases.push({
       name: 'GREEN passes clean collected + explicitly waived fixture',
       ok: r4Blocking.length === 0 && r4.gaps.some((g) => g.type === 'uncollected' && g.status === 'accepted')
+    });
+
+    const redRatchets = mkFixture('red-ratchets', {
+      'scripts/run-verify-gate.mjs': `const scripts = ['scripts/verify-pw2.mjs', 'scripts/verify-huge.mjs'];\n`,
+      'scripts/lib/gate-registry.mjs': `export const KERNEL_GATES = [{ id: 'pw2', script: 'scripts/verify-pw2.mjs' }];\n`,
+      'scripts/gate-accepted.json': JSON.stringify({ schemaVersion: '1.0', uncollected: [], oversizedAllowlist: [] }),
+      'scripts/verify-pw2.mjs': `import { chromium } from 'playwright-core';\nchromium.launch();\n`,
+      'scripts/verify-huge.mjs': 'const pad = "' + 'x'.repeat(42000) + '";\n'
+    });
+    const r5 = auditGateIntegrity({ rootDir: redRatchets });
+    cases.push({
+      name: 'RED ratchets block 2nd Playwright script, unregistered >40KB script, and untiered script',
+      ok:
+        r5.gaps.some((g) => g.check === 'single-playwright-script' && g.location === 'scripts/verify-pw2.mjs') &&
+        r5.gaps.some((g) => g.check === 'oversized-script-registered' && g.location === 'scripts/verify-huge.mjs') &&
+        r5.gaps.some((g) => g.check === 'tier-required' && g.location === 'scripts/verify-pw2.mjs')
     });
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
