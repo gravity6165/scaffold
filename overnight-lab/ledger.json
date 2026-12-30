@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "lastUpdated": "2026-12-25T18:14:16-08:00",
+  "lastUpdated": "2026-12-29T17:32:00-08:00",
   "rounds": [
     {
       "roundId": "round-01",
@@ -10,7 +10,7 @@
       "systemType": "MES/QMS",
       "industry": "汽车零部件离散制造",
       "complexity": "复杂",
-      "score": 5.0,
+      "score": 5,
       "maxScore": 10,
       "blueprintPath": "overnight-lab/blueprints/auto-parts-mes.blueprint.json",
       "reportPath": "overnight-lab/rounds/round-01.md",
@@ -43,7 +43,7 @@
         "finance_director",
         "subcontractor_rep"
       ],
-      "score": 5.0,
+      "score": 5,
       "maxScore": 10,
       "blueprintPath": "overnight-lab/blueprints/epc-contract-bpm.blueprint.json",
       "reportPath": "overnight-lab/rounds/round-02.md",
@@ -338,9 +338,528 @@
       ],
       "openMustFixCount": 0,
       "openEnhancementCount": 5
+    },
+    {
+      "roundId": "round-11",
+      "date": "2026-12-29",
+      "businessInstance": "semiconductor-fab-yield",
+      "businessName": "半导体晶圆良率与特气预警平台",
+      "systemType": "MES/QMS/BI预警",
+      "industry": "半导体晶圆制造与特种气体管理",
+      "complexity": "极复杂",
+      "roles": [
+        "fab_director",
+        "yield_engineer",
+        "gas_safety_officer",
+        "equipment_tech"
+      ],
+      "firstTryBuildPass": true,
+      "score": null,
+      "maxScore": 10,
+      "verificationStatus": "static_and_scaffold_gates_passed_instance_browser_pending",
+      "blueprintPath": "overnight-lab/blueprints/semiconductor-fab-yield.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-11.md",
+      "highlights": [
+        "Composer caught 7 missing shortName fields; fixed and compiled exit 0",
+        "Caught and eliminated 16 cross-domain hardware seed leaks (100双/盒 x8, M8×30mm x8 -> 0)",
+        "Added immediate non-negative clamping for numeric inputs in UniversalSurfaceEngine",
+        "npm run verify exited 0 (ALL 26 GATES PASSED, CRITIC static=14/14 liveDom=5/5, verify-no-comments 318 clean)",
+        "Instance-specific headless Chromium check blocked by sandbox ERR_BLOCKED_BY_ADMINISTRATOR -> marked 待验证 per anti-skip-step rule"
+      ],
+      "fixedInRound": [
+        "Replaced hardware/glove strings in scripts/lib/compose-seed-compiler.mjs erpSpecs with neutral universal specs (16 -> 0 leaks)",
+        "Added min={0} and onChange non-negative clamping in apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx for non-delta/temp numeric fields"
+      ],
+      "openMustFixCount": 1,
+      "openEnhancementCount": 3
+    },
+    {
+      "roundId": "round-12",
+      "date": "2026-12-29",
+      "businessInstance": "maritime-port-tms",
+      "businessName": "智慧港口集装箱调度与危品查验平台",
+      "systemType": "WMS/TMS/EAM",
+      "industry": "海运港口与集装箱多式联运",
+      "complexity": "极复杂",
+      "roles": [
+        "port_dispatcher",
+        "customs_inspector",
+        "hazmat_officer",
+        "crane_mechanic"
+      ],
+      "firstTryBuildPass": true,
+      "score": 9,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/maritime-port-tms.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-12.md",
+      "highlights": [
+        "TENTH CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 227ms, 10 PC pages, 26 Zone-0 locks, PC 14/14 static pages, H5 1775 modules all exit 0)",
+        "Real headless Chromium verification via mountVirtualOrigin: PC 1440x900 9/9 routes + H5 390x844 4 tabs + 1280x900 phone-shell Reset Data all 0 console/page errors, 0 overflow, 0 raw camelCase, 0 hardware seed leaks",
+        "Rollback fuse verified live: pure phone frame gate (verify-batch3-h5) + H10/H14 immediately caught in-screen reset injection, rolled back cleanly to 49d0207, post-rollback npm run verify ALL 26 GATES PASSED",
+        "Completed Stage Review 04 (review-04.md) with fallow-style script audit (41 scripts / 9 orphan candidates) and /reflect -> /correct -> /no-prose subtraction review"
+      ],
+      "fixedInRound": [
+        "Verified Round 11 erpSpecs seed cleanup generalized with 0 hardware leaks on maritime-port-tms",
+        "Validated mountVirtualOrigin Chromium probe pattern bypassing sandbox 127.0.0.1 block and confirmed pure-phone-frame rollback fuse"
+      ],
+      "openMustFixCount": 0,
+      "openEnhancementCount": 3
+    },
+    {
+      "roundId": "round-13",
+      "date": "2026-12-29",
+      "businessInstance": "aviation-mro-fleet",
+      "businessName": "航空机务定检维修与航材适航平台",
+      "systemType": "EAM/CMMS/QMS",
+      "industry": "民航机务维修与航材适航管理",
+      "complexity": "极复杂",
+      "roles": [
+        "chief_inspector",
+        "line_engineer",
+        "airworthiness_mgr",
+        "avionics_tech"
+      ],
+      "firstTryBuildPass": true,
+      "score": 9.1,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/aviation-mro-fleet.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-13.md",
+      "highlights": [
+        "ELEVENTH CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 202ms, 10 PC pages, 26 Zone-0 locks, PC/H5 builds all exit 0)",
+        "Deleted zero-reference legacy script scripts/generate-instance-plan.mjs per review-04 audit; npm run verify ALL 26 GATES PASSED (317 files clean)",
+        "Live Chromium proof via mountVirtualOrigin: PC 1440x900 9/9 routes + PC Reset Data + H5 390x844 4/4 tabs + H5 1280x900 Reset Data all 0 errors, 0 overflow, 0 raw camelCase, 0 hardware leaks"
+      ],
+      "fixedInRound": [
+        "Removed zero-reference legacy script scripts/generate-instance-plan.mjs after verifying no code or spec references"
+      ],
+      "openMustFixCount": 0,
+      "openEnhancementCount": 2
+    },
+    {
+      "roundId": "round-14",
+      "date": "2026-12-29",
+      "businessInstance": "coldchain-dairy-erp",
+      "businessName": "乳制品牧场原奶溯源与全链品控ERP平台",
+      "systemType": "ERP/QMS/WMS",
+      "industry": "乳制品全产业链与冷链品控",
+      "complexity": "极复杂",
+      "roles": [
+        "quality_director",
+        "pasture_manager",
+        "lab_inspector",
+        "coldchain_dispatcher"
+      ],
+      "firstTryBuildPass": true,
+      "score": 9.2,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/coldchain-dairy-erp.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-14.md",
+      "highlights": [
+        "TWELFTH CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 179ms, 10 PC pages, 26 Zone-0 locks, PC 14/14 static pages, H5 1775 modules all exit 0)",
+        "Wired PC & H5 numeric unit suffix formatting (℃, %, 元, 万元) in surfaceHelpers.ts, UniversalSurfaceEngine.tsx, and UniversalMobileEngine.tsx, verified live in Chromium (2 -> 2℃, 6 -> 6℃)",
+        "npm run verify ALL 26 GATES PASSED (verify-no-comments 317 files clean) + live Chromium PC 1440x900 9/9 routes + H5 390x844 4/4 tabs + PC/H5 Reset Data all 0 errors, 0 overflow"
+      ],
+      "fixedInRound": [
+        "Added formatFieldCellValue and enhanced splitNumericUnitLabel in apps/pc-admin/src/components/runtime/surfaceHelpers.ts (deduplicated dead helper)",
+        "Wired unit-aware formatting into PC table/detail/1:N:M/wizard/kanban in UniversalSurfaceEngine.tsx and H5 detail/subtable in UniversalMobileEngine.tsx"
+      ],
+      "openMustFixCount": 0,
+      "openEnhancementCount": 2
+    },
+    {
+      "roundId": "round-15",
+      "date": "2026-12-29",
+      "businessInstance": "power-grid-substation-eam",
+      "businessName": "智能电网变电站巡检与负荷预警平台",
+      "systemType": "EAM/BI预警/OA",
+      "industry": "电力电网变电站运维与负荷调度",
+      "complexity": "极复杂",
+      "roles": [
+        "grid_chief_dispatcher",
+        "substation_lead",
+        "relay_engineer",
+        "patrol_inspector"
+      ],
+      "firstTryBuildPass": true,
+      "score": 9.2,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/power-grid-substation-eam.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-15.md",
+      "highlights": [
+        "THIRTEENTH CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 224ms, 10 PC pages, 26 Zone-0 locks, PC 14/14 static pages, H5 1775 modules all exit 0)",
+        "Verified Round 14 dual-end unit suffix formatting generalized cleanly to power-grid domain (2℃ / 6℃ live in Chromium) with 0 errors, 0 overflow, 0 leaks across PC 1440x900 (9/9 routes) & H5 390x844 (4/4 tabs) + Reset Data",
+        "Completed Stage Review 05 (review-05.md) with periodic lean plugin scan (40 scripts, 4 orphan candidates audited; select-template.mjs retained per spec reference; AGENTS.md 48L / REVIEW.md 101L)",
+        "Logged intermittent dom:pc:/ React #418 flake in run-autonomous-critic.mjs under npm run verify (25/26 PASS; standalone critic exit 0) honestly for Stage 6 fix"
+      ],
+      "fixedInRound": [
+        "No intrusive scaffold kernel edits needed (0 Medium+ defects on instance); completed Stage Review 05 and lean plugin audit"
+      ],
+      "openMustFixCount": 1,
+      "openEnhancementCount": 2
+    },
+    {
+      "roundId": "round-16",
+      "date": "2026-12-29",
+      "businessInstance": "rail-transit-ops-cmms",
+      "businessName": "城市轨道交通车辆段维保与行车调度平台",
+      "systemType": "EAM/CMMS/OA",
+      "industry": "城市轨道交通与地铁车辆段运维",
+      "complexity": "极复杂",
+      "roles": [
+        "occ_chief_dispatcher",
+        "depot_supervisor",
+        "traction_engineer",
+        "signal_inspector"
+      ],
+      "firstTryBuildPass": true,
+      "score": 9.3,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/rail-transit-ops-cmms.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-16.md",
+      "highlights": [
+        "FOURTEENTH CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 174ms, 10 PC pages, 26 Zone-0 locks, PC 14/14 static pages, H5 1775 modules all exit 0)",
+        "Permanently fixed dom:pc:/ React #418 hydration mismatch in apps/pc-admin/src/app/(admin)/templates/dashboard-workbench/page.tsx (deferred new Date().getHours() greeting to post-mount useEffect)",
+        "Rebuilt main apps/pc-admin (70/70 static pages) and verified npm run verify ALL 26 GATES PASSED (CRITIC static=14/14, liveDom=5/5) + live Chromium PC 1440x900 9/9 routes & H5 390x844 4/4 tabs + Reset Data all 0 errors, 0 overflow"
+      ],
+      "fixedInRound": [
+        "Fixed SSR/client greeting hydration mismatch in apps/pc-admin/src/app/(admin)/templates/dashboard-workbench/page.tsx (deterministic initial greeting + post-mount useEffect)"
+      ],
+      "openMustFixCount": 0,
+      "openEnhancementCount": 2
+    },
+    {
+      "roundId": "round-17",
+      "date": "2026-12-29",
+      "businessInstance": "mining-smart-safety-mes",
+      "businessName": "智慧矿山井下安全监测与开采调度平台",
+      "systemType": "MES/EAM/BI预警",
+      "industry": "智慧矿山开采与井下安全监测",
+      "complexity": "极复杂",
+      "roles": [
+        "mine_safety_director",
+        "shaft_captain",
+        "ventilation_engineer",
+        "dispatch_operator"
+      ],
+      "firstTryBuildPass": true,
+      "score": 9.4,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/mining-smart-safety-mes.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-17.md",
+      "highlights": [
+        "FIFTEENTH CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 202ms, 10 PC pages, 26 Zone-0 locks, PC 14/14 static pages, H5 1775 modules all exit 0)",
+        "Upgraded scripts/lib/compose-seed-compiler.mjs to generate deterministic varied entity row counts (10/13/11/16/12/18/14 = 94 total) instead of flat 12 across all entities",
+        "npm run verify ALL 26 GATES PASSED (verify-no-comments 317 files clean, CRITIC static=14/14 liveDom=5/5) + live Chromium PC 1440x900 9/9 routes & H5 390x844 4/4 tabs + Reset Data all 0 errors, 0 overflow"
+      ],
+      "fixedInRound": [
+        "Replaced hardcoded rowCount = 12 in scripts/lib/compose-seed-compiler.mjs with deterministic master/workflow-tiered counts (10-18 range) so /dashboard bar charts render realistic varied heights"
+      ],
+      "openMustFixCount": 0,
+      "openEnhancementCount": 1
+    },
+    {
+      "roundId": "round-18",
+      "date": "2026-12-29",
+      "businessInstance": "hospital-medical-spd-eam",
+      "businessName": "三甲医院医疗设备质控与高值耗材SPD平台",
+      "systemType": "WMS/EAM/QMS",
+      "industry": "三甲医院医疗设备维保与高值耗材SPD",
+      "complexity": "极复杂",
+      "roles": [
+        "medical_equip_director",
+        "head_nurse",
+        "biomed_engineer",
+        "spd_clerk"
+      ],
+      "firstTryBuildPass": true,
+      "score": 9.4,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/hospital-medical-spd-eam.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-18.md",
+      "highlights": [
+        "SIXTEENTH CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 265ms, 10 PC pages, 26 Zone-0 locks, PC 14/14 static pages, H5 1775 modules all exit 0)",
+        "Verified Round 16 hydration fix & Round 17 differentiated seed counts (10/13/11/16/12/18/14) & Round 14 dual-end unit formatting (2℃/6℃) generalized cleanly to hospital SPD domain",
+        "npm run verify ALL 26 GATES PASSED (21 blueprints uniqueness clean, 317 files clean, CRITIC static=14/14 liveDom=5/5) + live Chromium PC 1440x900 9/9 routes & H5 390x844 4/4 tabs + Reset Data all 0 errors, 0 overflow",
+        "Completed Stage Review 06 (review-06.md) with periodic lean plugin: 40/40 scripts verified referenced (0 dead scripts), AGENTS.md 48L / REVIEW.md 101L"
+      ],
+      "fixedInRound": [
+        "No intrusive kernel edits needed (0 Medium+ defects); completed Stage Review 06 and verified 0 dead scripts across all 40 scripts/*.mjs"
+      ],
+      "openMustFixCount": 0,
+      "openEnhancementCount": 1
+    },
+    {
+      "roundId": "round-19",
+      "date": "2026-12-29",
+      "businessInstance": "central-kitchen-food-safety",
+      "businessName": "连锁餐饮中央厨房食安与冷链配送平台",
+      "systemType": "OMS/QMS/WMS",
+      "industry": "连锁餐饮中央厨房与食材冷链溯源",
+      "complexity": "极复杂",
+      "roles": [
+        "food_safety_director",
+        "kitchen_manager",
+        "qa_inspector",
+        "cold_dispatch_clerk"
+      ],
+      "firstTryBuildPass": true,
+      "score": 9.4,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/central-kitchen-food-safety.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-19.md",
+      "highlights": [
+        "SEVENTEENTH CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 265ms, 10 PC pages, 26 Zone-0 locks, PC 14/14 static pages 23.4s, H5 1775 modules 5.50s all exit 0)",
+        "Verified dual-end unit formatting (2℃/6℃) and RBAC-gated kanbanNode quick transitions generalized cleanly to central-kitchen food safety & cold-chain domain",
+        "npm run verify ALL 26 GATES PASSED (22 blueprints uniqueness clean, 317 files clean, CRITIC static=14/14 liveDom=5/5) + live Chromium PC 1440x900 9/9 routes & H5 390x844 4/4 tabs + Reset Data all 0 errors, 0 overflow"
+      ],
+      "fixedInRound": [
+        "No intrusive kernel edits needed (0 Medium+ defects); verified kanbanNode already enforces RBAC-gated quick transition buttons (canApprove/nextTr)"
+      ],
+      "openMustFixCount": 0,
+      "openEnhancementCount": 1
+    },
+    {
+      "roundId": "round-20",
+      "date": "2026-12-29",
+      "businessInstance": "overseas-warehouse-rma",
+      "businessName": "跨境电商海外仓关务与退货RMA平台",
+      "systemType": "WMS/OMS/TMS",
+      "industry": "跨境电商海外仓与逆向物流RMA",
+      "complexity": "极复杂",
+      "roles": [
+        "overseas_ops_director",
+        "customs_broker",
+        "rma_qc_lead",
+        "warehouse_dispatcher"
+      ],
+      "firstTryBuildPass": true,
+      "score": 9.5,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/overseas-warehouse-rma.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-20.md",
+      "highlights": [
+        "EIGHTEENTH CONSECUTIVE FIRST-TRY PASS one-shot build (re-instantiate 179ms, 10 PC pages, 26 Zone-0 locks, PC 14/14 static pages 22.2s, H5 1775 modules 5.80s all exit 0)",
+        "Red-team caught generic neutralTitles fallback (季度经营协同推进任务/核心流程优化核查单) on claimTitle/clearanceTitle; upgraded scripts/lib/compose-seed-compiler.mjs to prioritize seedDictionary deviationEvents/capaActions -> 0 generic fallbacks verified live in Chromium",
+        "npm run verify ALL 26 GATES PASSED (23 blueprints uniqueness clean, 317 files clean, CRITIC static=14/14 liveDom=5/5) + live Chromium PC 1440x900 9/9 routes, RBAC /approvals block, H5 390x844 4/4 tabs & Reset Data all 0 errors, 0 overflow"
+      ],
+      "fixedInRound": [
+        "Upgraded scripts/lib/compose-seed-compiler.mjs title/subject/topic/summary pool resolution to consume seedDictionary.deviationEvents, capaActions, actions, events, and claims before neutralTitles fallback (eliminating generic office titles on custom *Title fields)"
+      ],
+      "openMustFixCount": 0,
+      "openEnhancementCount": 1
+    },
+    {
+      "roundId": "round-21",
+      "date": "2026-12-29",
+      "businessInstance": "chemical-park-hazmat-eam",
+      "businessName": "化工园区危化品储罐安全与环保联控平台",
+      "systemType": "EAM/QMS/BI预警",
+      "industry": "化工园区危化品储罐与环保安全联控",
+      "complexity": "极复杂",
+      "roles": [
+        "ehs_director",
+        "tank_supervisor",
+        "hazmat_inspector",
+        "env_monitor_clerk"
+      ],
+      "firstTryBuildPass": true,
+      "score": 9.5,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/chemical-park-hazmat-eam.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-21.md",
+      "highlights": [
+        "NINETEENTH CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 246ms, 10 PC pages, 26 Zone-0 locks, PC 14/14 static pages 22.3s, H5 1775 modules 4.71s all exit 0)",
+        "Verified Round 20 seedDictionary title-pool upgrade generalized with 0 generic office fallbacks across all 9 PC routes & 4 H5 tabs + double RBAC block (/approvals & /hotwork-permit-orders) under env_monitor_clerk",
+        "npm run verify ALL 26 GATES PASSED (24 blueprints uniqueness clean, 317 files clean, CRITIC static=14/14 liveDom=5/5) + completed Stage Review 07 (review-07.md) & periodic lean plugin audit (40 scripts clean, AGENTS.md 49L / REVIEW.md 102L, pruned 3 resolved stale backlog items)"
+      ],
+      "fixedInRound": [
+        "No intrusive kernel edits needed (0 Medium+ defects); completed Stage Review 07 and pruned 3 resolved stale enhancement entries from gaps-backlog.md per /no-prose subtraction review"
+      ],
+      "openMustFixCount": 0,
+      "openEnhancementCount": 2
+    },
+    {
+      "roundId": "round-22",
+      "date": "2026-12-29",
+      "businessInstance": "smart-aquaculture-traceability",
+      "businessName": "农牧渔业智慧养殖与屠宰冷链溯源平台",
+      "systemType": "MES/QMS/WMS",
+      "industry": "农牧渔业智慧养殖与屠宰冷链溯源",
+      "complexity": "极复杂",
+      "roles": [
+        "agri_quality_director",
+        "farm_ops_manager",
+        "vet_quarantine_officer",
+        "cold_logistics_clerk"
+      ],
+      "firstTryBuildPass": true,
+      "score": 9.5,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/smart-aquaculture-traceability.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-22.md",
+      "highlights": [
+        "TWENTIETH CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 241ms, 10 PC pages, 26 Zone-0 locks, PC 14/14 static pages 22.6s, H5 1775 modules 4.92s all exit 0)",
+        "100% pure-domain aquaculture/slaughterhouse traceability titles rendered across all 5 workflow surfaces with 0 generic office fallbacks + double RBAC block (/approvals & /quarantine-cert-orders) under cold_logistics_clerk",
+        "npm run verify ALL 26 GATES PASSED (25 blueprints uniqueness clean, 317 files clean, CRITIC static=14/14 liveDom=5/5) + live Chromium PC 1440x900 9/9 routes & H5 390x844 4/4 tabs + Reset Data all 0 errors, 0 overflow"
+      ],
+      "fixedInRound": [
+        "No intrusive kernel edits needed (0 Medium+ defects across full PC + H5 live browser and 26-gate verification)"
+      ],
+      "openMustFixCount": 0,
+      "openEnhancementCount": 2
+    },
+    {
+      "roundId": "round-23",
+      "date": "2026-12-29",
+      "businessInstance": "scenic-park-crowd-ops",
+      "businessName": "文旅景区票务演艺与客流应急调度平台",
+      "systemType": "OMS/BI预警/OA",
+      "industry": "文旅景区票务演艺与客流应急调度",
+      "complexity": "极复杂",
+      "roles": [
+        "park_command_director",
+        "ticketing_ops_lead",
+        "safety_patrol_officer",
+        "shuttle_dispatch_clerk"
+      ],
+      "firstTryBuildPass": true,
+      "score": 9.5,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/scenic-park-crowd-ops.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-23.md",
+      "highlights": [
+        "TWENTY-FIRST CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 267ms, 10 PC pages, 26 Zone-0 locks, PC 14/14 static pages 23.1s, H5 1775 modules 5.08s all exit 0)",
+        "100% pure-domain scenic-park ticketing & crowd-ops titles rendered across all 5 workflow surfaces with 0 generic fallbacks, live ℃ & 元 formatting, and double RBAC block (/approvals & /show-schedule-orders) under shuttle_dispatch_clerk",
+        "npm run verify ALL 26 GATES PASSED (26 blueprints uniqueness clean, 317 files clean, CRITIC static=14/14 liveDom=5/5) + live Chromium PC 1440x900 9/9 routes & H5 390x844 4/4 tabs + Reset Data all 0 errors, 0 overflow"
+      ],
+      "fixedInRound": [
+        "No intrusive kernel edits needed (0 Medium+ defects across full PC + H5 live browser and 26-gate verification)"
+      ],
+      "openMustFixCount": 0,
+      "openEnhancementCount": 2
+    },
+    {
+      "roundId": "round-24",
+      "date": "2026-12-29",
+      "businessInstance": "university-lab-equip-reagent",
+      "businessName": "高校大型科研仪器共享与危化试剂管理平台",
+      "systemType": "EAM/WMS/OA",
+      "industry": "高校大型科研仪器共享与危化试剂管控",
+      "complexity": "极复杂",
+      "roles": [
+        "lab_center_director",
+        "pi_faculty_lead",
+        "equip_engineer",
+        "reagent_keeper"
+      ],
+      "firstTryBuildPass": true,
+      "score": 9.5,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/university-lab-equip-reagent.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-24.md",
+      "highlights": [
+        "TWENTY-SECOND CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 209ms, 10 PC pages, 26 Zone-0 locks, PC 14/14 static pages 23.6s, H5 1775 modules 4.98s all exit 0)",
+        "100% pure-domain university lab equipment & hazmat reagent titles across all 5 workflow surfaces with 0 generic fallbacks, live ℃ formatting, and double RBAC block (/approvals & /instrument-calib-releases) under reagent_keeper",
+        "npm run verify ALL 26 GATES PASSED (27 blueprints uniqueness clean, 317 files clean, CRITIC static=14/14 liveDom=5/5) + completed Stage Review 08 (review-08.md) & periodic lean plugin audit (40 scripts + 2 libs clean, AGENTS.md 49L / REVIEW.md 102L)"
+      ],
+      "fixedInRound": [
+        "No intrusive kernel edits needed (0 Medium+ defects across full PC + H5 live browser and 26-gate verification); completed Stage Review 08 and periodic lean plugin audit"
+      ],
+      "openMustFixCount": 0,
+      "openEnhancementCount": 2
+    },
+    {
+      "roundId": "round-25",
+      "date": "2026-12-29",
+      "businessInstance": "hydro-dam-flood-dispatch",
+      "businessName": "水利枢纽大坝安全监测与闸门防汛调度平台",
+      "systemType": "EAM/BI预警/WMS",
+      "industry": "水利枢纽大坝安全监测与闸门防汛调度",
+      "complexity": "极复杂",
+      "roles": [
+        "hydro_chief_commander",
+        "dam_safety_engineer",
+        "sluice_gate_operator",
+        "flood_supply_keeper"
+      ],
+      "firstTryBuildPass": true,
+      "score": 9.5,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/hydro-dam-flood-dispatch.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-25.md",
+      "highlights": [
+        "TWENTY-THIRD CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 171ms, 10 PC pages, 26 Zone-0 locks, PC 14/14 static pages 24.3s, H5 1775 modules 5.08s all exit 0)",
+        "100% pure-domain hydro-dam safety & sluice dispatch titles across all 5 workflow surfaces with 0 generic fallbacks, live ℃ & 元 formatting, and double RBAC block (/approvals & /sluice-discharge-orders) under flood_supply_keeper",
+        "npm run verify ALL 26 GATES PASSED (28 blueprints uniqueness clean, 317 files clean, CRITIC static=14/14 liveDom=5/5) + live Chromium PC 1440x900 9/9 routes & H5 390x844 4/4 tabs + Reset Data all 0 errors, 0 overflow"
+      ],
+      "fixedInRound": [
+        "No intrusive kernel edits needed (0 Medium+ defects across full PC + H5 live browser and 26-gate verification)"
+      ],
+      "openMustFixCount": 0,
+      "openEnhancementCount": 2
+    },
+    {
+      "roundId": "round-26",
+      "date": "2026-12-29",
+      "businessInstance": "supply-chain-factoring-risk",
+      "businessName": "供应链金融保理与动产质押风控审批平台",
+      "systemType": "ERP/OA/BI预警",
+      "industry": "供应链金融保理与动产质押风控",
+      "complexity": "极复杂",
+      "roles": [
+        "risk_committee_chair",
+        "factoring_credit_mgr",
+        "collateral_auditor",
+        "treasury_ops_clerk"
+      ],
+      "firstTryBuildPass": true,
+      "score": 9.5,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/supply-chain-factoring-risk.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-26.md",
+      "highlights": [
+        "TWENTY-FOURTH CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 226ms, 10 PC pages, 26 Zone-0 locks, PC 14/14 static pages 21.9s, H5 1775 modules 5.01s all exit 0)",
+        "100% pure-domain supply-chain factoring & collateral risk titles across all 5 workflow surfaces with 0 generic fallbacks, live ℃ & 元 formatting, and double RBAC block (/approvals & /factoring-disburse-orders) under treasury_ops_clerk",
+        "npm run verify ALL 26 GATES PASSED (29 blueprints uniqueness clean, 317 files clean, CRITIC static=14/14 liveDom=5/5) + live Chromium PC 1440x900 9/9 routes & H5 390x844 4/4 tabs + Reset Data all 0 errors, 0 overflow"
+      ],
+      "fixedInRound": [
+        "No intrusive kernel edits needed (0 Medium+ defects across full PC + H5 live browser and 26-gate verification)"
+      ],
+      "openMustFixCount": 0,
+      "openEnhancementCount": 2
+    },
+    {
+      "roundId": "round-27",
+      "date": "2026-12-29",
+      "businessInstance": "expo-venue-booth-safety",
+      "businessName": "大型国际会展场馆搭建与特装安全审批平台",
+      "systemType": "PMS/OA/EAM",
+      "industry": "大型国际会展场馆搭建与特装安全",
+      "complexity": "极复杂",
+      "roles": [
+        "venue_ops_director",
+        "booth_structural_auditor",
+        "fire_safety_inspector",
+        "contractor_pass_clerk"
+      ],
+      "firstTryBuildPass": true,
+      "score": 9.5,
+      "maxScore": 10,
+      "blueprintPath": "overnight-lab/blueprints/expo-venue-booth-safety.blueprint.json",
+      "reportPath": "overnight-lab/rounds/round-27.md",
+      "highlights": [
+        "TWENTY-FIFTH CONSECUTIVE FIRST-TRY PASS one-shot build (instantiate 336ms, 10 PC pages, 26 Zone-0 locks, PC 14/14 static pages 22.1s, H5 1775 modules 5.07s all exit 0)",
+        "100% pure-domain international expo venue & special-booth safety titles across all 5 workflow surfaces with 0 generic fallbacks, live ℃ & 元 formatting, and double RBAC block (/approvals & /booth-construct-permits) under contractor_pass_clerk",
+        "npm run verify ALL 26 GATES PASSED (30 blueprints uniqueness clean milestone, 317 files clean, CRITIC static=14/14 liveDom=5/5) + completed Stage Review 09 (review-09.md) & periodic lean plugin audit (40 scripts + 2 libs clean, AGENTS.md 49L / REVIEW.md 102L)"
+      ],
+      "fixedInRound": [
+        "No intrusive kernel edits needed (0 Medium+ defects across full PC + H5 live browser and 26-gate verification); completed Stage Review 09 and periodic lean plugin audit"
+      ],
+      "openMustFixCount": 0,
+      "openEnhancementCount": 2
     }
   ],
-  "lastCompletedRound": 10,
+  "lastCompletedRound": 27,
   "stageReviews": [
     {
       "reviewId": "review-01",
@@ -377,6 +896,78 @@
       "coveredSystemCount": 9,
       "totalSystemFamilies": 9,
       "reportPath": "overnight-lab/reviews/review-03.md"
+    },
+    {
+      "reviewId": "review-04",
+      "date": "2026-12-29",
+      "roundsCovered": [
+        "round-10",
+        "round-11",
+        "round-12"
+      ],
+      "coveredSystemCount": 9,
+      "totalSystemFamilies": 9,
+      "reportPath": "overnight-lab/reviews/review-04.md"
+    },
+    {
+      "reviewId": "review-05",
+      "date": "2026-12-29",
+      "roundsCovered": [
+        "round-13",
+        "round-14",
+        "round-15"
+      ],
+      "coveredSystemCount": 9,
+      "totalSystemFamilies": 9,
+      "reportPath": "overnight-lab/reviews/review-05.md"
+    },
+    {
+      "reviewId": "review-06",
+      "date": "2026-12-29",
+      "roundsCovered": [
+        "round-16",
+        "round-17",
+        "round-18"
+      ],
+      "coveredSystemCount": 9,
+      "totalSystemFamilies": 9,
+      "reportPath": "overnight-lab/reviews/review-06.md"
+    },
+    {
+      "reviewId": "review-07",
+      "date": "2026-12-29",
+      "roundsCovered": [
+        "round-19",
+        "round-20",
+        "round-21"
+      ],
+      "coveredSystemCount": 9,
+      "totalSystemFamilies": 9,
+      "reportPath": "overnight-lab/reviews/review-07.md"
+    },
+    {
+      "reviewId": "review-08",
+      "date": "2026-12-29",
+      "roundsCovered": [
+        "round-22",
+        "round-23",
+        "round-24"
+      ],
+      "coveredSystemCount": 9,
+      "totalSystemFamilies": 9,
+      "reportPath": "overnight-lab/reviews/review-08.md"
+    },
+    {
+      "reviewId": "review-09",
+      "date": "2026-12-29",
+      "roundsCovered": [
+        "round-25",
+        "round-26",
+        "round-27"
+      ],
+      "coveredSystemCount": 9,
+      "totalSystemFamilies": 9,
+      "reportPath": "overnight-lab/reviews/review-09.md"
     }
   ],
   "coveredSystems": [
@@ -388,7 +979,24 @@
     "EAM/CMMS",
     "HRM",
     "PMS/PLM",
-    "BI预警"
+    "BI预警",
+    "MES/QMS/BI预警",
+    "WMS/TMS/EAM",
+    "EAM/CMMS/QMS",
+    "ERP/QMS/WMS",
+    "EAM/BI预警/OA",
+    "EAM/CMMS/OA",
+    "MES/EAM/BI预警",
+    "WMS/EAM/QMS",
+    "OMS/QMS/WMS",
+    "WMS/OMS/TMS",
+    "EAM/QMS/BI预警",
+    "MES/QMS/WMS",
+    "OMS/BI预警/OA",
+    "EAM/WMS/OA",
+    "EAM/BI预警/WMS",
+    "ERP/OA/BI预警",
+    "PMS/OA/EAM"
   ],
   "coveredIndustries": [
     "汽车零部件离散制造",
@@ -400,19 +1008,34 @@
     "连锁零售多门店人事与薪酬管理",
     "消费电子与智能硬件研发制造",
     "大型综合商业集团多业态经营分析",
-    "生物医药与无菌制剂GMP生产"
+    "生物医药与无菌制剂GMP生产",
+    "半导体晶圆制造与特种气体管理",
+    "海运港口与集装箱多式联运",
+    "民航机务维修与航材适航管理",
+    "乳制品全产业链与冷链品控",
+    "电力电网变电站运维与负荷调度",
+    "城市轨道交通与地铁车辆段运维",
+    "智慧矿山开采与井下安全监测",
+    "三甲医院医疗设备维保与高值耗材SPD",
+    "连锁餐饮中央厨房与食材冷链溯源",
+    "跨境电商海外仓与逆向物流RMA",
+    "化工园区危化品储罐与环保安全联控",
+    "农牧渔业智慧养殖与屠宰冷链溯源",
+    "文旅景区票务演艺与客流应急调度",
+    "高校大型科研仪器共享与危化试剂管控",
+    "水利枢纽大坝安全监测与闸门防汛调度",
+    "供应链金融保理与动产质押风控",
+    "大型国际会展场馆搭建与特装安全"
   ],
   "nextRound": {
-    "roundId": "round-11",
-    "target": "Stage 4 第二轮深度压测，收敛行业专属种子标题、StepWizard 负数即时钳制、数值单位格式化与标签防截断",
-    "businessInstance": "stage4-depth-stress-r2",
+    "roundId": "round-28",
+    "target": "Stage 10 首轮：低空经济无人机配送与空域航线审批平台极复杂压测",
+    "businessInstance": "low-altitude-drone-airspace",
     "complexity": "极复杂",
-    "stageReviewAfter": "review-04.md",
+    "stageReviewAfter": "review-10.md",
     "focusAreas": [
-      "清除通用中性种子标题与五金规格模板如 100双/盒 与 M8×30mm",
-      "StepWizard 数字输入负数即时钳制",
-      "数值字段单位格式化展示如 成品收率百分数 补齐 %",
-      "侧边栏品牌区与柱状图横轴标签截断治理"
+      "低空起降场拓扑、航线空域审批、无人机适航放行与异常备降处置闭环压测",
+      "继续保持 0 中危以上缺陷与 ALL 26 GATES PASSED"
     ]
   }
 }

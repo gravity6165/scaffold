@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Bot,
@@ -168,7 +168,11 @@ export default function DashboardWorkbenchPage() {
   };
 
   const pendingTodoCount = todos.filter((t) => !t.done).length;
-  const greeting = getGreeting();
+  const [greeting, setGreeting] = useState('您好');
+
+  useEffect(() => {
+    setGreeting(getGreeting());
+  }, []);
 
   return (
     <div className="flex flex-col gap-[var(--layout-gap)]">

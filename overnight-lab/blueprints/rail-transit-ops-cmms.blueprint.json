@@ -1,0 +1,1993 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "rail-transit-ops-cmms",
+  "name": "城市轨道交通车辆段维保与行车调度平台",
+  "systemType": "EAM/CMMS/OA",
+  "industry": "城市轨道交通与地铁车辆段运维",
+  "complexity": "极复杂",
+  "domain": {
+    "id": "rail-transit-ops-cmms",
+    "key": "rail-transit-ops-cmms",
+    "name": "城市轨道交通车辆段维保与行车调度平台",
+    "requiresLedger": false,
+    "description": "面向城市轨道交通与地铁车辆段运维场景的跨系统综合压测平台，覆盖地铁线路车辆段树、列车关键部件标准库、轴温制动监测规则、列车故障扣修看板、轨行区请点施工单、架大修出库放行向导与轴温超限告警记录全闭环管理。",
+    "roles": [
+      {
+        "id": "occ_chief_dispatcher",
+        "label": "行车总调",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "depot_supervisor",
+        "label": "车辆段长",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "traction_engineer",
+        "label": "牵引检修师",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "signal_inspector",
+        "label": "信号巡检员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "workshops": [
+      "1号线东郊车辆段",
+      "2号线城北停车场",
+      "3号线南站检修库",
+      "4号线架大修车间",
+      "5号线试车线区段",
+      "6号线洗车镟轮库"
+    ],
+    "materials": [
+      "永磁同步牵引逆变器",
+      "转向架一系橡胶弹簧",
+      "受电弓碳滑板总成",
+      "空气制动电子控制阀",
+      "车载ATP信号应答器",
+      "客室塞拉门驱动机构"
+    ],
+    "sensorZones": [
+      "1车左侧轴箱温度点",
+      "2车右侧牵引电机口",
+      "3车受电弓接触网测温",
+      "4车制动电阻散热口",
+      "5车齿轮箱轴承测温点",
+      "6车空调压缩机排气口"
+    ],
+    "deviationEvents": [
+      "0105次列车3车轴箱温升告警",
+      "0212次列车受电弓拉弧异常",
+      "0308次列车客室车门防夹卡滞",
+      "0419次列车空气制动保压偏低",
+      "0502次列车车载信号丢包预警",
+      "0611次列车牵引逆变器过流保护"
+    ],
+    "capaActions": [
+      "扣车回库更换轴箱轴承并复测",
+      "调整受电弓静态压力并打磨滑板",
+      "润滑门机丝杆并校准行程开关",
+      "排查制动风缸管路并更换电磁阀",
+      "切换冗余应答器并做动态试车",
+      "清洗散热风道并复核IGBT模块"
+    ],
+    "testItems": [
+      "轴箱红外温升复检",
+      "牵引制动空载试车",
+      "车门防夹力矩核验",
+      "受电弓升弓气密测",
+      "ATP信号静态联调",
+      "转向架超声波探伤"
+    ],
+    "qaDirectors": [
+      "郭志远",
+      "陆建明",
+      "范德华"
+    ],
+    "mfgLeads": [
+      "彭海龙",
+      "曾国平",
+      "肖明宇"
+    ],
+    "qcAnalysts": [
+      "姜雨欣",
+      "崔志豪",
+      "卢嘉琪"
+    ],
+    "coldchainOps": [
+      "段志强",
+      "雷文涛",
+      "贾晓峰"
+    ]
+  },
+  "entities": [
+    {
+      "id": "metro_line_depot_tree",
+      "name": "地铁线路车辆段树",
+      "createButtonLabel": "新增节点",
+      "entityKind": "master",
+      "topology": "tree",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "treeConfig": {
+        "parentField": "parentNodeId",
+        "pathField": "nodePath",
+        "levelField": "nodeLevel"
+      },
+      "fields": [
+        {
+          "name": "nodeCode",
+          "label": "车辆段节点编码",
+          "type": "string"
+        },
+        {
+          "name": "nodeName",
+          "label": "车辆段节点名称",
+          "type": "string"
+        },
+        {
+          "name": "parentNodeId",
+          "label": "上级线路节点",
+          "type": "string"
+        },
+        {
+          "name": "nodePath",
+          "label": "线路层级路径",
+          "type": "string"
+        },
+        {
+          "name": "nodeLevel",
+          "label": "区域层级深度",
+          "type": "integer"
+        },
+        {
+          "name": "cleanGrade",
+          "label": "线路编组分类",
+          "type": "enum",
+          "values": [
+            "8A大编组干线",
+            "6A核心市区线",
+            "6B郊区快轨线",
+            "4B支线接驳段"
+          ]
+        },
+        {
+          "name": "versionNo",
+          "label": "段场树版本号",
+          "type": "string"
+        },
+        {
+          "name": "managerName",
+          "label": "区域负责主管",
+          "type": "string"
+        },
+        {
+          "name": "validatedDate",
+          "label": "验证生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "区域设备状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "preparing",
+            "frozen",
+            "obsolete"
+          ]
+        }
+      ],
+      "shortName": "线路段场"
+    },
+    {
+      "id": "traction_part_catalog",
+      "name": "列车关键部件标准库",
+      "createButtonLabel": "新增标准",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "materialCode",
+          "label": "关键部件编码",
+          "type": "string"
+        },
+        {
+          "name": "materialName",
+          "label": "关键部件名称",
+          "type": "string"
+        },
+        {
+          "name": "materialType",
+          "label": "列车系统类别",
+          "type": "enum",
+          "values": [
+            "牵引传动系统",
+            "车载信号系统",
+            "空气制动系统",
+            "转向架走行部"
+          ]
+        },
+        {
+          "name": "storageCond",
+          "label": "法定储存条件",
+          "type": "enum",
+          "values": [
+            "2至8度冷藏",
+            "零下20度冷冻",
+            "零下80度深冷",
+            "阴凉避光保存"
+          ]
+        },
+        {
+          "name": "shelfLifeMonths",
+          "label": "标示效期月数",
+          "type": "integer"
+        },
+        {
+          "name": "sampleQty",
+          "label": "标准取样数量",
+          "type": "number"
+        },
+        {
+          "name": "unitLabel",
+          "label": "物料计量单位",
+          "type": "enum",
+          "values": [
+            "瓶",
+            "克",
+            "升",
+            "套"
+          ]
+        },
+        {
+          "name": "specVersion",
+          "label": "质量标准版本",
+          "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "标准维护专员",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "标准生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "标准启用状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "probation",
+            "warning",
+            "deprecated"
+          ]
+        }
+      ],
+      "shortName": "关键部件"
+    },
+    {
+      "id": "engine_health_rule",
+      "name": "轴温制动监测规则",
+      "createButtonLabel": "新增规则",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "ruleCode",
+          "label": "轴温规则编码",
+          "type": "string"
+        },
+        {
+          "name": "ruleName",
+          "label": "轴温规则名称",
+          "type": "string"
+        },
+        {
+          "name": "sensorZone",
+          "label": "绑定温控区域",
+          "type": "string"
+        },
+        {
+          "name": "minOilTempC",
+          "label": "下限警戒温度",
+          "type": "number"
+        },
+        {
+          "name": "maxOilTempC",
+          "label": "上限警戒温度",
+          "type": "number"
+        },
+        {
+          "name": "delayMinutes",
+          "label": "超限报警延时",
+          "type": "integer"
+        },
+        {
+          "name": "alertLevel",
+          "label": "超限响应等级",
+          "type": "enum",
+          "values": [
+            "一级重大超限",
+            "二级重要预警",
+            "三级提示波动"
+          ]
+        },
+        {
+          "name": "ownerName",
+          "label": "规则运维专员",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "规则生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "规则运行状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "paused",
+            "inactive"
+          ]
+        }
+      ],
+      "shortName": "轴温规则"
+    },
+    {
+      "id": "mro_defect_ticket",
+      "name": "列车故障扣修单",
+      "createButtonLabel": "新建异常",
+      "entityKind": "document",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "attachments": [
+        {
+          "id": "borescope_card_files",
+          "name": "孔探照片与签署工卡",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "ticketNo",
+          "label": "排故工单编号",
+          "type": "string"
+        },
+        {
+          "name": "defectTitle",
+          "label": "轨交排故主题",
+          "type": "string"
+        },
+        {
+          "name": "hangarBayName",
+          "label": "发生洁净区域",
+          "type": "string"
+        },
+        {
+          "name": "batchNo",
+          "label": "关联生产批号",
+          "type": "string"
+        },
+        {
+          "name": "severityLevel",
+          "label": "异常风险等级",
+          "type": "enum",
+          "values": [
+            "重大异常",
+            "主要异常",
+            "次要异常"
+          ]
+        },
+        {
+          "name": "affectedQty",
+          "label": "受影响瓶数",
+          "type": "integer"
+        },
+        {
+          "name": "foundDate",
+          "label": "异常发现日期",
+          "type": "string"
+        },
+        {
+          "name": "mfgLeadName",
+          "label": "提报车辆段主管",
+          "type": "string"
+        },
+        {
+          "name": "qcAnalystName",
+          "label": "复测质控专员",
+          "type": "string"
+        },
+        {
+          "name": "qaDirectorName",
+          "label": "裁决受权人",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "异常处置状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "analyzing",
+            "pending_qa_review",
+            "closed",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "analyzing",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "defectTitle",
+          "hangarBayName",
+          "batchNo",
+          "severityLevel",
+          "borescope_card_files"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-轨交-DEV-TITLE",
+          "when": "defectTitle == ''",
+          "then": {
+            "blockSubmit": true,
+            "message": "请填写轨交排故主题并上传孔探照片与签署工卡"
+          }
+        }
+      ],
+      "shortName": "轨交排故"
+    },
+    {
+      "id": "night_window_permit",
+      "name": "轨行区请点施工单",
+      "createButtonLabel": "新建整改",
+      "entityKind": "document",
+      "topology": "1:N",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "attachments": [
+        {
+          "id": "capa_verify_files",
+          "name": "改善验证报告与培训签到表",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "capaNo",
+          "label": "整改督办编号",
+          "type": "string"
+        },
+        {
+          "name": "capaTitle",
+          "label": "整改措施主题",
+          "type": "string"
+        },
+        {
+          "name": "defectTitle",
+          "label": "关联质量异常",
+          "type": "string"
+        },
+        {
+          "name": "hangarBayName",
+          "label": "整改责任区域",
+          "type": "string"
+        },
+        {
+          "name": "actionCategory",
+          "label": "整改措施分类",
+          "type": "enum",
+          "values": [
+            "工艺参数纠偏",
+            "设备检漏复核",
+            "水系统消毒",
+            "列车探头标定",
+            "人员规范培训"
+          ]
+        },
+        {
+          "name": "estimatedCostYuan",
+          "label": "整改预算金额",
+          "type": "number"
+        },
+        {
+          "name": "targetDueDate",
+          "label": "计划完成日期",
+          "type": "string"
+        },
+        {
+          "name": "mfgLeadName",
+          "label": "执行车辆段主管",
+          "type": "string"
+        },
+        {
+          "name": "qcAnalystName",
+          "label": "核验质控人员",
+          "type": "string"
+        },
+        {
+          "name": "qaDirectorName",
+          "label": "批准受权人",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "整改审批状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_qc_verify",
+            "pending_qp_signoff",
+            "approved",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "pending_qc_verify",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "capaTitle",
+          "hangarBayName",
+          "actionCategory",
+          "estimatedCostYuan",
+          "capa_verify_files"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-轨交-改善-COST",
+          "when": "estimatedCostYuan <= 0",
+          "then": {
+            "blockSubmit": true,
+            "message": "整改预算金额必须大于0方可提交质控核验"
+          }
+        }
+      ],
+      "shortName": "品控执行"
+    },
+    {
+      "id": "aircraft_crs_release",
+      "name": "架大修出库放行向导评审单",
+      "createButtonLabel": "新建出库放行",
+      "entityKind": "document",
+      "topology": "batch-aggregation",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "release_test_items",
+          "name": "出库放行检验项目明细",
+          "fields": [
+            {
+              "name": "itemCode",
+              "label": "检验项目编码",
+              "type": "string"
+            },
+            {
+              "name": "testItemName",
+              "label": "出库放行检验项目",
+              "type": "string"
+            },
+            {
+              "name": "specLimit",
+              "label": "药典标准限度",
+              "type": "string"
+            },
+            {
+              "name": "actualResult",
+              "label": "实测检验结果",
+              "type": "string"
+            },
+            {
+              "name": "sampleQty",
+              "label": "检测取样量",
+              "type": "number"
+            },
+            {
+              "name": "conclusion",
+              "label": "单项判定结论",
+              "type": "enum",
+              "values": [
+                "符合规定",
+                "超标复测",
+                "待复核"
+              ]
+            }
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "packNo",
+          "label": "出库放行评审编号",
+          "type": "string"
+        },
+        {
+          "name": "releaseTitle",
+          "label": "批次出库放行主题",
+          "type": "string"
+        },
+        {
+          "name": "batchNo",
+          "label": "成品生产批号",
+          "type": "string"
+        },
+        {
+          "name": "hangarBayName",
+          "label": "所属车辆段库",
+          "type": "string"
+        },
+        {
+          "name": "plannedQty",
+          "label": "计划投产数量",
+          "type": "integer"
+        },
+        {
+          "name": "goodQty",
+          "label": "合格成品数量",
+          "type": "integer"
+        },
+        {
+          "name": "yieldRatePct",
+          "label": "成品收率百分数百分数",
+          "type": "number"
+        },
+        {
+          "name": "mfgLeadName",
+          "label": "提报航线工程师",
+          "type": "string"
+        },
+        {
+          "name": "qcAnalystName",
+          "label": "复核质控员",
+          "type": "string"
+        },
+        {
+          "name": "qaDirectorName",
+          "label": "出库放行受权人",
+          "type": "string"
+        },
+        {
+          "name": "releaseDate",
+          "label": "计划出库放行日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "批次出库放行状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_qc_review",
+            "pending_qp_signoff",
+            "released",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "pending_qc_review",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "releaseTitle",
+          "batchNo",
+          "plannedQty",
+          "goodQty"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-轨交-BATCH-QTY",
+          "when": "plannedQty <= 0",
+          "then": {
+            "blockSubmit": true,
+            "message": "计划投产数量必须大于0方可提交出库放行评审"
+          }
+        }
+      ],
+      "shortName": "品控放行"
+    },
+    {
+      "id": "flight_exceedance_log",
+      "name": "轴温超限告警记录",
+      "createButtonLabel": "登记超限",
+      "entityKind": "document",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "excursionNo",
+          "label": "轴温告警编号",
+          "type": "string"
+        },
+        {
+          "name": "defectTitle",
+          "label": "轴温超限摘要",
+          "type": "string"
+        },
+        {
+          "name": "sensorZone",
+          "label": "异常测温点位",
+          "type": "string"
+        },
+        {
+          "name": "batchNo",
+          "label": "关联列车车号",
+          "type": "string"
+        },
+        {
+          "name": "peakTempC",
+          "label": "峰值实测温度",
+          "type": "number"
+        },
+        {
+          "name": "durationMinutes",
+          "label": "超限持续分钟",
+          "type": "integer"
+        },
+        {
+          "name": "alertLevel",
+          "label": "超限风险等级",
+          "type": "enum",
+          "values": [
+            "一级重大超限",
+            "二级重要预警",
+            "三级提示波动"
+          ]
+        },
+        {
+          "name": "foundDate",
+          "label": "超限发现日期",
+          "type": "string"
+        },
+        {
+          "name": "coldchainOpsName",
+          "label": "登记列车专员",
+          "type": "string"
+        },
+        {
+          "name": "qaDirectorName",
+          "label": "评估受权人",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "超限处置状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "verifying",
+            "resolved",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "verifying",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "defectTitle",
+          "sensorZone",
+          "peakTempC",
+          "durationMinutes"
+        ]
+      },
+      "shortName": "轴温告警"
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "mro_defect_ticket",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "异常草稿"
+        },
+        {
+          "id": "analyzing",
+          "category": "active",
+          "label": "根因调查中"
+        },
+        {
+          "id": "pending_qa_review",
+          "category": "active",
+          "label": "待受权人裁决"
+        },
+        {
+          "id": "closed",
+          "category": "terminal",
+          "label": "已闭环关闭"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回作废"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "analyzing",
+          "action": "submit_deviation",
+          "allowedRoles": [
+            "depot_supervisor",
+            "traction_engineer"
+          ]
+        },
+        {
+          "from": "analyzing",
+          "to": "pending_qa_review",
+          "action": "escalate_deviation",
+          "allowedRoles": [
+            "depot_supervisor",
+            "traction_engineer"
+          ]
+        },
+        {
+          "from": "pending_qa_review",
+          "to": "closed",
+          "action": "close_deviation",
+          "allowedRoles": [
+            "occ_chief_dispatcher"
+          ]
+        },
+        {
+          "from": "pending_qa_review",
+          "to": "rejected",
+          "action": "reject_deviation",
+          "allowedRoles": [
+            "occ_chief_dispatcher"
+          ]
+        },
+        {
+          "from": "analyzing",
+          "to": "rejected",
+          "action": "dismiss_deviation",
+          "allowedRoles": [
+            "occ_chief_dispatcher",
+            "depot_supervisor"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "night_window_permit",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "整改草稿"
+        },
+        {
+          "id": "pending_qc_verify",
+          "category": "active",
+          "label": "待质控核验"
+        },
+        {
+          "id": "pending_qp_signoff",
+          "category": "active",
+          "label": "待受权人签批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已验收结案"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回重整"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_qc_verify",
+          "action": "submit_capa",
+          "allowedRoles": [
+            "depot_supervisor"
+          ]
+        },
+        {
+          "from": "pending_qc_verify",
+          "to": "pending_qp_signoff",
+          "action": "pass_qc_verify",
+          "allowedRoles": [
+            "traction_engineer"
+          ]
+        },
+        {
+          "from": "pending_qc_verify",
+          "to": "rejected",
+          "action": "reject_qc_verify",
+          "allowedRoles": [
+            "traction_engineer"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "approved",
+          "action": "approve_capa",
+          "allowedRoles": [
+            "occ_chief_dispatcher"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "rejected",
+          "action": "reject_qp_capa",
+          "allowedRoles": [
+            "occ_chief_dispatcher"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "aircraft_crs_release",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "出库放行草稿"
+        },
+        {
+          "id": "pending_qc_review",
+          "category": "active",
+          "label": "待质控复核"
+        },
+        {
+          "id": "pending_qp_signoff",
+          "category": "active",
+          "label": "待受权人出库放行"
+        },
+        {
+          "id": "released",
+          "category": "terminal",
+          "label": "已批准出库放行"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已拒放销毁"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_qc_review",
+          "action": "submit_release",
+          "allowedRoles": [
+            "depot_supervisor"
+          ]
+        },
+        {
+          "from": "pending_qc_review",
+          "to": "pending_qp_signoff",
+          "action": "pass_qc_review",
+          "allowedRoles": [
+            "traction_engineer"
+          ]
+        },
+        {
+          "from": "pending_qc_review",
+          "to": "rejected",
+          "action": "reject_qc_review",
+          "allowedRoles": [
+            "traction_engineer"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "released",
+          "action": "release_batch",
+          "allowedRoles": [
+            "occ_chief_dispatcher"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "rejected",
+          "action": "reject_batch",
+          "allowedRoles": [
+            "occ_chief_dispatcher"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "flight_exceedance_log",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "超限草稿"
+        },
+        {
+          "id": "verifying",
+          "category": "active",
+          "label": "稳定评估中"
+        },
+        {
+          "id": "resolved",
+          "category": "terminal",
+          "label": "已解冻出库放行"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已冻结隔离"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "verifying",
+          "action": "submit_excursion",
+          "allowedRoles": [
+            "signal_inspector"
+          ]
+        },
+        {
+          "from": "verifying",
+          "to": "resolved",
+          "action": "resolve_excursion",
+          "allowedRoles": [
+            "occ_chief_dispatcher",
+            "traction_engineer"
+          ]
+        },
+        {
+          "from": "verifying",
+          "to": "rejected",
+          "action": "reject_excursion",
+          "allowedRoles": [
+            "occ_chief_dispatcher",
+            "signal_inspector"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": [
+    {
+      "role": "occ_chief_dispatcher",
+      "permissions": [
+        {
+          "entity": "metro_line_depot_tree",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "traction_part_catalog",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "engine_health_rule",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "mro_defect_ticket",
+          "actions": [
+            "read",
+            "close_deviation",
+            "reject_deviation",
+            "dismiss_deviation"
+          ]
+        },
+        {
+          "entity": "night_window_permit",
+          "actions": [
+            "read",
+            "approve_capa",
+            "reject_qp_capa"
+          ]
+        },
+        {
+          "entity": "aircraft_crs_release",
+          "actions": [
+            "read",
+            "release_batch",
+            "reject_batch"
+          ]
+        },
+        {
+          "entity": "flight_exceedance_log",
+          "actions": [
+            "read",
+            "resolve_excursion",
+            "reject_excursion"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "depot_supervisor",
+      "permissions": [
+        {
+          "entity": "metro_line_depot_tree",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "traction_part_catalog",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "engine_health_rule",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "mro_defect_ticket",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_deviation",
+            "escalate_deviation",
+            "dismiss_deviation"
+          ]
+        },
+        {
+          "entity": "night_window_permit",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_capa"
+          ]
+        },
+        {
+          "entity": "aircraft_crs_release",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_release"
+          ]
+        },
+        {
+          "entity": "flight_exceedance_log",
+          "actions": [
+            "read"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "traction_engineer",
+      "permissions": [
+        {
+          "entity": "metro_line_depot_tree",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "traction_part_catalog",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "engine_health_rule",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "mro_defect_ticket",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_deviation",
+            "escalate_deviation"
+          ]
+        },
+        {
+          "entity": "night_window_permit",
+          "actions": [
+            "read",
+            "pass_qc_verify",
+            "reject_qc_verify"
+          ]
+        },
+        {
+          "entity": "aircraft_crs_release",
+          "actions": [
+            "read",
+            "pass_qc_review",
+            "reject_qc_review"
+          ]
+        },
+        {
+          "entity": "flight_exceedance_log",
+          "actions": [
+            "read",
+            "resolve_excursion"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "signal_inspector",
+      "permissions": [
+        {
+          "entity": "metro_line_depot_tree",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "traction_part_catalog",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "engine_health_rule",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "mro_defect_ticket",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "night_window_permit",
+          "actions": []
+        },
+        {
+          "entity": "aircraft_crs_release",
+          "actions": []
+        },
+        {
+          "entity": "flight_exceedance_log",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_excursion",
+            "reject_excursion"
+          ]
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "WF-轨交-01",
+      "name": "质量异常根因调查与受权人裁决闭环",
+      "actors": [
+        "depot_supervisor",
+        "traction_engineer",
+        "occ_chief_dispatcher"
+      ],
+      "entities": [
+        "metro_line_depot_tree",
+        "mro_defect_ticket"
+      ],
+      "sourceState": "analyzing",
+      "targetState": "pending_qa_review",
+      "transitionAction": "escalate_deviation"
+    },
+    {
+      "id": "WF-轨交-02",
+      "name": "改善整改执行质控核验与受权人批准",
+      "actors": [
+        "depot_supervisor",
+        "traction_engineer",
+        "occ_chief_dispatcher"
+      ],
+      "entities": [
+        "mro_defect_ticket",
+        "night_window_permit"
+      ],
+      "sourceState": "pending_qc_verify",
+      "targetState": "pending_qp_signoff",
+      "transitionAction": "pass_qc_verify"
+    },
+    {
+      "id": "WF-轨交-03",
+      "name": "架大修出库放行向导质控复核与受权人签发",
+      "actors": [
+        "depot_supervisor",
+        "traction_engineer",
+        "occ_chief_dispatcher"
+      ],
+      "entities": [
+        "traction_part_catalog",
+        "aircraft_crs_release"
+      ],
+      "sourceState": "pending_qp_signoff",
+      "targetState": "released",
+      "transitionAction": "release_batch"
+    },
+    {
+      "id": "WF-轨交-04",
+      "name": "列车超限异常评估解冻与发货冻结",
+      "actors": [
+        "signal_inspector",
+        "traction_engineer",
+        "occ_chief_dispatcher"
+      ],
+      "entities": [
+        "engine_health_rule",
+        "flight_exceedance_log"
+      ],
+      "sourceState": "verifying",
+      "targetState": "resolved",
+      "transitionAction": "resolve_excursion"
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "质量总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "occ_chief_dispatcher",
+        "depot_supervisor",
+        "traction_engineer",
+        "signal_inspector"
+      ],
+      "entities": [
+        "metro_line_depot_tree",
+        "traction_part_catalog",
+        "engine_health_rule",
+        "mro_defect_ticket",
+        "night_window_permit",
+        "aircraft_crs_release",
+        "flight_exceedance_log"
+      ]
+    },
+    {
+      "moduleId": "approval-center",
+      "moduleName": "审批中心",
+      "route": "/approvals",
+      "floorplan": "worklist",
+      "primaryEntity": "*",
+      "mutationScope": "approve_only",
+      "templateCapability": "agent-approvals",
+      "roles": [
+        "occ_chief_dispatcher",
+        "depot_supervisor",
+        "traction_engineer"
+      ],
+      "entities": [
+        "mro_defect_ticket",
+        "night_window_permit",
+        "aircraft_crs_release",
+        "flight_exceedance_log"
+      ]
+    },
+    {
+      "moduleId": "master-gmp-workshop-tree",
+      "moduleName": "洁净车辆段树",
+      "route": "/master/metro-line-depot-trees",
+      "floorplan": "list_report",
+      "primaryEntity": "metro_line_depot_tree",
+      "mutationScope": "manage_document",
+      "templateCapability": "tree-table",
+      "roles": [
+        "occ_chief_dispatcher",
+        "depot_supervisor",
+        "traction_engineer",
+        "signal_inspector"
+      ],
+      "entities": [
+        "metro_line_depot_tree"
+      ]
+    },
+    {
+      "moduleId": "master-material-spec-catalog",
+      "moduleName": "时寿乳料标准库",
+      "route": "/master/traction-part-catalogs",
+      "floorplan": "list_report",
+      "primaryEntity": "traction_part_catalog",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-card-grid",
+      "roles": [
+        "occ_chief_dispatcher",
+        "depot_supervisor",
+        "traction_engineer",
+        "signal_inspector"
+      ],
+      "entities": [
+        "traction_part_catalog"
+      ]
+    },
+    {
+      "moduleId": "master-coldchain-sensor-rule",
+      "moduleName": "温控监测规则",
+      "route": "/master/axle-temp-thresholds",
+      "floorplan": "list_report",
+      "primaryEntity": "engine_health_rule",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-crud",
+      "roles": [
+        "occ_chief_dispatcher",
+        "depot_supervisor",
+        "traction_engineer",
+        "signal_inspector"
+      ],
+      "entities": [
+        "engine_health_rule"
+      ]
+    },
+    {
+      "moduleId": "doc-quality-deviation-ticket",
+      "moduleName": "质量异常工单",
+      "route": "/train-fault-dispatches",
+      "floorplan": "list_report",
+      "primaryEntity": "mro_defect_ticket",
+      "mutationScope": "manage_document",
+      "templateCapability": "scenario-kanban",
+      "roles": [
+        "occ_chief_dispatcher",
+        "depot_supervisor",
+        "traction_engineer",
+        "signal_inspector"
+      ],
+      "entities": [
+        "mro_defect_ticket",
+        "metro_line_depot_tree"
+      ]
+    },
+    {
+      "moduleId": "doc-capa-rectification-order",
+      "moduleName": "改善整改单",
+      "route": "/night-window-permits",
+      "floorplan": "list_report",
+      "primaryEntity": "night_window_permit",
+      "mutationScope": "manage_document",
+      "templateCapability": "advanced-detail",
+      "roles": [
+        "occ_chief_dispatcher",
+        "depot_supervisor",
+        "traction_engineer"
+      ],
+      "entities": [
+        "night_window_permit",
+        "mro_defect_ticket",
+        "metro_line_depot_tree"
+      ]
+    },
+    {
+      "moduleId": "doc-batch-release-pack",
+      "moduleName": "批次出库放行评审",
+      "route": "/overhaul-release-plans",
+      "floorplan": "list_report",
+      "primaryEntity": "aircraft_crs_release",
+      "mutationScope": "manage_document",
+      "templateCapability": "step-wizard",
+      "roles": [
+        "occ_chief_dispatcher",
+        "depot_supervisor",
+        "traction_engineer"
+      ],
+      "entities": [
+        "aircraft_crs_release",
+        "traction_part_catalog"
+      ]
+    },
+    {
+      "moduleId": "doc-coldchain-excursion-log",
+      "moduleName": "列车轴温告警",
+      "route": "/axle-overheat-alarms",
+      "floorplan": "list_report",
+      "primaryEntity": "flight_exceedance_log",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-crud",
+      "roles": [
+        "occ_chief_dispatcher",
+        "depot_supervisor",
+        "traction_engineer",
+        "signal_inspector"
+      ],
+      "entities": [
+        "flight_exceedance_log",
+        "engine_health_rule"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "质量工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "occ_chief_dispatcher",
+        "depot_supervisor",
+        "traction_engineer",
+        "signal_inspector"
+      ],
+      "entities": [
+        "mro_defect_ticket",
+        "night_window_permit",
+        "aircraft_crs_release",
+        "flight_exceedance_log"
+      ]
+    },
+    {
+      "moduleId": "m-inbox",
+      "moduleName": "出库放行待办",
+      "scenario": "todo-inbox",
+      "route": "/inbox",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "occ_chief_dispatcher",
+        "depot_supervisor",
+        "traction_engineer"
+      ],
+      "entities": [
+        "mro_defect_ticket",
+        "night_window_permit",
+        "aircraft_crs_release",
+        "flight_exceedance_log"
+      ]
+    },
+    {
+      "moduleId": "m-notifications",
+      "moduleName": "质量消息",
+      "scenario": "notifications",
+      "route": "/notifications",
+      "templateCapability": "notification-center",
+      "roles": [
+        "occ_chief_dispatcher",
+        "depot_supervisor",
+        "traction_engineer",
+        "signal_inspector"
+      ],
+      "entities": [
+        "mro_defect_ticket",
+        "night_window_permit",
+        "aircraft_crs_release",
+        "flight_exceedance_log"
+      ]
+    },
+    {
+      "moduleId": "m-profile",
+      "moduleName": "个人中心",
+      "scenario": "profile",
+      "route": "/profile",
+      "templateCapability": "profile-center",
+      "roles": [
+        "occ_chief_dispatcher",
+        "depot_supervisor",
+        "traction_engineer",
+        "signal_inspector"
+      ],
+      "entities": [
+        "metro_line_depot_tree"
+      ]
+    },
+    {
+      "moduleId": "m-deviation-evidence",
+      "moduleName": "异常现场照片取证",
+      "scenario": "upload-deviation-evidence",
+      "route": "/train-fault-dispatches/evidence",
+      "templateCapability": "photo-evidence",
+      "roles": [
+        "depot_supervisor",
+        "traction_engineer"
+      ],
+      "entities": [
+        "mro_defect_ticket",
+        "metro_line_depot_tree"
+      ]
+    },
+    {
+      "moduleId": "m-capa-proof",
+      "moduleName": "改善验证材料上传",
+      "scenario": "upload-capa-verify-files",
+      "route": "/night-window-permits/evidence",
+      "templateCapability": "photo-evidence",
+      "roles": [
+        "depot_supervisor",
+        "traction_engineer"
+      ],
+      "entities": [
+        "night_window_permit",
+        "mro_defect_ticket"
+      ]
+    },
+    {
+      "moduleId": "m-batch-release-new",
+      "moduleName": "批次出库放行检验明细填报",
+      "scenario": "create-batch-release-pack",
+      "route": "/overhaul-release-plans/new",
+      "templateCapability": "line-item-subtable-form",
+      "roles": [
+        "depot_supervisor",
+        "traction_engineer"
+      ],
+      "entities": [
+        "aircraft_crs_release",
+        "traction_part_catalog"
+      ]
+    },
+    {
+      "moduleId": "m-sensor-scan",
+      "moduleName": "列车探头扫码巡检",
+      "scenario": "scan-coldchain-sensor",
+      "route": "/axle-overheat-alarms/scan",
+      "templateCapability": "device-scan",
+      "roles": [
+        "signal_inspector",
+        "traction_engineer",
+        "occ_chief_dispatcher"
+      ],
+      "entities": [
+        "flight_exceedance_log",
+        "engine_health_rule"
+      ]
+    },
+    {
+      "moduleId": "m-approval-decision",
+      "moduleName": "轨交质量出库放行审批",
+      "scenario": "approve-gmp-document",
+      "route": "/approvals/action",
+      "templateCapability": "approval-decision",
+      "roles": [
+        "occ_chief_dispatcher",
+        "traction_engineer"
+      ],
+      "entities": [
+        "mro_defect_ticket",
+        "night_window_permit",
+        "aircraft_crs_release",
+        "flight_exceedance_log"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-dev-evidence",
+      "label": "异常取证",
+      "group": "异常处置",
+      "roles": [
+        "depot_supervisor",
+        "traction_engineer"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/train-fault-dispatches/evidence",
+      "targetEntity": "mro_defect_ticket"
+    },
+    {
+      "tileId": "tile-capa-proof",
+      "label": "整改验证",
+      "group": "整改督办",
+      "roles": [
+        "depot_supervisor",
+        "traction_engineer"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/night-window-permits/evidence",
+      "targetEntity": "night_window_permit"
+    },
+    {
+      "tileId": "tile-batch-new",
+      "label": "出库放行填报",
+      "group": "批次出库放行",
+      "roles": [
+        "depot_supervisor",
+        "traction_engineer"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/overhaul-release-plans/new",
+      "targetEntity": "aircraft_crs_release"
+    },
+    {
+      "tileId": "tile-sensor-scan",
+      "label": "探头扫码",
+      "group": "列车储运",
+      "roles": [
+        "signal_inspector",
+        "traction_engineer",
+        "occ_chief_dispatcher"
+      ],
+      "dutyType": "scan_execute",
+      "targetRoute": "/axle-overheat-alarms/scan",
+      "targetEntity": "flight_exceedance_log"
+    },
+    {
+      "tileId": "tile-approval-center",
+      "label": "审批出库放行",
+      "group": "受权签批",
+      "roles": [
+        "occ_chief_dispatcher",
+        "traction_engineer"
+      ],
+      "dutyType": "approve",
+      "targetRoute": "/approvals/action",
+      "targetEntity": "aircraft_crs_release"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "metro_line_depot_tree",
+      "to": "metro_line_depot_tree",
+      "type": "tree"
+    },
+    {
+      "from": "metro_line_depot_tree",
+      "to": "mro_defect_ticket",
+      "type": "1:N"
+    },
+    {
+      "from": "mro_defect_ticket",
+      "to": "night_window_permit",
+      "type": "1:N"
+    },
+    {
+      "from": "traction_part_catalog",
+      "to": "aircraft_crs_release",
+      "type": "1:N"
+    },
+    {
+      "from": "engine_health_rule",
+      "to": "flight_exceedance_log",
+      "type": "1:N"
+    }
+  ],
+  "orchestrations": [
+    {
+      "id": "ORC-轨交-01",
+      "name": "质量异常工单升级后自动派生轨行区请点施工单",
+      "sourceEntity": "mro_defect_ticket",
+      "targetEntity": "night_window_permit",
+      "trigger": "on_escalate_deviation",
+      "mode": "spawn_capa_order"
+    },
+    {
+      "id": "ORC-轨交-02",
+      "name": "改善整改单受权人签批后回写关联异常闭环状态",
+      "sourceEntity": "night_window_permit",
+      "targetEntity": "mro_defect_ticket",
+      "trigger": "on_approve_capa",
+      "mode": "close_related_deviation"
+    },
+    {
+      "id": "ORC-轨交-03",
+      "name": "列车超限异常冻结后同步锁定关联批次出库放行评审",
+      "sourceEntity": "flight_exceedance_log",
+      "targetEntity": "aircraft_crs_release",
+      "trigger": "on_reject_excursion",
+      "mode": "hold_related_batch"
+    }
+  ],
+  "demoScripts": [
+    {
+      "id": "DS-轨交-01",
+      "name": "无菌灌装微粒异常取证与改善整改闭环",
+      "steps": [
+        {
+          "stepId": "DS01-S1",
+          "role": "depot_supervisor",
+          "surface": "H5",
+          "action": "陈立新针对无菌灌装A级洁净区灌装压塞微粒计数超警戒限上传孔探照片与签署工卡",
+          "statePreset": "mro_defect_ticket.status = analyzing"
+        },
+        {
+          "stepId": "DS01-S2",
+          "role": "traction_engineer",
+          "surface": "PC",
+          "action": "李思雨完成高效过滤器完整性检漏复测并核验改善验证报告与培训签到表",
+          "statePreset": "night_window_permit.status = pending_qp_signoff"
+        },
+        {
+          "stepId": "DS01-S3",
+          "role": "occ_chief_dispatcher",
+          "surface": "PC",
+          "action": "顾明德在审批中心签批轨行区请点施工单并闭环关闭关联质量异常工单",
+          "statePreset": "night_window_permit.status = approved"
+        }
+      ]
+    },
+    {
+      "id": "DS-轨交-02",
+      "name": "列车超限扫码登记与定检灌装批次受权出库放行",
+      "steps": [
+        {
+          "stepId": "DS02-S1",
+          "role": "signal_inspector",
+          "surface": "H5",
+          "action": "刘伟健在生物制品2至8度冷藏车扫码巡检并登记列车干线运输温度短时轴温告警",
+          "statePreset": "flight_exceedance_log.status = verifying"
+        },
+        {
+          "stepId": "DS02-S2",
+          "role": "traction_engineer",
+          "surface": "PC",
+          "action": "张文静复核出库放行检验项目明细并推进架大修出库放行向导评审单至受权人出库放行",
+          "statePreset": "aircraft_crs_release.status = pending_qp_signoff"
+        },
+        {
+          "stepId": "DS02-S3",
+          "role": "occ_chief_dispatcher",
+          "surface": "PC",
+          "action": "周静怡完成定检灌装批次最终签发批准出库放行",
+          "statePreset": "aircraft_crs_release.status = released"
+        }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "AC-轨交-01",
+      "summary": "信号巡检员无权访问审批中心与批次出库放行评审单路由",
+      "roles": [
+        "signal_inspector"
+      ],
+      "expected": "直接访问审批中心与批次出库放行评审单路由将被RBAC守卫拦截"
+    },
+    {
+      "id": "AC-轨交-02",
+      "summary": "质量异常工单与轨行区请点施工单提交前必须上传至少1份取证附件",
+      "roles": [
+        "depot_supervisor",
+        "traction_engineer"
+      ],
+      "expected": "孔探照片与签署工卡和改善验证报告与培训签到表均为必填附件"
+    },
+    {
+      "id": "AC-轨交-03",
+      "summary": "架大修出库放行向导评审单通过分步向导填写出库放行检验项目明细并经受权人签发",
+      "roles": [
+        "depot_supervisor",
+        "traction_engineer",
+        "occ_chief_dispatcher"
+      ],
+      "expected": "出库放行检验项目明细包含编码项目限度实测结果取样量与单项判定结论"
+    },
+    {
+      "id": "AC-轨交-04",
+      "summary": "地铁线路车辆段树支持层级折叠与节点联动筛选",
+      "roles": [
+        "occ_chief_dispatcher",
+        "depot_supervisor"
+      ],
+      "expected": "地铁线路车辆段树使用tree拓扑与上级线路节点指针"
+    }
+  ],
+  "businessRules": [
+    {
+      "id": "BR-轨交-01",
+      "rule": "本系统为民航轨交维修与乳料品控管理域，严禁出现无关行业术语或无效占位文案。"
+    },
+    {
+      "id": "BR-轨交-02",
+      "rule": "列车故障扣修单提交前必须上传孔探照片与签署工卡并经根因调查后提请受权人裁决。"
+    },
+    {
+      "id": "BR-轨交-03",
+      "rule": "架大修出库放行向导评审单与审批中心对信号巡检员隐藏并拦截，最终批准出库放行仅限行车总调执行。"
+    },
+    {
+      "id": "BR-轨交-04",
+      "rule": "轨行区请点施工单必须上传改善验证报告与培训签到表并经质控核验与受权人签批后方可验收结案。"
+    }
+  ],
+  "terminology": {
+    "metro_line_depot_tree": "地铁线路车辆段树",
+    "traction_part_catalog": "列车关键部件标准库",
+    "engine_health_rule": "轴温制动监测规则",
+    "mro_defect_ticket": "列车故障扣修单",
+    "night_window_permit": "轨行区请点施工单",
+    "aircraft_crs_release": "架大修出库放行向导评审单",
+    "flight_exceedance_log": "轴温超限告警记录"
+  },
+  "forbiddenTerms": [
+    "借贷平衡",
+    "核销码",
+    "核销链接",
+    "产后",
+    "月子"
+  ]
+}

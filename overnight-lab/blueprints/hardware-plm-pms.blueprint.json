@@ -143,18 +143,75 @@
         "levelField": "nodeLevel"
       },
       "fields": [
-        { "name": "nodeCode", "label": "物料节点编码", "type": "string" },
-        { "name": "nodeName", "label": "物料节点名称", "type": "string" },
-        { "name": "parentNodeId", "label": "上级装配节点", "type": "string" },
-        { "name": "nodePath", "label": "结构层级路径", "type": "string" },
-        { "name": "nodeLevel", "label": "装配层级深度", "type": "integer" },
-        { "name": "productSeries", "label": "所属整机系列", "type": "string" },
-        { "name": "versionNo", "label": "受控版本号", "type": "string" },
-        { "name": "rdSite", "label": "主责研发基地", "type": "enum", "values": ["深圳南山研发中心", "苏州吴中中试工厂", "上海张江光学实验室", "东莞松山湖模具基地"] },
-        { "name": "ownerName", "label": "结构责任工程师", "type": "string" },
-        { "name": "effectiveDate", "label": "版本生效日期", "type": "string" },
-        { "name": "status", "label": "物料节点状态", "type": "enum", "values": ["active", "preparing", "frozen", "obsolete"] }
-      ]
+        {
+          "name": "nodeCode",
+          "label": "物料节点编码",
+          "type": "string"
+        },
+        {
+          "name": "nodeName",
+          "label": "物料节点名称",
+          "type": "string"
+        },
+        {
+          "name": "parentNodeId",
+          "label": "上级装配节点",
+          "type": "string"
+        },
+        {
+          "name": "nodePath",
+          "label": "结构层级路径",
+          "type": "string"
+        },
+        {
+          "name": "nodeLevel",
+          "label": "装配层级深度",
+          "type": "integer"
+        },
+        {
+          "name": "productSeries",
+          "label": "所属整机系列",
+          "type": "string"
+        },
+        {
+          "name": "versionNo",
+          "label": "受控版本号",
+          "type": "string"
+        },
+        {
+          "name": "rdSite",
+          "label": "主责研发基地",
+          "type": "enum",
+          "values": [
+            "深圳南山研发中心",
+            "苏州吴中中试工厂",
+            "上海张江光学实验室",
+            "东莞松山湖模具基地"
+          ]
+        },
+        {
+          "name": "ownerName",
+          "label": "结构责任工程师",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "版本生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "物料节点状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "preparing",
+            "frozen",
+            "obsolete"
+          ]
+        }
+      ],
+      "shortName": "整机多级物料结构"
     },
     {
       "id": "component_library_item",
@@ -165,18 +222,81 @@
       "aggregateRoot": true,
       "hasLineItems": false,
       "fields": [
-        { "name": "partCode", "label": "优选器件编码", "type": "string" },
-        { "name": "partName", "label": "元器件名称", "type": "string" },
-        { "name": "category", "label": "器件品类", "type": "enum", "values": ["电源管理芯片", "射频无线模组", "光学显示组件", "锂电能源模组", "传感器件"] },
-        { "name": "packageSpec", "label": "封装规格参数", "type": "string" },
-        { "name": "manufacturerName", "label": "原厂品牌名称", "type": "string" },
-        { "name": "leadTimeDays", "label": "标准采购交期天", "type": "integer" },
-        { "name": "unitPriceYuan", "label": "目标采购单价元", "type": "number" },
-        { "name": "rohsCompliant", "label": "环保合规状态", "type": "enum", "values": ["已认证合规", "复测验证中", "限用豁免"] },
-        { "name": "engineerName", "label": "器件认证工程师", "type": "string" },
-        { "name": "updatedDate", "label": "选型更新日期", "type": "string" },
-        { "name": "status", "label": "器件选型状态", "type": "enum", "values": ["active", "probation", "warning", "discontinued"] }
-      ]
+        {
+          "name": "partCode",
+          "label": "优选器件编码",
+          "type": "string"
+        },
+        {
+          "name": "partName",
+          "label": "元器件名称",
+          "type": "string"
+        },
+        {
+          "name": "category",
+          "label": "器件品类",
+          "type": "enum",
+          "values": [
+            "电源管理芯片",
+            "射频无线模组",
+            "光学显示组件",
+            "锂电能源模组",
+            "传感器件"
+          ]
+        },
+        {
+          "name": "packageSpec",
+          "label": "封装规格参数",
+          "type": "string"
+        },
+        {
+          "name": "manufacturerName",
+          "label": "原厂品牌名称",
+          "type": "string"
+        },
+        {
+          "name": "leadTimeDays",
+          "label": "标准采购交期天",
+          "type": "integer"
+        },
+        {
+          "name": "unitPriceYuan",
+          "label": "目标采购单价元",
+          "type": "number"
+        },
+        {
+          "name": "rohsCompliant",
+          "label": "环保合规状态",
+          "type": "enum",
+          "values": [
+            "已认证合规",
+            "复测验证中",
+            "限用豁免"
+          ]
+        },
+        {
+          "name": "engineerName",
+          "label": "器件认证工程师",
+          "type": "string"
+        },
+        {
+          "name": "updatedDate",
+          "label": "选型更新日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "器件选型状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "probation",
+            "warning",
+            "discontinued"
+          ]
+        }
+      ],
+      "shortName": "优选电子元器件库"
     },
     {
       "id": "rd_project_milestone",
@@ -191,27 +311,114 @@
           "id": "milestone_deliverable_lines",
           "name": "里程碑交付物明细",
           "fields": [
-            { "name": "deliverableCode", "label": "交付物编码", "type": "string" },
-            { "name": "deliverableName", "label": "交付物名称", "type": "string" },
-            { "name": "phaseGate", "label": "阶段门禁", "type": "enum", "values": ["概念立项", "工程样机验证", "设计定型验证", "小批量试产"] },
-            { "name": "ownerName", "label": "交付责任人", "type": "string" },
-            { "name": "dueDate", "label": "承诺交付日期", "type": "string" },
-            { "name": "remark", "label": "评审备注", "type": "string" }
+            {
+              "name": "deliverableCode",
+              "label": "交付物编码",
+              "type": "string"
+            },
+            {
+              "name": "deliverableName",
+              "label": "交付物名称",
+              "type": "string"
+            },
+            {
+              "name": "phaseGate",
+              "label": "阶段门禁",
+              "type": "enum",
+              "values": [
+                "概念立项",
+                "工程样机验证",
+                "设计定型验证",
+                "小批量试产"
+              ]
+            },
+            {
+              "name": "ownerName",
+              "label": "交付责任人",
+              "type": "string"
+            },
+            {
+              "name": "dueDate",
+              "label": "承诺交付日期",
+              "type": "string"
+            },
+            {
+              "name": "remark",
+              "label": "评审备注",
+              "type": "string"
+            }
           ]
         }
       ],
       "fields": [
-        { "name": "milestoneNo", "label": "里程碑计划编号", "type": "string" },
-        { "name": "projectName", "label": "研发项目名称", "type": "string" },
-        { "name": "rdSite", "label": "实施研发基地", "type": "string" },
-        { "name": "phaseGate", "label": "研发阶段门禁", "type": "enum", "values": ["概念立项", "工程样机验证", "设计定型验证", "小批量试产"] },
-        { "name": "plannedMonth", "label": "计划达成月份", "type": "string" },
-        { "name": "deliverableCount", "label": "交付物总数", "type": "integer" },
-        { "name": "budgetAmountYuan", "label": "阶段研发预算元", "type": "number" },
-        { "name": "targetDate", "label": "计划节点日期", "type": "string" },
-        { "name": "managerName", "label": "项目负责经理", "type": "string" },
-        { "name": "directorName", "label": "终审研发总监", "type": "string" },
-        { "name": "status", "label": "里程碑状态", "type": "enum", "values": ["draft", "pending_director_approval", "in_progress", "completed", "cancelled"] }
+        {
+          "name": "milestoneNo",
+          "label": "里程碑计划编号",
+          "type": "string"
+        },
+        {
+          "name": "projectName",
+          "label": "研发项目名称",
+          "type": "string"
+        },
+        {
+          "name": "rdSite",
+          "label": "实施研发基地",
+          "type": "string"
+        },
+        {
+          "name": "phaseGate",
+          "label": "研发阶段门禁",
+          "type": "enum",
+          "values": [
+            "概念立项",
+            "工程样机验证",
+            "设计定型验证",
+            "小批量试产"
+          ]
+        },
+        {
+          "name": "plannedMonth",
+          "label": "计划达成月份",
+          "type": "string"
+        },
+        {
+          "name": "deliverableCount",
+          "label": "交付物总数",
+          "type": "integer"
+        },
+        {
+          "name": "budgetAmountYuan",
+          "label": "阶段研发预算元",
+          "type": "number"
+        },
+        {
+          "name": "targetDate",
+          "label": "计划节点日期",
+          "type": "string"
+        },
+        {
+          "name": "managerName",
+          "label": "项目负责经理",
+          "type": "string"
+        },
+        {
+          "name": "directorName",
+          "label": "终审研发总监",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "里程碑状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_director_approval",
+            "in_progress",
+            "completed",
+            "cancelled"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -234,7 +441,8 @@
             "message": "阶段研发预算必须大于0方可提交总监立项审核。"
           }
         }
-      ]
+      ],
+      "shortName": "研发项目里程碑计"
     },
     {
       "id": "ecn_change_order",
@@ -257,18 +465,85 @@
         }
       ],
       "fields": [
-        { "name": "ecnNo", "label": "变更通知编号", "type": "string" },
-        { "name": "changeTitle", "label": "工程变更主题", "type": "string" },
-        { "name": "bomNodeName", "label": "涉及物料节点", "type": "string" },
-        { "name": "partName", "label": "变更关联器件", "type": "string" },
-        { "name": "changeType", "label": "工程变更类型", "type": "enum", "values": ["元器件替代", "原理图修改", "结构公差调整", "软件固件升级", "工艺路线变更"] },
-        { "name": "urgencyLevel", "label": "变更紧急程度", "type": "enum", "values": ["紧急止损", "高优先级", "常规优化"] },
-        { "name": "costImpactYuan", "label": "单台成本变动元", "type": "number" },
-        { "name": "engineerName", "label": "发起硬件工程师", "type": "string" },
-        { "name": "reviewerName", "label": "初审项目经理", "type": "string" },
-        { "name": "directorName", "label": "终审研发总监", "type": "string" },
-        { "name": "effectiveDate", "label": "计划切换日期", "type": "string" },
-        { "name": "status", "label": "变更审批状态", "type": "enum", "values": ["draft", "pending_pm_review", "pending_director_approval", "approved", "rejected"] }
+        {
+          "name": "ecnNo",
+          "label": "变更通知编号",
+          "type": "string"
+        },
+        {
+          "name": "changeTitle",
+          "label": "工程变更主题",
+          "type": "string"
+        },
+        {
+          "name": "bomNodeName",
+          "label": "涉及物料节点",
+          "type": "string"
+        },
+        {
+          "name": "partName",
+          "label": "变更关联器件",
+          "type": "string"
+        },
+        {
+          "name": "changeType",
+          "label": "工程变更类型",
+          "type": "enum",
+          "values": [
+            "元器件替代",
+            "原理图修改",
+            "结构公差调整",
+            "软件固件升级",
+            "工艺路线变更"
+          ]
+        },
+        {
+          "name": "urgencyLevel",
+          "label": "变更紧急程度",
+          "type": "enum",
+          "values": [
+            "紧急止损",
+            "高优先级",
+            "常规优化"
+          ]
+        },
+        {
+          "name": "costImpactYuan",
+          "label": "单台成本变动元",
+          "type": "number"
+        },
+        {
+          "name": "engineerName",
+          "label": "发起硬件工程师",
+          "type": "string"
+        },
+        {
+          "name": "reviewerName",
+          "label": "初审项目经理",
+          "type": "string"
+        },
+        {
+          "name": "directorName",
+          "label": "终审研发总监",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "计划切换日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "变更审批状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_pm_review",
+            "pending_director_approval",
+            "approved",
+            "rejected"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -292,7 +567,8 @@
             "message": "请填写工程变更主题并上传变更图纸与仿真报告。"
           }
         }
-      ]
+      ],
+      "shortName": "工程变更通知单"
     },
     {
       "id": "pilot_run_review",
@@ -307,28 +583,117 @@
           "id": "pilot_check_lines",
           "name": "试产评审检查项明细",
           "fields": [
-            { "name": "checkItemCode", "label": "检查项编码", "type": "string" },
-            { "name": "checkItemName", "label": "验证项目名称", "type": "string" },
-            { "name": "standardName", "label": "依据合规规范", "type": "string" },
-            { "name": "sampleQty", "label": "抽检样机台数", "type": "integer" },
-            { "name": "passRatePct", "label": "实测良率百分比", "type": "number" },
-            { "name": "checkResult", "label": "判定结果", "type": "enum", "values": ["通过", "有条件放行", "不通过"] }
+            {
+              "name": "checkItemCode",
+              "label": "检查项编码",
+              "type": "string"
+            },
+            {
+              "name": "checkItemName",
+              "label": "验证项目名称",
+              "type": "string"
+            },
+            {
+              "name": "standardName",
+              "label": "依据合规规范",
+              "type": "string"
+            },
+            {
+              "name": "sampleQty",
+              "label": "抽检样机台数",
+              "type": "integer"
+            },
+            {
+              "name": "passRatePct",
+              "label": "实测良率百分比",
+              "type": "number"
+            },
+            {
+              "name": "checkResult",
+              "label": "判定结果",
+              "type": "enum",
+              "values": [
+                "通过",
+                "有条件放行",
+                "不通过"
+              ]
+            }
           ]
         }
       ],
       "fields": [
-        { "name": "reviewNo", "label": "试产评审编号", "type": "string" },
-        { "name": "productName", "label": "试产整机产品", "type": "string" },
-        { "name": "factorySite", "label": "中试生产工厂", "type": "string" },
-        { "name": "pilotStage", "label": "试产验证阶段", "type": "enum", "values": ["工程样机试产", "设计定型试产", "小批量量产导入"] },
-        { "name": "plannedQty", "label": "计划投产台数", "type": "integer" },
-        { "name": "goodQty", "label": "一次通过台数", "type": "integer" },
-        { "name": "yieldRatePct", "label": "综合直通良率", "type": "number" },
-        { "name": "pilotDate", "label": "试产评审日期", "type": "string" },
-        { "name": "managerName", "label": "组织项目经理", "type": "string" },
-        { "name": "npiEngineerName", "label": "核验质量工程师", "type": "string" },
-        { "name": "directorName", "label": "放行研发总监", "type": "string" },
-        { "name": "status", "label": "试产放行状态", "type": "enum", "values": ["draft", "pending_npi_audit", "pending_director_approval", "released", "rejected"] }
+        {
+          "name": "reviewNo",
+          "label": "试产评审编号",
+          "type": "string"
+        },
+        {
+          "name": "productName",
+          "label": "试产整机产品",
+          "type": "string"
+        },
+        {
+          "name": "factorySite",
+          "label": "中试生产工厂",
+          "type": "string"
+        },
+        {
+          "name": "pilotStage",
+          "label": "试产验证阶段",
+          "type": "enum",
+          "values": [
+            "工程样机试产",
+            "设计定型试产",
+            "小批量量产导入"
+          ]
+        },
+        {
+          "name": "plannedQty",
+          "label": "计划投产台数",
+          "type": "integer"
+        },
+        {
+          "name": "goodQty",
+          "label": "一次通过台数",
+          "type": "integer"
+        },
+        {
+          "name": "yieldRatePct",
+          "label": "综合直通良率",
+          "type": "number"
+        },
+        {
+          "name": "pilotDate",
+          "label": "试产评审日期",
+          "type": "string"
+        },
+        {
+          "name": "managerName",
+          "label": "组织项目经理",
+          "type": "string"
+        },
+        {
+          "name": "npiEngineerName",
+          "label": "核验质量工程师",
+          "type": "string"
+        },
+        {
+          "name": "directorName",
+          "label": "放行研发总监",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "试产放行状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_npi_audit",
+            "pending_director_approval",
+            "released",
+            "rejected"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -351,7 +716,8 @@
             "message": "计划投产台数必须大于0方可提交质量核验。"
           }
         }
-      ]
+      ],
+      "shortName": "试产评审放行单"
     },
     {
       "id": "prototype_defect_ticket",
@@ -374,17 +740,80 @@
         }
       ],
       "fields": [
-        { "name": "ticketNo", "label": "缺陷工单编号", "type": "string" },
-        { "name": "defectTitle", "label": "缺陷现象摘要", "type": "string" },
-        { "name": "bomNodeName", "label": "故障物料模组", "type": "string" },
-        { "name": "severityLevel", "label": "缺陷严重等级", "type": "enum", "values": ["致命阻断", "严重异常", "一般缺陷", "轻微改善"] },
-        { "name": "testStage", "label": "发现测试阶段", "type": "enum", "values": ["原理图联调", "高低温可靠性", "电磁兼容摸底", "中试产线装配"] },
-        { "name": "sampleSerialNo", "label": "样机序列编号", "type": "string" },
-        { "name": "rootCauseDesc", "label": "根因分析结论", "type": "string" },
-        { "name": "engineerName", "label": "定位硬件工程师", "type": "string" },
-        { "name": "npiEngineerName", "label": "闭环质量工程师", "type": "string" },
-        { "name": "foundDate", "label": "缺陷发现日期", "type": "string" },
-        { "name": "status", "label": "缺陷闭环状态", "type": "enum", "values": ["draft", "analyzing", "pending_npi_verify", "closed", "rejected"] }
+        {
+          "name": "ticketNo",
+          "label": "缺陷工单编号",
+          "type": "string"
+        },
+        {
+          "name": "defectTitle",
+          "label": "缺陷现象摘要",
+          "type": "string"
+        },
+        {
+          "name": "bomNodeName",
+          "label": "故障物料模组",
+          "type": "string"
+        },
+        {
+          "name": "severityLevel",
+          "label": "缺陷严重等级",
+          "type": "enum",
+          "values": [
+            "致命阻断",
+            "严重异常",
+            "一般缺陷",
+            "轻微改善"
+          ]
+        },
+        {
+          "name": "testStage",
+          "label": "发现测试阶段",
+          "type": "enum",
+          "values": [
+            "原理图联调",
+            "高低温可靠性",
+            "电磁兼容摸底",
+            "中试产线装配"
+          ]
+        },
+        {
+          "name": "sampleSerialNo",
+          "label": "样机序列编号",
+          "type": "string"
+        },
+        {
+          "name": "rootCauseDesc",
+          "label": "根因分析结论",
+          "type": "string"
+        },
+        {
+          "name": "engineerName",
+          "label": "定位硬件工程师",
+          "type": "string"
+        },
+        {
+          "name": "npiEngineerName",
+          "label": "闭环质量工程师",
+          "type": "string"
+        },
+        {
+          "name": "foundDate",
+          "label": "缺陷发现日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "缺陷闭环状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "analyzing",
+            "pending_npi_verify",
+            "closed",
+            "rejected"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -397,7 +826,8 @@
           "severityLevel",
           "defect_photo_files"
         ]
-      }
+      },
+      "shortName": "样机试产缺陷单"
     },
     {
       "id": "compliance_cert_standard",
@@ -408,16 +838,70 @@
       "aggregateRoot": true,
       "hasLineItems": false,
       "fields": [
-        { "name": "standardCode", "label": "合规规范编码", "type": "string" },
-        { "name": "standardName", "label": "认证规范名称", "type": "string" },
-        { "name": "certDomain", "label": "测试认证领域", "type": "enum", "values": ["电磁兼容认证", "环境可靠性测试", "电池安全运输", "无线电发射核准"] },
-        { "name": "regionScope", "label": "适用目标市场", "type": "enum", "values": ["中国大陆准入", "欧盟CE合规", "北美FCC合规", "全球通用标准"] },
-        { "name": "versionNo", "label": "规范受控版本", "type": "string" },
-        { "name": "testCycleDays", "label": "标准检测周期天", "type": "integer" },
-        { "name": "ownerName", "label": "维护质量工程师", "type": "string" },
-        { "name": "effectiveDate", "label": "规范生效日期", "type": "string" },
-        { "name": "status", "label": "规范受控状态", "type": "enum", "values": ["active", "frozen", "inactive"] }
-      ]
+        {
+          "name": "standardCode",
+          "label": "合规规范编码",
+          "type": "string"
+        },
+        {
+          "name": "standardName",
+          "label": "认证规范名称",
+          "type": "string"
+        },
+        {
+          "name": "certDomain",
+          "label": "测试认证领域",
+          "type": "enum",
+          "values": [
+            "电磁兼容认证",
+            "环境可靠性测试",
+            "电池安全运输",
+            "无线电发射核准"
+          ]
+        },
+        {
+          "name": "regionScope",
+          "label": "适用目标市场",
+          "type": "enum",
+          "values": [
+            "中国大陆准入",
+            "欧盟CE合规",
+            "北美FCC合规",
+            "全球通用标准"
+          ]
+        },
+        {
+          "name": "versionNo",
+          "label": "规范受控版本",
+          "type": "string"
+        },
+        {
+          "name": "testCycleDays",
+          "label": "标准检测周期天",
+          "type": "integer"
+        },
+        {
+          "name": "ownerName",
+          "label": "维护质量工程师",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "规范生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "规范受控状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "frozen",
+            "inactive"
+          ]
+        }
+      ],
+      "shortName": "认证与合规测试规"
     }
   ],
   "stateMachines": [
@@ -425,71 +909,287 @@
       "entity": "rd_project_milestone",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "计划草稿" },
-        { "id": "pending_director_approval", "category": "active", "label": "待总监立项审" },
-        { "id": "in_progress", "category": "active", "label": "推进执行中" },
-        { "id": "completed", "category": "terminal", "label": "已结项达成" },
-        { "id": "cancelled", "category": "terminal", "label": "已终止取消" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "计划草稿"
+        },
+        {
+          "id": "pending_director_approval",
+          "category": "active",
+          "label": "待总监立项审"
+        },
+        {
+          "id": "in_progress",
+          "category": "active",
+          "label": "推进执行中"
+        },
+        {
+          "id": "completed",
+          "category": "terminal",
+          "label": "已结项达成"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已终止取消"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_director_approval", "action": "submit_milestone", "allowedRoles": ["project_manager"] },
-        { "from": "pending_director_approval", "to": "in_progress", "action": "approve_milestone", "allowedRoles": ["rd_director"] },
-        { "from": "pending_director_approval", "to": "cancelled", "action": "reject_milestone", "allowedRoles": ["rd_director"] },
-        { "from": "in_progress", "to": "completed", "action": "complete_milestone", "allowedRoles": ["rd_director", "project_manager"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel_milestone", "allowedRoles": ["project_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_director_approval",
+          "action": "submit_milestone",
+          "allowedRoles": [
+            "project_manager"
+          ]
+        },
+        {
+          "from": "pending_director_approval",
+          "to": "in_progress",
+          "action": "approve_milestone",
+          "allowedRoles": [
+            "rd_director"
+          ]
+        },
+        {
+          "from": "pending_director_approval",
+          "to": "cancelled",
+          "action": "reject_milestone",
+          "allowedRoles": [
+            "rd_director"
+          ]
+        },
+        {
+          "from": "in_progress",
+          "to": "completed",
+          "action": "complete_milestone",
+          "allowedRoles": [
+            "rd_director",
+            "project_manager"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel_milestone",
+          "allowedRoles": [
+            "project_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "ecn_change_order",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "变更草稿" },
-        { "id": "pending_pm_review", "category": "active", "label": "待项目经理初审" },
-        { "id": "pending_director_approval", "category": "active", "label": "待总监终审冻结" },
-        { "id": "approved", "category": "terminal", "label": "已批准生效" },
-        { "id": "rejected", "category": "terminal", "label": "已驳回退回" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "变更草稿"
+        },
+        {
+          "id": "pending_pm_review",
+          "category": "active",
+          "label": "待项目经理初审"
+        },
+        {
+          "id": "pending_director_approval",
+          "category": "active",
+          "label": "待总监终审冻结"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已批准生效"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回退回"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_pm_review", "action": "submit_ecn", "allowedRoles": ["hardware_engineer"] },
-        { "from": "pending_pm_review", "to": "pending_director_approval", "action": "pass_pm_review", "allowedRoles": ["project_manager"] },
-        { "from": "pending_pm_review", "to": "rejected", "action": "reject_pm_review", "allowedRoles": ["project_manager"] },
-        { "from": "pending_director_approval", "to": "approved", "action": "approve_ecn", "allowedRoles": ["rd_director"] },
-        { "from": "pending_director_approval", "to": "rejected", "action": "reject_ecn", "allowedRoles": ["rd_director"] }
+        {
+          "from": "draft",
+          "to": "pending_pm_review",
+          "action": "submit_ecn",
+          "allowedRoles": [
+            "hardware_engineer"
+          ]
+        },
+        {
+          "from": "pending_pm_review",
+          "to": "pending_director_approval",
+          "action": "pass_pm_review",
+          "allowedRoles": [
+            "project_manager"
+          ]
+        },
+        {
+          "from": "pending_pm_review",
+          "to": "rejected",
+          "action": "reject_pm_review",
+          "allowedRoles": [
+            "project_manager"
+          ]
+        },
+        {
+          "from": "pending_director_approval",
+          "to": "approved",
+          "action": "approve_ecn",
+          "allowedRoles": [
+            "rd_director"
+          ]
+        },
+        {
+          "from": "pending_director_approval",
+          "to": "rejected",
+          "action": "reject_ecn",
+          "allowedRoles": [
+            "rd_director"
+          ]
+        }
       ]
     },
     {
       "entity": "pilot_run_review",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "评审草稿" },
-        { "id": "pending_npi_audit", "category": "active", "label": "待试产质量核验" },
-        { "id": "pending_director_approval", "category": "active", "label": "待总监放行决策" },
-        { "id": "released", "category": "terminal", "label": "已放行量产" },
-        { "id": "rejected", "category": "terminal", "label": "已驳回整改" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "评审草稿"
+        },
+        {
+          "id": "pending_npi_audit",
+          "category": "active",
+          "label": "待试产质量核验"
+        },
+        {
+          "id": "pending_director_approval",
+          "category": "active",
+          "label": "待总监放行决策"
+        },
+        {
+          "id": "released",
+          "category": "terminal",
+          "label": "已放行量产"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回整改"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_npi_audit", "action": "submit_pilot_review", "allowedRoles": ["project_manager"] },
-        { "from": "pending_npi_audit", "to": "pending_director_approval", "action": "pass_npi_audit", "allowedRoles": ["npi_quality_engineer"] },
-        { "from": "pending_npi_audit", "to": "rejected", "action": "reject_npi_audit", "allowedRoles": ["npi_quality_engineer"] },
-        { "from": "pending_director_approval", "to": "released", "action": "release_pilot_run", "allowedRoles": ["rd_director"] },
-        { "from": "pending_director_approval", "to": "rejected", "action": "reject_pilot_release", "allowedRoles": ["rd_director"] }
+        {
+          "from": "draft",
+          "to": "pending_npi_audit",
+          "action": "submit_pilot_review",
+          "allowedRoles": [
+            "project_manager"
+          ]
+        },
+        {
+          "from": "pending_npi_audit",
+          "to": "pending_director_approval",
+          "action": "pass_npi_audit",
+          "allowedRoles": [
+            "npi_quality_engineer"
+          ]
+        },
+        {
+          "from": "pending_npi_audit",
+          "to": "rejected",
+          "action": "reject_npi_audit",
+          "allowedRoles": [
+            "npi_quality_engineer"
+          ]
+        },
+        {
+          "from": "pending_director_approval",
+          "to": "released",
+          "action": "release_pilot_run",
+          "allowedRoles": [
+            "rd_director"
+          ]
+        },
+        {
+          "from": "pending_director_approval",
+          "to": "rejected",
+          "action": "reject_pilot_release",
+          "allowedRoles": [
+            "rd_director"
+          ]
+        }
       ]
     },
     {
       "entity": "prototype_defect_ticket",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "缺陷草稿" },
-        { "id": "analyzing", "category": "active", "label": "根因定位中" },
-        { "id": "pending_npi_verify", "category": "active", "label": "待质量闭环复核" },
-        { "id": "closed", "category": "terminal", "label": "已闭环归档" },
-        { "id": "rejected", "category": "terminal", "label": "已驳回重提" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "缺陷草稿"
+        },
+        {
+          "id": "analyzing",
+          "category": "active",
+          "label": "根因定位中"
+        },
+        {
+          "id": "pending_npi_verify",
+          "category": "active",
+          "label": "待质量闭环复核"
+        },
+        {
+          "id": "closed",
+          "category": "terminal",
+          "label": "已闭环归档"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回重提"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "analyzing", "action": "dispatch_defect", "allowedRoles": ["npi_quality_engineer", "project_manager"] },
-        { "from": "analyzing", "to": "pending_npi_verify", "action": "submit_root_cause", "allowedRoles": ["hardware_engineer"] },
-        { "from": "pending_npi_verify", "to": "closed", "action": "verify_defect_close", "allowedRoles": ["npi_quality_engineer"] },
-        { "from": "pending_npi_verify", "to": "rejected", "action": "reject_defect_fix", "allowedRoles": ["npi_quality_engineer", "rd_director"] }
+        {
+          "from": "draft",
+          "to": "analyzing",
+          "action": "dispatch_defect",
+          "allowedRoles": [
+            "npi_quality_engineer",
+            "project_manager"
+          ]
+        },
+        {
+          "from": "analyzing",
+          "to": "pending_npi_verify",
+          "action": "submit_root_cause",
+          "allowedRoles": [
+            "hardware_engineer"
+          ]
+        },
+        {
+          "from": "pending_npi_verify",
+          "to": "closed",
+          "action": "verify_defect_close",
+          "allowedRoles": [
+            "npi_quality_engineer"
+          ]
+        },
+        {
+          "from": "pending_npi_verify",
+          "to": "rejected",
+          "action": "reject_defect_fix",
+          "allowedRoles": [
+            "npi_quality_engineer",
+            "rd_director"
+          ]
+        }
       ]
     }
   ],
@@ -497,49 +1197,230 @@
     {
       "role": "rd_director",
       "permissions": [
-        { "entity": "bom_assembly_node", "actions": ["create", "read", "update"] },
-        { "entity": "component_library_item", "actions": ["create", "read", "update"] },
-        { "entity": "rd_project_milestone", "actions": ["read", "approve_milestone", "reject_milestone", "complete_milestone"] },
-        { "entity": "ecn_change_order", "actions": ["read", "approve_ecn", "reject_ecn"] },
-        { "entity": "pilot_run_review", "actions": ["read", "release_pilot_run", "reject_pilot_release"] },
-        { "entity": "prototype_defect_ticket", "actions": ["read", "reject_defect_fix"] },
-        { "entity": "compliance_cert_standard", "actions": ["create", "read", "update"] }
+        {
+          "entity": "bom_assembly_node",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "component_library_item",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "rd_project_milestone",
+          "actions": [
+            "read",
+            "approve_milestone",
+            "reject_milestone",
+            "complete_milestone"
+          ]
+        },
+        {
+          "entity": "ecn_change_order",
+          "actions": [
+            "read",
+            "approve_ecn",
+            "reject_ecn"
+          ]
+        },
+        {
+          "entity": "pilot_run_review",
+          "actions": [
+            "read",
+            "release_pilot_run",
+            "reject_pilot_release"
+          ]
+        },
+        {
+          "entity": "prototype_defect_ticket",
+          "actions": [
+            "read",
+            "reject_defect_fix"
+          ]
+        },
+        {
+          "entity": "compliance_cert_standard",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        }
       ]
     },
     {
       "role": "project_manager",
       "permissions": [
-        { "entity": "bom_assembly_node", "actions": ["read"] },
-        { "entity": "component_library_item", "actions": ["read"] },
-        { "entity": "rd_project_milestone", "actions": ["create", "read", "update", "submit_milestone", "complete_milestone", "cancel_milestone"] },
-        { "entity": "ecn_change_order", "actions": ["read", "pass_pm_review", "reject_pm_review"] },
-        { "entity": "pilot_run_review", "actions": ["create", "read", "update", "submit_pilot_review"] },
-        { "entity": "prototype_defect_ticket", "actions": ["read", "dispatch_defect"] },
-        { "entity": "compliance_cert_standard", "actions": ["read"] }
+        {
+          "entity": "bom_assembly_node",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "component_library_item",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "rd_project_milestone",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_milestone",
+            "complete_milestone",
+            "cancel_milestone"
+          ]
+        },
+        {
+          "entity": "ecn_change_order",
+          "actions": [
+            "read",
+            "pass_pm_review",
+            "reject_pm_review"
+          ]
+        },
+        {
+          "entity": "pilot_run_review",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_pilot_review"
+          ]
+        },
+        {
+          "entity": "prototype_defect_ticket",
+          "actions": [
+            "read",
+            "dispatch_defect"
+          ]
+        },
+        {
+          "entity": "compliance_cert_standard",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     },
     {
       "role": "hardware_engineer",
       "permissions": [
-        { "entity": "bom_assembly_node", "actions": ["create", "read", "update"] },
-        { "entity": "component_library_item", "actions": ["create", "read", "update"] },
-        { "entity": "rd_project_milestone", "actions": ["read"] },
-        { "entity": "ecn_change_order", "actions": ["create", "read", "update", "submit_ecn"] },
-        { "entity": "pilot_run_review", "actions": [] },
-        { "entity": "prototype_defect_ticket", "actions": ["read", "submit_root_cause"] },
-        { "entity": "compliance_cert_standard", "actions": ["read"] }
+        {
+          "entity": "bom_assembly_node",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "component_library_item",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "rd_project_milestone",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "ecn_change_order",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_ecn"
+          ]
+        },
+        {
+          "entity": "pilot_run_review",
+          "actions": []
+        },
+        {
+          "entity": "prototype_defect_ticket",
+          "actions": [
+            "read",
+            "submit_root_cause"
+          ]
+        },
+        {
+          "entity": "compliance_cert_standard",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     },
     {
       "role": "npi_quality_engineer",
       "permissions": [
-        { "entity": "bom_assembly_node", "actions": ["read"] },
-        { "entity": "component_library_item", "actions": ["read", "update"] },
-        { "entity": "rd_project_milestone", "actions": ["read"] },
-        { "entity": "ecn_change_order", "actions": ["read"] },
-        { "entity": "pilot_run_review", "actions": ["read", "pass_npi_audit", "reject_npi_audit"] },
-        { "entity": "prototype_defect_ticket", "actions": ["create", "read", "update", "dispatch_defect", "verify_defect_close", "reject_defect_fix"] },
-        { "entity": "compliance_cert_standard", "actions": ["create", "read", "update"] }
+        {
+          "entity": "bom_assembly_node",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "component_library_item",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "rd_project_milestone",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "ecn_change_order",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "pilot_run_review",
+          "actions": [
+            "read",
+            "pass_npi_audit",
+            "reject_npi_audit"
+          ]
+        },
+        {
+          "entity": "prototype_defect_ticket",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "dispatch_defect",
+            "verify_defect_close",
+            "reject_defect_fix"
+          ]
+        },
+        {
+          "entity": "compliance_cert_standard",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        }
       ]
     }
   ],
@@ -547,8 +1428,14 @@
     {
       "id": "WF-PLM-01",
       "name": "研发项目里程碑提报与总监立项审批",
-      "actors": ["project_manager", "rd_director"],
-      "entities": ["bom_assembly_node", "rd_project_milestone"],
+      "actors": [
+        "project_manager",
+        "rd_director"
+      ],
+      "entities": [
+        "bom_assembly_node",
+        "rd_project_milestone"
+      ],
       "sourceState": "pending_director_approval",
       "targetState": "in_progress",
       "transitionAction": "approve_milestone"
@@ -556,8 +1443,16 @@
     {
       "id": "WF-PLM-02",
       "name": "工程变更申请项目经理初审与总监冻结",
-      "actors": ["hardware_engineer", "project_manager", "rd_director"],
-      "entities": ["bom_assembly_node", "component_library_item", "ecn_change_order"],
+      "actors": [
+        "hardware_engineer",
+        "project_manager",
+        "rd_director"
+      ],
+      "entities": [
+        "bom_assembly_node",
+        "component_library_item",
+        "ecn_change_order"
+      ],
       "sourceState": "pending_pm_review",
       "targetState": "pending_director_approval",
       "transitionAction": "pass_pm_review"
@@ -565,8 +1460,15 @@
     {
       "id": "WF-PLM-03",
       "name": "试产评审质量核验与总监量产放行",
-      "actors": ["project_manager", "npi_quality_engineer", "rd_director"],
-      "entities": ["compliance_cert_standard", "pilot_run_review"],
+      "actors": [
+        "project_manager",
+        "npi_quality_engineer",
+        "rd_director"
+      ],
+      "entities": [
+        "compliance_cert_standard",
+        "pilot_run_review"
+      ],
       "sourceState": "pending_director_approval",
       "targetState": "released",
       "transitionAction": "release_pilot_run"
@@ -574,8 +1476,15 @@
     {
       "id": "WF-PLM-04",
       "name": "样机试产缺陷定位与质量闭环复核",
-      "actors": ["npi_quality_engineer", "hardware_engineer", "rd_director"],
-      "entities": ["bom_assembly_node", "prototype_defect_ticket"],
+      "actors": [
+        "npi_quality_engineer",
+        "hardware_engineer",
+        "rd_director"
+      ],
+      "entities": [
+        "bom_assembly_node",
+        "prototype_defect_ticket"
+      ],
       "sourceState": "pending_npi_verify",
       "targetState": "closed",
       "transitionAction": "verify_defect_close"
@@ -590,8 +1499,20 @@
       "primaryEntity": "*",
       "mutationScope": "none",
       "templateCapability": "dashboard-analytics",
-      "roles": ["rd_director", "project_manager", "hardware_engineer", "npi_quality_engineer"],
-      "entities": ["bom_assembly_node", "component_library_item", "rd_project_milestone", "ecn_change_order", "pilot_run_review", "prototype_defect_ticket"]
+      "roles": [
+        "rd_director",
+        "project_manager",
+        "hardware_engineer",
+        "npi_quality_engineer"
+      ],
+      "entities": [
+        "bom_assembly_node",
+        "component_library_item",
+        "rd_project_milestone",
+        "ecn_change_order",
+        "pilot_run_review",
+        "prototype_defect_ticket"
+      ]
     },
     {
       "moduleId": "approval-center",
@@ -601,8 +1522,17 @@
       "primaryEntity": "*",
       "mutationScope": "approve_only",
       "templateCapability": "agent-approvals",
-      "roles": ["rd_director", "project_manager", "npi_quality_engineer"],
-      "entities": ["rd_project_milestone", "ecn_change_order", "pilot_run_review", "prototype_defect_ticket"]
+      "roles": [
+        "rd_director",
+        "project_manager",
+        "npi_quality_engineer"
+      ],
+      "entities": [
+        "rd_project_milestone",
+        "ecn_change_order",
+        "pilot_run_review",
+        "prototype_defect_ticket"
+      ]
     },
     {
       "moduleId": "master-bom-assembly-node",
@@ -612,8 +1542,15 @@
       "primaryEntity": "bom_assembly_node",
       "mutationScope": "manage_document",
       "templateCapability": "tree-table",
-      "roles": ["rd_director", "project_manager", "hardware_engineer", "npi_quality_engineer"],
-      "entities": ["bom_assembly_node"]
+      "roles": [
+        "rd_director",
+        "project_manager",
+        "hardware_engineer",
+        "npi_quality_engineer"
+      ],
+      "entities": [
+        "bom_assembly_node"
+      ]
     },
     {
       "moduleId": "master-component-library-item",
@@ -623,8 +1560,15 @@
       "primaryEntity": "component_library_item",
       "mutationScope": "manage_document",
       "templateCapability": "list-card-grid",
-      "roles": ["rd_director", "project_manager", "hardware_engineer", "npi_quality_engineer"],
-      "entities": ["component_library_item"]
+      "roles": [
+        "rd_director",
+        "project_manager",
+        "hardware_engineer",
+        "npi_quality_engineer"
+      ],
+      "entities": [
+        "component_library_item"
+      ]
     },
     {
       "moduleId": "master-compliance-cert-standard",
@@ -634,8 +1578,15 @@
       "primaryEntity": "compliance_cert_standard",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["rd_director", "project_manager", "hardware_engineer", "npi_quality_engineer"],
-      "entities": ["compliance_cert_standard"]
+      "roles": [
+        "rd_director",
+        "project_manager",
+        "hardware_engineer",
+        "npi_quality_engineer"
+      ],
+      "entities": [
+        "compliance_cert_standard"
+      ]
     },
     {
       "moduleId": "doc-rd-project-milestone",
@@ -645,8 +1596,16 @@
       "primaryEntity": "rd_project_milestone",
       "mutationScope": "manage_document",
       "templateCapability": "scenario-kanban",
-      "roles": ["rd_director", "project_manager", "hardware_engineer", "npi_quality_engineer"],
-      "entities": ["rd_project_milestone", "bom_assembly_node"]
+      "roles": [
+        "rd_director",
+        "project_manager",
+        "hardware_engineer",
+        "npi_quality_engineer"
+      ],
+      "entities": [
+        "rd_project_milestone",
+        "bom_assembly_node"
+      ]
     },
     {
       "moduleId": "doc-ecn-change-order",
@@ -656,8 +1615,17 @@
       "primaryEntity": "ecn_change_order",
       "mutationScope": "manage_document",
       "templateCapability": "advanced-detail",
-      "roles": ["rd_director", "project_manager", "hardware_engineer", "npi_quality_engineer"],
-      "entities": ["ecn_change_order", "bom_assembly_node", "component_library_item"]
+      "roles": [
+        "rd_director",
+        "project_manager",
+        "hardware_engineer",
+        "npi_quality_engineer"
+      ],
+      "entities": [
+        "ecn_change_order",
+        "bom_assembly_node",
+        "component_library_item"
+      ]
     },
     {
       "moduleId": "doc-pilot-run-review",
@@ -667,8 +1635,15 @@
       "primaryEntity": "pilot_run_review",
       "mutationScope": "manage_document",
       "templateCapability": "step-wizard",
-      "roles": ["rd_director", "project_manager", "npi_quality_engineer"],
-      "entities": ["pilot_run_review", "compliance_cert_standard"]
+      "roles": [
+        "rd_director",
+        "project_manager",
+        "npi_quality_engineer"
+      ],
+      "entities": [
+        "pilot_run_review",
+        "compliance_cert_standard"
+      ]
     },
     {
       "moduleId": "doc-prototype-defect-ticket",
@@ -678,15 +1653,39 @@
       "primaryEntity": "prototype_defect_ticket",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["rd_director", "project_manager", "hardware_engineer", "npi_quality_engineer"],
-      "entities": ["prototype_defect_ticket", "bom_assembly_node"]
+      "roles": [
+        "rd_director",
+        "project_manager",
+        "hardware_engineer",
+        "npi_quality_engineer"
+      ],
+      "entities": [
+        "prototype_defect_ticket",
+        "bom_assembly_node"
+      ]
     }
   ],
   "mobileBottomTabs": [
-    { "id": "tab-workbench", "label": "工作台", "route": "/" },
-    { "id": "tab-inbox", "label": "待办", "route": "/inbox" },
-    { "id": "tab-notifications", "label": "消息", "route": "/notifications" },
-    { "id": "tab-profile", "label": "我的", "route": "/profile" }
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
   ],
   "mobileBindings": [
     {
@@ -695,8 +1694,18 @@
       "scenario": "workbench",
       "route": "/",
       "templateCapability": "app-launcher",
-      "roles": ["rd_director", "project_manager", "hardware_engineer", "npi_quality_engineer"],
-      "entities": ["rd_project_milestone", "ecn_change_order", "pilot_run_review", "prototype_defect_ticket"]
+      "roles": [
+        "rd_director",
+        "project_manager",
+        "hardware_engineer",
+        "npi_quality_engineer"
+      ],
+      "entities": [
+        "rd_project_milestone",
+        "ecn_change_order",
+        "pilot_run_review",
+        "prototype_defect_ticket"
+      ]
     },
     {
       "moduleId": "m-inbox",
@@ -704,8 +1713,17 @@
       "scenario": "todo-inbox",
       "route": "/inbox",
       "templateCapability": "todo-task-list",
-      "roles": ["rd_director", "project_manager", "npi_quality_engineer"],
-      "entities": ["rd_project_milestone", "ecn_change_order", "pilot_run_review", "prototype_defect_ticket"]
+      "roles": [
+        "rd_director",
+        "project_manager",
+        "npi_quality_engineer"
+      ],
+      "entities": [
+        "rd_project_milestone",
+        "ecn_change_order",
+        "pilot_run_review",
+        "prototype_defect_ticket"
+      ]
     },
     {
       "moduleId": "m-notifications",
@@ -713,8 +1731,18 @@
       "scenario": "notifications",
       "route": "/notifications",
       "templateCapability": "notification-center",
-      "roles": ["rd_director", "project_manager", "hardware_engineer", "npi_quality_engineer"],
-      "entities": ["rd_project_milestone", "ecn_change_order", "pilot_run_review", "prototype_defect_ticket"]
+      "roles": [
+        "rd_director",
+        "project_manager",
+        "hardware_engineer",
+        "npi_quality_engineer"
+      ],
+      "entities": [
+        "rd_project_milestone",
+        "ecn_change_order",
+        "pilot_run_review",
+        "prototype_defect_ticket"
+      ]
     },
     {
       "moduleId": "m-profile",
@@ -722,8 +1750,15 @@
       "scenario": "profile",
       "route": "/profile",
       "templateCapability": "profile-center",
-      "roles": ["rd_director", "project_manager", "hardware_engineer", "npi_quality_engineer"],
-      "entities": ["bom_assembly_node"]
+      "roles": [
+        "rd_director",
+        "project_manager",
+        "hardware_engineer",
+        "npi_quality_engineer"
+      ],
+      "entities": [
+        "bom_assembly_node"
+      ]
     },
     {
       "moduleId": "m-milestone-new",
@@ -731,8 +1766,13 @@
       "scenario": "create-rd-milestone",
       "route": "/rd-project-milestones/new",
       "templateCapability": "line-item-subtable-form",
-      "roles": ["project_manager"],
-      "entities": ["rd_project_milestone", "bom_assembly_node"]
+      "roles": [
+        "project_manager"
+      ],
+      "entities": [
+        "rd_project_milestone",
+        "bom_assembly_node"
+      ]
     },
     {
       "moduleId": "m-ecn-evidence",
@@ -740,8 +1780,13 @@
       "scenario": "upload-ecn-drawings",
       "route": "/ecn-change-orders/evidence",
       "templateCapability": "photo-evidence",
-      "roles": ["hardware_engineer"],
-      "entities": ["ecn_change_order", "bom_assembly_node"]
+      "roles": [
+        "hardware_engineer"
+      ],
+      "entities": [
+        "ecn_change_order",
+        "bom_assembly_node"
+      ]
     },
     {
       "moduleId": "m-pilot-new",
@@ -749,8 +1794,14 @@
       "scenario": "create-pilot-review",
       "route": "/pilot-run-reviews/new",
       "templateCapability": "line-item-subtable-form",
-      "roles": ["project_manager", "npi_quality_engineer"],
-      "entities": ["pilot_run_review", "compliance_cert_standard"]
+      "roles": [
+        "project_manager",
+        "npi_quality_engineer"
+      ],
+      "entities": [
+        "pilot_run_review",
+        "compliance_cert_standard"
+      ]
     },
     {
       "moduleId": "m-defect-photo",
@@ -758,8 +1809,14 @@
       "scenario": "upload-defect-photos",
       "route": "/prototype-defect-tickets/evidence",
       "templateCapability": "photo-evidence",
-      "roles": ["npi_quality_engineer", "hardware_engineer"],
-      "entities": ["prototype_defect_ticket", "bom_assembly_node"]
+      "roles": [
+        "npi_quality_engineer",
+        "hardware_engineer"
+      ],
+      "entities": [
+        "prototype_defect_ticket",
+        "bom_assembly_node"
+      ]
     },
     {
       "moduleId": "m-sample-scan",
@@ -767,8 +1824,15 @@
       "scenario": "scan-prototype-serial",
       "route": "/prototype-defect-tickets/scan",
       "templateCapability": "device-scan",
-      "roles": ["npi_quality_engineer", "hardware_engineer", "project_manager"],
-      "entities": ["prototype_defect_ticket", "bom_assembly_node"]
+      "roles": [
+        "npi_quality_engineer",
+        "hardware_engineer",
+        "project_manager"
+      ],
+      "entities": [
+        "prototype_defect_ticket",
+        "bom_assembly_node"
+      ]
     },
     {
       "moduleId": "m-approval-decision",
@@ -776,25 +1840,124 @@
       "scenario": "approve-plm-document",
       "route": "/approvals/action",
       "templateCapability": "approval-decision",
-      "roles": ["rd_director", "project_manager", "npi_quality_engineer"],
-      "entities": ["rd_project_milestone", "ecn_change_order", "pilot_run_review", "prototype_defect_ticket"]
+      "roles": [
+        "rd_director",
+        "project_manager",
+        "npi_quality_engineer"
+      ],
+      "entities": [
+        "rd_project_milestone",
+        "ecn_change_order",
+        "pilot_run_review",
+        "prototype_defect_ticket"
+      ]
     }
   ],
   "mobileWorkbenchTiles": [
-    { "tileId": "tile-milestone-new", "label": "里程碑报", "group": "项目推进", "roles": ["project_manager"], "dutyType": "create_document", "targetRoute": "/rd-project-milestones/new", "targetEntity": "rd_project_milestone" },
-    { "tileId": "tile-ecn-evidence", "label": "变更取证", "group": "工程变更", "roles": ["hardware_engineer"], "dutyType": "create_document", "targetRoute": "/ecn-change-orders/evidence", "targetEntity": "ecn_change_order" },
-    { "tileId": "tile-pilot-new", "label": "试产评审", "group": "试产质量", "roles": ["project_manager", "npi_quality_engineer"], "dutyType": "create_document", "targetRoute": "/pilot-run-reviews/new", "targetEntity": "pilot_run_review" },
-    { "tileId": "tile-defect-photo", "label": "缺陷拍照", "group": "试产质量", "roles": ["npi_quality_engineer", "hardware_engineer"], "dutyType": "create_document", "targetRoute": "/prototype-defect-tickets/evidence", "targetEntity": "prototype_defect_ticket" },
-    { "tileId": "tile-sample-scan", "label": "样机扫码", "group": "试产质量", "roles": ["npi_quality_engineer", "hardware_engineer", "project_manager"], "dutyType": "scan_execute", "targetRoute": "/prototype-defect-tickets/scan", "targetEntity": "prototype_defect_ticket" },
-    { "tileId": "tile-approval-center", "label": "审批中心", "group": "研发决策", "roles": ["rd_director", "project_manager", "npi_quality_engineer"], "dutyType": "approve", "targetRoute": "/approvals/action", "targetEntity": "ecn_change_order" }
+    {
+      "tileId": "tile-milestone-new",
+      "label": "里程碑报",
+      "group": "项目推进",
+      "roles": [
+        "project_manager"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/rd-project-milestones/new",
+      "targetEntity": "rd_project_milestone"
+    },
+    {
+      "tileId": "tile-ecn-evidence",
+      "label": "变更取证",
+      "group": "工程变更",
+      "roles": [
+        "hardware_engineer"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/ecn-change-orders/evidence",
+      "targetEntity": "ecn_change_order"
+    },
+    {
+      "tileId": "tile-pilot-new",
+      "label": "试产评审",
+      "group": "试产质量",
+      "roles": [
+        "project_manager",
+        "npi_quality_engineer"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/pilot-run-reviews/new",
+      "targetEntity": "pilot_run_review"
+    },
+    {
+      "tileId": "tile-defect-photo",
+      "label": "缺陷拍照",
+      "group": "试产质量",
+      "roles": [
+        "npi_quality_engineer",
+        "hardware_engineer"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/prototype-defect-tickets/evidence",
+      "targetEntity": "prototype_defect_ticket"
+    },
+    {
+      "tileId": "tile-sample-scan",
+      "label": "样机扫码",
+      "group": "试产质量",
+      "roles": [
+        "npi_quality_engineer",
+        "hardware_engineer",
+        "project_manager"
+      ],
+      "dutyType": "scan_execute",
+      "targetRoute": "/prototype-defect-tickets/scan",
+      "targetEntity": "prototype_defect_ticket"
+    },
+    {
+      "tileId": "tile-approval-center",
+      "label": "审批中心",
+      "group": "研发决策",
+      "roles": [
+        "rd_director",
+        "project_manager",
+        "npi_quality_engineer"
+      ],
+      "dutyType": "approve",
+      "targetRoute": "/approvals/action",
+      "targetEntity": "ecn_change_order"
+    }
   ],
   "mockRelations": [
-    { "from": "bom_assembly_node", "to": "bom_assembly_node", "type": "tree" },
-    { "from": "bom_assembly_node", "to": "component_library_item", "type": "1:N" },
-    { "from": "bom_assembly_node", "to": "ecn_change_order", "type": "1:N" },
-    { "from": "bom_assembly_node", "to": "prototype_defect_ticket", "type": "1:N" },
-    { "from": "compliance_cert_standard", "to": "pilot_run_review", "type": "1:N" },
-    { "from": "rd_project_milestone", "to": "pilot_run_review", "type": "1:N" }
+    {
+      "from": "bom_assembly_node",
+      "to": "bom_assembly_node",
+      "type": "tree"
+    },
+    {
+      "from": "bom_assembly_node",
+      "to": "component_library_item",
+      "type": "1:N"
+    },
+    {
+      "from": "bom_assembly_node",
+      "to": "ecn_change_order",
+      "type": "1:N"
+    },
+    {
+      "from": "bom_assembly_node",
+      "to": "prototype_defect_ticket",
+      "type": "1:N"
+    },
+    {
+      "from": "compliance_cert_standard",
+      "to": "pilot_run_review",
+      "type": "1:N"
+    },
+    {
+      "from": "rd_project_milestone",
+      "to": "pilot_run_review",
+      "type": "1:N"
+    }
   ],
   "orchestrations": [
     {
@@ -827,18 +1990,54 @@
       "id": "DS-PLM-01",
       "name": "工程变更图纸上传初审与总监冻结批准闭环",
       "steps": [
-        { "stepId": "DS01-S1", "role": "hardware_engineer", "surface": "H5", "action": "许泽宇在深圳南山研发中心上传主控主板模组变更图纸与仿真报告并提交初审", "statePreset": "ecn_change_order.status = pending_pm_review" },
-        { "stepId": "DS01-S2", "role": "project_manager", "surface": "PC", "action": "林思琪复核单台成本变动与切换日期并审批通过转研发总监终审", "statePreset": "ecn_change_order.status = pending_director_approval" },
-        { "stepId": "DS01-S3", "role": "rd_director", "surface": "PC", "action": "顾明远在审批中心复核光学波导模组影响评估并终审冻结批准", "statePreset": "ecn_change_order.status = approved" }
+        {
+          "stepId": "DS01-S1",
+          "role": "hardware_engineer",
+          "surface": "H5",
+          "action": "许泽宇在深圳南山研发中心上传主控主板模组变更图纸与仿真报告并提交初审",
+          "statePreset": "ecn_change_order.status = pending_pm_review"
+        },
+        {
+          "stepId": "DS01-S2",
+          "role": "project_manager",
+          "surface": "PC",
+          "action": "林思琪复核单台成本变动与切换日期并审批通过转研发总监终审",
+          "statePreset": "ecn_change_order.status = pending_director_approval"
+        },
+        {
+          "stepId": "DS01-S3",
+          "role": "rd_director",
+          "surface": "PC",
+          "action": "顾明远在审批中心复核光学波导模组影响评估并终审冻结批准",
+          "statePreset": "ecn_change_order.status = approved"
+        }
       ]
     },
     {
       "id": "DS-PLM-02",
       "name": "样机试产缺陷取证闭环与试产评审放行量产",
       "steps": [
-        { "stepId": "DS02-S1", "role": "npi_quality_engineer", "surface": "H5", "action": "彭海燕在苏州吴中中试工厂扫码追溯星耀轻量AR眼镜主机并上传失效分析照片", "statePreset": "prototype_defect_ticket.status = analyzing" },
-        { "stepId": "DS02-S2", "role": "hardware_engineer", "surface": "PC", "action": "罗俊杰完成车规级电源管理芯片根因分析并提交质量复核", "statePreset": "prototype_defect_ticket.status = pending_npi_verify" },
-        { "stepId": "DS02-S3", "role": "rd_director", "surface": "PC", "action": "周振华依据高低温循环可靠性测试报告在试产评审单签批放行量产", "statePreset": "pilot_run_review.status = released" }
+        {
+          "stepId": "DS02-S1",
+          "role": "npi_quality_engineer",
+          "surface": "H5",
+          "action": "彭海燕在苏州吴中中试工厂扫码追溯星耀轻量AR眼镜主机并上传失效分析照片",
+          "statePreset": "prototype_defect_ticket.status = analyzing"
+        },
+        {
+          "stepId": "DS02-S2",
+          "role": "hardware_engineer",
+          "surface": "PC",
+          "action": "罗俊杰完成车规级电源管理芯片根因分析并提交质量复核",
+          "statePreset": "prototype_defect_ticket.status = pending_npi_verify"
+        },
+        {
+          "stepId": "DS02-S3",
+          "role": "rd_director",
+          "surface": "PC",
+          "action": "周振华依据高低温循环可靠性测试报告在试产评审单签批放行量产",
+          "statePreset": "pilot_run_review.status = released"
+        }
       ]
     }
   ],
@@ -846,33 +2045,57 @@
     {
       "id": "AC-PLM-01",
       "summary": "硬件工程师无权直接访问试产评审放行单路由",
-      "roles": ["hardware_engineer"],
+      "roles": [
+        "hardware_engineer"
+      ],
       "expected": "直接访问试产评审单路由将被RBAC守卫拦截"
     },
     {
       "id": "AC-PLM-02",
       "summary": "工程变更与样机缺陷提交前必须上传至少1份佐证附件",
-      "roles": ["hardware_engineer", "npi_quality_engineer"],
+      "roles": [
+        "hardware_engineer",
+        "npi_quality_engineer"
+      ],
       "expected": "变更图纸与仿真报告和样机失效分析照片均为必填附件"
     },
     {
       "id": "AC-PLM-03",
       "summary": "试产评审放行单通过分步向导填写检查项并经质量核验放行",
-      "roles": ["project_manager", "npi_quality_engineer", "rd_director"],
+      "roles": [
+        "project_manager",
+        "npi_quality_engineer",
+        "rd_director"
+      ],
       "expected": "试产评审检查项明细包含检查项编码名称依据规范抽检台数良率与判定结果"
     },
     {
       "id": "AC-PLM-04",
       "summary": "整机多级物料结构树支持层级折叠与节点联动筛选",
-      "roles": ["rd_director", "hardware_engineer"],
+      "roles": [
+        "rd_director",
+        "hardware_engineer"
+      ],
       "expected": "整机多级物料结构树使用tree拓扑与上级装配节点指针"
     }
   ],
   "businessRules": [
-    { "id": "BR-PLM-01", "rule": "本系统为消费电子与智能硬件研发制造域，严禁出现无关行业术语或无效占位文案。" },
-    { "id": "BR-PLM-02", "rule": "工程变更通知单提交前必须上传变更图纸与仿真报告并经项目经理初审与研发总监终审。" },
-    { "id": "BR-PLM-03", "rule": "试产评审放行单仅限研发总监项目经理与试产质量工程师访问，放行决策仅限研发总监执行。" },
-    { "id": "BR-PLM-04", "rule": "样机试产缺陷单必须上传失效分析照片并经质量工程师闭环复核后方可归档。" }
+    {
+      "id": "BR-PLM-01",
+      "rule": "本系统为消费电子与智能硬件研发制造域，严禁出现无关行业术语或无效占位文案。"
+    },
+    {
+      "id": "BR-PLM-02",
+      "rule": "工程变更通知单提交前必须上传变更图纸与仿真报告并经项目经理初审与研发总监终审。"
+    },
+    {
+      "id": "BR-PLM-03",
+      "rule": "试产评审放行单仅限研发总监项目经理与试产质量工程师访问，放行决策仅限研发总监执行。"
+    },
+    {
+      "id": "BR-PLM-04",
+      "rule": "样机试产缺陷单必须上传失效分析照片并经质量工程师闭环复核后方可归档。"
+    }
   ],
   "terminology": {
     "bom_assembly_node": "整机多级物料结构树",

@@ -1,0 +1,1733 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "supply-chain-factoring-risk",
+  "name": "供应链金融保理与动产质押风控审批平台",
+  "systemType": "ERP/OA/BI预警",
+  "industry": "供应链金融保理与动产质押风控",
+  "complexity": "极复杂",
+  "domain": {
+    "id": "supply-chain-factoring-risk",
+    "key": "supply-chain-factoring-risk",
+    "name": "供应链金融保理与动产质押风控审批平台",
+    "requiresLedger": false,
+    "description": "面向供应链金融保理公司核心企业授信管理、动产质押物盯市警戒、应收账款保理放款合规放行与逾期质押物处置核销的极复杂压测平台，覆盖核心企业授信关系树、质押物与应收白名单、盯市警戒与监管仓温规则、逾期与跌价风险看板、授信额度调整审批单、保理放款审查向导与质押处置核销全闭环管理。",
+    "roles": [
+      {
+        "id": "risk_committee_chair",
+        "label": "风控审批主任",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "factoring_credit_mgr",
+        "label": "保理授信经理",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "collateral_auditor",
+        "label": "质押物监管专员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "treasury_ops_clerk",
+        "label": "资金清算专员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "workshops": [
+      "华东大宗钢材动产监管总库",
+      "华南保税港区冷链质押监管仓",
+      "中西部新能源锂盐质押交割库",
+      "长三角汽车零部件一级保理池",
+      "粤港澳电子元器件应收确权中心",
+      "京津冀央企工程分包保理专户"
+    ],
+    "materials": [
+      "热轧卷板标准仓单质押标的",
+      "电池级碳酸锂期货交割质押物",
+      "央企核心企业商业承兑汇票",
+      "一级供应商已确权应收账款包",
+      "进口冷冻牛肉保税监管质押货",
+      "铜精矿保税仓单动态质押资产"
+    ],
+    "sensorZones": [
+      "华南保税3号质押冷库地磅区",
+      "钢材监管库龙门吊电子围栏区",
+      "锂盐防潮恒温质押库湿度测点",
+      "中登网质押登记自动盯市接口",
+      "核心企业商票兑付预警监测池",
+      "监管仓夜间红外入侵监测通道"
+    ],
+    "deviationEvents": [
+      "热轧卷板现货跌价触发质押率突破追保红线",
+      "某一级供应商应收账款到期日回款延迟预警",
+      "保税冷库质押货品出库电子围栏异常触发告警",
+      "核心企业商业承兑汇票中登网状态异常变更",
+      "电池级碳酸锂质押库夜间温湿度波动超警戒线",
+      "二级供应商重复质押发票号比对命中高危拦截"
+    ],
+    "capaActions": [
+      "立即下发追保通知书并冻结该授信户新增放款",
+      "启动核心企业回购担保条款并锁定监管回款专户",
+      "远程锁闭监管仓道闸并派驻监管员现场清点盘库",
+      "暂停该批次商票贴现并要求核心企业重新书面确权",
+      "切换监管库备用除湿制冷机组并复核货品完好度",
+      "移交合规法务核查发票真伪并拉黑异常融资主体"
+    ],
+    "testItems": [
+      "中登网动产质押登记唯一性核",
+      "税务底账库增值税发票验真测",
+      "核心企业电子签章确权回执核",
+      "监管仓物联网电子围栏在线测",
+      "质押物现货公允市值折扣复算",
+      "保理回款监管专户闭环路径核"
+    ],
+    "qaDirectors": [
+      "沈国栋",
+      "段志成",
+      "穆明远"
+    ],
+    "mfgLeads": [
+      "樊海涛",
+      "邹建华",
+      "熊立新"
+    ],
+    "qcAnalysts": [
+      "倪晓雯",
+      "汤思睿",
+      "陶雅静"
+    ],
+    "coldchainOps": [
+      "傅志刚",
+      "戴文博",
+      "毛国强"
+    ]
+  },
+  "entities": [
+    {
+      "id": "core_enterprise_group_tree",
+      "name": "核心企业与上下游授信关系树",
+      "shortName": "授信关系",
+      "createButtonLabel": "新增企业",
+      "entityKind": "master",
+      "topology": "tree",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "treeConfig": {
+        "parentField": "parentNodeId",
+        "pathField": "nodePath",
+        "levelField": "nodeLevel"
+      },
+      "fields": [
+        {
+          "name": "nodeCode",
+          "label": "授信主体编码",
+          "type": "string"
+        },
+        {
+          "name": "nodeName",
+          "label": "企业集团名称",
+          "type": "string"
+        },
+        {
+          "name": "parentNodeId",
+          "label": "上级核心集团",
+          "type": "string"
+        },
+        {
+          "name": "nodePath",
+          "label": "链属授信路径",
+          "type": "string"
+        },
+        {
+          "name": "nodeLevel",
+          "label": "供应链层级数",
+          "type": "integer"
+        },
+        {
+          "name": "creditTier",
+          "label": "主体信用评级",
+          "type": "enum",
+          "values": [
+            "AAA核心央企",
+            "AA+上市龙头",
+            "AA一级供应商",
+            "A级链属中小微"
+          ]
+        },
+        {
+          "name": "versionNo",
+          "label": "授信协议版本",
+          "type": "string"
+        },
+        {
+          "name": "managerName",
+          "label": "主办授信经理",
+          "type": "string"
+        },
+        {
+          "name": "validatedDate",
+          "label": "年审复评日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "授信合作状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "preparing",
+            "frozen",
+            "obsolete"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pledge_asset_catalog",
+      "name": "动产质押物与应收账款白名单",
+      "shortName": "质押白名",
+      "createButtonLabel": "新增标的",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "assetCode",
+          "label": "质押标的编码",
+          "type": "string"
+        },
+        {
+          "name": "assetName",
+          "label": "质押资产名称",
+          "type": "string"
+        },
+        {
+          "name": "assetCategory",
+          "label": "融资资产大类",
+          "type": "enum",
+          "values": [
+            "大宗仓单质押",
+            "确权应收账款",
+            "核心电子商票",
+            "冷链动产质押"
+          ]
+        },
+        {
+          "name": "custodyMode",
+          "label": "风控监管模式",
+          "type": "enum",
+          "values": [
+            "物联网电子围栏",
+            "中登网登记确权",
+            "驻库专员巡盘",
+            "银行监管专户"
+          ]
+        },
+        {
+          "name": "tenorMonths",
+          "label": "最长融资月数",
+          "type": "integer"
+        },
+        {
+          "name": "refPriceYuan",
+          "label": "基准质押单价(元)",
+          "type": "number"
+        },
+        {
+          "name": "unitLabel",
+          "label": "资产计量单位",
+          "type": "enum",
+          "values": [
+            "吨",
+            "笔",
+            "张",
+            "批"
+          ]
+        },
+        {
+          "name": "specVersion",
+          "label": "风控准入版本",
+          "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "标的审核专员",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "白名生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "标的准入状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "probation",
+            "warning",
+            "deprecated"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "collateral_margin_rule",
+      "name": "质押盯市警戒与冷链仓温规则",
+      "shortName": "盯市规则",
+      "createButtonLabel": "新增规则",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "ruleCode",
+          "label": "盯市规则编码",
+          "type": "string"
+        },
+        {
+          "name": "ruleName",
+          "label": "质押风控规则",
+          "type": "string"
+        },
+        {
+          "name": "sensorZone",
+          "label": "绑定监管点位",
+          "type": "string"
+        },
+        {
+          "name": "minStorageTempC",
+          "label": "下限监管仓温(℃)",
+          "type": "number"
+        },
+        {
+          "name": "maxStorageTempC",
+          "label": "上限监管仓温(℃)",
+          "type": "number"
+        },
+        {
+          "name": "marginCallPct",
+          "label": "追保警戒线(%)",
+          "type": "number"
+        },
+        {
+          "name": "alertLevel",
+          "label": "风控触发等级",
+          "type": "enum",
+          "values": [
+            "一级冻结锁仓",
+            "二级追加保证金",
+            "三级风险提示"
+          ]
+        },
+        {
+          "name": "ownerName",
+          "label": "规则策略专员",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "规则生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "规则运行状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "paused",
+            "inactive"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "overdue_risk_alert_board",
+      "name": "应收账款逾期与质押跌价看板",
+      "shortName": "风险看板",
+      "createButtonLabel": "新建预警",
+      "entityKind": "document",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "attachments": [
+        {
+          "id": "risk_alert_files",
+          "name": "盯市行情截图与监管仓盘点单",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "alertNo",
+          "label": "风险预警单号",
+          "type": "string"
+        },
+        {
+          "name": "alertTitle",
+          "label": "风控预警主题",
+          "type": "string"
+        },
+        {
+          "name": "warehouseName",
+          "label": "涉及监管库区",
+          "type": "string"
+        },
+        {
+          "name": "contractTagNo",
+          "label": "关联保理合同号",
+          "type": "string"
+        },
+        {
+          "name": "riskLevel",
+          "label": "预警风险等级",
+          "type": "enum",
+          "values": [
+            "一级紧急锁仓",
+            "二级限期追保",
+            "三级持续盯市"
+          ]
+        },
+        {
+          "name": "affectedLots",
+          "label": "涉及质押批数",
+          "type": "integer"
+        },
+        {
+          "name": "foundDate",
+          "label": "预警触发日期",
+          "type": "string"
+        },
+        {
+          "name": "auditorName",
+          "label": "巡盘监管专员",
+          "type": "string"
+        },
+        {
+          "name": "creditMgrName",
+          "label": "主办授信经理",
+          "type": "string"
+        },
+        {
+          "name": "chairName",
+          "label": "销号风控主任",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "预警处置状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "analyzing",
+            "pending_qa_review",
+            "closed",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "analyzing",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "alertTitle",
+          "warehouseName",
+          "contractTagNo",
+          "riskLevel",
+          "risk_alert_files"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-RISK-ALERT",
+          "when": "alertTitle == ''",
+          "then": {
+            "blockSubmit": true,
+            "message": "请填写风控预警主题并上传盯市行情或盘点单"
+          }
+        }
+      ]
+    },
+    {
+      "id": "credit_limit_adjust_order",
+      "name": "核心企业保理授信额度调整单",
+      "shortName": "额度调整",
+      "createButtonLabel": "新建调额",
+      "entityKind": "document",
+      "topology": "1:N",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "attachments": [
+        {
+          "id": "credit_audit_files",
+          "name": "审计财报与核心企业担保函",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "adjustNo",
+          "label": "额度调整单号",
+          "type": "string"
+        },
+        {
+          "name": "adjustTitle",
+          "label": "授信调额主题",
+          "type": "string"
+        },
+        {
+          "name": "alertTitle",
+          "label": "关联风控说明",
+          "type": "string"
+        },
+        {
+          "name": "warehouseName",
+          "label": "对应业务池区",
+          "type": "string"
+        },
+        {
+          "name": "facilityClass",
+          "label": "授信品种类别",
+          "type": "enum",
+          "values": [
+            "有追索权明保理",
+            "无追索权暗保理",
+            "仓单动产质押贷",
+            "商票池循环授信"
+          ]
+        },
+        {
+          "name": "adjustLimitYuan",
+          "label": "申请调增额度(元)",
+          "type": "number"
+        },
+        {
+          "name": "targetDueDate",
+          "label": "计划生效日期",
+          "type": "string"
+        },
+        {
+          "name": "creditMgrName",
+          "label": "提报授信经理",
+          "type": "string"
+        },
+        {
+          "name": "clerkName",
+          "label": "核验清算专员",
+          "type": "string"
+        },
+        {
+          "name": "chairName",
+          "label": "批准风控主任",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "调额审批状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_qc_verify",
+            "pending_qp_signoff",
+            "approved",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "pending_qc_verify",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "adjustTitle",
+          "warehouseName",
+          "facilityClass",
+          "adjustLimitYuan",
+          "credit_audit_files"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-CREDIT-LIMIT",
+          "when": "adjustLimitYuan <= 0",
+          "then": {
+            "blockSubmit": true,
+            "message": "申请调增额度必须大于0方可提交风控核验"
+          }
+        }
+      ]
+    },
+    {
+      "id": "factoring_disburse_order",
+      "name": "保理融资放款合规审查放行单",
+      "shortName": "保理放款",
+      "createButtonLabel": "新建放款",
+      "entityKind": "document",
+      "topology": "batch-aggregation",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "disburse_check_items",
+          "name": "放款前贸易背景与质押合规核验明细",
+          "fields": [
+            {
+              "name": "itemCode",
+              "label": "合规项编码",
+              "type": "string"
+            },
+            {
+              "name": "testItemName",
+              "label": "合规审查项目",
+              "type": "string"
+            },
+            {
+              "name": "specLimit",
+              "label": "风控准入标准",
+              "type": "string"
+            },
+            {
+              "name": "actualResult",
+              "label": "实际查验结果",
+              "type": "string"
+            },
+            {
+              "name": "sampleQty",
+              "label": "抽查单据笔数",
+              "type": "number"
+            },
+            {
+              "name": "conclusion",
+              "label": "单项审查结论",
+              "type": "enum",
+              "values": [
+                "合规放行",
+                "补件复审",
+                "拒贷拦截"
+              ]
+            }
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "disburseCode",
+          "label": "放款审查编号",
+          "type": "string"
+        },
+        {
+          "name": "releaseTitle",
+          "label": "保理放款主题",
+          "type": "string"
+        },
+        {
+          "name": "batchNo",
+          "label": "中登登记批号",
+          "type": "string"
+        },
+        {
+          "name": "warehouseName",
+          "label": "所属业务池区",
+          "type": "string"
+        },
+        {
+          "name": "plannedQty",
+          "label": "应审合规项数",
+          "type": "integer"
+        },
+        {
+          "name": "goodQty",
+          "label": "通过合规项数",
+          "type": "integer"
+        },
+        {
+          "name": "yieldRatePct",
+          "label": "合规通过率(%)",
+          "type": "number"
+        },
+        {
+          "name": "creditMgrName",
+          "label": "发起授信经理",
+          "type": "string"
+        },
+        {
+          "name": "auditorName",
+          "label": "复核监管专员",
+          "type": "string"
+        },
+        {
+          "name": "chairName",
+          "label": "终审风控主任",
+          "type": "string"
+        },
+        {
+          "name": "releaseDate",
+          "label": "计划放款日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "放款放行状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_qc_audit",
+            "pending_qp_release",
+            "released",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "pending_qc_audit",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "releaseTitle",
+          "batchNo",
+          "warehouseName",
+          "plannedQty",
+          "goodQty"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-DISBURSE-QTY",
+          "when": "goodQty > plannedQty",
+          "then": {
+            "blockSubmit": true,
+            "message": "通过合规项数不得大于应审合规项数"
+          }
+        }
+      ]
+    },
+    {
+      "id": "collateral_disposal_claim",
+      "name": "质押物逾期处置与赔付核销单",
+      "shortName": "处置核销",
+      "createButtonLabel": "登记处置",
+      "entityKind": "document",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "attachments": [
+        {
+          "id": "disposal_auction_files",
+          "name": "质押物拍卖成交书与回款水单",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "disposalNo",
+          "label": "处置核销单号",
+          "type": "string"
+        },
+        {
+          "name": "disposalTitle",
+          "label": "逾期处置主题",
+          "type": "string"
+        },
+        {
+          "name": "sensorZone",
+          "label": "存放监管点位",
+          "type": "string"
+        },
+        {
+          "name": "warehouseTempC",
+          "label": "监管仓实测温(℃)",
+          "type": "number"
+        },
+        {
+          "name": "disposalRecoveryYuan",
+          "label": "处置回收金额(元)",
+          "type": "number"
+        },
+        {
+          "name": "disposalMode",
+          "label": "逾期处置方式",
+          "type": "enum",
+          "values": [
+            "核心企业回购",
+            "现货挂牌拍卖",
+            "保险理赔代偿",
+            "司法查封变现"
+          ]
+        },
+        {
+          "name": "occurredDate",
+          "label": "处置立项日期",
+          "type": "string"
+        },
+        {
+          "name": "auditorName",
+          "label": "执行监管专员",
+          "type": "string"
+        },
+        {
+          "name": "creditMgrName",
+          "label": "复核授信经理",
+          "type": "string"
+        },
+        {
+          "name": "chairName",
+          "label": "核准风控主任",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "处置核销状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_assess",
+            "approved",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "pending_assess",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "disposalTitle",
+          "sensorZone",
+          "disposalRecoveryYuan",
+          "disposal_auction_files"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-DISPOSAL-RECOVERY",
+          "when": "disposalRecoveryYuan <= 0",
+          "then": {
+            "blockSubmit": true,
+            "message": "处置回收金额必须大于0方可提交核销"
+          }
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "overdue_risk_alert_board",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "预警草稿"
+        },
+        {
+          "id": "analyzing",
+          "category": "active",
+          "label": "追保核查中"
+        },
+        {
+          "id": "pending_qa_review",
+          "category": "active",
+          "label": "待主任销号"
+        },
+        {
+          "id": "closed",
+          "category": "terminal",
+          "label": "已解除预警"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已误报撤销"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "analyzing",
+          "action": "submit_risk_alert",
+          "allowedRoles": [
+            "collateral_auditor",
+            "factoring_credit_mgr"
+          ]
+        },
+        {
+          "from": "analyzing",
+          "to": "pending_qa_review",
+          "action": "escalate_risk_alert",
+          "allowedRoles": [
+            "collateral_auditor",
+            "factoring_credit_mgr"
+          ]
+        },
+        {
+          "from": "pending_qa_review",
+          "to": "closed",
+          "action": "close_risk_alert",
+          "allowedRoles": [
+            "risk_committee_chair"
+          ]
+        },
+        {
+          "from": "pending_qa_review",
+          "to": "rejected",
+          "action": "reject_risk_alert",
+          "allowedRoles": [
+            "risk_committee_chair"
+          ]
+        },
+        {
+          "from": "analyzing",
+          "to": "rejected",
+          "action": "dismiss_risk_alert",
+          "allowedRoles": [
+            "risk_committee_chair",
+            "collateral_auditor"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "credit_limit_adjust_order",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "调额草稿"
+        },
+        {
+          "id": "pending_qc_verify",
+          "category": "active",
+          "label": "待清算核验"
+        },
+        {
+          "id": "pending_qp_signoff",
+          "category": "active",
+          "label": "待风控终批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已生效授信"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回调额"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_qc_verify",
+          "action": "submit_limit_adjust",
+          "allowedRoles": [
+            "factoring_credit_mgr",
+            "collateral_auditor"
+          ]
+        },
+        {
+          "from": "pending_qc_verify",
+          "to": "pending_qp_signoff",
+          "action": "verify_limit_adjust",
+          "allowedRoles": [
+            "treasury_ops_clerk",
+            "factoring_credit_mgr"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "approved",
+          "action": "approve_limit_adjust",
+          "allowedRoles": [
+            "risk_committee_chair"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "rejected",
+          "action": "reject_limit_adjust",
+          "allowedRoles": [
+            "risk_committee_chair"
+          ]
+        },
+        {
+          "from": "pending_qc_verify",
+          "to": "rejected",
+          "action": "return_limit_adjust",
+          "allowedRoles": [
+            "treasury_ops_clerk",
+            "risk_committee_chair"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "factoring_disburse_order",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "放款草稿"
+        },
+        {
+          "id": "pending_qc_audit",
+          "category": "active",
+          "label": "待监管复核"
+        },
+        {
+          "id": "pending_qp_release",
+          "category": "active",
+          "label": "待主任放行"
+        },
+        {
+          "id": "released",
+          "category": "terminal",
+          "label": "已准予放款"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已拒贷退回"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_qc_audit",
+          "action": "submit_disburse",
+          "allowedRoles": [
+            "factoring_credit_mgr"
+          ]
+        },
+        {
+          "from": "pending_qc_audit",
+          "to": "pending_qp_release",
+          "action": "audit_disburse",
+          "allowedRoles": [
+            "collateral_auditor"
+          ]
+        },
+        {
+          "from": "pending_qp_release",
+          "to": "released",
+          "action": "release_disburse",
+          "allowedRoles": [
+            "risk_committee_chair"
+          ]
+        },
+        {
+          "from": "pending_qp_release",
+          "to": "rejected",
+          "action": "reject_disburse",
+          "allowedRoles": [
+            "risk_committee_chair"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "collateral_disposal_claim",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "处置草稿"
+        },
+        {
+          "id": "pending_assess",
+          "category": "active",
+          "label": "待核销复核"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已核销结清"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已退回补证"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_assess",
+          "action": "submit_disposal",
+          "allowedRoles": [
+            "collateral_auditor",
+            "factoring_credit_mgr"
+          ]
+        },
+        {
+          "from": "pending_assess",
+          "to": "approved",
+          "action": "approve_disposal",
+          "allowedRoles": [
+            "risk_committee_chair"
+          ]
+        },
+        {
+          "from": "pending_assess",
+          "to": "rejected",
+          "action": "reject_disposal",
+          "allowedRoles": [
+            "risk_committee_chair",
+            "factoring_credit_mgr"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": [
+    {
+      "role": "risk_committee_chair",
+      "entities": [
+        "*"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "edit",
+        "delete",
+        "approve",
+        "export"
+      ]
+    },
+    {
+      "role": "factoring_credit_mgr",
+      "entities": [
+        "core_enterprise_group_tree",
+        "pledge_asset_catalog",
+        "collateral_margin_rule",
+        "overdue_risk_alert_board",
+        "credit_limit_adjust_order",
+        "factoring_disburse_order",
+        "collateral_disposal_claim"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "edit",
+        "approve"
+      ]
+    },
+    {
+      "role": "collateral_auditor",
+      "entities": [
+        "core_enterprise_group_tree",
+        "pledge_asset_catalog",
+        "collateral_margin_rule",
+        "overdue_risk_alert_board",
+        "factoring_disburse_order",
+        "collateral_disposal_claim"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "edit",
+        "approve"
+      ]
+    },
+    {
+      "role": "treasury_ops_clerk",
+      "entities": [
+        "core_enterprise_group_tree",
+        "pledge_asset_catalog",
+        "collateral_margin_rule",
+        "credit_limit_adjust_order"
+      ],
+      "actions": [
+        "view",
+        "create"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "wf-overdue-risk",
+      "name": "应收逾期与质押跌价处置流程",
+      "entity": "overdue_risk_alert_board",
+      "steps": [
+        "draft",
+        "analyzing",
+        "pending_qa_review",
+        "closed"
+      ]
+    },
+    {
+      "id": "wf-credit-adjust",
+      "name": "核心企业授信额度调整流程",
+      "entity": "credit_limit_adjust_order",
+      "steps": [
+        "draft",
+        "pending_qc_verify",
+        "pending_qp_signoff",
+        "approved"
+      ]
+    },
+    {
+      "id": "wf-factoring-disburse",
+      "name": "保理融资放款合规审查流程",
+      "entity": "factoring_disburse_order",
+      "steps": [
+        "draft",
+        "pending_qc_audit",
+        "pending_qp_release",
+        "released"
+      ]
+    },
+    {
+      "id": "wf-collateral-disposal",
+      "name": "质押物逾期处置核销流程",
+      "entity": "collateral_disposal_claim",
+      "steps": [
+        "draft",
+        "pending_assess",
+        "approved"
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "保理风控总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "risk_committee_chair",
+        "factoring_credit_mgr",
+        "collateral_auditor",
+        "treasury_ops_clerk"
+      ],
+      "entities": [
+        "core_enterprise_group_tree",
+        "pledge_asset_catalog",
+        "collateral_margin_rule",
+        "overdue_risk_alert_board",
+        "credit_limit_adjust_order",
+        "factoring_disburse_order",
+        "collateral_disposal_claim"
+      ]
+    },
+    {
+      "moduleId": "approval-center",
+      "moduleName": "审批中心",
+      "route": "/approvals",
+      "floorplan": "worklist",
+      "primaryEntity": "*",
+      "mutationScope": "approve_only",
+      "templateCapability": "agent-approvals",
+      "roles": [
+        "risk_committee_chair",
+        "factoring_credit_mgr",
+        "collateral_auditor"
+      ],
+      "entities": [
+        "overdue_risk_alert_board",
+        "credit_limit_adjust_order",
+        "factoring_disburse_order",
+        "collateral_disposal_claim"
+      ]
+    },
+    {
+      "moduleId": "master-core-enterprise-group-tree",
+      "moduleName": "授信关系树",
+      "route": "/master/core-enterprise-group-trees",
+      "floorplan": "list_report",
+      "primaryEntity": "core_enterprise_group_tree",
+      "mutationScope": "manage_document",
+      "templateCapability": "tree-table",
+      "roles": [
+        "risk_committee_chair",
+        "factoring_credit_mgr",
+        "collateral_auditor",
+        "treasury_ops_clerk"
+      ],
+      "entities": [
+        "core_enterprise_group_tree"
+      ]
+    },
+    {
+      "moduleId": "master-pledge-asset-catalog",
+      "moduleName": "质押标的白名",
+      "route": "/master/pledge-asset-catalogs",
+      "floorplan": "list_report",
+      "primaryEntity": "pledge_asset_catalog",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-card-grid",
+      "roles": [
+        "risk_committee_chair",
+        "factoring_credit_mgr",
+        "collateral_auditor",
+        "treasury_ops_clerk"
+      ],
+      "entities": [
+        "pledge_asset_catalog"
+      ]
+    },
+    {
+      "moduleId": "master-collateral-margin-rule",
+      "moduleName": "盯市警戒规则",
+      "route": "/master/collateral-margin-rules",
+      "floorplan": "list_report",
+      "primaryEntity": "collateral_margin_rule",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-crud",
+      "roles": [
+        "risk_committee_chair",
+        "factoring_credit_mgr",
+        "collateral_auditor",
+        "treasury_ops_clerk"
+      ],
+      "entities": [
+        "collateral_margin_rule"
+      ]
+    },
+    {
+      "moduleId": "doc-overdue-risk-alert-board",
+      "moduleName": "逾期跌价看板",
+      "route": "/overdue-risk-alert-boards",
+      "floorplan": "list_report",
+      "primaryEntity": "overdue_risk_alert_board",
+      "mutationScope": "manage_document",
+      "templateCapability": "scenario-kanban",
+      "roles": [
+        "risk_committee_chair",
+        "factoring_credit_mgr",
+        "collateral_auditor"
+      ],
+      "entities": [
+        "overdue_risk_alert_board",
+        "core_enterprise_group_tree"
+      ]
+    },
+    {
+      "moduleId": "doc-credit-limit-adjust-order",
+      "moduleName": "授信额度调整",
+      "route": "/credit-limit-adjust-orders",
+      "floorplan": "list_report",
+      "primaryEntity": "credit_limit_adjust_order",
+      "mutationScope": "manage_document",
+      "templateCapability": "advanced-detail",
+      "roles": [
+        "risk_committee_chair",
+        "factoring_credit_mgr",
+        "treasury_ops_clerk"
+      ],
+      "entities": [
+        "credit_limit_adjust_order",
+        "overdue_risk_alert_board",
+        "core_enterprise_group_tree"
+      ]
+    },
+    {
+      "moduleId": "doc-factoring-disburse-order",
+      "moduleName": "保理放款审查",
+      "route": "/factoring-disburse-orders",
+      "floorplan": "list_report",
+      "primaryEntity": "factoring_disburse_order",
+      "mutationScope": "manage_document",
+      "templateCapability": "step-wizard",
+      "roles": [
+        "risk_committee_chair",
+        "factoring_credit_mgr",
+        "collateral_auditor"
+      ],
+      "entities": [
+        "factoring_disburse_order",
+        "pledge_asset_catalog"
+      ]
+    },
+    {
+      "moduleId": "doc-collateral-disposal-claim",
+      "moduleName": "质押处置核销",
+      "route": "/collateral-disposal-claims",
+      "floorplan": "list_report",
+      "primaryEntity": "collateral_disposal_claim",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-crud",
+      "roles": [
+        "risk_committee_chair",
+        "factoring_credit_mgr",
+        "collateral_auditor"
+      ],
+      "entities": [
+        "collateral_disposal_claim",
+        "collateral_margin_rule"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "风控工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "risk_committee_chair",
+        "factoring_credit_mgr",
+        "collateral_auditor",
+        "treasury_ops_clerk"
+      ],
+      "entities": [
+        "overdue_risk_alert_board",
+        "credit_limit_adjust_order",
+        "factoring_disburse_order",
+        "collateral_disposal_claim"
+      ]
+    },
+    {
+      "moduleId": "m-inbox",
+      "moduleName": "风控待办",
+      "scenario": "todo-inbox",
+      "route": "/inbox",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "risk_committee_chair",
+        "factoring_credit_mgr",
+        "collateral_auditor"
+      ],
+      "entities": [
+        "overdue_risk_alert_board",
+        "credit_limit_adjust_order",
+        "factoring_disburse_order",
+        "collateral_disposal_claim"
+      ]
+    },
+    {
+      "moduleId": "m-notifications",
+      "moduleName": "盯市消息",
+      "scenario": "notifications",
+      "route": "/notifications",
+      "templateCapability": "notification-center",
+      "roles": [
+        "risk_committee_chair",
+        "factoring_credit_mgr",
+        "collateral_auditor",
+        "treasury_ops_clerk"
+      ],
+      "entities": [
+        "overdue_risk_alert_board",
+        "credit_limit_adjust_order",
+        "factoring_disburse_order",
+        "collateral_disposal_claim"
+      ]
+    },
+    {
+      "moduleId": "m-profile",
+      "moduleName": "个人中心",
+      "scenario": "profile",
+      "route": "/profile",
+      "templateCapability": "profile-center",
+      "roles": [
+        "risk_committee_chair",
+        "factoring_credit_mgr",
+        "collateral_auditor",
+        "treasury_ops_clerk"
+      ],
+      "entities": [
+        "core_enterprise_group_tree"
+      ]
+    },
+    {
+      "moduleId": "m-risk-evidence",
+      "moduleName": "质押巡盘拍照上报",
+      "scenario": "upload-risk-alert",
+      "route": "/overdue-risk-alert-boards/evidence",
+      "templateCapability": "photo-evidence",
+      "roles": [
+        "collateral_auditor",
+        "factoring_credit_mgr"
+      ],
+      "entities": [
+        "overdue_risk_alert_board",
+        "core_enterprise_group_tree"
+      ]
+    },
+    {
+      "moduleId": "m-credit-proof",
+      "moduleName": "企业担保函件上传",
+      "scenario": "upload-credit-audit",
+      "route": "/credit-limit-adjust-orders/evidence",
+      "templateCapability": "photo-evidence",
+      "roles": [
+        "factoring_credit_mgr",
+        "treasury_ops_clerk"
+      ],
+      "entities": [
+        "credit_limit_adjust_order",
+        "overdue_risk_alert_board"
+      ]
+    },
+    {
+      "moduleId": "m-disburse-new",
+      "moduleName": "保理放款合规填报",
+      "scenario": "create-disburse-order",
+      "route": "/factoring-disburse-orders/new",
+      "templateCapability": "line-item-subtable-form",
+      "roles": [
+        "factoring_credit_mgr",
+        "collateral_auditor"
+      ],
+      "entities": [
+        "factoring_disburse_order",
+        "pledge_asset_catalog"
+      ]
+    },
+    {
+      "moduleId": "m-pledge-scan",
+      "moduleName": "质押仓单扫码核盘",
+      "scenario": "scan-pledge-lot",
+      "route": "/collateral-disposal-claims/scan",
+      "templateCapability": "device-scan",
+      "roles": [
+        "treasury_ops_clerk",
+        "collateral_auditor",
+        "risk_committee_chair"
+      ],
+      "entities": [
+        "collateral_disposal_claim",
+        "collateral_margin_rule"
+      ]
+    },
+    {
+      "moduleId": "m-approval-decision",
+      "moduleName": "保理风控放行签批",
+      "scenario": "approve-risk-doc",
+      "route": "/approvals/action",
+      "templateCapability": "approval-decision",
+      "roles": [
+        "risk_committee_chair",
+        "factoring_credit_mgr"
+      ],
+      "entities": [
+        "overdue_risk_alert_board",
+        "credit_limit_adjust_order",
+        "factoring_disburse_order",
+        "collateral_disposal_claim"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-risk-photo",
+      "label": "质押巡盘",
+      "group": "风险监测",
+      "roles": [
+        "collateral_auditor",
+        "factoring_credit_mgr"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/overdue-risk-alert-boards/evidence",
+      "targetEntity": "overdue_risk_alert_board"
+    },
+    {
+      "tileId": "tile-credit-adjust",
+      "label": "额度调整",
+      "group": "授信管理",
+      "roles": [
+        "factoring_credit_mgr",
+        "treasury_ops_clerk"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/credit-limit-adjust-orders/evidence",
+      "targetEntity": "credit_limit_adjust_order"
+    },
+    {
+      "tileId": "tile-disburse-new",
+      "label": "保理放款",
+      "group": "融资放行",
+      "roles": [
+        "factoring_credit_mgr",
+        "collateral_auditor"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/factoring-disburse-orders/new",
+      "targetEntity": "factoring_disburse_order"
+    },
+    {
+      "tileId": "tile-pledge-scan",
+      "label": "仓单扫码",
+      "group": "动产监管",
+      "roles": [
+        "treasury_ops_clerk",
+        "collateral_auditor",
+        "risk_committee_chair"
+      ],
+      "dutyType": "scan_execute",
+      "targetRoute": "/collateral-disposal-claims/scan",
+      "targetEntity": "collateral_disposal_claim"
+    },
+    {
+      "tileId": "tile-approval-act",
+      "label": "风控签批",
+      "group": "审贷中心",
+      "roles": [
+        "risk_committee_chair",
+        "factoring_credit_mgr"
+      ],
+      "dutyType": "approve",
+      "targetRoute": "/approvals/action",
+      "targetEntity": "factoring_disburse_order"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "overdue_risk_alert_board",
+      "to": "core_enterprise_group_tree",
+      "type": "many_to_one"
+    },
+    {
+      "from": "credit_limit_adjust_order",
+      "to": "overdue_risk_alert_board",
+      "type": "many_to_one"
+    },
+    {
+      "from": "factoring_disburse_order",
+      "to": "pledge_asset_catalog",
+      "type": "many_to_one"
+    },
+    {
+      "from": "collateral_disposal_claim",
+      "to": "collateral_margin_rule",
+      "type": "many_to_one"
+    }
+  ],
+  "orchestrations": [
+    {
+      "id": "orch-margin-to-freeze",
+      "trigger": "overdue_risk_alert_board.analyzing",
+      "action": "freeze_credit_drawdown",
+      "description": "质押跌价触发一级紧急锁仓时自动冻结对应融资主体新增放款",
+      "sourceEntity": "overdue_risk_alert_board",
+      "targetEntity": "core_enterprise_group_tree",
+      "mode": "sync_status"
+    },
+    {
+      "id": "orch-disburse-to-registry",
+      "trigger": "factoring_disburse_order.released",
+      "action": "sync_zhongdeng_pledge",
+      "description": "保理放款审批通过后自动归档中登网质押登记编码",
+      "sourceEntity": "factoring_disburse_order",
+      "targetEntity": "core_enterprise_group_tree",
+      "mode": "sync_status"
+    }
+  ],
+  "demoScripts": [
+    {
+      "id": "demo-1",
+      "title": "现货跌价追保预警到风控主任销号闭环",
+      "steps": [
+        "质押监管专员上报热轧卷板跌价追保预警",
+        "授信经理核验追加保证金与补仓单",
+        "风控审批主任在审批中心一键解除预警"
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "acc-1",
+      "title": "资金清算专员RBAC权限隔离",
+      "expected": "treasury_ops_clerk 不可访问 /approvals 与保理放款审查模块"
+    },
+    {
+      "id": "acc-2",
+      "title": "供应链金融纯域标题与温度金额单位验收",
+      "expected": "0通用办公套话回退，监管仓温带 ℃、处置回收金额带 元"
+    }
+  ],
+  "businessRules": [
+    {
+      "id": "BR-01",
+      "description": "保理放款通过合规项数不得大于应审合规项数"
+    },
+    {
+      "id": "BR-02",
+      "description": "申请调增授信额度与质押处置回收金额必须大于0"
+    }
+  ],
+  "terminology": {
+    "中登网": "中国人民银行征信中心动产融资统一登记公示系统",
+    "追保线": "质押物盯市价值跌破约定警戒比例后触发追加保证金或补货的风控阈值"
+  },
+  "forbiddenTerms": [
+    "产后",
+    "月子",
+    "药膳",
+    "航线工程师",
+    "孔探",
+    "药典",
+    "100双/盒",
+    "M8×30mm",
+    "核磁",
+    "溢洪道"
+  ]
+}

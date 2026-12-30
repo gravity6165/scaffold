@@ -1,0 +1,1993 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "maritime-port-tms",
+  "name": "智慧港口集装箱调度与危品查验平台",
+  "systemType": "QMS/IMDG/冷箱深度压测",
+  "industry": "海运港口与集装箱多式联运",
+  "complexity": "极复杂",
+  "domain": {
+    "id": "maritime-port-tms",
+    "key": "maritime-port-tms",
+    "name": "智慧港口集装箱调度与危品查验平台",
+    "requiresLedger": false,
+    "description": "面向海运港口与集装箱多式联运场景的跨系统深度综合压测平台，包含3个主档与4个核心单据，覆盖港区泊位岸桥设备树、集装箱危品名录库、堆场冷箱温控规则、查验异常处置工单看板、岸桥维保整改单、航次危箱出货放行评审向导与冷箱超温告警记录全闭环管理。",
+    "roles": [
+      {
+        "id": "port_dispatcher",
+        "label": "港区总调度",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "customs_inspector",
+        "label": "泊位查验主管",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "hazmat_officer",
+        "label": "质控检验员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "crane_mechanic",
+        "label": "冷箱储运专员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "workshops": [
+      "一期1号深水泊位",
+      "一期2号深水泊位",
+      "二期自动化泊位",
+      "南区冷箱堆场",
+      "危品查验A区",
+      "海铁联运站场"
+    ],
+    "materials": [
+      "40尺冷冻高箱",
+      "20尺危品罐箱",
+      "锂电池储能柜箱",
+      "精密机电框架箱",
+      "冷链生鲜保税箱",
+      "化工原料液袋箱"
+    ],
+    "sensorZones": [
+      "冷箱区R01排",
+      "冷箱区R02排",
+      "危品堆场D01区",
+      "危品堆场D02区",
+      "查验平台C01",
+      "闸口核验通道G3"
+    ],
+    "deviationEvents": [
+      "集装箱铅封号不符",
+      "危品申报单货不符",
+      "冷箱机组制冷波动",
+      "箱体侧壁轻微渗漏",
+      "超重箱地磅复核异常",
+      "岸桥吊具锁销告警"
+    ],
+    "capaActions": [
+      "核对提单并重新施封",
+      "移至隔离区复检危规证",
+      "更换冷箱温控传感器",
+      "启动防泄漏围堰处置",
+      "复磅校准配载计划",
+      "停机检修吊具液压阀"
+    ],
+    "testItems": [
+      "铅封完整性核验",
+      "危规标签抽查",
+      "箱内温度复测",
+      "箱体气密性巡检",
+      "地磅重量复核",
+      "配载隔离距离校验"
+    ],
+    "qaDirectors": [
+      "陈海涛",
+      "周国平",
+      "林振华"
+    ],
+    "mfgLeads": [
+      "王志强",
+      "赵晓峰",
+      "孙立军"
+    ],
+    "qcAnalysts": [
+      "刘海洋",
+      "吴明哲",
+      "郑凯旋"
+    ],
+    "coldchainOps": [
+      "张伟杰",
+      "黄建军",
+      "徐国栋"
+    ]
+  },
+  "entities": [
+    {
+      "id": "port_berth_tree",
+      "name": "港区泊位岸桥设备树",
+      "createButtonLabel": "新增节点",
+      "entityKind": "master",
+      "topology": "tree",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "treeConfig": {
+        "parentField": "parentNodeId",
+        "pathField": "nodePath",
+        "levelField": "nodeLevel"
+      },
+      "fields": [
+        {
+          "name": "nodeCode",
+          "label": "港区泊位编码",
+          "type": "string"
+        },
+        {
+          "name": "nodeName",
+          "label": "港区泊位名称",
+          "type": "string"
+        },
+        {
+          "name": "parentNodeId",
+          "label": "上级港区作业区",
+          "type": "string"
+        },
+        {
+          "name": "nodePath",
+          "label": "港区层级路径",
+          "type": "string"
+        },
+        {
+          "name": "nodeLevel",
+          "label": "区域层级深度",
+          "type": "integer"
+        },
+        {
+          "name": "cleanGrade",
+          "label": "洁净级别分类",
+          "type": "enum",
+          "values": [
+            "A级无菌核心",
+            "B级背景区域",
+            "C级洁净控制",
+            "冷箱受控温区"
+          ]
+        },
+        {
+          "name": "versionNo",
+          "label": "设备树版本号",
+          "type": "string"
+        },
+        {
+          "name": "managerName",
+          "label": "区域负责主管",
+          "type": "string"
+        },
+        {
+          "name": "validatedDate",
+          "label": "验证生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "区域设备状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "preparing",
+            "frozen",
+            "obsolete"
+          ]
+        }
+      ],
+      "shortName": "港区泊位"
+    },
+    {
+      "id": "container_hazmat_catalog",
+      "name": "集装箱危品名录库",
+      "createButtonLabel": "新增标准",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "materialCode",
+          "label": "危品箱货标准码",
+          "type": "string"
+        },
+        {
+          "name": "materialName",
+          "label": "危品箱货标准名",
+          "type": "string"
+        },
+        {
+          "name": "materialType",
+          "label": "海运危规物料类别",
+          "type": "enum",
+          "values": [
+            "生物原液",
+            "海运危规辅料",
+            "直接接触包材",
+            "缓冲盐试剂"
+          ]
+        },
+        {
+          "name": "storageCond",
+          "label": "法定储存条件",
+          "type": "enum",
+          "values": [
+            "2至8度冷藏",
+            "零下20度冷冻",
+            "零下80度深冷",
+            "阴凉避光保存"
+          ]
+        },
+        {
+          "name": "shelfLifeMonths",
+          "label": "标示效期月数",
+          "type": "integer"
+        },
+        {
+          "name": "sampleQty",
+          "label": "标准取样数量",
+          "type": "number"
+        },
+        {
+          "name": "unitLabel",
+          "label": "物料计量单位",
+          "type": "enum",
+          "values": [
+            "瓶",
+            "克",
+            "升",
+            "套"
+          ]
+        },
+        {
+          "name": "specVersion",
+          "label": "质量标准版本",
+          "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "标准维护专员",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "标准生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "标准启用状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "probation",
+            "warning",
+            "deprecated"
+          ]
+        }
+      ],
+      "shortName": "危品名录"
+    },
+    {
+      "id": "reefer_monitor_rule",
+      "name": "堆场冷箱温控规则",
+      "createButtonLabel": "新增规则",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "ruleCode",
+          "label": "温控规则编码",
+          "type": "string"
+        },
+        {
+          "name": "ruleName",
+          "label": "温控规则名称",
+          "type": "string"
+        },
+        {
+          "name": "sensorZone",
+          "label": "绑定温控区域",
+          "type": "string"
+        },
+        {
+          "name": "minReeferC",
+          "label": "下限警戒温度",
+          "type": "number"
+        },
+        {
+          "name": "maxReeferC",
+          "label": "上限警戒温度",
+          "type": "number"
+        },
+        {
+          "name": "delayMinutes",
+          "label": "超温报警延时",
+          "type": "integer"
+        },
+        {
+          "name": "alertLevel",
+          "label": "超温响应等级",
+          "type": "enum",
+          "values": [
+            "一级重大超温",
+            "二级重要预警",
+            "三级提示波动"
+          ]
+        },
+        {
+          "name": "ownerName",
+          "label": "规则运维专员",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "规则生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "规则运行状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "paused",
+            "inactive"
+          ]
+        }
+      ],
+      "shortName": "温控规则"
+    },
+    {
+      "id": "inspection_anomaly_ticket",
+      "name": "查验异常处置工单",
+      "createButtonLabel": "新建异常",
+      "entityKind": "document",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "attachments": [
+        {
+          "id": "container_seal_files",
+          "name": "开箱照片与铅封核验图",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "ticketNo",
+          "label": "查验工单编号",
+          "type": "string"
+        },
+        {
+          "name": "anomalyTitle",
+          "label": "查验异常主题",
+          "type": "string"
+        },
+        {
+          "name": "berthZoneName",
+          "label": "发生洁净区域",
+          "type": "string"
+        },
+        {
+          "name": "batchNo",
+          "label": "关联生产批号",
+          "type": "string"
+        },
+        {
+          "name": "severityLevel",
+          "label": "异常风险等级",
+          "type": "enum",
+          "values": [
+            "重大异常",
+            "主要异常",
+            "次要异常"
+          ]
+        },
+        {
+          "name": "affectedQty",
+          "label": "受影响瓶数",
+          "type": "integer"
+        },
+        {
+          "name": "foundDate",
+          "label": "异常发现日期",
+          "type": "string"
+        },
+        {
+          "name": "mfgLeadName",
+          "label": "提报泊位主管",
+          "type": "string"
+        },
+        {
+          "name": "qcAnalystName",
+          "label": "复测质控专员",
+          "type": "string"
+        },
+        {
+          "name": "qaDirectorName",
+          "label": "裁决受权人",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "异常处置状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "analyzing",
+            "pending_qa_review",
+            "closed",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "analyzing",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "anomalyTitle",
+          "berthZoneName",
+          "batchNo",
+          "severityLevel",
+          "container_seal_files"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-IMDG-DEV-TITLE",
+          "when": "anomalyTitle == ''",
+          "then": {
+            "blockSubmit": true,
+            "message": "请填写查验异常主题并上传开箱照片与铅封核验图"
+          }
+        }
+      ],
+      "shortName": "查验异常"
+    },
+    {
+      "id": "crane_repair_order",
+      "name": "岸桥维保整改单",
+      "createButtonLabel": "新建整改",
+      "entityKind": "document",
+      "topology": "1:N",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "attachments": [
+        {
+          "id": "capa_verify_files",
+          "name": "改善验证报告与培训签到表",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "capaNo",
+          "label": "整改督办编号",
+          "type": "string"
+        },
+        {
+          "name": "capaTitle",
+          "label": "整改措施主题",
+          "type": "string"
+        },
+        {
+          "name": "anomalyTitle",
+          "label": "关联质量异常",
+          "type": "string"
+        },
+        {
+          "name": "berthZoneName",
+          "label": "整改责任区域",
+          "type": "string"
+        },
+        {
+          "name": "actionCategory",
+          "label": "整改措施分类",
+          "type": "enum",
+          "values": [
+            "工艺参数纠偏",
+            "设备检漏复核",
+            "水系统消毒",
+            "冷箱探头标定",
+            "人员规范培训"
+          ]
+        },
+        {
+          "name": "estimatedCostYuan",
+          "label": "整改预算金额",
+          "type": "number"
+        },
+        {
+          "name": "targetDueDate",
+          "label": "计划完成日期",
+          "type": "string"
+        },
+        {
+          "name": "mfgLeadName",
+          "label": "执行泊位主管",
+          "type": "string"
+        },
+        {
+          "name": "qcAnalystName",
+          "label": "核验质控人员",
+          "type": "string"
+        },
+        {
+          "name": "qaDirectorName",
+          "label": "批准受权人",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "整改审批状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_qc_verify",
+            "pending_qp_signoff",
+            "approved",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "pending_qc_verify",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "capaTitle",
+          "berthZoneName",
+          "actionCategory",
+          "estimatedCostYuan",
+          "capa_verify_files"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-IMDG-改善-COST",
+          "when": "estimatedCostYuan <= 0",
+          "then": {
+            "blockSubmit": true,
+            "message": "整改预算金额必须大于0方可提交质控核验"
+          }
+        }
+      ],
+      "shortName": "岸桥整改"
+    },
+    {
+      "id": "hazmat_vessel_release",
+      "name": "航次危箱出货放行评审单",
+      "createButtonLabel": "新建出货放行",
+      "entityKind": "document",
+      "topology": "batch-aggregation",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "release_test_items",
+          "name": "出货放行检验项目明细",
+          "fields": [
+            {
+              "name": "itemCode",
+              "label": "检验项目编码",
+              "type": "string"
+            },
+            {
+              "name": "testItemName",
+              "label": "出货放行检验项目",
+              "type": "string"
+            },
+            {
+              "name": "specLimit",
+              "label": "药典标准限度",
+              "type": "string"
+            },
+            {
+              "name": "actualResult",
+              "label": "实测检验结果",
+              "type": "string"
+            },
+            {
+              "name": "sampleQty",
+              "label": "检测取样量",
+              "type": "number"
+            },
+            {
+              "name": "conclusion",
+              "label": "单项判定结论",
+              "type": "enum",
+              "values": [
+                "符合规定",
+                "超标复测",
+                "待复核"
+              ]
+            }
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "packNo",
+          "label": "出货放行评审编号",
+          "type": "string"
+        },
+        {
+          "name": "releaseTitle",
+          "label": "批次出货放行主题",
+          "type": "string"
+        },
+        {
+          "name": "batchNo",
+          "label": "成品生产批号",
+          "type": "string"
+        },
+        {
+          "name": "berthZoneName",
+          "label": "生产洁净泊位",
+          "type": "string"
+        },
+        {
+          "name": "plannedQty",
+          "label": "计划投产数量",
+          "type": "integer"
+        },
+        {
+          "name": "goodQty",
+          "label": "合格成品数量",
+          "type": "integer"
+        },
+        {
+          "name": "yieldRatePct",
+          "label": "成品收率百分数",
+          "type": "number"
+        },
+        {
+          "name": "mfgLeadName",
+          "label": "提报查验主管",
+          "type": "string"
+        },
+        {
+          "name": "qcAnalystName",
+          "label": "复核质控员",
+          "type": "string"
+        },
+        {
+          "name": "qaDirectorName",
+          "label": "出货放行受权人",
+          "type": "string"
+        },
+        {
+          "name": "releaseDate",
+          "label": "计划出货放行日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "批次出货放行状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_qc_review",
+            "pending_qp_signoff",
+            "released",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "pending_qc_review",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "releaseTitle",
+          "batchNo",
+          "plannedQty",
+          "goodQty"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-IMDG-BATCH-QTY",
+          "when": "plannedQty <= 0",
+          "then": {
+            "blockSubmit": true,
+            "message": "计划投产数量必须大于0方可提交出货放行评审"
+          }
+        }
+      ],
+      "shortName": "装船放行"
+    },
+    {
+      "id": "reefer_alarm_log",
+      "name": "冷箱超温告警记录",
+      "createButtonLabel": "登记超温",
+      "entityKind": "document",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "excursionNo",
+          "label": "超温记录编号",
+          "type": "string"
+        },
+        {
+          "name": "anomalyTitle",
+          "label": "冷箱超温摘要",
+          "type": "string"
+        },
+        {
+          "name": "sensorZone",
+          "label": "异常温控区域",
+          "type": "string"
+        },
+        {
+          "name": "batchNo",
+          "label": "涉事成品批号",
+          "type": "string"
+        },
+        {
+          "name": "peakTempC",
+          "label": "峰值实测温度",
+          "type": "number"
+        },
+        {
+          "name": "durationMinutes",
+          "label": "超温持续分钟",
+          "type": "integer"
+        },
+        {
+          "name": "alertLevel",
+          "label": "超温风险等级",
+          "type": "enum",
+          "values": [
+            "一级重大超温",
+            "二级重要预警",
+            "三级提示波动"
+          ]
+        },
+        {
+          "name": "foundDate",
+          "label": "超温发现日期",
+          "type": "string"
+        },
+        {
+          "name": "coldchainOpsName",
+          "label": "登记冷箱专员",
+          "type": "string"
+        },
+        {
+          "name": "qaDirectorName",
+          "label": "评估受权人",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "超温处置状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "verifying",
+            "resolved",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "verifying",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "anomalyTitle",
+          "sensorZone",
+          "peakTempC",
+          "durationMinutes"
+        ]
+      },
+      "shortName": "冷箱告警"
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "inspection_anomaly_ticket",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "异常草稿"
+        },
+        {
+          "id": "analyzing",
+          "category": "active",
+          "label": "根因调查中"
+        },
+        {
+          "id": "pending_qa_review",
+          "category": "active",
+          "label": "待受权人裁决"
+        },
+        {
+          "id": "closed",
+          "category": "terminal",
+          "label": "已闭环关闭"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回作废"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "analyzing",
+          "action": "submit_deviation",
+          "allowedRoles": [
+            "customs_inspector",
+            "hazmat_officer"
+          ]
+        },
+        {
+          "from": "analyzing",
+          "to": "pending_qa_review",
+          "action": "escalate_deviation",
+          "allowedRoles": [
+            "customs_inspector",
+            "hazmat_officer"
+          ]
+        },
+        {
+          "from": "pending_qa_review",
+          "to": "closed",
+          "action": "close_deviation",
+          "allowedRoles": [
+            "port_dispatcher"
+          ]
+        },
+        {
+          "from": "pending_qa_review",
+          "to": "rejected",
+          "action": "reject_deviation",
+          "allowedRoles": [
+            "port_dispatcher"
+          ]
+        },
+        {
+          "from": "analyzing",
+          "to": "rejected",
+          "action": "dismiss_deviation",
+          "allowedRoles": [
+            "port_dispatcher",
+            "customs_inspector"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "crane_repair_order",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "整改草稿"
+        },
+        {
+          "id": "pending_qc_verify",
+          "category": "active",
+          "label": "待质控核验"
+        },
+        {
+          "id": "pending_qp_signoff",
+          "category": "active",
+          "label": "待受权人签批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已验收结案"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回重整"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_qc_verify",
+          "action": "submit_capa",
+          "allowedRoles": [
+            "customs_inspector"
+          ]
+        },
+        {
+          "from": "pending_qc_verify",
+          "to": "pending_qp_signoff",
+          "action": "pass_qc_verify",
+          "allowedRoles": [
+            "hazmat_officer"
+          ]
+        },
+        {
+          "from": "pending_qc_verify",
+          "to": "rejected",
+          "action": "reject_qc_verify",
+          "allowedRoles": [
+            "hazmat_officer"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "approved",
+          "action": "approve_capa",
+          "allowedRoles": [
+            "port_dispatcher"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "rejected",
+          "action": "reject_qp_capa",
+          "allowedRoles": [
+            "port_dispatcher"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "hazmat_vessel_release",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "出货放行草稿"
+        },
+        {
+          "id": "pending_qc_review",
+          "category": "active",
+          "label": "待质控复核"
+        },
+        {
+          "id": "pending_qp_signoff",
+          "category": "active",
+          "label": "待受权人出货放行"
+        },
+        {
+          "id": "released",
+          "category": "terminal",
+          "label": "已批准出货放行"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已拒放销毁"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_qc_review",
+          "action": "submit_release",
+          "allowedRoles": [
+            "customs_inspector"
+          ]
+        },
+        {
+          "from": "pending_qc_review",
+          "to": "pending_qp_signoff",
+          "action": "pass_qc_review",
+          "allowedRoles": [
+            "hazmat_officer"
+          ]
+        },
+        {
+          "from": "pending_qc_review",
+          "to": "rejected",
+          "action": "reject_qc_review",
+          "allowedRoles": [
+            "hazmat_officer"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "released",
+          "action": "release_batch",
+          "allowedRoles": [
+            "port_dispatcher"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "rejected",
+          "action": "reject_batch",
+          "allowedRoles": [
+            "port_dispatcher"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "reefer_alarm_log",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "超温草稿"
+        },
+        {
+          "id": "verifying",
+          "category": "active",
+          "label": "稳定评估中"
+        },
+        {
+          "id": "resolved",
+          "category": "terminal",
+          "label": "已解冻出货放行"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已冻结隔离"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "verifying",
+          "action": "submit_excursion",
+          "allowedRoles": [
+            "crane_mechanic"
+          ]
+        },
+        {
+          "from": "verifying",
+          "to": "resolved",
+          "action": "resolve_excursion",
+          "allowedRoles": [
+            "port_dispatcher",
+            "hazmat_officer"
+          ]
+        },
+        {
+          "from": "verifying",
+          "to": "rejected",
+          "action": "reject_excursion",
+          "allowedRoles": [
+            "port_dispatcher",
+            "crane_mechanic"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": [
+    {
+      "role": "port_dispatcher",
+      "permissions": [
+        {
+          "entity": "port_berth_tree",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "container_hazmat_catalog",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "reefer_monitor_rule",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "inspection_anomaly_ticket",
+          "actions": [
+            "read",
+            "close_deviation",
+            "reject_deviation",
+            "dismiss_deviation"
+          ]
+        },
+        {
+          "entity": "crane_repair_order",
+          "actions": [
+            "read",
+            "approve_capa",
+            "reject_qp_capa"
+          ]
+        },
+        {
+          "entity": "hazmat_vessel_release",
+          "actions": [
+            "read",
+            "release_batch",
+            "reject_batch"
+          ]
+        },
+        {
+          "entity": "reefer_alarm_log",
+          "actions": [
+            "read",
+            "resolve_excursion",
+            "reject_excursion"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "customs_inspector",
+      "permissions": [
+        {
+          "entity": "port_berth_tree",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "container_hazmat_catalog",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "reefer_monitor_rule",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "inspection_anomaly_ticket",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_deviation",
+            "escalate_deviation",
+            "dismiss_deviation"
+          ]
+        },
+        {
+          "entity": "crane_repair_order",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_capa"
+          ]
+        },
+        {
+          "entity": "hazmat_vessel_release",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_release"
+          ]
+        },
+        {
+          "entity": "reefer_alarm_log",
+          "actions": [
+            "read"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "hazmat_officer",
+      "permissions": [
+        {
+          "entity": "port_berth_tree",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "container_hazmat_catalog",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "reefer_monitor_rule",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "inspection_anomaly_ticket",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_deviation",
+            "escalate_deviation"
+          ]
+        },
+        {
+          "entity": "crane_repair_order",
+          "actions": [
+            "read",
+            "pass_qc_verify",
+            "reject_qc_verify"
+          ]
+        },
+        {
+          "entity": "hazmat_vessel_release",
+          "actions": [
+            "read",
+            "pass_qc_review",
+            "reject_qc_review"
+          ]
+        },
+        {
+          "entity": "reefer_alarm_log",
+          "actions": [
+            "read",
+            "resolve_excursion"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "crane_mechanic",
+      "permissions": [
+        {
+          "entity": "port_berth_tree",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "container_hazmat_catalog",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "reefer_monitor_rule",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "inspection_anomaly_ticket",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "crane_repair_order",
+          "actions": []
+        },
+        {
+          "entity": "hazmat_vessel_release",
+          "actions": []
+        },
+        {
+          "entity": "reefer_alarm_log",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_excursion",
+            "reject_excursion"
+          ]
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "WF-IMDG-01",
+      "name": "质量异常根因调查与受权人裁决闭环",
+      "actors": [
+        "customs_inspector",
+        "hazmat_officer",
+        "port_dispatcher"
+      ],
+      "entities": [
+        "port_berth_tree",
+        "inspection_anomaly_ticket"
+      ],
+      "sourceState": "analyzing",
+      "targetState": "pending_qa_review",
+      "transitionAction": "escalate_deviation"
+    },
+    {
+      "id": "WF-IMDG-02",
+      "name": "改善整改执行质控核验与受权人批准",
+      "actors": [
+        "customs_inspector",
+        "hazmat_officer",
+        "port_dispatcher"
+      ],
+      "entities": [
+        "inspection_anomaly_ticket",
+        "crane_repair_order"
+      ],
+      "sourceState": "pending_qc_verify",
+      "targetState": "pending_qp_signoff",
+      "transitionAction": "pass_qc_verify"
+    },
+    {
+      "id": "WF-IMDG-03",
+      "name": "航次危箱出货放行质控复核与受权人签发",
+      "actors": [
+        "customs_inspector",
+        "hazmat_officer",
+        "port_dispatcher"
+      ],
+      "entities": [
+        "container_hazmat_catalog",
+        "hazmat_vessel_release"
+      ],
+      "sourceState": "pending_qp_signoff",
+      "targetState": "released",
+      "transitionAction": "release_batch"
+    },
+    {
+      "id": "WF-IMDG-04",
+      "name": "冷箱超温异常评估解冻与发货冻结",
+      "actors": [
+        "crane_mechanic",
+        "hazmat_officer",
+        "port_dispatcher"
+      ],
+      "entities": [
+        "reefer_monitor_rule",
+        "reefer_alarm_log"
+      ],
+      "sourceState": "verifying",
+      "targetState": "resolved",
+      "transitionAction": "resolve_excursion"
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "质量总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "port_dispatcher",
+        "customs_inspector",
+        "hazmat_officer",
+        "crane_mechanic"
+      ],
+      "entities": [
+        "port_berth_tree",
+        "container_hazmat_catalog",
+        "reefer_monitor_rule",
+        "inspection_anomaly_ticket",
+        "crane_repair_order",
+        "hazmat_vessel_release",
+        "reefer_alarm_log"
+      ]
+    },
+    {
+      "moduleId": "approval-center",
+      "moduleName": "审批中心",
+      "route": "/approvals",
+      "floorplan": "worklist",
+      "primaryEntity": "*",
+      "mutationScope": "approve_only",
+      "templateCapability": "agent-approvals",
+      "roles": [
+        "port_dispatcher",
+        "customs_inspector",
+        "hazmat_officer"
+      ],
+      "entities": [
+        "inspection_anomaly_ticket",
+        "crane_repair_order",
+        "hazmat_vessel_release",
+        "reefer_alarm_log"
+      ]
+    },
+    {
+      "moduleId": "master-gmp-workshop-tree",
+      "moduleName": "洁净泊位树",
+      "route": "/master/port-berth-trees",
+      "floorplan": "list_report",
+      "primaryEntity": "port_berth_tree",
+      "mutationScope": "manage_document",
+      "templateCapability": "tree-table",
+      "roles": [
+        "port_dispatcher",
+        "customs_inspector",
+        "hazmat_officer",
+        "crane_mechanic"
+      ],
+      "entities": [
+        "port_berth_tree"
+      ]
+    },
+    {
+      "moduleId": "master-material-spec-catalog",
+      "moduleName": "危品箱货标准库",
+      "route": "/master/container-hazmat-catalogs",
+      "floorplan": "list_report",
+      "primaryEntity": "container_hazmat_catalog",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-card-grid",
+      "roles": [
+        "port_dispatcher",
+        "customs_inspector",
+        "hazmat_officer",
+        "crane_mechanic"
+      ],
+      "entities": [
+        "container_hazmat_catalog"
+      ]
+    },
+    {
+      "moduleId": "master-coldchain-sensor-rule",
+      "moduleName": "温控监测规则",
+      "route": "/master/reefer-monitor-rules",
+      "floorplan": "list_report",
+      "primaryEntity": "reefer_monitor_rule",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-crud",
+      "roles": [
+        "port_dispatcher",
+        "customs_inspector",
+        "hazmat_officer",
+        "crane_mechanic"
+      ],
+      "entities": [
+        "reefer_monitor_rule"
+      ]
+    },
+    {
+      "moduleId": "doc-quality-deviation-ticket",
+      "moduleName": "质量异常工单",
+      "route": "/inspection-anomaly-tickets",
+      "floorplan": "list_report",
+      "primaryEntity": "inspection_anomaly_ticket",
+      "mutationScope": "manage_document",
+      "templateCapability": "scenario-kanban",
+      "roles": [
+        "port_dispatcher",
+        "customs_inspector",
+        "hazmat_officer",
+        "crane_mechanic"
+      ],
+      "entities": [
+        "inspection_anomaly_ticket",
+        "port_berth_tree"
+      ]
+    },
+    {
+      "moduleId": "doc-capa-rectification-order",
+      "moduleName": "改善整改单",
+      "route": "/crane-repair-orders",
+      "floorplan": "list_report",
+      "primaryEntity": "crane_repair_order",
+      "mutationScope": "manage_document",
+      "templateCapability": "advanced-detail",
+      "roles": [
+        "port_dispatcher",
+        "customs_inspector",
+        "hazmat_officer"
+      ],
+      "entities": [
+        "crane_repair_order",
+        "inspection_anomaly_ticket",
+        "port_berth_tree"
+      ]
+    },
+    {
+      "moduleId": "doc-batch-release-pack",
+      "moduleName": "批次出货放行评审",
+      "route": "/hazmat-vessel-releases",
+      "floorplan": "list_report",
+      "primaryEntity": "hazmat_vessel_release",
+      "mutationScope": "manage_document",
+      "templateCapability": "step-wizard",
+      "roles": [
+        "port_dispatcher",
+        "customs_inspector",
+        "hazmat_officer"
+      ],
+      "entities": [
+        "hazmat_vessel_release",
+        "container_hazmat_catalog"
+      ]
+    },
+    {
+      "moduleId": "doc-coldchain-excursion-log",
+      "moduleName": "冷箱超温记录",
+      "route": "/reefer-alarm-logs",
+      "floorplan": "list_report",
+      "primaryEntity": "reefer_alarm_log",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-crud",
+      "roles": [
+        "port_dispatcher",
+        "customs_inspector",
+        "hazmat_officer",
+        "crane_mechanic"
+      ],
+      "entities": [
+        "reefer_alarm_log",
+        "reefer_monitor_rule"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "质量工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "port_dispatcher",
+        "customs_inspector",
+        "hazmat_officer",
+        "crane_mechanic"
+      ],
+      "entities": [
+        "inspection_anomaly_ticket",
+        "crane_repair_order",
+        "hazmat_vessel_release",
+        "reefer_alarm_log"
+      ]
+    },
+    {
+      "moduleId": "m-inbox",
+      "moduleName": "出货放行待办",
+      "scenario": "todo-inbox",
+      "route": "/inbox",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "port_dispatcher",
+        "customs_inspector",
+        "hazmat_officer"
+      ],
+      "entities": [
+        "inspection_anomaly_ticket",
+        "crane_repair_order",
+        "hazmat_vessel_release",
+        "reefer_alarm_log"
+      ]
+    },
+    {
+      "moduleId": "m-notifications",
+      "moduleName": "质量消息",
+      "scenario": "notifications",
+      "route": "/notifications",
+      "templateCapability": "notification-center",
+      "roles": [
+        "port_dispatcher",
+        "customs_inspector",
+        "hazmat_officer",
+        "crane_mechanic"
+      ],
+      "entities": [
+        "inspection_anomaly_ticket",
+        "crane_repair_order",
+        "hazmat_vessel_release",
+        "reefer_alarm_log"
+      ]
+    },
+    {
+      "moduleId": "m-profile",
+      "moduleName": "个人中心",
+      "scenario": "profile",
+      "route": "/profile",
+      "templateCapability": "profile-center",
+      "roles": [
+        "port_dispatcher",
+        "customs_inspector",
+        "hazmat_officer",
+        "crane_mechanic"
+      ],
+      "entities": [
+        "port_berth_tree"
+      ]
+    },
+    {
+      "moduleId": "m-deviation-evidence",
+      "moduleName": "异常现场照片取证",
+      "scenario": "upload-deviation-evidence",
+      "route": "/inspection-anomaly-tickets/evidence",
+      "templateCapability": "photo-evidence",
+      "roles": [
+        "customs_inspector",
+        "hazmat_officer"
+      ],
+      "entities": [
+        "inspection_anomaly_ticket",
+        "port_berth_tree"
+      ]
+    },
+    {
+      "moduleId": "m-capa-proof",
+      "moduleName": "改善验证材料上传",
+      "scenario": "upload-capa-verify-files",
+      "route": "/crane-repair-orders/evidence",
+      "templateCapability": "photo-evidence",
+      "roles": [
+        "customs_inspector",
+        "hazmat_officer"
+      ],
+      "entities": [
+        "crane_repair_order",
+        "inspection_anomaly_ticket"
+      ]
+    },
+    {
+      "moduleId": "m-batch-release-new",
+      "moduleName": "批次出货放行检验明细填报",
+      "scenario": "create-batch-release-pack",
+      "route": "/hazmat-vessel-releases/new",
+      "templateCapability": "line-item-subtable-form",
+      "roles": [
+        "customs_inspector",
+        "hazmat_officer"
+      ],
+      "entities": [
+        "hazmat_vessel_release",
+        "container_hazmat_catalog"
+      ]
+    },
+    {
+      "moduleId": "m-sensor-scan",
+      "moduleName": "冷箱探头扫码巡检",
+      "scenario": "scan-coldchain-sensor",
+      "route": "/reefer-alarm-logs/scan",
+      "templateCapability": "device-scan",
+      "roles": [
+        "crane_mechanic",
+        "hazmat_officer",
+        "port_dispatcher"
+      ],
+      "entities": [
+        "reefer_alarm_log",
+        "reefer_monitor_rule"
+      ]
+    },
+    {
+      "moduleId": "m-approval-decision",
+      "moduleName": "IMDG质量出货放行审批",
+      "scenario": "approve-gmp-document",
+      "route": "/approvals/action",
+      "templateCapability": "approval-decision",
+      "roles": [
+        "port_dispatcher",
+        "hazmat_officer"
+      ],
+      "entities": [
+        "inspection_anomaly_ticket",
+        "crane_repair_order",
+        "hazmat_vessel_release",
+        "reefer_alarm_log"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-dev-evidence",
+      "label": "异常取证",
+      "group": "异常处置",
+      "roles": [
+        "customs_inspector",
+        "hazmat_officer"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/inspection-anomaly-tickets/evidence",
+      "targetEntity": "inspection_anomaly_ticket"
+    },
+    {
+      "tileId": "tile-capa-proof",
+      "label": "整改验证",
+      "group": "整改督办",
+      "roles": [
+        "customs_inspector",
+        "hazmat_officer"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/crane-repair-orders/evidence",
+      "targetEntity": "crane_repair_order"
+    },
+    {
+      "tileId": "tile-batch-new",
+      "label": "出货放行填报",
+      "group": "批次出货放行",
+      "roles": [
+        "customs_inspector",
+        "hazmat_officer"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/hazmat-vessel-releases/new",
+      "targetEntity": "hazmat_vessel_release"
+    },
+    {
+      "tileId": "tile-sensor-scan",
+      "label": "探头扫码",
+      "group": "冷箱储运",
+      "roles": [
+        "crane_mechanic",
+        "hazmat_officer",
+        "port_dispatcher"
+      ],
+      "dutyType": "scan_execute",
+      "targetRoute": "/reefer-alarm-logs/scan",
+      "targetEntity": "reefer_alarm_log"
+    },
+    {
+      "tileId": "tile-approval-center",
+      "label": "审批出货放行",
+      "group": "受权签批",
+      "roles": [
+        "port_dispatcher",
+        "hazmat_officer"
+      ],
+      "dutyType": "approve",
+      "targetRoute": "/approvals/action",
+      "targetEntity": "hazmat_vessel_release"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "port_berth_tree",
+      "to": "port_berth_tree",
+      "type": "tree"
+    },
+    {
+      "from": "port_berth_tree",
+      "to": "inspection_anomaly_ticket",
+      "type": "1:N"
+    },
+    {
+      "from": "inspection_anomaly_ticket",
+      "to": "crane_repair_order",
+      "type": "1:N"
+    },
+    {
+      "from": "container_hazmat_catalog",
+      "to": "hazmat_vessel_release",
+      "type": "1:N"
+    },
+    {
+      "from": "reefer_monitor_rule",
+      "to": "reefer_alarm_log",
+      "type": "1:N"
+    }
+  ],
+  "orchestrations": [
+    {
+      "id": "ORC-IMDG-01",
+      "name": "质量异常工单升级后自动派生岸桥维保整改单",
+      "sourceEntity": "inspection_anomaly_ticket",
+      "targetEntity": "crane_repair_order",
+      "trigger": "on_escalate_deviation",
+      "mode": "spawn_capa_order"
+    },
+    {
+      "id": "ORC-IMDG-02",
+      "name": "改善整改单受权人签批后回写关联异常闭环状态",
+      "sourceEntity": "crane_repair_order",
+      "targetEntity": "inspection_anomaly_ticket",
+      "trigger": "on_approve_capa",
+      "mode": "close_related_deviation"
+    },
+    {
+      "id": "ORC-IMDG-03",
+      "name": "冷箱超温异常冻结后同步锁定关联批次出货放行评审",
+      "sourceEntity": "reefer_alarm_log",
+      "targetEntity": "hazmat_vessel_release",
+      "trigger": "on_reject_excursion",
+      "mode": "hold_related_batch"
+    }
+  ],
+  "demoScripts": [
+    {
+      "id": "DS-IMDG-01",
+      "name": "无菌灌装微粒异常取证与改善整改闭环",
+      "steps": [
+        {
+          "stepId": "DS01-S1",
+          "role": "customs_inspector",
+          "surface": "H5",
+          "action": "陈立新针对无菌灌装A级洁净区灌装压塞微粒计数超警戒限上传开箱照片与铅封核验图",
+          "statePreset": "inspection_anomaly_ticket.status = analyzing"
+        },
+        {
+          "stepId": "DS01-S2",
+          "role": "hazmat_officer",
+          "surface": "PC",
+          "action": "李思雨完成高效过滤器完整性检漏复测并核验改善验证报告与培训签到表",
+          "statePreset": "crane_repair_order.status = pending_qp_signoff"
+        },
+        {
+          "stepId": "DS01-S3",
+          "role": "port_dispatcher",
+          "surface": "PC",
+          "action": "顾明德在审批中心签批岸桥维保整改单并闭环关闭关联质量异常工单",
+          "statePreset": "crane_repair_order.status = approved"
+        }
+      ]
+    },
+    {
+      "id": "DS-IMDG-02",
+      "name": "冷箱超温扫码登记与航次危箱受权出货放行",
+      "steps": [
+        {
+          "stepId": "DS02-S1",
+          "role": "crane_mechanic",
+          "surface": "H5",
+          "action": "刘伟健在生物制品2至8度冷藏车扫码巡检并登记冷箱干线运输温度短时超温记录",
+          "statePreset": "reefer_alarm_log.status = verifying"
+        },
+        {
+          "stepId": "DS02-S2",
+          "role": "hazmat_officer",
+          "surface": "PC",
+          "action": "张文静复核出货放行检验项目明细并推进航次危箱出货放行评审单至受权人出货放行",
+          "statePreset": "hazmat_vessel_release.status = pending_qp_signoff"
+        },
+        {
+          "stepId": "DS02-S3",
+          "role": "port_dispatcher",
+          "surface": "PC",
+          "action": "周静怡完成航次危箱最终签发批准出货放行",
+          "statePreset": "hazmat_vessel_release.status = released"
+        }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "AC-IMDG-01",
+      "summary": "冷箱储运专员无权访问审批中心与批次出货放行评审单路由",
+      "roles": [
+        "crane_mechanic"
+      ],
+      "expected": "直接访问审批中心与批次出货放行评审单路由将被RBAC守卫拦截"
+    },
+    {
+      "id": "AC-IMDG-02",
+      "summary": "质量异常工单与岸桥维保整改单提交前必须上传至少1份取证附件",
+      "roles": [
+        "customs_inspector",
+        "hazmat_officer"
+      ],
+      "expected": "开箱照片与铅封核验图和改善验证报告与培训签到表均为必填附件"
+    },
+    {
+      "id": "AC-IMDG-03",
+      "summary": "航次危箱出货放行评审单通过分步向导填写出货放行检验项目明细并经受权人签发",
+      "roles": [
+        "customs_inspector",
+        "hazmat_officer",
+        "port_dispatcher"
+      ],
+      "expected": "出货放行检验项目明细包含编码项目限度实测结果取样量与单项判定结论"
+    },
+    {
+      "id": "AC-IMDG-04",
+      "summary": "港区泊位岸桥设备树支持层级折叠与节点联动筛选",
+      "roles": [
+        "port_dispatcher",
+        "customs_inspector"
+      ],
+      "expected": "港区泊位岸桥设备树使用tree拓扑与上级港区作业区指针"
+    }
+  ],
+  "businessRules": [
+    {
+      "id": "BR-IMDG-01",
+      "rule": "本系统为海运港口与集装箱多式联运域，严禁出现无关行业术语或无效占位文案。"
+    },
+    {
+      "id": "BR-IMDG-02",
+      "rule": "查验异常处置工单提交前必须上传开箱照片与铅封核验图并经根因调查后提请受权人裁决。"
+    },
+    {
+      "id": "BR-IMDG-03",
+      "rule": "航次危箱出货放行评审单与审批中心对冷箱储运专员隐藏并拦截，最终批准出货放行仅限港区总调度执行。"
+    },
+    {
+      "id": "BR-IMDG-04",
+      "rule": "岸桥维保整改单必须上传改善验证报告与培训签到表并经质控核验与受权人签批后方可验收结案。"
+    }
+  ],
+  "terminology": {
+    "port_berth_tree": "港区泊位岸桥设备树",
+    "container_hazmat_catalog": "集装箱危品名录库",
+    "reefer_monitor_rule": "堆场冷箱温控规则",
+    "inspection_anomaly_ticket": "查验异常处置工单",
+    "crane_repair_order": "岸桥维保整改单",
+    "hazmat_vessel_release": "航次危箱出货放行评审单",
+    "reefer_alarm_log": "冷箱超温告警记录"
+  },
+  "forbiddenTerms": [
+    "借贷平衡",
+    "核销码",
+    "核销链接",
+    "产后",
+    "月子"
+  ]
+}

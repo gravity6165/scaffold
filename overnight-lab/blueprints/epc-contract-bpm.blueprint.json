@@ -115,17 +115,64 @@
       "aggregateRoot": true,
       "hasLineItems": false,
       "fields": [
-        { "name": "projectCode", "label": "项目编码", "type": "string" },
-        { "name": "projectName", "label": "项目名称", "type": "string" },
-        { "name": "ownerUnit", "label": "建设单位", "type": "string" },
-        { "name": "projectLocation", "label": "施工地点", "type": "string" },
-        { "name": "contractBudget", "label": "总包预算金额", "type": "number" },
-        { "name": "projectManagerId", "label": "项目经理", "type": "string" },
-        { "name": "plannedStartDate", "label": "计划开工日期", "type": "string" },
-        { "name": "plannedFinishDate", "label": "计划竣工日期", "type": "string" },
-        { "name": "progressPercent", "label": "总体完工率", "type": "number" },
-        { "name": "status", "label": "项目状态", "type": "enum", "values": ["planning", "active", "completed", "archived"] }
-      ]
+        {
+          "name": "projectCode",
+          "label": "项目编码",
+          "type": "string"
+        },
+        {
+          "name": "projectName",
+          "label": "项目名称",
+          "type": "string"
+        },
+        {
+          "name": "ownerUnit",
+          "label": "建设单位",
+          "type": "string"
+        },
+        {
+          "name": "projectLocation",
+          "label": "施工地点",
+          "type": "string"
+        },
+        {
+          "name": "contractBudget",
+          "label": "总包预算金额",
+          "type": "number"
+        },
+        {
+          "name": "projectManagerId",
+          "label": "项目经理",
+          "type": "string"
+        },
+        {
+          "name": "plannedStartDate",
+          "label": "计划开工日期",
+          "type": "string"
+        },
+        {
+          "name": "plannedFinishDate",
+          "label": "计划竣工日期",
+          "type": "string"
+        },
+        {
+          "name": "progressPercent",
+          "label": "总体完工率",
+          "type": "number"
+        },
+        {
+          "name": "status",
+          "label": "项目状态",
+          "type": "enum",
+          "values": [
+            "planning",
+            "active",
+            "completed",
+            "archived"
+          ]
+        }
+      ],
+      "shortName": "工程项目主档"
     },
     {
       "id": "subcontract_ledger",
@@ -136,18 +183,76 @@
       "aggregateRoot": true,
       "hasLineItems": false,
       "fields": [
-        { "name": "contractNo", "label": "分包合同编号", "type": "string" },
-        { "name": "contractTitle", "label": "分包合同名称", "type": "string" },
-        { "name": "epcProjectId", "label": "所属工程项目", "type": "string" },
-        { "name": "subcontractorName", "label": "分包单位名称", "type": "string" },
-        { "name": "specialtyScope", "label": "专业分包范围", "type": "enum", "values": ["桩基工程", "钢结构工程", "机电安装", "幕墙工程", "市政管网"] },
-        { "name": "contractAmount", "label": "合同含税金额", "type": "number" },
-        { "name": "paidAmount", "label": "累计已付金额", "type": "number" },
-        { "name": "retentionRate", "label": "质保金扣留率", "type": "number" },
-        { "name": "subcontractorRepId", "label": "分包负责人", "type": "string" },
-        { "name": "signDate", "label": "合同签订日期", "type": "string" },
-        { "name": "status", "label": "履约状态", "type": "enum", "values": ["active", "paused", "settled", "closed"] }
-      ]
+        {
+          "name": "contractNo",
+          "label": "分包合同编号",
+          "type": "string"
+        },
+        {
+          "name": "contractTitle",
+          "label": "分包合同名称",
+          "type": "string"
+        },
+        {
+          "name": "epcProjectId",
+          "label": "所属工程项目",
+          "type": "string"
+        },
+        {
+          "name": "subcontractorName",
+          "label": "分包单位名称",
+          "type": "string"
+        },
+        {
+          "name": "specialtyScope",
+          "label": "专业分包范围",
+          "type": "enum",
+          "values": [
+            "桩基工程",
+            "钢结构工程",
+            "机电安装",
+            "幕墙工程",
+            "市政管网"
+          ]
+        },
+        {
+          "name": "contractAmount",
+          "label": "合同含税金额",
+          "type": "number"
+        },
+        {
+          "name": "paidAmount",
+          "label": "累计已付金额",
+          "type": "number"
+        },
+        {
+          "name": "retentionRate",
+          "label": "质保金扣留率",
+          "type": "number"
+        },
+        {
+          "name": "subcontractorRepId",
+          "label": "分包负责人",
+          "type": "string"
+        },
+        {
+          "name": "signDate",
+          "label": "合同签订日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "履约状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "paused",
+            "settled",
+            "closed"
+          ]
+        }
+      ],
+      "shortName": "分包合同"
     },
     {
       "id": "milestone_schedule",
@@ -163,18 +268,69 @@
         "levelField": "nodeLevel"
       },
       "fields": [
-        { "name": "milestoneCode", "label": "节点编码", "type": "string" },
-        { "name": "milestoneName", "label": "里程碑名称", "type": "string" },
-        { "name": "parentNodeId", "label": "上级节点", "type": "string" },
-        { "name": "nodePath", "label": "节点层级路径", "type": "string" },
-        { "name": "nodeLevel", "label": "节点层级深度", "type": "integer" },
-        { "name": "epcProjectId", "label": "关联工程项目", "type": "string" },
-        { "name": "weightPercent", "label": "产值权重占比", "type": "number" },
-        { "name": "targetDate", "label": "目标完成日期", "type": "string" },
-        { "name": "actualDate", "label": "实际完成日期", "type": "string" },
-        { "name": "ownerName", "label": "节点责任人", "type": "string" },
-        { "name": "status", "label": "节点状态", "type": "enum", "values": ["pending", "in_progress", "completed", "delayed"] }
-      ]
+        {
+          "name": "milestoneCode",
+          "label": "节点编码",
+          "type": "string"
+        },
+        {
+          "name": "milestoneName",
+          "label": "里程碑名称",
+          "type": "string"
+        },
+        {
+          "name": "parentNodeId",
+          "label": "上级节点",
+          "type": "string"
+        },
+        {
+          "name": "nodePath",
+          "label": "节点层级路径",
+          "type": "string"
+        },
+        {
+          "name": "nodeLevel",
+          "label": "节点层级深度",
+          "type": "integer"
+        },
+        {
+          "name": "epcProjectId",
+          "label": "关联工程项目",
+          "type": "string"
+        },
+        {
+          "name": "weightPercent",
+          "label": "产值权重占比",
+          "type": "number"
+        },
+        {
+          "name": "targetDate",
+          "label": "目标完成日期",
+          "type": "string"
+        },
+        {
+          "name": "actualDate",
+          "label": "实际完成日期",
+          "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "节点责任人",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "节点状态",
+          "type": "enum",
+          "values": [
+            "pending",
+            "in_progress",
+            "completed",
+            "delayed"
+          ]
+        }
+      ],
+      "shortName": "里程碑节点树"
     },
     {
       "id": "progress_payment",
@@ -189,12 +345,36 @@
           "id": "payment_items",
           "name": "进度款工程量明细",
           "fields": [
-            { "name": "itemCode", "label": "清单子目编码", "type": "string" },
-            { "name": "itemTitle", "label": "分部分项名称", "type": "string" },
-            { "name": "measureUnit", "label": "计量单位", "type": "string" },
-            { "name": "completedVolume", "label": "本期完成工程量", "type": "number" },
-            { "name": "unitPrice", "label": "合同综合单价", "type": "number" },
-            { "name": "lineAmount", "label": "本期申报金额", "type": "number" }
+            {
+              "name": "itemCode",
+              "label": "清单子目编码",
+              "type": "string"
+            },
+            {
+              "name": "itemTitle",
+              "label": "分部分项名称",
+              "type": "string"
+            },
+            {
+              "name": "measureUnit",
+              "label": "计量单位",
+              "type": "string"
+            },
+            {
+              "name": "completedVolume",
+              "label": "本期完成工程量",
+              "type": "number"
+            },
+            {
+              "name": "unitPrice",
+              "label": "合同综合单价",
+              "type": "number"
+            },
+            {
+              "name": "lineAmount",
+              "label": "本期申报金额",
+              "type": "number"
+            }
           ]
         }
       ],
@@ -211,20 +391,84 @@
         }
       ],
       "fields": [
-        { "name": "paymentDocNo", "label": "请款单编号", "type": "string" },
-        { "name": "epcProjectId", "label": "申请工程项目", "type": "string" },
-        { "name": "subcontractId", "label": "关联分包合同", "type": "string" },
-        { "name": "subcontractorName", "label": "申报分包单位", "type": "string" },
-        { "name": "billingPeriod", "label": "请款计量期次", "type": "string" },
-        { "name": "appliedAmount", "label": "本期请款金额", "type": "number" },
-        { "name": "auditedAmount", "label": "造价审定金额", "type": "number" },
-        { "name": "retentionDeducted", "label": "本次扣留质保金", "type": "number" },
-        { "name": "netPayableAmount", "label": "实付净额", "type": "number" },
-        { "name": "applicantId", "label": "申报代表", "type": "string" },
-        { "name": "costAuditorId", "label": "审核造价师", "type": "string" },
-        { "name": "financeApproverId", "label": "审批财务总监", "type": "string" },
-        { "name": "paymentRemark", "label": "请款说明", "type": "string" },
-        { "name": "status", "label": "审批流转状态", "type": "enum", "values": ["draft", "pending_cost_audit", "pending_finance_approval", "approved", "rejected", "paid"] }
+        {
+          "name": "paymentDocNo",
+          "label": "请款单编号",
+          "type": "string"
+        },
+        {
+          "name": "epcProjectId",
+          "label": "申请工程项目",
+          "type": "string"
+        },
+        {
+          "name": "subcontractId",
+          "label": "关联分包合同",
+          "type": "string"
+        },
+        {
+          "name": "subcontractorName",
+          "label": "申报分包单位",
+          "type": "string"
+        },
+        {
+          "name": "billingPeriod",
+          "label": "请款计量期次",
+          "type": "string"
+        },
+        {
+          "name": "appliedAmount",
+          "label": "本期请款金额",
+          "type": "number"
+        },
+        {
+          "name": "auditedAmount",
+          "label": "造价审定金额",
+          "type": "number"
+        },
+        {
+          "name": "retentionDeducted",
+          "label": "本次扣留质保金",
+          "type": "number"
+        },
+        {
+          "name": "netPayableAmount",
+          "label": "实付净额",
+          "type": "number"
+        },
+        {
+          "name": "applicantId",
+          "label": "申报代表",
+          "type": "string"
+        },
+        {
+          "name": "costAuditorId",
+          "label": "审核造价师",
+          "type": "string"
+        },
+        {
+          "name": "financeApproverId",
+          "label": "审批财务总监",
+          "type": "string"
+        },
+        {
+          "name": "paymentRemark",
+          "label": "请款说明",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "审批流转状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_cost_audit",
+            "pending_finance_approval",
+            "approved",
+            "rejected",
+            "paid"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -255,7 +499,8 @@
             "message": "造价审定金额不得高于本期请款金额。"
           }
         }
-      ]
+      ],
+      "shortName": "工程进度款单"
     },
     {
       "id": "contract_change_order",
@@ -270,27 +515,113 @@
           "id": "change_details",
           "name": "变更增减明细项",
           "fields": [
-            { "name": "changeItemCode", "label": "变更子目号", "type": "string" },
-            { "name": "changeItemDesc", "label": "变更内容描述", "type": "string" },
-            { "name": "changeDirection", "label": "增减方向", "type": "enum", "values": ["调增", "调减"] },
-            { "name": "changeVolume", "label": "变更工程量", "type": "number" },
-            { "name": "unitCost", "label": "核定单价", "type": "number" },
-            { "name": "deltaAmount", "label": "变更金额影响", "type": "number" }
+            {
+              "name": "changeItemCode",
+              "label": "变更子目号",
+              "type": "string"
+            },
+            {
+              "name": "changeItemDesc",
+              "label": "变更内容描述",
+              "type": "string"
+            },
+            {
+              "name": "changeDirection",
+              "label": "增减方向",
+              "type": "enum",
+              "values": [
+                "调增",
+                "调减"
+              ]
+            },
+            {
+              "name": "changeVolume",
+              "label": "变更工程量",
+              "type": "number"
+            },
+            {
+              "name": "unitCost",
+              "label": "核定单价",
+              "type": "number"
+            },
+            {
+              "name": "deltaAmount",
+              "label": "变更金额影响",
+              "type": "number"
+            }
           ]
         }
       ],
       "fields": [
-        { "name": "changeDocNo", "label": "变更单编号", "type": "string" },
-        { "name": "epcProjectId", "label": "变更所属项目", "type": "string" },
-        { "name": "subcontractId", "label": "变更关联合同", "type": "string" },
-        { "name": "changeTitle", "label": "变更签证主题", "type": "string" },
-        { "name": "changeCategory", "label": "变更类别", "type": "enum", "values": ["设计变更", "现场签证", "材料代换", "工期顺延"] },
-        { "name": "estimatedImpact", "label": "预估金额影响", "type": "number" },
-        { "name": "scheduleImpactDays", "label": "工期影响天数", "type": "integer" },
-        { "name": "initiatorId", "label": "变更发起人", "type": "string" },
-        { "name": "reviewerId", "label": "复核造价师", "type": "string" },
-        { "name": "changeBasis", "label": "变更依据说明", "type": "string" },
-        { "name": "status", "label": "变更审批状态", "type": "enum", "values": ["draft", "pending_review", "pending_director", "approved", "rejected", "closed"] }
+        {
+          "name": "changeDocNo",
+          "label": "变更单编号",
+          "type": "string"
+        },
+        {
+          "name": "epcProjectId",
+          "label": "变更所属项目",
+          "type": "string"
+        },
+        {
+          "name": "subcontractId",
+          "label": "变更关联合同",
+          "type": "string"
+        },
+        {
+          "name": "changeTitle",
+          "label": "变更签证主题",
+          "type": "string"
+        },
+        {
+          "name": "changeCategory",
+          "label": "变更类别",
+          "type": "enum",
+          "values": [
+            "设计变更",
+            "现场签证",
+            "材料代换",
+            "工期顺延"
+          ]
+        },
+        {
+          "name": "estimatedImpact",
+          "label": "预估金额影响",
+          "type": "number"
+        },
+        {
+          "name": "scheduleImpactDays",
+          "label": "工期影响天数",
+          "type": "integer"
+        },
+        {
+          "name": "initiatorId",
+          "label": "变更发起人",
+          "type": "string"
+        },
+        {
+          "name": "reviewerId",
+          "label": "复核造价师",
+          "type": "string"
+        },
+        {
+          "name": "changeBasis",
+          "label": "变更依据说明",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "变更审批状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_review",
+            "pending_director",
+            "approved",
+            "rejected",
+            "closed"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -302,7 +633,8 @@
           "changeCategory",
           "estimatedImpact"
         ]
-      }
+      },
+      "shortName": "合同变更签证"
     },
     {
       "id": "site_visa_evidence",
@@ -324,16 +656,62 @@
         }
       ],
       "fields": [
-        { "name": "visaDocNo", "label": "取证单编号", "type": "string" },
-        { "name": "epcProjectId", "label": "取证所属项目", "type": "string" },
-        { "name": "workArea", "label": "施工部位区域", "type": "string" },
-        { "name": "visaSubject", "label": "签证取证事由", "type": "string" },
-        { "name": "measuredMetric", "label": "现场实测描述", "type": "string" },
-        { "name": "capturedAt", "label": "取证拍摄时间", "type": "string" },
-        { "name": "submitterId", "label": "现场取证人", "type": "string" },
-        { "name": "verifierId", "label": "核验项目经理", "type": "string" },
-        { "name": "verifyOpinion", "label": "核验结论意见", "type": "string" },
-        { "name": "status", "label": "取证核验状态", "type": "enum", "values": ["submitted", "verified", "archived", "rejected"] }
+        {
+          "name": "visaDocNo",
+          "label": "取证单编号",
+          "type": "string"
+        },
+        {
+          "name": "epcProjectId",
+          "label": "取证所属项目",
+          "type": "string"
+        },
+        {
+          "name": "workArea",
+          "label": "施工部位区域",
+          "type": "string"
+        },
+        {
+          "name": "visaSubject",
+          "label": "签证取证事由",
+          "type": "string"
+        },
+        {
+          "name": "measuredMetric",
+          "label": "现场实测描述",
+          "type": "string"
+        },
+        {
+          "name": "capturedAt",
+          "label": "取证拍摄时间",
+          "type": "string"
+        },
+        {
+          "name": "submitterId",
+          "label": "现场取证人",
+          "type": "string"
+        },
+        {
+          "name": "verifierId",
+          "label": "核验项目经理",
+          "type": "string"
+        },
+        {
+          "name": "verifyOpinion",
+          "label": "核验结论意见",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "取证核验状态",
+          "type": "enum",
+          "values": [
+            "submitted",
+            "verified",
+            "archived",
+            "rejected"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "submitted",
@@ -345,7 +723,8 @@
           "evidencePhotos",
           "capturedAt"
         ]
-      }
+      },
+      "shortName": "现场签证取证"
     },
     {
       "id": "invoice_reconciliation",
@@ -356,18 +735,72 @@
       "aggregateRoot": true,
       "hasLineItems": false,
       "fields": [
-        { "name": "invoiceBatchNo", "label": "核验批次号", "type": "string" },
-        { "name": "progressPaymentId", "label": "关联进度款单", "type": "string" },
-        { "name": "subcontractId", "label": "开票分包合同", "type": "string" },
-        { "name": "invoiceCode", "label": "增值税发票号", "type": "string" },
-        { "name": "invoiceAmount", "label": "发票价税合计", "type": "number" },
-        { "name": "taxRatePercent", "label": "适用税率占比", "type": "number" },
-        { "name": "taxAmount", "label": "发票税额", "type": "number" },
-        { "name": "payableBalance", "label": "本次核准实付", "type": "number" },
-        { "name": "checkerId", "label": "核验财务负责人", "type": "string" },
-        { "name": "paymentDate", "label": "实际付款日期", "type": "string" },
-        { "name": "disputeNote", "label": "差异争议备注", "type": "string" },
-        { "name": "status", "label": "核验付款状态", "type": "enum", "values": ["pending_verify", "verified", "paid", "disputed"] }
+        {
+          "name": "invoiceBatchNo",
+          "label": "核验批次号",
+          "type": "string"
+        },
+        {
+          "name": "progressPaymentId",
+          "label": "关联进度款单",
+          "type": "string"
+        },
+        {
+          "name": "subcontractId",
+          "label": "开票分包合同",
+          "type": "string"
+        },
+        {
+          "name": "invoiceCode",
+          "label": "增值税发票号",
+          "type": "string"
+        },
+        {
+          "name": "invoiceAmount",
+          "label": "发票价税合计",
+          "type": "number"
+        },
+        {
+          "name": "taxRatePercent",
+          "label": "适用税率占比",
+          "type": "number"
+        },
+        {
+          "name": "taxAmount",
+          "label": "发票税额",
+          "type": "number"
+        },
+        {
+          "name": "payableBalance",
+          "label": "本次核准实付",
+          "type": "number"
+        },
+        {
+          "name": "checkerId",
+          "label": "核验财务负责人",
+          "type": "string"
+        },
+        {
+          "name": "paymentDate",
+          "label": "实际付款日期",
+          "type": "string"
+        },
+        {
+          "name": "disputeNote",
+          "label": "差异争议备注",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "核验付款状态",
+          "type": "enum",
+          "values": [
+            "pending_verify",
+            "verified",
+            "paid",
+            "disputed"
+          ]
+        }
       ],
       "conditionalRules": [
         {
@@ -378,7 +811,8 @@
             "message": "发票价税合计金额必须大于0方可提交财务核验。"
           }
         }
-      ]
+      ],
+      "shortName": "发票核验付款"
     }
   ],
   "stateMachines": [
@@ -386,71 +820,291 @@
       "entity": "progress_payment",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "草稿待报" },
-        { "id": "pending_cost_audit", "category": "active", "label": "待造价初审" },
-        { "id": "pending_finance_approval", "category": "active", "label": "待财务总监批" },
-        { "id": "approved", "category": "active", "label": "已核准待付" },
-        { "id": "rejected", "category": "terminal", "label": "已驳回" },
-        { "id": "paid", "category": "terminal", "label": "已完成支付" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿待报"
+        },
+        {
+          "id": "pending_cost_audit",
+          "category": "active",
+          "label": "待造价初审"
+        },
+        {
+          "id": "pending_finance_approval",
+          "category": "active",
+          "label": "待财务总监批"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "已核准待付"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        },
+        {
+          "id": "paid",
+          "category": "terminal",
+          "label": "已完成支付"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_cost_audit", "action": "submit_payment", "allowedRoles": ["subcontractor_rep", "project_manager"] },
-        { "from": "pending_cost_audit", "to": "pending_finance_approval", "action": "pass_cost_audit", "allowedRoles": ["cost_engineer"] },
-        { "from": "pending_cost_audit", "to": "rejected", "action": "reject_cost_audit", "allowedRoles": ["cost_engineer"] },
-        { "from": "pending_finance_approval", "to": "approved", "action": "approve_payment", "allowedRoles": ["finance_director"] },
-        { "from": "pending_finance_approval", "to": "rejected", "action": "reject_payment", "allowedRoles": ["finance_director"] },
-        { "from": "approved", "to": "paid", "action": "mark_paid", "allowedRoles": ["finance_director"] }
+        {
+          "from": "draft",
+          "to": "pending_cost_audit",
+          "action": "submit_payment",
+          "allowedRoles": [
+            "subcontractor_rep",
+            "project_manager"
+          ]
+        },
+        {
+          "from": "pending_cost_audit",
+          "to": "pending_finance_approval",
+          "action": "pass_cost_audit",
+          "allowedRoles": [
+            "cost_engineer"
+          ]
+        },
+        {
+          "from": "pending_cost_audit",
+          "to": "rejected",
+          "action": "reject_cost_audit",
+          "allowedRoles": [
+            "cost_engineer"
+          ]
+        },
+        {
+          "from": "pending_finance_approval",
+          "to": "approved",
+          "action": "approve_payment",
+          "allowedRoles": [
+            "finance_director"
+          ]
+        },
+        {
+          "from": "pending_finance_approval",
+          "to": "rejected",
+          "action": "reject_payment",
+          "allowedRoles": [
+            "finance_director"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "paid",
+          "action": "mark_paid",
+          "allowedRoles": [
+            "finance_director"
+          ]
+        }
       ]
     },
     {
       "entity": "contract_change_order",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "变更草稿" },
-        { "id": "pending_review", "category": "active", "label": "待造价复核" },
-        { "id": "pending_director", "category": "active", "label": "待总监审批" },
-        { "id": "approved", "category": "active", "label": "变更已批准" },
-        { "id": "rejected", "category": "active", "label": "变更已驳回" },
-        { "id": "closed", "category": "terminal", "label": "已归档关闭" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "变更草稿"
+        },
+        {
+          "id": "pending_review",
+          "category": "active",
+          "label": "待造价复核"
+        },
+        {
+          "id": "pending_director",
+          "category": "active",
+          "label": "待总监审批"
+        },
+        {
+          "id": "approved",
+          "category": "active",
+          "label": "变更已批准"
+        },
+        {
+          "id": "rejected",
+          "category": "active",
+          "label": "变更已驳回"
+        },
+        {
+          "id": "closed",
+          "category": "terminal",
+          "label": "已归档关闭"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_review", "action": "submit_change", "allowedRoles": ["project_manager", "subcontractor_rep"] },
-        { "from": "pending_review", "to": "pending_director", "action": "escalate_change", "allowedRoles": ["cost_engineer"] },
-        { "from": "pending_review", "to": "rejected", "action": "reject_change_review", "allowedRoles": ["cost_engineer"] },
-        { "from": "pending_director", "to": "approved", "action": "approve_change", "allowedRoles": ["finance_director"] },
-        { "from": "pending_director", "to": "rejected", "action": "reject_change_director", "allowedRoles": ["finance_director"] },
-        { "from": "approved", "to": "closed", "action": "close_change", "allowedRoles": ["project_manager", "cost_engineer"] },
-        { "from": "rejected", "to": "closed", "action": "close_rejected_change", "allowedRoles": ["project_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_review",
+          "action": "submit_change",
+          "allowedRoles": [
+            "project_manager",
+            "subcontractor_rep"
+          ]
+        },
+        {
+          "from": "pending_review",
+          "to": "pending_director",
+          "action": "escalate_change",
+          "allowedRoles": [
+            "cost_engineer"
+          ]
+        },
+        {
+          "from": "pending_review",
+          "to": "rejected",
+          "action": "reject_change_review",
+          "allowedRoles": [
+            "cost_engineer"
+          ]
+        },
+        {
+          "from": "pending_director",
+          "to": "approved",
+          "action": "approve_change",
+          "allowedRoles": [
+            "finance_director"
+          ]
+        },
+        {
+          "from": "pending_director",
+          "to": "rejected",
+          "action": "reject_change_director",
+          "allowedRoles": [
+            "finance_director"
+          ]
+        },
+        {
+          "from": "approved",
+          "to": "closed",
+          "action": "close_change",
+          "allowedRoles": [
+            "project_manager",
+            "cost_engineer"
+          ]
+        },
+        {
+          "from": "rejected",
+          "to": "closed",
+          "action": "close_rejected_change",
+          "allowedRoles": [
+            "project_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "site_visa_evidence",
       "initialState": "submitted",
       "states": [
-        { "id": "submitted", "category": "initial", "label": "已上报待核" },
-        { "id": "verified", "category": "active", "label": "现场已核实" },
-        { "id": "archived", "category": "terminal", "label": "已归档" },
-        { "id": "rejected", "category": "terminal", "label": "已驳回" }
+        {
+          "id": "submitted",
+          "category": "initial",
+          "label": "已上报待核"
+        },
+        {
+          "id": "verified",
+          "category": "active",
+          "label": "现场已核实"
+        },
+        {
+          "id": "archived",
+          "category": "terminal",
+          "label": "已归档"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回"
+        }
       ],
       "transitions": [
-        { "from": "submitted", "to": "verified", "action": "verify_visa", "allowedRoles": ["project_manager", "cost_engineer"] },
-        { "from": "submitted", "to": "rejected", "action": "reject_visa", "allowedRoles": ["project_manager", "cost_engineer"] },
-        { "from": "verified", "to": "archived", "action": "archive_visa", "allowedRoles": ["project_manager", "cost_engineer"] }
+        {
+          "from": "submitted",
+          "to": "verified",
+          "action": "verify_visa",
+          "allowedRoles": [
+            "project_manager",
+            "cost_engineer"
+          ]
+        },
+        {
+          "from": "submitted",
+          "to": "rejected",
+          "action": "reject_visa",
+          "allowedRoles": [
+            "project_manager",
+            "cost_engineer"
+          ]
+        },
+        {
+          "from": "verified",
+          "to": "archived",
+          "action": "archive_visa",
+          "allowedRoles": [
+            "project_manager",
+            "cost_engineer"
+          ]
+        }
       ]
     },
     {
       "entity": "invoice_reconciliation",
       "initialState": "pending_verify",
       "states": [
-        { "id": "pending_verify", "category": "initial", "label": "待财务核验" },
-        { "id": "verified", "category": "active", "label": "核验通过" },
-        { "id": "paid", "category": "terminal", "label": "已付款" },
-        { "id": "disputed", "category": "terminal", "label": "存在争议" }
+        {
+          "id": "pending_verify",
+          "category": "initial",
+          "label": "待财务核验"
+        },
+        {
+          "id": "verified",
+          "category": "active",
+          "label": "核验通过"
+        },
+        {
+          "id": "paid",
+          "category": "terminal",
+          "label": "已付款"
+        },
+        {
+          "id": "disputed",
+          "category": "terminal",
+          "label": "存在争议"
+        }
       ],
       "transitions": [
-        { "from": "pending_verify", "to": "verified", "action": "verify_invoice", "allowedRoles": ["finance_director", "cost_engineer"] },
-        { "from": "pending_verify", "to": "disputed", "action": "mark_disputed", "allowedRoles": ["finance_director"] },
-        { "from": "verified", "to": "paid", "action": "confirm_invoice_paid", "allowedRoles": ["finance_director"] }
+        {
+          "from": "pending_verify",
+          "to": "verified",
+          "action": "verify_invoice",
+          "allowedRoles": [
+            "finance_director",
+            "cost_engineer"
+          ]
+        },
+        {
+          "from": "pending_verify",
+          "to": "disputed",
+          "action": "mark_disputed",
+          "allowedRoles": [
+            "finance_director"
+          ]
+        },
+        {
+          "from": "verified",
+          "to": "paid",
+          "action": "confirm_invoice_paid",
+          "allowedRoles": [
+            "finance_director"
+          ]
+        }
       ]
     }
   ],
@@ -458,49 +1112,236 @@
     {
       "role": "project_manager",
       "permissions": [
-        { "entity": "epc_project", "actions": ["create", "read", "update"] },
-        { "entity": "subcontract_ledger", "actions": ["create", "read", "update"] },
-        { "entity": "milestone_schedule", "actions": ["create", "read", "update"] },
-        { "entity": "progress_payment", "actions": ["create", "read", "update", "submit_payment"] },
-        { "entity": "contract_change_order", "actions": ["create", "read", "update", "submit_change", "close_change", "close_rejected_change"] },
-        { "entity": "site_visa_evidence", "actions": ["create", "read", "verify_visa", "reject_visa", "archive_visa"] },
-        { "entity": "invoice_reconciliation", "actions": ["read"] }
+        {
+          "entity": "epc_project",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "subcontract_ledger",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "milestone_schedule",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "progress_payment",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_payment"
+          ]
+        },
+        {
+          "entity": "contract_change_order",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_change",
+            "close_change",
+            "close_rejected_change"
+          ]
+        },
+        {
+          "entity": "site_visa_evidence",
+          "actions": [
+            "create",
+            "read",
+            "verify_visa",
+            "reject_visa",
+            "archive_visa"
+          ]
+        },
+        {
+          "entity": "invoice_reconciliation",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     },
     {
       "role": "cost_engineer",
       "permissions": [
-        { "entity": "epc_project", "actions": ["read"] },
-        { "entity": "subcontract_ledger", "actions": ["read", "update"] },
-        { "entity": "milestone_schedule", "actions": ["read"] },
-        { "entity": "progress_payment", "actions": ["read", "update", "pass_cost_audit", "reject_cost_audit"] },
-        { "entity": "contract_change_order", "actions": ["read", "update", "escalate_change", "reject_change_review", "close_change"] },
-        { "entity": "site_visa_evidence", "actions": ["read", "verify_visa", "reject_visa", "archive_visa"] },
-        { "entity": "invoice_reconciliation", "actions": ["read", "verify_invoice"] }
+        {
+          "entity": "epc_project",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "subcontract_ledger",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "milestone_schedule",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "progress_payment",
+          "actions": [
+            "read",
+            "update",
+            "pass_cost_audit",
+            "reject_cost_audit"
+          ]
+        },
+        {
+          "entity": "contract_change_order",
+          "actions": [
+            "read",
+            "update",
+            "escalate_change",
+            "reject_change_review",
+            "close_change"
+          ]
+        },
+        {
+          "entity": "site_visa_evidence",
+          "actions": [
+            "read",
+            "verify_visa",
+            "reject_visa",
+            "archive_visa"
+          ]
+        },
+        {
+          "entity": "invoice_reconciliation",
+          "actions": [
+            "read",
+            "verify_invoice"
+          ]
+        }
       ]
     },
     {
       "role": "finance_director",
       "permissions": [
-        { "entity": "epc_project", "actions": ["read"] },
-        { "entity": "subcontract_ledger", "actions": ["read"] },
-        { "entity": "milestone_schedule", "actions": ["read"] },
-        { "entity": "progress_payment", "actions": ["read", "approve_payment", "reject_payment", "mark_paid"] },
-        { "entity": "contract_change_order", "actions": ["read", "approve_change", "reject_change_director"] },
-        { "entity": "site_visa_evidence", "actions": ["read"] },
-        { "entity": "invoice_reconciliation", "actions": ["create", "read", "update", "verify_invoice", "mark_disputed", "confirm_invoice_paid"] }
+        {
+          "entity": "epc_project",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "subcontract_ledger",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "milestone_schedule",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "progress_payment",
+          "actions": [
+            "read",
+            "approve_payment",
+            "reject_payment",
+            "mark_paid"
+          ]
+        },
+        {
+          "entity": "contract_change_order",
+          "actions": [
+            "read",
+            "approve_change",
+            "reject_change_director"
+          ]
+        },
+        {
+          "entity": "site_visa_evidence",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "invoice_reconciliation",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "verify_invoice",
+            "mark_disputed",
+            "confirm_invoice_paid"
+          ]
+        }
       ]
     },
     {
       "role": "subcontractor_rep",
       "permissions": [
-        { "entity": "epc_project", "actions": ["read"] },
-        { "entity": "subcontract_ledger", "actions": ["read"] },
-        { "entity": "milestone_schedule", "actions": ["read"] },
-        { "entity": "progress_payment", "actions": ["create", "read", "update", "submit_payment"] },
-        { "entity": "contract_change_order", "actions": ["create", "read", "submit_change"] },
-        { "entity": "site_visa_evidence", "actions": ["create", "read"] },
-        { "entity": "invoice_reconciliation", "actions": ["create", "read"] }
+        {
+          "entity": "epc_project",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "subcontract_ledger",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "milestone_schedule",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "progress_payment",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_payment"
+          ]
+        },
+        {
+          "entity": "contract_change_order",
+          "actions": [
+            "create",
+            "read",
+            "submit_change"
+          ]
+        },
+        {
+          "entity": "site_visa_evidence",
+          "actions": [
+            "create",
+            "read"
+          ]
+        },
+        {
+          "entity": "invoice_reconciliation",
+          "actions": [
+            "create",
+            "read"
+          ]
+        }
       ]
     }
   ],
@@ -508,8 +1349,17 @@
     {
       "id": "WF-EPC-01",
       "name": "工程进度款申报造价初审与财务审批闭环",
-      "actors": ["subcontractor_rep", "project_manager", "cost_engineer", "finance_director"],
-      "entities": ["subcontract_ledger", "progress_payment", "invoice_reconciliation"],
+      "actors": [
+        "subcontractor_rep",
+        "project_manager",
+        "cost_engineer",
+        "finance_director"
+      ],
+      "entities": [
+        "subcontract_ledger",
+        "progress_payment",
+        "invoice_reconciliation"
+      ],
       "sourceState": "draft",
       "targetState": "pending_cost_audit",
       "transitionAction": "submit_payment"
@@ -517,8 +1367,15 @@
     {
       "id": "WF-EPC-02",
       "name": "合同变更签证复核与总监审批归档",
-      "actors": ["project_manager", "cost_engineer", "finance_director"],
-      "entities": ["subcontract_ledger", "contract_change_order"],
+      "actors": [
+        "project_manager",
+        "cost_engineer",
+        "finance_director"
+      ],
+      "entities": [
+        "subcontract_ledger",
+        "contract_change_order"
+      ],
       "sourceState": "pending_review",
       "targetState": "pending_director",
       "transitionAction": "escalate_change"
@@ -526,8 +1383,15 @@
     {
       "id": "WF-EPC-03",
       "name": "现场签证拍照取证核验归档",
-      "actors": ["subcontractor_rep", "project_manager", "cost_engineer"],
-      "entities": ["epc_project", "site_visa_evidence"],
+      "actors": [
+        "subcontractor_rep",
+        "project_manager",
+        "cost_engineer"
+      ],
+      "entities": [
+        "epc_project",
+        "site_visa_evidence"
+      ],
       "sourceState": "submitted",
       "targetState": "verified",
       "transitionAction": "verify_visa"
@@ -535,8 +1399,15 @@
     {
       "id": "WF-EPC-04",
       "name": "发票批量核验与财务付款闭环",
-      "actors": ["subcontractor_rep", "cost_engineer", "finance_director"],
-      "entities": ["progress_payment", "invoice_reconciliation"],
+      "actors": [
+        "subcontractor_rep",
+        "cost_engineer",
+        "finance_director"
+      ],
+      "entities": [
+        "progress_payment",
+        "invoice_reconciliation"
+      ],
       "sourceState": "pending_verify",
       "targetState": "verified",
       "transitionAction": "verify_invoice"
@@ -551,8 +1422,19 @@
       "primaryEntity": "*",
       "mutationScope": "none",
       "templateCapability": "dashboard-analytics",
-      "roles": ["project_manager", "cost_engineer", "finance_director", "subcontractor_rep"],
-      "entities": ["epc_project", "subcontract_ledger", "progress_payment", "contract_change_order", "invoice_reconciliation"]
+      "roles": [
+        "project_manager",
+        "cost_engineer",
+        "finance_director",
+        "subcontractor_rep"
+      ],
+      "entities": [
+        "epc_project",
+        "subcontract_ledger",
+        "progress_payment",
+        "contract_change_order",
+        "invoice_reconciliation"
+      ]
     },
     {
       "moduleId": "approval-center",
@@ -562,8 +1444,17 @@
       "primaryEntity": "*",
       "mutationScope": "approve_only",
       "templateCapability": "agent-approvals",
-      "roles": ["project_manager", "cost_engineer", "finance_director"],
-      "entities": ["progress_payment", "contract_change_order", "site_visa_evidence", "invoice_reconciliation"]
+      "roles": [
+        "project_manager",
+        "cost_engineer",
+        "finance_director"
+      ],
+      "entities": [
+        "progress_payment",
+        "contract_change_order",
+        "site_visa_evidence",
+        "invoice_reconciliation"
+      ]
     },
     {
       "moduleId": "master-epc-project",
@@ -573,8 +1464,15 @@
       "primaryEntity": "epc_project",
       "mutationScope": "manage_document",
       "templateCapability": "list-card-grid",
-      "roles": ["project_manager", "cost_engineer", "finance_director", "subcontractor_rep"],
-      "entities": ["epc_project"]
+      "roles": [
+        "project_manager",
+        "cost_engineer",
+        "finance_director",
+        "subcontractor_rep"
+      ],
+      "entities": [
+        "epc_project"
+      ]
     },
     {
       "moduleId": "master-subcontract-ledger",
@@ -584,8 +1482,16 @@
       "primaryEntity": "subcontract_ledger",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["project_manager", "cost_engineer", "finance_director", "subcontractor_rep"],
-      "entities": ["subcontract_ledger", "epc_project"]
+      "roles": [
+        "project_manager",
+        "cost_engineer",
+        "finance_director",
+        "subcontractor_rep"
+      ],
+      "entities": [
+        "subcontract_ledger",
+        "epc_project"
+      ]
     },
     {
       "moduleId": "master-milestone-schedule",
@@ -595,8 +1501,16 @@
       "primaryEntity": "milestone_schedule",
       "mutationScope": "manage_document",
       "templateCapability": "tree-table",
-      "roles": ["project_manager", "cost_engineer", "finance_director", "subcontractor_rep"],
-      "entities": ["milestone_schedule", "epc_project"]
+      "roles": [
+        "project_manager",
+        "cost_engineer",
+        "finance_director",
+        "subcontractor_rep"
+      ],
+      "entities": [
+        "milestone_schedule",
+        "epc_project"
+      ]
     },
     {
       "moduleId": "doc-progress-payment",
@@ -606,8 +1520,17 @@
       "primaryEntity": "progress_payment",
       "mutationScope": "manage_document",
       "templateCapability": "step-wizard",
-      "roles": ["project_manager", "cost_engineer", "finance_director", "subcontractor_rep"],
-      "entities": ["progress_payment", "subcontract_ledger", "epc_project"]
+      "roles": [
+        "project_manager",
+        "cost_engineer",
+        "finance_director",
+        "subcontractor_rep"
+      ],
+      "entities": [
+        "progress_payment",
+        "subcontract_ledger",
+        "epc_project"
+      ]
     },
     {
       "moduleId": "doc-contract-change-order",
@@ -617,8 +1540,17 @@
       "primaryEntity": "contract_change_order",
       "mutationScope": "manage_document",
       "templateCapability": "advanced-detail",
-      "roles": ["project_manager", "cost_engineer", "finance_director", "subcontractor_rep"],
-      "entities": ["contract_change_order", "subcontract_ledger", "epc_project"]
+      "roles": [
+        "project_manager",
+        "cost_engineer",
+        "finance_director",
+        "subcontractor_rep"
+      ],
+      "entities": [
+        "contract_change_order",
+        "subcontract_ledger",
+        "epc_project"
+      ]
     },
     {
       "moduleId": "doc-site-visa-evidence",
@@ -628,8 +1560,16 @@
       "primaryEntity": "site_visa_evidence",
       "mutationScope": "manage_document",
       "templateCapability": "advanced-detail",
-      "roles": ["project_manager", "cost_engineer", "finance_director", "subcontractor_rep"],
-      "entities": ["site_visa_evidence", "epc_project"]
+      "roles": [
+        "project_manager",
+        "cost_engineer",
+        "finance_director",
+        "subcontractor_rep"
+      ],
+      "entities": [
+        "site_visa_evidence",
+        "epc_project"
+      ]
     },
     {
       "moduleId": "doc-invoice-reconciliation",
@@ -639,15 +1579,40 @@
       "primaryEntity": "invoice_reconciliation",
       "mutationScope": "manage_document",
       "templateCapability": "scenario-kanban",
-      "roles": ["project_manager", "cost_engineer", "finance_director", "subcontractor_rep"],
-      "entities": ["invoice_reconciliation", "progress_payment", "subcontract_ledger"]
+      "roles": [
+        "project_manager",
+        "cost_engineer",
+        "finance_director",
+        "subcontractor_rep"
+      ],
+      "entities": [
+        "invoice_reconciliation",
+        "progress_payment",
+        "subcontract_ledger"
+      ]
     }
   ],
   "mobileBottomTabs": [
-    { "id": "tab-workbench", "label": "工作台", "route": "/" },
-    { "id": "tab-inbox", "label": "待办", "route": "/inbox" },
-    { "id": "tab-notifications", "label": "消息", "route": "/notifications" },
-    { "id": "tab-profile", "label": "我的", "route": "/profile" }
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
   ],
   "mobileBindings": [
     {
@@ -656,8 +1621,17 @@
       "scenario": "workbench",
       "route": "/",
       "templateCapability": "app-launcher",
-      "roles": ["project_manager", "cost_engineer", "finance_director", "subcontractor_rep"],
-      "entities": ["epc_project", "progress_payment", "contract_change_order"]
+      "roles": [
+        "project_manager",
+        "cost_engineer",
+        "finance_director",
+        "subcontractor_rep"
+      ],
+      "entities": [
+        "epc_project",
+        "progress_payment",
+        "contract_change_order"
+      ]
     },
     {
       "moduleId": "m-inbox",
@@ -665,8 +1639,17 @@
       "scenario": "todo-inbox",
       "route": "/inbox",
       "templateCapability": "todo-task-list",
-      "roles": ["project_manager", "cost_engineer", "finance_director"],
-      "entities": ["progress_payment", "contract_change_order", "site_visa_evidence", "invoice_reconciliation"]
+      "roles": [
+        "project_manager",
+        "cost_engineer",
+        "finance_director"
+      ],
+      "entities": [
+        "progress_payment",
+        "contract_change_order",
+        "site_visa_evidence",
+        "invoice_reconciliation"
+      ]
     },
     {
       "moduleId": "m-notifications",
@@ -674,8 +1657,17 @@
       "scenario": "notifications",
       "route": "/notifications",
       "templateCapability": "notification-center",
-      "roles": ["project_manager", "cost_engineer", "finance_director", "subcontractor_rep"],
-      "entities": ["progress_payment", "contract_change_order", "invoice_reconciliation"]
+      "roles": [
+        "project_manager",
+        "cost_engineer",
+        "finance_director",
+        "subcontractor_rep"
+      ],
+      "entities": [
+        "progress_payment",
+        "contract_change_order",
+        "invoice_reconciliation"
+      ]
     },
     {
       "moduleId": "m-profile",
@@ -683,8 +1675,15 @@
       "scenario": "profile",
       "route": "/profile",
       "templateCapability": "profile-center",
-      "roles": ["project_manager", "cost_engineer", "finance_director", "subcontractor_rep"],
-      "entities": ["epc_project"]
+      "roles": [
+        "project_manager",
+        "cost_engineer",
+        "finance_director",
+        "subcontractor_rep"
+      ],
+      "entities": [
+        "epc_project"
+      ]
     },
     {
       "moduleId": "m-progress-payment-new",
@@ -692,8 +1691,14 @@
       "scenario": "create-progress-payment",
       "route": "/progress-payments/new",
       "templateCapability": "line-item-subtable-form",
-      "roles": ["subcontractor_rep", "project_manager"],
-      "entities": ["progress_payment", "subcontract_ledger"]
+      "roles": [
+        "subcontractor_rep",
+        "project_manager"
+      ],
+      "entities": [
+        "progress_payment",
+        "subcontract_ledger"
+      ]
     },
     {
       "moduleId": "m-contract-change-new",
@@ -701,8 +1706,14 @@
       "scenario": "create-contract-change",
       "route": "/contract-changes/new",
       "templateCapability": "basic-entry-form",
-      "roles": ["project_manager", "subcontractor_rep"],
-      "entities": ["contract_change_order", "subcontract_ledger"]
+      "roles": [
+        "project_manager",
+        "subcontractor_rep"
+      ],
+      "entities": [
+        "contract_change_order",
+        "subcontract_ledger"
+      ]
     },
     {
       "moduleId": "m-site-visa-capture",
@@ -710,8 +1721,15 @@
       "scenario": "capture-site-visa",
       "route": "/site-visas/capture",
       "templateCapability": "photo-evidence",
-      "roles": ["subcontractor_rep", "project_manager", "cost_engineer"],
-      "entities": ["site_visa_evidence", "epc_project"]
+      "roles": [
+        "subcontractor_rep",
+        "project_manager",
+        "cost_engineer"
+      ],
+      "entities": [
+        "site_visa_evidence",
+        "epc_project"
+      ]
     },
     {
       "moduleId": "m-approval-decision",
@@ -719,54 +1737,137 @@
       "scenario": "approve-epc-document",
       "route": "/approvals/action",
       "templateCapability": "approval-decision",
-      "roles": ["project_manager", "cost_engineer", "finance_director"],
-      "entities": ["progress_payment", "contract_change_order", "invoice_reconciliation"]
-    },
-    {
-          "route": "/invoices",
-          "title": "发票核验",
-          "templateCapability": "list-filter-view",
-          "roles": [
-                "project_manager",
-                "cost_engineer",
-                "finance_director",
-                "subcontractor_rep"
-          ],
-          "entities": [
-                "invoice_reconciliation"
-          ]
-    },
-    {
-          "route": "/master/epc-projects",
-          "title": "项目台账",
-          "templateCapability": "list-filter-view",
-          "roles": [
-                "project_manager",
-                "cost_engineer",
-                "finance_director",
-                "subcontractor_rep"
-          ],
-          "entities": [
-                "epc_project"
-          ]
+      "roles": [
+        "project_manager",
+        "cost_engineer",
+        "finance_director"
+      ],
+      "entities": [
+        "progress_payment",
+        "contract_change_order",
+        "invoice_reconciliation"
+      ]
     }
   ],
   "mobileWorkbenchTiles": [
-    { "tileId": "tile-progress-payment", "label": "进度请款", "group": "请款变更", "roles": ["subcontractor_rep", "project_manager", "cost_engineer", "finance_director"], "dutyType": "create_document", "targetRoute": "/progress-payments/new", "targetEntity": "progress_payment" },
-    { "tileId": "tile-contract-change", "label": "合同变更", "group": "请款变更", "roles": ["subcontractor_rep", "project_manager", "cost_engineer", "finance_director"], "dutyType": "create_document", "targetRoute": "/contract-changes/new", "targetEntity": "contract_change_order" },
-    { "tileId": "tile-site-visa", "label": "现场签证", "group": "现场取证", "roles": ["subcontractor_rep", "project_manager", "cost_engineer"], "dutyType": "scan_execute", "targetRoute": "/site-visas/capture", "targetEntity": "site_visa_evidence" },
-    { "tileId": "tile-invoice-verify", "label": "发票核验", "group": "财务结算", "roles": ["cost_engineer", "finance_director", "subcontractor_rep"], "dutyType": "query_insight", "targetRoute": "/invoices", "targetEntity": "invoice_reconciliation" },
-    { "tileId": "tile-approval-center", "label": "审批中心", "group": "审批协同", "roles": ["project_manager", "cost_engineer", "finance_director"], "dutyType": "approve", "targetRoute": "/approvals/action", "targetEntity": "progress_payment" },
-    { "tileId": "tile-project-ledger", "label": "项目台账", "group": "审批协同", "roles": ["project_manager", "cost_engineer", "finance_director", "subcontractor_rep"], "dutyType": "query_insight", "targetRoute": "/master/epc-projects", "targetEntity": "epc_project" }
+    {
+      "tileId": "tile-progress-payment",
+      "label": "进度请款",
+      "group": "请款变更",
+      "roles": [
+        "subcontractor_rep",
+        "project_manager",
+        "cost_engineer",
+        "finance_director"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/progress-payments/new",
+      "targetEntity": "progress_payment"
+    },
+    {
+      "tileId": "tile-contract-change",
+      "label": "合同变更",
+      "group": "请款变更",
+      "roles": [
+        "subcontractor_rep",
+        "project_manager",
+        "cost_engineer",
+        "finance_director"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/contract-changes/new",
+      "targetEntity": "contract_change_order"
+    },
+    {
+      "tileId": "tile-site-visa",
+      "label": "现场签证",
+      "group": "现场取证",
+      "roles": [
+        "subcontractor_rep",
+        "project_manager",
+        "cost_engineer"
+      ],
+      "dutyType": "scan_execute",
+      "targetRoute": "/site-visas/capture",
+      "targetEntity": "site_visa_evidence"
+    },
+    {
+      "tileId": "tile-invoice-verify",
+      "label": "发票核验",
+      "group": "财务结算",
+      "roles": [
+        "cost_engineer",
+        "finance_director",
+        "subcontractor_rep"
+      ],
+      "dutyType": "query_insight",
+      "targetRoute": "/inbox",
+      "targetEntity": "invoice_reconciliation"
+    },
+    {
+      "tileId": "tile-approval-center",
+      "label": "审批中心",
+      "group": "审批协同",
+      "roles": [
+        "project_manager",
+        "cost_engineer",
+        "finance_director"
+      ],
+      "dutyType": "approve",
+      "targetRoute": "/approvals/action",
+      "targetEntity": "progress_payment"
+    },
+    {
+      "tileId": "tile-project-ledger",
+      "label": "项目台账",
+      "group": "审批协同",
+      "roles": [
+        "project_manager",
+        "cost_engineer",
+        "finance_director",
+        "subcontractor_rep"
+      ],
+      "dutyType": "query_insight",
+      "targetRoute": "/",
+      "targetEntity": "epc_project"
+    }
   ],
   "mockRelations": [
-    { "from": "epc_project", "to": "subcontract_ledger", "type": "1:N" },
-    { "from": "epc_project", "to": "milestone_schedule", "type": "1:N" },
-    { "from": "milestone_schedule", "to": "milestone_schedule", "type": "tree" },
-    { "from": "subcontract_ledger", "to": "progress_payment", "type": "1:N" },
-    { "from": "subcontract_ledger", "to": "contract_change_order", "type": "1:N" },
-    { "from": "epc_project", "to": "site_visa_evidence", "type": "1:N" },
-    { "from": "progress_payment", "to": "invoice_reconciliation", "type": "1:N" }
+    {
+      "from": "epc_project",
+      "to": "subcontract_ledger",
+      "type": "1:N"
+    },
+    {
+      "from": "epc_project",
+      "to": "milestone_schedule",
+      "type": "1:N"
+    },
+    {
+      "from": "milestone_schedule",
+      "to": "milestone_schedule",
+      "type": "tree"
+    },
+    {
+      "from": "subcontract_ledger",
+      "to": "progress_payment",
+      "type": "1:N"
+    },
+    {
+      "from": "subcontract_ledger",
+      "to": "contract_change_order",
+      "type": "1:N"
+    },
+    {
+      "from": "epc_project",
+      "to": "site_visa_evidence",
+      "type": "1:N"
+    },
+    {
+      "from": "progress_payment",
+      "to": "invoice_reconciliation",
+      "type": "1:N"
+    }
   ],
   "orchestrations": [
     {
@@ -799,20 +1900,68 @@
       "id": "DS-EPC-01",
       "name": "分包进度款多级审批与发票核验付款闭环",
       "steps": [
-        { "stepId": "DS01-S1", "role": "subcontractor_rep", "surface": "H5", "action": "申报华东智能制造产业园一期总包项目桩基工程进度款并上传影像证据", "statePreset": "progress_payment.status = pending_cost_audit" },
-        { "stepId": "DS01-S2", "role": "cost_engineer", "surface": "PC", "action": "核减工程量并填写造价审定金额后流转财务总监审批", "statePreset": "progress_payment.status = pending_finance_approval" },
-        { "stepId": "DS01-S3", "role": "finance_director", "surface": "PC", "action": "在审批中心通过进度款终审并触发发票核验单生成", "statePreset": "progress_payment.status = approved" },
-        { "stepId": "DS01-S4", "role": "finance_director", "surface": "PC", "action": "在发票核验看板确认增值税发票并完成付款归档", "statePreset": "invoice_reconciliation.status = paid" }
+        {
+          "stepId": "DS01-S1",
+          "role": "subcontractor_rep",
+          "surface": "H5",
+          "action": "申报华东智能制造产业园一期总包项目桩基工程进度款并上传影像证据",
+          "statePreset": "progress_payment.status = pending_cost_audit"
+        },
+        {
+          "stepId": "DS01-S2",
+          "role": "cost_engineer",
+          "surface": "PC",
+          "action": "核减工程量并填写造价审定金额后流转财务总监审批",
+          "statePreset": "progress_payment.status = pending_finance_approval"
+        },
+        {
+          "stepId": "DS01-S3",
+          "role": "finance_director",
+          "surface": "PC",
+          "action": "在审批中心通过进度款终审并触发发票核验单生成",
+          "statePreset": "progress_payment.status = approved"
+        },
+        {
+          "stepId": "DS01-S4",
+          "role": "finance_director",
+          "surface": "PC",
+          "action": "在发票核验看板确认增值税发票并完成付款归档",
+          "statePreset": "invoice_reconciliation.status = paid"
+        }
       ]
     },
     {
       "id": "DS-EPC-02",
       "name": "现场签证拍照取证与合同变更审批闭环",
       "steps": [
-        { "stepId": "DS02-S1", "role": "subcontractor_rep", "surface": "H5", "action": "提交主体钢结构吊装现场水印照片并上报签证取证单", "statePreset": "site_visa_evidence.status = submitted" },
-        { "stepId": "DS02-S2", "role": "project_manager", "surface": "H5", "action": "现场核实签证工程量并确认通过归档", "statePreset": "site_visa_evidence.status = verified" },
-        { "stepId": "DS02-S3", "role": "project_manager", "surface": "PC", "action": "发起合同变更签证单并提交造价工程师复核", "statePreset": "contract_change_order.status = pending_review" },
-        { "stepId": "DS02-S4", "role": "finance_director", "surface": "PC", "action": "完成总监审批并由项目经理归档关闭变更单", "statePreset": "contract_change_order.status = closed" }
+        {
+          "stepId": "DS02-S1",
+          "role": "subcontractor_rep",
+          "surface": "H5",
+          "action": "提交主体钢结构吊装现场水印照片并上报签证取证单",
+          "statePreset": "site_visa_evidence.status = submitted"
+        },
+        {
+          "stepId": "DS02-S2",
+          "role": "project_manager",
+          "surface": "H5",
+          "action": "现场核实签证工程量并确认通过归档",
+          "statePreset": "site_visa_evidence.status = verified"
+        },
+        {
+          "stepId": "DS02-S3",
+          "role": "project_manager",
+          "surface": "PC",
+          "action": "发起合同变更签证单并提交造价工程师复核",
+          "statePreset": "contract_change_order.status = pending_review"
+        },
+        {
+          "stepId": "DS02-S4",
+          "role": "finance_director",
+          "surface": "PC",
+          "action": "完成总监审批并由项目经理归档关闭变更单",
+          "statePreset": "contract_change_order.status = closed"
+        }
       ]
     }
   ],
@@ -820,33 +1969,56 @@
     {
       "id": "AC-EPC-01",
       "summary": "分包商代表仅可起草与提交进度款申请，无权执行造价初审与财务审批",
-      "roles": ["subcontractor_rep"],
+      "roles": [
+        "subcontractor_rep"
+      ],
       "expected": "progress_payment 仅允许 draft 流转至 pending_cost_audit，不可执行 pass_cost_audit 或 approve_payment"
     },
     {
       "id": "AC-EPC-02",
       "summary": "进度款审批必须严格经过造价工程师与财务总监两级流转",
-      "roles": ["cost_engineer", "finance_director"],
+      "roles": [
+        "cost_engineer",
+        "finance_director"
+      ],
       "expected": "progress_payment 满足 draft 至 pending_cost_audit 至 pending_finance_approval 至 approved 至 paid"
     },
     {
       "id": "AC-EPC-03",
       "summary": "进度款申请与现场签证取证单均强制要求至少1份照片或附件证据",
-      "roles": ["subcontractor_rep", "project_manager"],
+      "roles": [
+        "subcontractor_rep",
+        "project_manager"
+      ],
       "expected": "siteProgressPhotos 与 evidencePhotos 均为必填附件"
     },
     {
       "id": "AC-EPC-04",
       "summary": "发票核验单支持按状态泳道流转并在存在争议时终止付款",
-      "roles": ["cost_engineer", "finance_director"],
+      "roles": [
+        "cost_engineer",
+        "finance_director"
+      ],
       "expected": "invoice_reconciliation 满足 pending_verify 至 verified 至 paid 或 disputed"
     }
   ],
   "businessRules": [
-    { "id": "BR-EPC-01", "rule": "本系统为工程总包OA与BPM审批域，严禁出现无关行业术语或会计凭证核算内容。" },
-    { "id": "BR-EPC-02", "rule": "工程进度款单本期请款金额必须大于0，且造价审定金额不得超过请款金额。" },
-    { "id": "BR-EPC-03", "rule": "现场签证取证单提交前必须上传至少1张现场水印照片。" },
-    { "id": "BR-EPC-04", "rule": "合同变更签证与进度款终审严格隔离申报人与审批人权限。" }
+    {
+      "id": "BR-EPC-01",
+      "rule": "本系统为工程总包OA与BPM审批域，严禁出现无关行业术语或会计凭证核算内容。"
+    },
+    {
+      "id": "BR-EPC-02",
+      "rule": "工程进度款单本期请款金额必须大于0，且造价审定金额不得超过请款金额。"
+    },
+    {
+      "id": "BR-EPC-03",
+      "rule": "现场签证取证单提交前必须上传至少1张现场水印照片。"
+    },
+    {
+      "id": "BR-EPC-04",
+      "rule": "合同变更签证与进度款终审严格隔离申报人与审批人权限。"
+    }
   ],
   "terminology": {
     "epc_project": "工程项目主档",
