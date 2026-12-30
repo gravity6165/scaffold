@@ -11,10 +11,12 @@ import {
 export { detectRuntimeCrashMarkers, evaluateCreateFormOpen, evaluateDetailViewOpen };
 import {
   H5_STANDARD_ADMIN_ROUTES,
+  buildViewportOverflowProbeExpression,
   checkCalendarDistribution,
   checkPendingApprovalCount,
   checkRouteNotFallback,
   checkSeedInvariants,
+  checkViewportOverflow,
   detectInstanceDomain,
   discoverH5RoutesFromBundle,
   discoverStaticHtmlRoutes,
@@ -22,6 +24,7 @@ import {
   normalizeFingerprint,
   parseSeedFile,
 } from './lib/instance-domain-checks.mjs';
+export { checkViewportOverflow };
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(SCRIPT_PATH), '..');
@@ -482,7 +485,7 @@ function runDomainChecks(instanceDir, record) {
       const invErrors = checkSeedInvariants(data, domainKind);
       record(`seed_invariants:${label}`, invErrors.length === 0, invErrors.slice(0, 5).join(' | '));
       const pending = checkPendingApprovalCount(data);
-      record(`seed_pending_approvals_present:${label}`, pending >= 0, `pending=${pending}`);
+      record(`seed_pending_approvals_present:${label}`, pending > 0, `pending=${pending}`);
     } catch (err) {
       record(`seed_json_valid:${label}`, false, err.message);
     }
@@ -597,6 +600,8 @@ async function runEvaluation(args) {
       await cli.screenshot(homeShot);
       screenshots.push(homeShot);
       record('home_snapshot_non_empty', homeText.length > 50, `chars=${homeText.length}`);
+      const probeVp = async (name) => { try { const ov = checkViewportOverflow(parseEvalJson(await cli.eval(buildViewportOverflowProbeExpression()))); record(name, ov.ok, `overflow=${ov.docOverflow}px issues=${ov.issues.join(',') || 'none'}`); } catch (err) { record(name, false, err.message); } };
+      await probeVp('pc_viewport_no_overflow');
 
       const staticRoutes = pcOutDir && fs.existsSync(pcOutDir) ? discoverStaticHtmlRoutes(pcOutDir) : [];
       const navLinks = homeSnap.refs.links.filter((l) => l.url && l.url.startsWith('/') && l.url !== '/');
@@ -833,6 +838,7 @@ async function runEvaluation(args) {
         const h5Shot = path.join(outDir, `${args.label}-05-h5-home.png`);
         await cli.screenshot(h5Shot);
         screenshots.push(h5Shot);
+        await probeVp('h5_viewport_no_overflow');
 
         let h5HeaderInfo = { headerTitle: '', headerOverflow: false, headerWrapped: false, workbenchText: '' };
         try {
@@ -1649,6 +1655,14 @@ function runSelfTest(args) {
     name: 'GREEN runtime crash oracle accepts healthy create form and detail view snapshots',
     ok: formGoodCheck.ok && detailGoodCheck.ok,
   });
+  const qtyBad = checkSeedInvariants({ wave: [{ status: '待拣货', totalPlannedQty: 1, totalPickedQty: 11 }, { status: '拣货中', plannedQty: 5, actualQty: 8 }] }, 'wms');
+  const ovBad = checkViewportOverflow({ scrollWidth: 420, clientWidth: 390, innerWidth: 390, clippedElements: [{ selector: '[data-testid="h5-reset-demo-data"]', label: '重置数据', right: 418, innerWidth: 390 }] });
+  cases.push(
+    { name: 'RED seed invariant catches totalPickedQty>totalPlannedQty and actualQty>plannedQty', ok: qtyBad.some((e) => e.includes('totalPickedQty(11)>totalPlannedQty(1)')) && qtyBad.some((e) => e.includes('actualQty(8)>plannedQty(5)')) },
+    { name: 'GREEN seed invariant passes totalPickedQty<=totalPlannedQty', ok: checkSeedInvariants({ wave: [{ status: '待拣货', totalPlannedQty: 10, totalPickedQty: 8 }, { status: '已完成', plannedQty: 5, actualQty: 5 }] }, 'wms').length === 0 },
+    { name: 'RED viewport overflow catches docOverflow and clipped reset button', ok: !ovBad.ok && ovBad.issues.includes('viewport_horizontal_overflow:30px') && ovBad.issues.some((i) => i.startsWith('element_right_edge_clipped:[data-testid="h5-reset-demo-data"]:重置数据:418>390')) },
+    { name: 'GREEN viewport overflow passes clean viewport', ok: checkViewportOverflow({ scrollWidth: 390, clientWidth: 390, innerWidth: 390, clippedElements: [] }).ok === true },
+  );
 
   let failed = 0;
   for (const c of cases) {

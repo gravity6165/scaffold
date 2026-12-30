@@ -75,6 +75,20 @@ export function checkSeedInvariants(seedObj, domainKind = 'general', options = {
       if (typeof r.refundAmount === 'number' && salesVal !== null && r.refundAmount > salesVal) {
         errors.push(`refund_violation:${entityId}[${i}]:refundAmount(${r.refundAmount})>${salesKey}(${salesVal})`);
       }
+      const qtyPairs = [
+        ['totalPickedQty', 'totalPlannedQty'],
+        ['totalActualQty', 'totalPlannedQty'],
+        ['totalCompletedQty', 'totalPlannedQty'],
+        ['actualQty', 'plannedQty'],
+        ['pickedQty', 'plannedQty'],
+        ['actualPickedQty', 'plannedQty'],
+        ['completedQty', 'plannedQty'],
+      ];
+      for (const [actualKey, plannedKey] of qtyPairs) {
+        if (typeof r[actualKey] === 'number' && typeof r[plannedKey] === 'number' && r[actualKey] > r[plannedKey]) {
+          errors.push(`qty_invariant_violation:${entityId}[${i}]:${actualKey}(${r[actualKey]})>${plannedKey}(${r[plannedKey]})`);
+        }
+      }
       if (typeof r.skuName === 'string' && typeof r.uom === 'string') {
         if (/(?:1L|500ml)/i.test(r.skuName) && ['千克', '克', '袋'].includes(r.uom)) {
           errors.push(`uom_violation:${entityId}[${i}]:${r.skuName}->${r.uom}`);
@@ -180,6 +194,66 @@ export function checkRouteNotFallback(route, homeFingerprint, routeFingerprint) 
   if (!route || route === '/' || route === '/index.html') return true;
   if (!homeFingerprint || !routeFingerprint) return true;
   return normalizeFingerprint(routeFingerprint) !== normalizeFingerprint(homeFingerprint);
+}
+
+export function checkViewportOverflow(metrics) {
+  const issues = [];
+  if (!metrics || typeof metrics !== 'object') {
+    return { ok: false, docOverflow: 0, issues: ['viewport_metrics_missing'] };
+  }
+  const scrollWidth = Number(metrics.scrollWidth || 0);
+  const clientWidth = Number(metrics.clientWidth || 0);
+  const innerWidth = Number(metrics.innerWidth || clientWidth || 0);
+  const docOverflow = scrollWidth - clientWidth;
+  if (docOverflow > 1) {
+    issues.push(`viewport_horizontal_overflow:${Math.round(docOverflow)}px`);
+  }
+  const clipped = Array.isArray(metrics.clippedElements) ? metrics.clippedElements : [];
+  for (const el of clipped) {
+    const right = Number(el?.right || 0);
+    const limit = Number(el?.innerWidth || innerWidth || 0);
+    if (right > limit + 1) {
+      const sel = String(el?.selector || 'element');
+      const label = String(el?.label || '').trim();
+      issues.push(`element_right_edge_clipped:${sel}:${label || 'unnamed'}:${Math.round(right)}>${Math.round(limit)}`);
+    }
+  }
+  return { ok: issues.length === 0, docOverflow, issues };
+}
+
+export function buildViewportOverflowProbeExpression() {
+  const fn = () => {
+    const scrollWidth = document.documentElement.scrollWidth;
+    const clientWidth = document.documentElement.clientWidth;
+    const innerWidth = window.innerWidth;
+    const selectors = [
+      '[data-testid="device-toolbar"]',
+      '[data-testid="h5-reset-demo-data"]',
+      '[data-testid="device-toolbar"] button',
+      'header button',
+      'button[type="submit"]',
+      'button[data-variant="primary"]',
+      'button'
+    ];
+    const seen = new Set();
+    const clippedElements = [];
+    for (const sel of selectors) {
+      for (const el of Array.from(document.querySelectorAll(sel))) {
+        if (seen.has(el)) continue;
+        seen.add(el);
+        const style = window.getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) continue;
+        if (rect.right > innerWidth + 1) {
+          const label = (el.getAttribute('data-testid') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 32);
+          clippedElements.push({ selector: sel, label, right: rect.right, innerWidth });
+        }
+      }
+    }
+    return JSON.stringify({ scrollWidth, clientWidth, innerWidth, clippedElements: clippedElements.slice(0, 10) });
+  };
+  return fn.toString();
 }
 
 export function discoverStaticHtmlRoutes(outDir) {
