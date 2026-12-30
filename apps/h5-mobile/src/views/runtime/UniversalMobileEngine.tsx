@@ -35,8 +35,14 @@ import {
 import { MobileBottomSheet } from '../../components/mobile/overlays/MobileBottomSheet';
 import { DevicePreview } from '../../device';
 import { useH5Store, type ApprovalItem } from '../../store/h5Store';
+import { DetailView } from '../DetailView';
+import { InboxView } from '../InboxView';
 import { evaluateCondition, type ConditionExpr } from './evaluateCondition';
 import { formatH5FieldValue, resolveH5FieldLabel } from './fieldDisplayHelpers';
+import {
+  adaptBlueprintRecordToDetailProps,
+  adaptBlueprintStoreToInboxEntries
+} from './h5TemplateAdapters';
 import {
   buildH5Path,
   parseH5Location,
@@ -2973,141 +2979,6 @@ function BlueprintApprovalScreen({
   );
 }
 
-function BlueprintDetailScreen({
-  store,
-  entity,
-  record,
-  statusEnums,
-  entityFieldLabels,
-  onBack,
-  onOpenApproval
-}: {
-  store: BlueprintRuntimeStore;
-  entity: BlueprintEntitySchema;
-  record: BlueprintRecord;
-  statusEnums?: Readonly<Record<string, unknown>>;
-  entityFieldLabels?: Readonly<Record<string, string>>;
-  onBack: () => void;
-  onOpenApproval: () => void;
-}) {
-  const entityKey = String(entity.key ?? entity.id ?? '');
-  const subTables = Array.isArray(entity.subTables) ? entity.subTables : [];
-  const isPending = store
-    .listPendingApprovals()
-    .some((item) => item.entityKey === entityKey && item.record.id === record.id);
-  const declaredFields = Array.isArray(entity.fields) ? entity.fields : [];
-  const declaredFieldKeys = new Set(
-    declaredFields
-      .map((field) => (typeof field === 'string' ? field : field.name))
-      .filter(Boolean)
-  );
-  const hasDeclaredFields = declaredFieldKeys.size > 0;
-  const syntheticMetaKeys = new Set(['parentId', 'level', 'path']);
-  const subTableKeys = new Set(subTables.map((sub) => sub.id).filter(Boolean));
-  const displayEntries = Object.entries(record).filter(([key]) => {
-    if (key === 'versionHistory' || key === 'attachments' || subTableKeys.has(key)) {
-      return false;
-    }
-    if (hasDeclaredFields && syntheticMetaKeys.has(key) && !declaredFieldKeys.has(key)) {
-      return false;
-    }
-    return true;
-  });
-
-  return (
-    <div data-testid="blueprint-detail-screen" data-template-id="TPL-13" data-template-mode="detail" className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
-      <MobileNavBar title={`${entity.label ?? entityKey}详情`} onBack={onBack} className="shrink-0" />
-
-      <main className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-3 py-3">
-        <div className="space-y-3">
-          <section className="rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0 flex-1">
-                <div className="text-[14px] font-semibold text-[var(--m-text-primary)]">
-                  {getRecordTitle(record, entity.label ?? entityKey)}
-                </div>
-                <div className="mt-0.5 text-[11px] tabular-nums text-[var(--m-text-secondary)]">
-                  {record.id}
-                </div>
-              </div>
-              {(() => {
-                const st = readRecordStatus(record);
-                const lbl = resolveStatusLabel(st, statusEnums, entityKey);
-                if (!lbl) return null;
-                return (
-                  <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(st))}>
-                    {lbl}
-                  </span>
-                );
-              })()}
-            </div>
-
-            <div className="mt-3 divide-y divide-[var(--m-divider)] border-t border-[var(--m-divider)]">
-              {displayEntries.map(([key, val]) => (
-                <div key={key} className="flex items-start justify-between gap-3 py-2 text-[12px]">
-                  <span className="shrink-0 text-[var(--m-text-secondary)]">{resolveFieldLabel(key, entity, entityFieldLabels)}</span>
-                  <span className="min-w-0 break-all text-right text-[var(--m-text-primary)]">
-                    {formatFieldValue(val, key, statusEnums, entityKey)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {subTables.map((sub) => {
-            const rows = Array.isArray(record[sub.id]) ? (record[sub.id] as Record<string, unknown>[]) : [];
-            return (
-              <section
-                key={sub.id}
-                className="rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-3"
-              >
-                <div className="mb-2 flex items-center justify-between text-[13px] font-semibold text-[var(--m-text-primary)]">
-                  <span>{sub.label || sub.name || sub.id}</span>
-                  <span className="text-[11px] font-normal text-[var(--m-text-secondary)]">
-                    {rows.length} 条
-                  </span>
-                </div>
-                {rows.length === 0 ? (
-                  <div className="text-[12px] text-[var(--m-text-secondary)]">暂无明细行</div>
-                ) : (
-                  <div className="space-y-2">
-                    {rows.map((row, idx) => (
-                      <div
-                        key={String(row.id ?? idx)}
-                        className="rounded-md bg-[var(--m-surface-inset)] px-2.5 py-2 text-[12px] text-[var(--m-text-primary)]"
-                      >
-                        {Object.entries(row)
-                          .slice(0, 4)
-                          .map(([k, v]) => `${resolveFieldLabel(k, entity, entityFieldLabels, sub.fields)}: ${formatFieldValue(v, k, statusEnums, entityKey)}`)
-                          .join(' / ')}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            );
-          })}
-        </div>
-      </main>
-
-      {isPending ? (
-        <footer className="safe-pb shrink-0 border-t border-[var(--m-border-subtle)] bg-[var(--m-chrome-bg)] px-3 py-2.5">
-          <MobileButton
-            tone="primary"
-            size="large"
-            block
-            data-testid="detail-open-approval-btn"
-            onClick={onOpenApproval}
-            className="h-11 rounded-lg text-[14px] font-semibold"
-          >
-            前往审批签批
-          </MobileButton>
-        </footer>
-      ) : null}
-    </div>
-  );
-}
-
 
 
 function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }) {
@@ -3561,6 +3432,37 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
         </div>
       );
     }
+    if (l2View.kind === 'approval-action') {
+      const target = pendingApprovals[0] ?? store.listPendingApprovals()[0];
+      if (!target) {
+        return renderL1();
+      }
+      const approvalEntity = resolveEntity(entities, target.entityKey);
+      return (
+        <BlueprintApprovalScreen
+          store={store}
+          entity={approvalEntity}
+          record={target.record}
+          statusEnums={bundle.statusEnums}
+          entityFieldLabels={bundle.entityFieldLabels?.[target.entityKey]}
+          onBack={() => {
+            setL2View(null);
+            setActiveTab('todo');
+          }}
+          onOpenDetail={() =>
+            setL2View({
+              kind: 'entity-detail',
+              entityKey: target.entityKey,
+              recordId: target.record.id
+            })
+          }
+          onDone={() => {
+            setL2View(null);
+            setActiveTab('todo');
+          }}
+        />
+      );
+    }
     const entity = resolveEntity(entities, l2View.entityKey);
     const l2TemplateId =
       l2View.kind === 'entity-list'
@@ -3633,15 +3535,32 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
       );
     }
 
+    const adaptedDetail = adaptBlueprintRecordToDetailProps({
+      store,
+      entity,
+      record,
+      resolveStatus: (st) => resolveStatusLabel(st, bundle.statusEnums, l2View.entityKey),
+      entityFieldLabels: bundle.entityFieldLabels?.[l2View.entityKey],
+      activeRoleLabel: activeRoleObj.label
+    });
     return (
-      <BlueprintDetailScreen
-        store={store}
-        entity={entity}
-        record={record}
-        statusEnums={bundle.statusEnums}
-        entityFieldLabels={bundle.entityFieldLabels?.[l2View.entityKey]}
+      <DetailView
+        item={adaptedDetail.item}
+        title={adaptedDetail.title}
+        rows={adaptedDetail.rows}
+        subTables={adaptedDetail.subTables}
+        attachments={adaptedDetail.attachments}
+        showActions={adaptedDetail.isPending}
+        dataTestId="blueprint-detail-screen"
         onBack={() => setL2View({ kind: 'entity-list', entityKey: l2View.entityKey, initialTab: 'history' })}
-        onOpenApproval={() =>
+        onApprove={() =>
+          setL2View({
+            kind: 'approval',
+            entityKey: l2View.entityKey,
+            recordId: record.id
+          })
+        }
+        onRequestReject={() =>
           setL2View({
             kind: 'approval',
             entityKey: l2View.entityKey,
@@ -3725,98 +3644,29 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
     }
 
     if (l1Mode === 'todo') {
+      const inboxEntries = adaptBlueprintStoreToInboxEntries({
+        store,
+        entityLabels: bundle.entityLabels,
+        entities,
+        activeRoleLabel: activeRoleObj.label
+      });
+      const entryById = new Map(inboxEntries.map((entry) => [entry.item.id, entry]));
+      const openInboxEntry = (clicked: ApprovalItem) => {
+        const matched = entryById.get(clicked.id);
+        if (!matched) return;
+        setL2View({
+          kind: matched.canApprove ? 'approval' : 'entity-detail',
+          entityKey: matched.entityKey,
+          recordId: matched.recordId
+        });
+      };
       return (
-        <div data-testid="h5-inbox-workspace" data-template-id={l1TemplateId} data-template-mode={l1Mode} className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
-          <MobileNavBar title="待办" className="shrink-0" />
-          <main data-testid="h5-inbox-list" className="scrollbar-none min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-3">
-            {pendingApprovals.length === 0 ? (
-              <div className="flex min-h-full flex-col items-center justify-center pb-14">
-                <MobileEmpty
-                  fullPage={true}
-                  status="empty"
-                  className="bg-transparent"
-                  icon={
-                    <svg viewBox="0 0 64 64" className="h-14 w-14" fill="none" aria-hidden="true">
-                      <rect x="12" y="10" width="32" height="40" rx="5" fill="#F0FDF4" stroke="#94A3B8" strokeWidth="2" />
-                      <rect x="21" y="7" width="14" height="6" rx="2" fill="#FFFFFF" stroke="#94A3B8" strokeWidth="2" />
-                      <line x1="20" y1="22" x2="36" y2="22" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
-                      <line x1="20" y1="30" x2="32" y2="30" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
-                      <line x1="20" y1="38" x2="28" y2="38" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
-                      <circle cx="44" cy="40" r="11" fill="#DCFCE7" stroke="var(--h5-success)" strokeWidth="2" />
-                      <path d="M39.5 40.5l3 3 6-6.5" stroke="var(--h5-success)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  }
-                  title="暂无待办审批"
-                  description="所有待审批单据已处理完成"
-                />
-              </div>
-            ) : (
-              pendingApprovals.map((item: PendingApprovalItem) => {
-                const resolvedEntityLabel =
-                  bundle.entityLabels?.[item.entityKey] || item.entityLabel || item.entityKey;
-                return (
-                <article
-                  key={`${item.entityKey}-${item.record.id}`}
-                  role="button"
-                  tabIndex={0}
-                  data-testid={`blueprint-approval-${item.entityKey}-${item.record.id}`}
-                  onClick={() =>
-                    setL2View({
-                      kind: 'approval',
-                      entityKey: item.entityKey,
-                      recordId: item.record.id
-                    })
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setL2View({
-                        kind: 'approval',
-                        entityKey: item.entityKey,
-                        recordId: item.record.id
-                      });
-                    }
-                  }}
-                  className="flex cursor-pointer flex-col gap-2 rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3 transition-colors active:bg-[var(--m-surface-inset)]"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[var(--m-text-primary)]">
-                      {getRecordTitle(item.record, resolvedEntityLabel)}
-                    </div>
-                    {(() => {
-                      const st = readRecordStatus(item.record);
-                      const lbl = resolveStatusLabel(st, bundle.statusEnums, item.entityKey);
-                      if (!lbl) return null;
-                      return (
-                        <span className={cn('shrink-0 rounded border px-1.5 py-0.5 text-[11px]', getStatusBadgeClass(st))}>
-                          {lbl}
-                        </span>
-                      );
-                    })()}
-                  </div>
-                  <div className="truncate text-[12px] text-[var(--m-text-secondary)]">
-                    {(() => {
-                      const cardTitle = getRecordTitle(item.record, resolvedEntityLabel);
-                      return cardTitle !== resolvedEntityLabel && cardTitle !== item.record.id
-                        ? `${resolvedEntityLabel} ${item.record.id}`
-                        : resolvedEntityLabel;
-                    })()}
-                  </div>
-                  <div className="flex items-center justify-between border-t border-[var(--m-divider)] pt-2">
-                    <span className="text-[11px] tabular-nums text-[var(--m-text-tertiary)]">
-                      {item.record.updatedAt ?? item.record.createdAt ?? '-'}
-                    </span>
-                    <span className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[var(--brand-primary)]">
-                      <span>审批</span>
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </span>
-                  </div>
-                </article>
-                );
-              })
-            )}
-          </main>
-        </div>
+        <InboxView
+          items={inboxEntries.map((entry) => entry.item)}
+          activeActorName={activeRoleObj.label}
+          onOpenDetail={openInboxEntry}
+          onRequestReject={openInboxEntry}
+        />
       );
     }
 
@@ -4039,36 +3889,6 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
               </section>
             )}
           </div>
-
-          {snapshot.auditLogs.length > 0 ? (
-            <section className="rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3">
-              <div className="mb-2 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-[var(--m-text-primary)]">近期动态</h2>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setActiveTab('messages')}
-                  className="h-auto p-0 text-[12px] text-[var(--brand-primary)] hover:bg-transparent"
-                >
-                  全部
-                </Button>
-              </div>
-              <div className="space-y-2">
-                {snapshot.auditLogs.slice(0, 3).map((log) => (
-                  <div
-                    key={log.id}
-                    className="flex items-center justify-between gap-2 text-[12px]"
-                  >
-                    <span className="min-w-0 flex-1 truncate text-[var(--m-text-primary)]">{log.summary}</span>
-                    <span className="shrink-0 text-[11px] tabular-nums text-[var(--m-text-tertiary)]">
-                      {log.timestamp.slice(5, 10)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          ) : null}
         </main>
       </div>
     );

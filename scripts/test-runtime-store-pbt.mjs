@@ -303,6 +303,7 @@ function runSuite() {
       const fr = h5Routing.parseH5Location(`/${slug}/h5/fault-repair-workorders/evidence`, '', tiles, entities);
       const sa = h5Routing.parseH5Location(`/${slug}/h5/station-asset-nodes/scan`, '', tiles, entities);
       const mp = h5Routing.parseH5Location(`/${slug}/h5/monthly-payroll-batches/new`, '', tiles, entities);
+      const ap = h5Routing.parseH5Location(`/${slug}/h5/approvals/action`, '', tiles, entities);
       return (
         ntf?.tab === 'messages' && ntf?.l2View === null &&
         inbox?.tab === 'todo' && inbox?.l2View === null &&
@@ -311,7 +312,9 @@ function runSuite() {
         sv?.l2View?.kind === 'entity-form' && sv?.l2View?.entityKey === 'site_visa_evidence' &&
         fr?.l2View?.kind === 'entity-form' && fr?.l2View?.entityKey === 'fault_repair_workorder' &&
         sa?.l2View?.kind === 'entity-form' && sa?.l2View?.entityKey === 'station_asset_node' &&
-        mp?.l2View?.kind === 'entity-form' && mp?.l2View?.entityKey === 'monthly_payroll_batch'
+        mp?.l2View?.kind === 'entity-form' && mp?.l2View?.entityKey === 'monthly_payroll_batch' &&
+        ap?.tab === 'todo' && ap?.l2View?.kind === 'approval-action' &&
+        h5Routing.buildH5Path('todo', { kind: 'approval-action' }) === '/approvals/action'
       );
     }), 100);
 

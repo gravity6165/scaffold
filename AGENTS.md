@@ -40,3 +40,5 @@ Adversarial audit blind spots: `docs/adversarial-audit-checklist.md`.
 | Zero untranslated camelCase keys, bare `ID` labels, or `-01` fake enums | `scripts/lib/compose-field-labels.mjs` (`hasCjk` guard) + `scripts/verify-seed-domain-purity.mjs` (kernel + `npm run ci:local`) |
 | Never grow monolith runtime files past ceiling; extract sibling modules | `scripts/verify-monolith-boundaries.mjs` (`npm run verify:kernel` + `npm run ci:local`) |
 | Zero code comments in runtime/script files | `scripts/verify-no-comments.mjs` (`npm run verify:kernel` + `npm run ci:local`) |
+| H5 runtime must mount official `DetailView` (`TPL-13`) and `InboxView` (`TPL-10`) via `h5TemplateAdapters.ts`, never hand-write `BlueprintDetailScreen` or `blueprint-todo-tab` | `apps/h5-mobile/src/views/DetailView.tsx` + `InboxView.tsx` + `h5TemplateAdapters.ts` + `scripts/verify-batch3-h5.mjs` (`npm run verify` + `npm run ci:local`) |
+| Never render `近期动态` / `最近动态` cards outside `TPL-09` Messages tab (banned in workbench & todo) | `scripts/verify-batch3-h5.mjs` (`npm run verify` + `npm run ci:local`) |

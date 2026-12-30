@@ -39,8 +39,8 @@ export function runChecks(source) {
   if (!source.includes('bundle.manifest.shortName') || !source.includes('bundle.manifest.shortTitle')) {
     errors.push('Issue #77 violation: getWorkspaceTitle must prefer manifest.shortName / manifest.shortTitle');
   }
-  if (!source.includes('snapshot.auditLogs.length > 0 ?') || source.includes('当前暂无操作记录')) {
-    errors.push('Issue #77 violation: empty recent activity placeholder must be omitted when auditLogs is empty');
+  if (/近期动态|最近动态|当前暂无操作记录/.test(source)) {
+    errors.push('H5 template purity violation: UniversalMobileEngine must NOT render 近期动态/最近动态 cards outside TPL-09 Messages tab (remove from workbench/todo)');
   }
   if (!source.includes('notification-item-structured')) {
     errors.push('TPL-09 missing structured notification item layout');
@@ -88,17 +88,26 @@ export function runChecks(source) {
     errors.push('Phase3 TPL tab testid violation: bottom 4 tabs must align to h5-tab-workspace / h5-tab-im-list / h5-tab-inbox / h5-tab-profile');
   }
   const l1TplMatches = source.match(/data-template-id=\{l1TemplateId\}/g) || [];
-  if (l1TplMatches.length < 4) {
-    errors.push(`Phase3 TPL-04/06/09/10 violation: all 4 L1 tabs must declare data-template-id={l1TemplateId} (found ${l1TplMatches.length})`);
+  if (l1TplMatches.length < 3) {
+    errors.push(`Phase3 TPL-04/06/09 violation: L1 inline tabs must declare data-template-id={l1TemplateId} (found ${l1TplMatches.length})`);
   }
   if (!source.includes('data-testid="notifications-view"')) {
     errors.push('Phase3 TPL-09 violation: messages tab must expose data-testid="notifications-view"');
   }
-  if (!source.includes('data-testid="h5-inbox-workspace"') || !source.includes('data-testid="h5-inbox-list"')) {
-    errors.push('Phase3 TPL-10 violation: todo tab must expose data-testid="h5-inbox-workspace" and data-testid="h5-inbox-list"');
+  if (!source.includes("from '../DetailView'") || !source.includes('<DetailView')) {
+    errors.push('H5 template reuse violation: UniversalMobileEngine must import and render official DetailView from apps/h5-mobile/src/views/DetailView.tsx instead of hand-writing a custom detail screen');
   }
-  if (!source.includes('data-template-id="TPL-13"') || !source.includes('data-template-id="TPL-14"')) {
-    errors.push('Phase3 L2 template marker violation: detail/approval screens must declare data-template-id TPL-13/TPL-14');
+  if (source.includes('function BlueprintDetailScreen')) {
+    errors.push('H5 template reuse violation: hand-written BlueprintDetailScreen is forbidden; mount DetailView from apps/h5-mobile/src/views/DetailView.tsx via h5TemplateAdapters.ts');
+  }
+  if (!source.includes("from '../InboxView'") || !source.includes('<InboxView')) {
+    errors.push('H5 template reuse violation: UniversalMobileEngine must import and render official InboxView from apps/h5-mobile/src/views/InboxView.tsx instead of hand-writing a custom todo tab');
+  }
+  if (source.includes('data-testid="blueprint-todo-tab"')) {
+    errors.push('H5 template reuse violation: hand-written blueprint-todo-tab is forbidden; mount InboxView from apps/h5-mobile/src/views/InboxView.tsx via h5TemplateAdapters.ts');
+  }
+  if (!source.includes('data-template-id="TPL-14"')) {
+    errors.push('Phase3 L2 template marker violation: approval screen must declare data-template-id TPL-14');
   }
   if (!source.includes("from './h5Routing'")) {
     errors.push('Phase3 routing violation: UniversalMobileEngine must import routing helpers from ./h5Routing');
@@ -205,19 +214,20 @@ function scanAllBlueprints() {
 }
 
 
-export function runIssue80DetailPurityChecks({ engineSource, helperSource }) {
+export function runIssue80DetailPurityChecks({ engineSource, helperSource, adapterSource }) {
   const errors = [];
+  const detailCombined = `${engineSource || ''}\n${adapterSource || ''}`;
   if (!engineSource || !engineSource.includes("from './fieldDisplayHelpers'")) {
     errors.push('Issue #80 violation: UniversalMobileEngine must import resolveH5FieldLabel and formatH5FieldValue from ./fieldDisplayHelpers');
   }
-  if (!engineSource || !engineSource.includes('formatFieldValue(val, key, statusEnums, entityKey)')) {
-    errors.push('Issue #80 violation: BlueprintDetailScreen must format all field values via formatFieldValue(val, key, statusEnums, entityKey)');
+  if (!detailCombined.includes('formatH5FieldValue(val, key') && !detailCombined.includes('formatFieldValue(val, key, statusEnums, entityKey)')) {
+    errors.push('Issue #80 violation: H5 detail adapter must format all field values via formatH5FieldValue');
   }
-  if (!engineSource || !engineSource.includes('resolveFieldLabel(k, entity, entityFieldLabels, sub.fields)')) {
-    errors.push('Issue #80 violation: BlueprintDetailScreen subTable rows must pass sub.fields to resolveFieldLabel');
+  if (!detailCombined.includes('resolveH5FieldLabel(k, entity, entityFieldLabels, sub.fields)') && !detailCombined.includes('resolveFieldLabel(k, entity, entityFieldLabels, sub.fields)')) {
+    errors.push('Issue #80 violation: H5 detail subTable rows must pass sub.fields to resolveH5FieldLabel');
   }
-  if (!engineSource || !engineSource.includes('formatFieldValue(v, k, statusEnums, entityKey)')) {
-    errors.push('Issue #80 violation: BlueprintApprovalScreen and subTable rows must format values via formatFieldValue(v, k, statusEnums, entityKey)');
+  if (!detailCombined.includes('formatH5FieldValue(v, k') && !detailCombined.includes('formatFieldValue(v, k, statusEnums, entityKey)')) {
+    errors.push('Issue #80 violation: H5 approval/subTable rows must format values via formatH5FieldValue');
   }
   if (!helperSource) {
     errors.push('Issue #80 violation: apps/h5-mobile/src/views/runtime/fieldDisplayHelpers.ts is missing');
@@ -246,12 +256,13 @@ function runSelfTest() {
     <button data-testid="bundle-clock-btn">2026-07-01</button>
     <span>{record.owner ?? '系统用户'}</span>
     <span>{record.reason ?? '常规业务流转审批申请'}</span>
-    <span>当前暂无操作记录</span>
+    <section><h2>近期动态</h2><span>当前暂无操作记录</span></section>
+    function BlueprintDetailScreen() { return <div data-testid="blueprint-todo-tab"></div>; }
     <div>{log.summary}</div>
   `;
   const redErrors = runChecks(badSample);
-  if (redErrors.length < 13) {
-    console.error(`SELF-TEST FAILED: expected red sample to trigger >=13 errors, got ${redErrors.length}`);
+  if (redErrors.length < 16) {
+    console.error(`SELF-TEST FAILED: expected red sample to trigger >=16 errors, got ${redErrors.length}`);
     process.exit(1);
   }
 
@@ -280,6 +291,8 @@ function runSelfTest() {
   }
 
   const goodSample = `
+    import { DetailView } from '../DetailView';
+    import { InboxView } from '../InboxView';
     import { parseH5Location } from './h5Routing';
     const t = bundle.manifest.shortName || bundle.manifest.shortTitle;
     const lbl = resolveFieldLabel(k, entity, entityFieldLabels);
@@ -287,11 +300,11 @@ function runSelfTest() {
     const tabs = [{ testId: 'h5-tab-workspace' }, { testId: 'h5-tab-im-list' }, { testId: 'h5-tab-inbox' }, { testId: 'h5-tab-profile' }];
     <div data-template-id={l1TemplateId}></div>
     <div data-template-id={l1TemplateId}><main data-testid="notifications-view"></main></div>
-    <div data-testid="h5-inbox-workspace" data-template-id={l1TemplateId}><main data-testid="h5-inbox-list"></main></div>
+    <InboxView items={[]} onOpenDetail={() => {}} onRequestReject={() => {}} />
     <div data-template-id={l1TemplateId}></div>
-    <div data-template-id="TPL-13"></div><div data-template-id="TPL-14"></div>
+    <DetailView item={item} onBack={() => {}} onRequestReject={() => {}} />
+    <div data-template-id="TPL-14"></div>
     <div>查看详情 审批决策 确认同意 确认驳回</div>
-    {snapshot.auditLogs.length > 0 ? <section>近期动态</section> : null}
     <div data-testid="notification-item-structured"></div>
     <section data-workbench-nav-mode={workbenchNavMode}></section>
     <div data-testid="workbench-category-group" className={isFoldable ? 'grid-cols-6' : 'grid-cols-4'}></div>
@@ -354,6 +367,7 @@ if (process.argv.includes('--self-test')) {
 
 const targetPath = path.join(ROOT, 'apps/h5-mobile/src/views/runtime/UniversalMobileEngine.tsx');
 const helperPath = path.join(ROOT, 'apps/h5-mobile/src/views/runtime/fieldDisplayHelpers.ts');
+const adapterPath = path.join(ROOT, 'apps/h5-mobile/src/views/runtime/h5TemplateAdapters.ts');
 const toolbarPath = path.join(ROOT, 'apps/h5-mobile/src/device/DeviceToolbar.tsx');
 const directorPath = path.join(ROOT, 'apps/h5-mobile/src/device/DirectorConsole.tsx');
 const printPreviewPath = path.join(ROOT, 'apps/pc-admin/src/app/(admin)/templates/print-document-preview/page.tsx');
@@ -373,6 +387,7 @@ errors.push(
   ...runIssue80DetailPurityChecks({
     engineSource: source,
     helperSource: fs.existsSync(helperPath) ? fs.readFileSync(helperPath, 'utf8') : null,
+    adapterSource: fs.existsSync(adapterPath) ? fs.readFileSync(adapterPath, 'utf8') : null,
   })
 );
 const bpScan = scanAllBlueprints();
