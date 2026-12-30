@@ -1238,7 +1238,7 @@ export function UniversalSurfaceEngine({
     }
     return (
       <AdvancedDetailShell
-        meta={{ id: 'advanced-detail', entity: schema.key, surface: 'page' }}
+        meta={{ id: tabs.length > 0 ? 'advanced-detail' : 'detail-basic', entity: schema.key, surface: 'page' }}
         title={schema.label}
         backHref={schema.backHref}
         statusBadge={
@@ -2782,37 +2782,23 @@ function BlueprintEntityPageInner({
       });
     }
 
-    if (subTableSchemas.length > 0 || surfaceEntry?.temporalMode === 'effective-dated' || Array.isArray(activeRecord.versionHistory) || attachmentSchemas.length > 0) {
-      tabs.unshift({
-        key: '__basic_detail',
-        label: '基础详情',
-        content: (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {headerMeta.map((item) => (
-              <div
-                key={item.label}
-                className="rounded-[6px] border border-[var(--border-split)] bg-[var(--surface-subtle)] px-3 py-2.5"
-              >
-                <div className="text-[12px] text-[var(--text-secondary)]">{item.label}</div>
-                <div className="mt-1 break-words text-[14px] text-[var(--text-primary)]">{item.value}</div>
-              </div>
-            ))}
-          </div>
-        )
-      });
-      tabs.push({
-        key: '__audit_logs',
-        label: '状态与流转记录',
-        badge: auditRows.length,
-        content: (
-          <DataTable
-            columns={auditCols}
-            data={auditRows}
-            emptyText="暂无流转记录"
-          />
-        )
-      });
-    }
+    const hasAuditHint = !isPending && Boolean(stateMachine?.transitions?.some((tr) => tr.from === String(activeRecord.status ?? '') && !isApprovalTransition(tr)));
+    tabs.push({
+      key: '__audit_logs',
+      label: tabs.length === 0 ? '流转与审计记录' : '状态与流转记录',
+      badge: auditRows.length,
+      content: (
+        <DataTable
+          columns={auditCols}
+          data={auditRows}
+          emptyText={
+            hasAuditHint
+              ? '暂无流转记录，可通过右上角按钮推进业务状态'
+              : '暂无流转记录'
+          }
+        />
+      )
+    });
 
     const currentStatus = String(activeRecord.status ?? '');
     const workflowSteps = buildWorkflowSteps(stateMachine, statusEnumOptions, currentStatus);
@@ -2830,12 +2816,19 @@ function BlueprintEntityPageInner({
           tr.allowedRoles.includes(snapshot.activeRole))
     );
     const permittedTransitions = roleFilteredTransitions;
-    const hasHeaderTransitionButtons = !isPending && permittedTransitions.length > 0;
+
+    const routeDispatch = lookupPcArchetypeDispatch(matchingPcRoute?.archetypeId);
+    const detailArchetypeId =
+      routeDispatch?.kind === 'detail' && matchingPcRoute?.archetypeId
+        ? matchingPcRoute.archetypeId.trim().toLowerCase()
+        : subTableSchemas.length === 0 && workflowSteps.length < 2
+          ? (!stateMachine ? 'entity-profile' : 'detail-basic')
+          : 'advanced-detail';
 
     return (
       <>
         <AdvancedDetailShell
-          meta={{ id: 'advanced-detail', entity: entityKey, surface: 'page' }}
+          meta={{ id: detailArchetypeId, entity: entityKey, surface: 'page' }}
           title={detailTitle}
           code={detailCode}
           statusBadge={
@@ -2880,21 +2873,8 @@ function BlueprintEntityPageInner({
           }
           headerMeta={headerMeta}
           statusSteps={workflowSteps.length >= 2 ? workflowSteps : undefined}
-          tabs={tabs.length <= 1 ? [] : tabs}
+          tabs={tabs}
         />
-        {tabs.length === 0 && (
-          <Card title="流转与审计记录" className="border-[var(--border-split)] bg-[var(--surface-card)]">
-            <DataTable
-              columns={auditCols}
-              data={auditRows}
-              emptyText={
-                hasHeaderTransitionButtons
-                  ? '暂无流转记录，可通过右上角按钮推进业务状态'
-                  : '暂无流转记录'
-              }
-            />
-          </Card>
-        )}
         <ConfirmDialog
           open={deleteTargetId !== null}
           title="确认删除"
