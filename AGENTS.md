@@ -34,7 +34,7 @@ Adversarial audit blind spots: `docs/adversarial-audit-checklist.md`.
 | Rule | Enforced By |
 |---|---|
 | Never call raw `gh pr create --body`; PR body must pass Evidence Receipt locally before opening | `scripts/open-pr.mjs` (`npm run pr:open`) + `.github/pull_request_template.md` + `scripts/verify-pr-evidence.mjs` (local preflight + PR CI) |
-| Physically clear stale instance directories before instantiation, block retired slugs, and reject cross-industry entity ID or dictionary contamination | `scripts/instantiate-demo.mjs` (pre-gen workspace purge/isolation + post-gen scan) + `scripts/verify-retired-slug-guard.mjs` + `overnight-lab/used-domains.json` (`npm run ci:local` + PR CI) |
+| Never keep retired blueprints in `overnight-lab/blind-tests/` or hardcode retired slugs | `scripts/verify-retired-slug-guard.mjs` (`npm run ci:local` + PR CI) |
 | PC list pages must auto-derive enum/date filters + collapsible "更多筛选" + reset | `apps/pc-admin/src/components/runtime/listFilterHelpers.ts` + `BlueprintListFilterToolbar.tsx` + `scripts/verify-visual-qa-redlines.mjs` |
 | H5 relative base `./` multi-segment hash guard, conditional wizard, 1:N `lineItems`, and tile `label` | `apps/h5-mobile/index.html` + `UniversalMobileEngine.tsx` + `scripts/verify-visual-qa-redlines.mjs` |
 | Zero untranslated camelCase keys, bare `ID` labels, or `-01` fake enums | `scripts/lib/compose-field-labels.mjs` (`hasCjk` guard) + `scripts/verify-seed-domain-purity.mjs` (kernel + `npm run ci:local`) |

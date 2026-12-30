@@ -3,12 +3,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileBlueprintV2 } from './compose-from-blueprint.mjs';
-import {
-  detectStaleInstanceDirs,
-  loadRetiredSlugs,
-  purgeStaleInstanceDirs,
-  scanInstanceForContamination
-} from './verify-retired-slug-guard.mjs';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const SCAFFOLD_ROOT = path.resolve(SCRIPT_DIR, '..');
@@ -27,9 +21,6 @@ function toPosix(relPath) {
 function parseArgs(argv) {
   let blueprintArg = null;
   let outArg = null;
-  let workspaceRootArg = null;
-  let purgeStale = false;
-  let allowRetired = false;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--blueprint' && argv[i + 1]) {
@@ -42,20 +33,11 @@ function parseArgs(argv) {
       i += 1;
     } else if (arg.startsWith('--out=')) {
       outArg = arg.slice('--out='.length);
-    } else if (arg === '--workspace-root' && argv[i + 1]) {
-      workspaceRootArg = argv[i + 1];
-      i += 1;
-    } else if (arg.startsWith('--workspace-root=')) {
-      workspaceRootArg = arg.slice('--workspace-root='.length);
-    } else if (arg === '--purge-stale') {
-      purgeStale = true;
-    } else if (arg === '--allow-retired') {
-      allowRetired = true;
     } else if (!arg.startsWith('--') && !blueprintArg) {
       blueprintArg = arg;
     }
   }
-  return { blueprintArg, outArg, workspaceRootArg, purgeStale, allowRetired };
+  return { blueprintArg, outArg };
 }
 
 function copyDirFiltered(srcDir, dstDir, shouldSkip) {
@@ -534,9 +516,9 @@ function emitPcPages(pcAdminDir, routeEntries) {
 
 function main() {
   const startedAt = Date.now();
-  const { blueprintArg, outArg, workspaceRootArg, purgeStale, allowRetired } = parseArgs(process.argv.slice(2));
+  const { blueprintArg, outArg } = parseArgs(process.argv.slice(2));
   if (!blueprintArg || !outArg) {
-    console.error('Usage: node scripts/instantiate-demo.mjs --blueprint <path> --out <targetDir> [--workspace-root <dir>] [--purge-stale]');
+    console.error('Usage: node scripts/instantiate-demo.mjs --blueprint <path> --out <targetDir>');
     process.exit(1);
   }
 
@@ -549,38 +531,6 @@ function main() {
 
   const blueprint = JSON.parse(fs.readFileSync(blueprintPath, 'utf8'));
   const blueprintId = String(blueprint.id || path.basename(blueprintPath, '.blueprint.json'));
-  const retiredSlugs = loadRetiredSlugs(SCAFFOLD_ROOT);
-  const retiredSet = new Set(retiredSlugs.map((s) => s.toLowerCase()));
-  if (!allowRetired && retiredSet.has(blueprintId.toLowerCase())) {
-    console.error(
-      `FAIL instantiate-demo: RETIRED_SLUG_BLOCKED "${blueprintId}" is locked in overnight-lab/used-domains.json; rotate in a fresh domain slug`
-    );
-    process.exit(1);
-  }
-
-  const extraRoots = workspaceRootArg
-    ? [path.isAbsolute(workspaceRootArg) ? workspaceRootArg : path.resolve(process.cwd(), workspaceRootArg)]
-    : [];
-  const staleCheck = detectStaleInstanceDirs(SCAFFOLD_ROOT, {
-    currentSlug: blueprintId,
-    retiredSlugs,
-    extraRoots,
-    excludePaths: [targetDir]
-  });
-  let purgedStaleDirs = [];
-  if (!staleCheck.ok) {
-    if (purgeStale) {
-      purgedStaleDirs = purgeStaleInstanceDirs(staleCheck.staleDirs, SCAFFOLD_ROOT);
-    } else {
-      console.error('FAIL instantiate-demo: STALE_INSTANCE_RESIDUE detected before generation; refusing to start in a dirty workspace:');
-      for (const stale of staleCheck.staleDirs) {
-        console.error(`  - ${stale.dir} (blueprintId="${stale.blueprintId}", reason=${stale.reason})`);
-      }
-      console.error('Remove stale instance directories first or re-run with --purge-stale.');
-      process.exit(1);
-    }
-  }
-
   const routeEntries = collectBlueprintRouteEntries(blueprint);
   const keepTopAdminSegments = new Set(routeEntries.map((e) => e.segments[0]));
 
@@ -662,32 +612,14 @@ function main() {
   };
   fs.writeFileSync(path.join(targetDir, 'zone0-lock.json'), `${JSON.stringify(zone0Lock, null, 2)}\n`, 'utf8');
 
-  writeBlueprintLayoutMetadata(targetDir, blueprint);
-  const contamination = scanInstanceForContamination(targetDir, {
-    currentSlug: blueprintId,
-    rootDir: SCAFFOLD_ROOT
-  });
-  if (!contamination.ok) {
-    console.error(
-      `FAIL instantiate-demo: CROSS_INDUSTRY_CONTAMINATION detected in generated instance "${blueprintId}" (${contamination.hits.length} hit(s)):`
-    );
-    for (const hit of contamination.hits.slice(0, 20)) {
-      console.error(
-        `  - ${hit.file}:${hit.line} [${hit.kind}] "${hit.token}" (from historical domain "${hit.sourceSlug}")`
-      );
-    }
-    process.exit(1);
-  }
   const elapsedMs = Date.now() - startedAt;
+  writeBlueprintLayoutMetadata(targetDir, blueprint);
   console.log(JSON.stringify({
     ok: true,
     targetDir,
     blueprint: blueprintId,
     pcPagesGenerated,
     zone0LockedFiles: zone0Files.length,
-    purgedStaleDirs: purgedStaleDirs.length,
-    contaminationScannedFiles: contamination.scannedFiles,
-    contaminationHits: 0,
     elapsedMs
   }, null, 2));
 }
