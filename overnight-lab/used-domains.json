@@ -1,91 +1,286 @@
 {
-  "schemaVersion": "1.0",
-  "updatedAt": "2026-12-29T07:35:00Z",
-  "description": "Previously deployed blind-test domain slugs and titles archived to avoid repeating seen instances on the preview hub.",
+  "schemaVersion": "1.1",
+  "updatedAt": "2026-12-30T11:40:00Z",
+  "description": "Lightweight registry of retired blind-test domain slugs and historical exclusive entity/term fingerprints used to prevent slug reuse and cross-industry contamination after physical cleanup of old instances.",
   "domains": [
     {
       "slug": "agri-supply-trace",
       "name": "农资供应链采购与产地溯源平台",
       "industry": "现代农业与农资流通",
-      "retiredAt": "2026-12-27"
+      "retiredAt": "2026-12-27",
+      "exclusiveEntityIds": [
+        "agri_product",
+        "farmland_trace_lot",
+        "pesticide_batch_record",
+        "fertilizer_dispatch_order"
+      ],
+      "exclusiveTerms": [
+        "高纯度尿素复合肥",
+        "农资供应链采购与产地溯源",
+        "农药残留快检合格证"
+      ]
     },
     {
       "slug": "construction-bidding",
       "name": "建筑工程招投标与现场签证管理平台",
       "industry": "建筑施工与造价管理",
-      "retiredAt": "2026-12-27"
+      "retiredAt": "2026-12-27",
+      "exclusiveEntityIds": [
+        "bid_tender_package",
+        "site_variation_visa",
+        "subcontractor_progress_bill"
+      ],
+      "exclusiveTerms": [
+        "现场工程量签证单",
+        "建筑工程招投标与现场签证"
+      ]
     },
     {
       "slug": "food-testing-lims",
       "name": "食品检测实验室 LIMS 样品报告系统",
       "industry": "第三方检验检测认证",
-      "retiredAt": "2026-12-27"
+      "retiredAt": "2026-12-27",
+      "exclusiveEntityIds": [
+        "lims_sample_intake",
+        "assay_test_report",
+        "reagent_calibration_log"
+      ],
+      "exclusiveTerms": [
+        "食品检测实验室 LIMS",
+        "CMA检验检测专用章"
+      ]
     },
     {
       "slug": "hotel-revenue-pms",
       "name": "精品酒店客房预订与收益管理系统",
       "industry": "酒店住宿与收益管理",
-      "retiredAt": "2026-12-27"
+      "retiredAt": "2026-12-27",
+      "exclusiveEntityIds": [
+        "hotel_room_inventory",
+        "ota_rate_plan",
+        "guest_folio_settlement"
+      ],
+      "exclusiveTerms": [
+        "精品酒店客房预订与收益管理",
+        "RevPAR收益预测"
+      ]
     },
     {
       "slug": "law-firm-cases",
       "name": "律师事务所案件全流程管理系统",
       "industry": "法律服务与诉讼代理",
-      "retiredAt": "2026-12-27"
+      "retiredAt": "2026-12-27",
+      "exclusiveEntityIds": [
+        "litigation_case_dossier",
+        "court_hearing_schedule",
+        "retainer_conflict_check"
+      ],
+      "exclusiveTerms": [
+        "律师事务所案件全流程管理",
+        "利益冲突检索报告"
+      ]
     },
     {
       "slug": "news-cms",
       "name": "融媒体新闻采编与内容发布平台",
       "industry": "数字媒体与新闻采编",
-      "retiredAt": "2026-12-27"
+      "retiredAt": "2026-12-27",
+      "exclusiveEntityIds": [
+        "newsroom_story_draft",
+        "editorial_desk_review",
+        "syndication_publish_job"
+      ],
+      "exclusiveTerms": [
+        "融媒体新闻采编与内容发布",
+        "三审三校终审签发"
+      ]
     },
     {
       "slug": "online-exam-lms",
       "name": "在线教育题库组卷与考试监考系统",
       "industry": "职业培训与在线考试",
-      "retiredAt": "2026-12-27"
+      "retiredAt": "2026-12-27",
+      "exclusiveEntityIds": [
+        "exam_question_bank",
+        "proctor_alert_event",
+        "exam_paper_assembly"
+      ],
+      "exclusiveTerms": [
+        "在线教育题库组卷与考试监考",
+        "AI双机位防作弊监考"
+      ]
     },
     {
       "slug": "pet-hospital-emr",
       "name": "宠物医院诊疗病历与住院管理系统",
       "industry": "宠物医疗与寄养住院",
-      "retiredAt": "2026-12-27"
+      "retiredAt": "2026-12-27",
+      "exclusiveEntityIds": [
+        "vet_emr_chart",
+        "kennel_inpatient_ward",
+        "vaccine_immunization_card"
+      ],
+      "exclusiveTerms": [
+        "宠物医院诊疗病历与住院管理"
+      ]
     },
     {
       "slug": "property-maintenance-billing",
       "name": "智慧园区物业报修与收费管理系统",
       "industry": "商业住宅物业管理",
-      "retiredAt": "2026-12-27"
+      "retiredAt": "2026-12-27",
+      "exclusiveEntityIds": [
+        "property_unit_ledger",
+        "hoa_fee_invoice",
+        "utility_meter_reading"
+      ],
+      "exclusiveTerms": [
+        "智慧园区物业报修与收费管理",
+        "物业管理费催缴通知"
+      ]
     },
     {
       "slug": "university-scheduling",
       "name": "高校教务排课与教学资源管理系统",
       "industry": "高等教育教务管理",
-      "retiredAt": "2026-12-27"
+      "retiredAt": "2026-12-27",
+      "exclusiveEntityIds": [
+        "semester_course_timetable",
+        "lecture_hall_allocation",
+        "faculty_teaching_load"
+      ],
+      "exclusiveTerms": [
+        "高校教务排课与教学资源管理",
+        "选课容量冲突检测"
+      ]
     },
     {
       "slug": "auto-harness-aps",
       "name": "汽车线束离散制造有限产能排产与急单插单系统",
       "industry": "汽车零部件离散制造 APS",
-      "retiredAt": "2026-12-29"
+      "retiredAt": "2026-12-29",
+      "exclusiveEntityIds": [
+        "harness_aps_schedule",
+        "crimping_machine_load",
+        "rush_order_insertion"
+      ],
+      "exclusiveTerms": [
+        "汽车线束离散制造有限产能排产",
+        "端子压接机台负荷"
+      ]
     },
     {
       "slug": "battery-pack-les",
       "name": "新能源电池PACK厂内线边拉动配送系统",
       "industry": "新能源电池厂内物流 LES",
-      "retiredAt": "2026-12-29"
+      "retiredAt": "2026-12-29",
+      "exclusiveEntityIds": [
+        "pack_line_pull_call",
+        "agv_tugger_mission",
+        "cell_module_kit_lot"
+      ],
+      "exclusiveTerms": [
+        "新能源电池PACK厂内线边拉动配送",
+        "电芯模组齐套配送单"
+      ]
     },
     {
       "slug": "cross-border-home-oms",
       "name": "跨境家居多币种OMS与库存逆向冲销系统",
       "industry": "跨境电商家居 OMS",
-      "retiredAt": "2026-12-29"
+      "retiredAt": "2026-12-29",
+      "exclusiveEntityIds": [
+        "cross_border_fx_order",
+        "overseas_rma_reversal",
+        "customs_duty_settlement"
+      ],
+      "exclusiveTerms": [
+        "跨境家居多币种OMS与库存逆向冲销",
+        "逆向冲销汇兑损益"
+      ]
     },
     {
       "slug": "pharma-b2b-crm",
       "name": "医药企业 B2B 客户分级与合规拜访管理系统",
       "industry": "医药企业 B2B 学术推广与合规拜访",
-      "retiredAt": "2026-12-29"
+      "retiredAt": "2026-12-29",
+      "exclusiveEntityIds": [
+        "hcp_compliance_visit",
+        "academic_speaker_grant",
+        "hospital_formulary_tier"
+      ],
+      "exclusiveTerms": [
+        "医药企业 B2B 客户分级与合规拜访",
+        "院内学术推广合规审批"
+      ]
+    }
+  ],
+  "historicalFingerprints": [
+    {
+      "slug": "aviation-mro-fleet",
+      "name": "航空机务定检维修与航材适航平台",
+      "industry": "民航机务维修与航材适航管理",
+      "exclusiveEntityIds": [
+        "aircraft_fleet_tree",
+        "rotable_part_catalog",
+        "engine_health_rule",
+        "mro_defect_ticket",
+        "ad_compliance_order",
+        "aircraft_crs_release",
+        "flight_exceedance_log"
+      ],
+      "exclusiveTerms": [
+        "CFM56高压涡轮叶片",
+        "起落架主支柱组件",
+        "惯性基准组件IRU",
+        "适航指令执行单",
+        "1号大修机库",
+        "左发滑油温度偏高告警"
+      ]
+    },
+    {
+      "slug": "coldchain-dairy-erp",
+      "name": "乳制品牧场原奶溯源与全链品控ERP平台",
+      "industry": "乳制品全产业链与冷链品控",
+      "exclusiveEntityIds": [
+        "cold_tank_temp_rule",
+        "milk_deviation_ticket",
+        "temp_excursion_log"
+      ],
+      "exclusiveTerms": [
+        "呼伦贝尔一牧奶厅",
+        "A2β酪蛋白生牛乳",
+        "原奶收购体细胞计数偏高",
+        "冷链奶罐车前舱"
+      ]
+    },
+    {
+      "slug": "semiconductor-fab-yield",
+      "name": "晶圆制造良率分析与光刻机台管控平台",
+      "industry": "半导体晶圆制造",
+      "exclusiveEntityIds": [
+        "wafer_lot_yield",
+        "lithography_recipe_lock",
+        "die_bin_excursion"
+      ],
+      "exclusiveTerms": [
+        "EUV光刻机台漂移",
+        "晶圆良率异常拦截单"
+      ]
+    },
+    {
+      "slug": "maritime-port-tms",
+      "name": "国际集装箱码头泊位调度与堆场作业平台",
+      "industry": "远洋港口与集装箱航运",
+      "exclusiveEntityIds": [
+        "vessel_berth_plan",
+        "quay_crane_dispatch",
+        "container_yard_bay"
+      ],
+      "exclusiveTerms": [
+        "岸桥装卸作业指令",
+        "船舶靠泊计划单"
+      ]
     }
   ]
 }
