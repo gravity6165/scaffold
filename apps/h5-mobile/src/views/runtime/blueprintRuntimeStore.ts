@@ -337,9 +337,9 @@ const STORE_STATUS_LABEL_MAP: Record<string, string> = {
 };
 
 const PENDING_APPROVAL_STATUS_RE = /(?:pending|submitted|review|audit|verify|待审批|待审核|待复核|待核验|待造价|待财务|待总监)/i;
-const APPROVAL_TO_RE = /(?:approv|verif|pass|agree|accept|clear|lock|confirm|pending_finance|pending_director)/i;
+const APPROVAL_TO_RE = /(?:(?<!pending_)approv|verif|pass|agree|accept|clear|lock|confirm|resolve|assign|dispatch|handle|pending_finance|pending_director)/i;
 const APPROVAL_LABEL_RE = /(?:同意|批准|通过|核实|复核|审定|放行|锁库|确认)/i;
-const APPROVE_DECISION_RE = /(?:(?<!pending_)approv|verif|pass|agree|accept|clear|lock|confirm|active|effective|published|pending_finance|pending_director|同意|批准|通过|核实|复核|审定|放行|锁库|确认)/i;
+const APPROVE_DECISION_RE = /(?:(?<!pending_)approv|verif|pass|agree|accept|clear|lock|confirm|resolve|assign|dispatch|handle|active|effective|published|pending_finance|pending_director|同意|批准|通过|核实|复核|审定|放行|锁库|确认)/i;
 const REJECT_DECISION_RE = /(?:reject|rejected|disput|returned|cancelled|draft|驳回|退回|争议)/i;
 
 const DEFAULT_CLOCK = '2026-07-01T09:00:00Z';
@@ -413,21 +413,184 @@ function getStorage(): Storage | null {
   return null;
 }
 
-function resolveInitialRole(bundle: BlueprintBundleInput): string {
+function isSuperAdminRoleId(roleId: string): boolean {
+  const normalized = roleId.trim().toLowerCase();
+  if (!normalized) return false;
+  return (
+    normalized === 'admin' ||
+    normalized === 'super' ||
+    normalized === 'role-super' ||
+    normalized === 'super_admin' ||
+    normalized === 'system_admin' ||
+    normalized === 'hq_admin' ||
+    normalized === 'owner'
+  );
+}
+
+function isRoleAllowedForRule(allowedRoles: readonly string[] | undefined, activeRole: string): boolean {
+  if (!Array.isArray(allowedRoles) || allowedRoles.length === 0) {
+    return true;
+  }
+  if (!activeRole || !activeRole.trim()) {
+    return false;
+  }
+  if (isSuperAdminRoleId(activeRole)) {
+    return true;
+  }
+  return allowedRoles.includes(activeRole);
+}
+
+function hasActionablePendingApprovalForRole(
+  roleId: string,
+  seed: Record<string, BlueprintRecord[]>,
+  allTransitions: BlueprintTransitionRule[]
+): boolean {
+  if (!roleId || !roleId.trim()) {
+    return false;
+  }
+  for (const [entityKey, rows] of Object.entries(seed)) {
+    if (!Array.isArray(rows) || rows.length === 0) {
+      continue;
+    }
+    const entityTransitions = allTransitions.filter((tr) => getTransitionEntity(tr) === entityKey);
+    if (entityTransitions.length === 0) {
+      continue;
+    }
+    for (const row of rows) {
+      const status = typeof row.status === 'string' ? row.status : '';
+      if (!isPendingApprovalStatus(status)) {
+        continue;
+      }
+      if (!hasOutgoingApprovalTransition(entityTransitions, status)) {
+        continue;
+      }
+      const outgoing = entityTransitions.filter((tr) => tr.from === status);
+      const approveTr =
+        outgoing.find((tr) => tr.to === 'approved') ??
+        outgoing.find((tr) => matchesDecisionTransition(tr, 'approved'));
+      const rejectTr =
+        outgoing.find((tr) => tr.to === 'rejected') ??
+        outgoing.find((tr) => matchesDecisionTransition(tr, 'rejected'));
+      const canApprove = approveTr ? isRoleAllowedForRule(approveTr.allowedRoles, roleId) : false;
+      const canReject = rejectTr ? isRoleAllowedForRule(rejectTr.allowedRoles, roleId) : false;
+      if (canApprove || canReject) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function resolveInitialRole(
+  bundle: BlueprintBundleInput,
+  allTransitions?: BlueprintTransitionRule[],
+  seed?: Record<string, BlueprintRecord[]>
+): string {
   if (typeof bundle.initialRole === 'string' && bundle.initialRole.trim().length > 0) {
     return bundle.initialRole.trim();
   }
   const roles = bundle.roles;
-  if (Array.isArray(roles) && roles.length > 0) {
-    const first = roles[0] as BlueprintRoleEntry | string;
-    if (typeof first === 'string') {
-      return first;
-    }
-    if (first && typeof first.id === 'string') {
-      return first.id;
+  if (!Array.isArray(roles) || roles.length === 0) {
+    return 'admin';
+  }
+  const firstRaw = roles[0] as BlueprintRoleEntry | string;
+  const fallbackRole =
+    typeof firstRaw === 'string'
+      ? firstRaw
+      : firstRaw && typeof firstRaw.id === 'string'
+        ? firstRaw.id
+        : 'admin';
+  if (roles.length === 1 || !allTransitions || !seed) {
+    return fallbackRole;
+  }
+  if (hasActionablePendingApprovalForRole(fallbackRole, seed, allTransitions)) {
+    return fallbackRole;
+  }
+  for (const raw of roles) {
+    const item = raw as BlueprintRoleEntry | string;
+    const roleId = typeof item === 'string' ? item : item && typeof item.id === 'string' ? item.id : '';
+    if (roleId && hasActionablePendingApprovalForRole(roleId, seed, allTransitions)) {
+      return roleId;
     }
   }
-  return 'admin';
+  return fallbackRole;
+}
+
+function buildInitialAuditLogs(
+  bundle: BlueprintBundleInput,
+  entityMap: Map<string, BlueprintEntitySchema>,
+  records: Record<string, BlueprintRecord[]>,
+  initialRole: string,
+  initialDept: string,
+  initialClock: string
+): BlueprintAuditLog[] {
+  const candidates: Array<{
+    entityKey: string;
+    entityLabel: string;
+    record: BlueprintRecord;
+    isPending: boolean;
+  }> = [];
+  for (const [entityKey, rows] of Object.entries(records)) {
+    if (!Array.isArray(rows) || rows.length === 0) {
+      continue;
+    }
+    const entityLabel = getEntityLabel(entityMap.get(entityKey), entityKey);
+    for (const record of rows) {
+      const status = typeof record.status === 'string' ? record.status : '';
+      candidates.push({
+        entityKey,
+        entityLabel,
+        record,
+        isPending: isPendingApprovalStatus(status)
+      });
+    }
+  }
+  if (candidates.length === 0) {
+    return [];
+  }
+  const ordered = [
+    ...candidates.filter((item) => item.isPending),
+    ...candidates.filter((item) => !item.isPending)
+  ].slice(0, 5);
+
+  const validRoles = Array.isArray(bundle.roles)
+    ? bundle.roles
+        .map((raw) => {
+          const item = raw as BlueprintRoleEntry | string;
+          return typeof item === 'string' ? item.trim() : item && typeof item.id === 'string' ? item.id.trim() : '';
+        })
+        .filter((id) => id.length > 0)
+    : [];
+  const auditRole = validRoles.includes(initialRole)
+    ? initialRole
+    : validRoles[0] || initialRole;
+
+  const fallbackTimestamp = formatTimestamp(initialClock);
+  return ordered.map((item, idx) => {
+    const rec = item.record;
+    const rawLabel =
+      (typeof rec.code === 'string' && rec.code.trim()) ||
+      (typeof rec.title === 'string' && rec.title.trim()) ||
+      (typeof rec.name === 'string' && rec.name.trim()) ||
+      (typeof rec.subject === 'string' && rec.subject.trim()) ||
+      rec.id;
+    const rawTime =
+      (typeof rec.updatedAt === 'string' && rec.updatedAt.trim()) ||
+      (typeof rec.createdAt === 'string' && rec.createdAt.trim()) ||
+      '';
+    const timestamp = rawTime ? formatTimestamp(rawTime) : fallbackTimestamp;
+    const action = item.isPending ? '提交审批' : '登记建档';
+    return {
+      id: `audit-init-${String(idx + 1).padStart(3, '0')}`,
+      timestamp,
+      entityKey: item.entityKey,
+      recordId: rec.id,
+      action,
+      summary: `「${item.entityLabel}」${rawLabel} ${action}`,
+      role: auditRole,
+      dept: initialDept
+    };
+  });
 }
 
 function resolveInitialDept(bundle: BlueprintBundleInput): string {
@@ -645,7 +808,9 @@ function generateAuditId(logs: BlueprintAuditLog[]): string {
 export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): BlueprintRuntimeStore {
   const slug = String(bundle.slug ?? bundle.id ?? 'default').trim() || 'default';
   const storageKey = bundle.storageKey || `blueprint:${slug}:runtime:v1`;
-  const initialRole = resolveInitialRole(bundle);
+  const allTransitions = collectTransitions(bundle);
+  const frozenSeed = cloneDeep(bundle.seed);
+  const initialRole = resolveInitialRole(bundle, allTransitions, frozenSeed);
   const initialDept = resolveInitialDept(bundle);
   const initialClock = bundle.initialClock || DEFAULT_CLOCK;
 
@@ -657,7 +822,6 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
     }
   }
 
-  const allTransitions = collectTransitions(bundle);
   const smInitialMap = new Map<string, string>();
   if (Array.isArray(bundle.stateMachines)) {
     for (const sm of bundle.stateMachines) {
@@ -667,16 +831,22 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
     }
   }
 
-  const frozenSeed = cloneDeep(bundle.seed);
-
   function buildFreshSnapshot(): BlueprintRuntimeSnapshot {
+    const records = normalizeSeedRecords(frozenSeed);
     return {
       revision: 1,
-      records: normalizeSeedRecords(frozenSeed),
+      records,
       activeRole: initialRole,
       activeDept: initialDept,
       simulatedClock: initialClock,
-      auditLogs: []
+      auditLogs: buildInitialAuditLogs(
+        bundle,
+        entityMap,
+        records,
+        initialRole,
+        initialDept,
+        initialClock
+      )
     };
   }
 
@@ -1405,33 +1575,6 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
       }
     }
     return items;
-  }
-
-  function isSuperAdminRoleId(roleId: string): boolean {
-    const normalized = roleId.trim().toLowerCase();
-    if (!normalized) return false;
-    return (
-      normalized === 'admin' ||
-      normalized === 'super' ||
-      normalized === 'role-super' ||
-      normalized === 'super_admin' ||
-      normalized === 'system_admin' ||
-      normalized === 'hq_admin' ||
-      normalized === 'owner'
-    );
-  }
-
-  function isRoleAllowedForRule(allowedRoles: readonly string[] | undefined, activeRole: string): boolean {
-    if (!Array.isArray(allowedRoles) || allowedRoles.length === 0) {
-      return true;
-    }
-    if (!activeRole || !activeRole.trim()) {
-      return false;
-    }
-    if (isSuperAdminRoleId(activeRole)) {
-      return true;
-    }
-    return allowedRoles.includes(activeRole);
   }
 
   function canRoleDecideApproval(
