@@ -46,15 +46,10 @@ function mapSegmentToTab(seg?: InboxSegment): TabKey {
 
 export function InboxView({
   onOpenDetail,
-  initialSegment,
-  items,
-  activeActorName
+  initialSegment
 }: InboxViewProps) {
   const { state, activePersona, resetEpoch } = useH5Store();
   const { showToast } = useMobileToast();
-  const sourceApprovals = items ?? state.approvals;
-  const currentActorName = activeActorName ?? activePersona.name;
-  const isExternalMode = Array.isArray(items);
   const [activeTab, setActiveTab] = useState<TabKey>(() => mapSegmentToTab(initialSegment));
   const [sortAsc, setSortAsc] = useState(false);
   const epochRef = useRef(resetEpoch);
@@ -74,32 +69,29 @@ export function InboxView({
   }, [resetEpoch]);
 
   const pendingItems = useMemo(
-    () => sourceApprovals.filter((item) => item.status === '待审批' || item.status === '审批中'),
-    [sourceApprovals]
+    () => state.approvals.filter((item) => item.status === '待审批' || item.status === '审批中'),
+    [state.approvals]
   );
 
   const initiatedItems = useMemo(
     () =>
-      sourceApprovals.filter(
+      state.approvals.filter(
         (item) =>
-          item.applicant === currentActorName ||
-          (!isExternalMode && item.applicant === '苏晴') ||
+          item.applicant === activePersona.name ||
+          item.applicant === '苏晴' ||
           item.direction === 'initiated'
       ),
-    [sourceApprovals, currentActorName, isExternalMode]
+    [state.approvals, activePersona.name]
   );
 
   const ccItems = useMemo(
-    () =>
-      isExternalMode
-        ? sourceApprovals.filter((item) => item.direction === 'cc')
-        : sourceApprovals.filter((_, idx) => idx % 2 === 1),
-    [sourceApprovals, isExternalMode]
+    () => state.approvals.filter((_, idx) => idx % 2 === 1),
+    [state.approvals]
   );
 
   const historyItems = useMemo(
-    () => sourceApprovals.filter((item) => isTerminalStatus(item.status)),
-    [sourceApprovals]
+    () => state.approvals.filter((item) => isTerminalStatus(item.status)),
+    [state.approvals]
   );
 
   const tabs: Array<{ key: TabKey; label: string; count?: number; testId: string }> = [
@@ -124,16 +116,14 @@ export function InboxView({
           : historyItems;
 
   const visibleList = useMemo(() => {
-    const fallback = isExternalMode ? rawList : rawList.length > 0 ? rawList : sourceApprovals.slice(0, 4);
+    const fallback = rawList.length > 0 ? rawList : state.approvals.slice(0, 4);
     return sortAsc ? fallback.slice().reverse() : fallback;
-  }, [rawList, sourceApprovals, sortAsc, isExternalMode]);
+  }, [rawList, state.approvals, sortAsc]);
 
   return (
     <div
       data-screen-archetype="inbox"
       data-testid="h5-inbox-workspace"
-      data-template-id="TPL-10"
-      data-template-mode="todo"
       className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]"
     >
       <header className="shrink-0 border-b border-[var(--m-border)] bg-[var(--m-surface)]">
@@ -300,7 +290,6 @@ export function InboxView({
                     <Button
                       type="button"
                       variant="ghost"
-                      data-testid={`blueprint-approval-${item.id}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         onOpenDetail(item);

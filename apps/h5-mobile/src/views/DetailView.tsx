@@ -17,34 +17,10 @@ import {
   type MobileActionItem
 } from '../components/mobile';
 
-export interface DetailViewFieldRow {
-  label: string;
-  value: string;
-}
-
-export interface DetailViewSubTableBlock {
-  id: string;
-  label: string;
-  rows: Array<Array<DetailViewFieldRow>>;
-}
-
-export interface DetailViewAttachment {
-  name: string;
-  size?: string;
-}
-
 interface DetailViewProps {
   item: ApprovalItem;
   onBack: () => void;
   onRequestReject: (item: ApprovalItem) => void;
-  title?: string;
-  rows?: DetailViewFieldRow[];
-  subTables?: DetailViewSubTableBlock[];
-  attachments?: DetailViewAttachment[];
-  showActions?: boolean;
-  onApprove?: (item: ApprovalItem) => void;
-  onTransfer?: (item: ApprovalItem) => void;
-  dataTestId?: string;
 }
 
 function getDetailStatusClass(status: ApprovalStatus): string {
@@ -57,19 +33,7 @@ function getDetailStatusClass(status: ApprovalStatus): string {
   return 'border-[var(--m-border)] bg-[var(--m-surface)] text-[var(--h5-warning)]';
 }
 
-export function DetailView({
-  item,
-  onBack,
-  onRequestReject,
-  title,
-  rows: externalRows,
-  subTables,
-  attachments,
-  showActions = true,
-  onApprove,
-  onTransfer,
-  dataTestId
-}: DetailViewProps) {
+export function DetailView({ item, onBack, onRequestReject }: DetailViewProps) {
   const {
     state,
     submittingId,
@@ -79,8 +43,7 @@ export function DetailView({
     transferApproval
   } = useH5Store();
   const { showToast } = useMobileToast();
-  const isExternalMode = Array.isArray(externalRows);
-  const currentItem = isExternalMode ? item : state.approvals.find((a) => a.id === item.id) || item;
+  const currentItem = state.approvals.find((a) => a.id === item.id) || item;
   const [snapshotRevision, setSnapshotRevision] = useState<number>(currentItem.revisionId);
   const [overflowOpen, setOverflowOpen] = useState(false);
 
@@ -99,10 +62,6 @@ export function DetailView({
   };
 
   const handleTransfer = () => {
-    if (onTransfer) {
-      onTransfer(currentItem);
-      return;
-    }
     const ok = transferApproval(currentItem.id, '沈亦安', '移动端转办协同');
     if (ok) {
       setSnapshotRevision(snapshotRevision + 1);
@@ -113,10 +72,6 @@ export function DetailView({
   };
 
   const handleApprove = () => {
-    if (onApprove) {
-      onApprove(currentItem);
-      return;
-    }
     if (advanceApproval(currentItem.id, '移动端确认同意通过')) {
       setSnapshotRevision(snapshotRevision + 1);
       showToast('审批已通过', 'success');
@@ -155,7 +110,7 @@ export function DetailView({
     }
   ];
 
-  const rows = externalRows ?? [
+  const rows = [
     { label: '发起人', value: currentItem.applicant || '林嘉禾' },
     { label: '所属部门', value: currentItem.department || '华东区域服务组' },
     { label: '关联项目', value: '协作平台能力升级' },
@@ -172,12 +127,7 @@ export function DetailView({
   );
 
   return (
-    <div
-      data-testid={dataTestId || 'blueprint-detail-screen'}
-      data-template-id="TPL-13"
-      data-template-mode="detail"
-      className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]"
-    >
+    <div className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
       <header className="relative flex h-[44px] shrink-0 items-center justify-between border-b border-[var(--m-border)] bg-[var(--m-surface)] px-3">
         <Button
           type="button"
@@ -190,7 +140,7 @@ export function DetailView({
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <h1 className="pointer-events-none absolute inset-x-0 text-center text-[16px] font-semibold leading-6 text-[var(--m-text-primary)]">
-          {title || '单据详情'}
+          单据详情
         </h1>
         <Button
           type="button"
@@ -232,17 +182,15 @@ export function DetailView({
             </Button>
             <span>{rawTime}</span>
           </div>
-          {(!isExternalMode || currentItem.amount > 0) ? (
-            <div className="border-t border-[var(--m-divider)] pt-2.5">
-              <p className="text-[16px] font-semibold leading-6 tabular-nums text-[var(--m-text-primary)]">
-                {isExternalMode ? '核心金额 ¥' : '申请预算 ¥'}
-                {currentItem.amount.toLocaleString('zh-CN', {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2
-                })}
-              </p>
-            </div>
-          ) : null}
+          <div className="border-t border-[var(--m-divider)] pt-2.5">
+            <p className="text-[16px] font-semibold leading-6 tabular-nums text-[var(--m-text-primary)]">
+              申请预算 ¥
+              {currentItem.amount.toLocaleString('zh-CN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+              })}
+            </p>
+          </div>
         </section>
 
         <section className="space-y-2.5 rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3">
@@ -258,97 +206,49 @@ export function DetailView({
           ))}
         </section>
 
-        {Array.isArray(subTables) && subTables.map((sub) => (
-          <section key={sub.id} className="space-y-2 rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3">
-            <div className="flex items-center justify-between text-[13px] font-semibold leading-[18px] text-[var(--m-text-primary)]">
-              <span>{sub.label}</span>
-              <span className="text-[11px] font-normal tabular-nums text-[var(--m-text-secondary)]">{sub.rows.length} 条</span>
+        <section className="space-y-2 rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3">
+          <h3 className="text-[13px] font-semibold leading-[18px] tabular-nums text-[var(--m-text-primary)]">
+            附件 2
+          </h3>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => showToast('正在预览项目二期立项方案_v2.pdf', 'default')}
+            className="flex h-auto w-full items-center justify-between gap-2 rounded-md border border-[var(--m-border)] bg-[var(--m-inset)] p-2 text-left font-normal hover:bg-[var(--m-surface-3)]"
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              <FileText className="h-5 w-5 shrink-0 text-[var(--h5-danger)]" />
+              <div className="min-w-0">
+                <p className="truncate text-[12px] font-medium text-[var(--m-text-primary)]">
+                  项目二期立项方案_v2.pdf
+                </p>
+                <p className="text-[12px] tabular-nums text-[var(--m-text-secondary)]">
+                  3.1 MB
+                </p>
+              </div>
             </div>
-            {sub.rows.length === 0 ? (
-              <div className="text-[12px] text-[var(--m-text-secondary)]">暂无明细行</div>
-            ) : (
-              <div className="space-y-2">
-                {sub.rows.map((cells, idx) => (
-                  <div key={idx} className="rounded-md border border-[var(--m-border)] bg-[var(--m-inset)] px-2.5 py-2 text-[12px] text-[var(--m-text-primary)]">
-                    {cells.map((c) => `${c.label} ${c.value}`).join(' / ')}
-                  </div>
-                ))}
+            <Eye className="h-[18px] w-[18px] shrink-0 text-[var(--m-text-secondary)]" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => showToast('正在预览预算调整明细表.xlsx', 'default')}
+            className="flex h-auto w-full items-center justify-between gap-2 rounded-md border border-[var(--m-border)] bg-[var(--m-inset)] p-2 text-left font-normal hover:bg-[var(--m-surface-3)]"
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              <Table2 className="h-5 w-5 shrink-0 text-[var(--h5-success)]" />
+              <div className="min-w-0">
+                <p className="truncate text-[12px] font-medium text-[var(--m-text-primary)]">
+                  预算调整明细表.xlsx
+                </p>
+                <p className="text-[12px] tabular-nums text-[var(--m-text-secondary)]">
+                  840 KB
+                </p>
               </div>
-            )}
-          </section>
-        ))}
-
-        {isExternalMode ? (
-          Array.isArray(attachments) && attachments.length > 0 ? (
-            <section className="space-y-2 rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3">
-              <h3 className="text-[13px] font-semibold leading-[18px] tabular-nums text-[var(--m-text-primary)]">
-                附件 {attachments.length}
-              </h3>
-              {attachments.map((att, idx) => (
-                <Button
-                  key={`${att.name}-${idx}`}
-                  type="button"
-                  variant="ghost"
-                  onClick={() => showToast(`正在预览${att.name}`, 'default')}
-                  className="flex h-auto w-full items-center justify-between gap-2 rounded-md border border-[var(--m-border)] bg-[var(--m-inset)] p-2 text-left font-normal hover:bg-[var(--m-surface-3)]"
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <FileText className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />
-                    <div className="min-w-0">
-                      <p className="truncate text-[12px] font-medium text-[var(--m-text-primary)]">{att.name}</p>
-                      {att.size ? <p className="text-[12px] tabular-nums text-[var(--m-text-secondary)]">{att.size}</p> : null}
-                    </div>
-                  </div>
-                  <Eye className="h-[18px] w-[18px] shrink-0 text-[var(--m-text-secondary)]" />
-                </Button>
-              ))}
-            </section>
-          ) : null
-        ) : (
-          <section className="space-y-2 rounded-lg border border-[var(--m-border)] bg-[var(--m-surface)] p-3">
-            <h3 className="text-[13px] font-semibold leading-[18px] tabular-nums text-[var(--m-text-primary)]">
-              附件 2
-            </h3>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => showToast('正在预览项目二期立项方案_v2.pdf', 'default')}
-              className="flex h-auto w-full items-center justify-between gap-2 rounded-md border border-[var(--m-border)] bg-[var(--m-inset)] p-2 text-left font-normal hover:bg-[var(--m-surface-3)]"
-            >
-              <div className="flex min-w-0 items-center gap-2">
-                <FileText className="h-5 w-5 shrink-0 text-[var(--h5-danger)]" />
-                <div className="min-w-0">
-                  <p className="truncate text-[12px] font-medium text-[var(--m-text-primary)]">
-                    项目二期立项方案_v2.pdf
-                  </p>
-                  <p className="text-[12px] tabular-nums text-[var(--m-text-secondary)]">
-                    3.1 MB
-                  </p>
-                </div>
-              </div>
-              <Eye className="h-[18px] w-[18px] shrink-0 text-[var(--m-text-secondary)]" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => showToast('正在预览预算调整明细表.xlsx', 'default')}
-              className="flex h-auto w-full items-center justify-between gap-2 rounded-md border border-[var(--m-border)] bg-[var(--m-inset)] p-2 text-left font-normal hover:bg-[var(--m-surface-3)]"
-            >
-              <div className="flex min-w-0 items-center gap-2">
-                <Table2 className="h-5 w-5 shrink-0 text-[var(--h5-success)]" />
-                <div className="min-w-0">
-                  <p className="truncate text-[12px] font-medium text-[var(--m-text-primary)]">
-                    预算调整明细表.xlsx
-                  </p>
-                  <p className="text-[12px] tabular-nums text-[var(--m-text-secondary)]">
-                    840 KB
-                  </p>
-                </div>
-              </div>
-              <Eye className="h-[18px] w-[18px] shrink-0 text-[var(--m-text-secondary)]" />
-            </Button>
-          </section>
-        )}
+            </div>
+            <Eye className="h-[18px] w-[18px] shrink-0 text-[var(--m-text-secondary)]" />
+          </Button>
+        </section>
 
         <section
           data-testid="detail-progress-rail"
@@ -414,40 +314,38 @@ export function DetailView({
         </section>
       </main>
 
-      {showActions ? (
-        <footer className="flex shrink-0 items-center gap-2.5 border-t border-[var(--m-border)] bg-[var(--m-surface)] px-3 py-2.5">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            data-testid="detail-transfer-btn"
-            onClick={handleTransfer}
-            className="h-10 shrink-0 gap-1 rounded-lg border-[var(--m-border)] bg-[var(--m-surface)] px-3 text-[12px] font-medium text-[var(--m-text-secondary)] hover:bg-[var(--m-inset)]"
-          >
-            <Forward className="h-[18px] w-[18px]" />
-            <span>转办</span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            data-testid="detail-reject-btn"
-            onClick={() => onRequestReject(currentItem)}
-            className="h-10 flex-1 rounded-lg border-[var(--m-border)] bg-[var(--m-surface)] text-[14px] font-medium text-[var(--h5-danger)] hover:bg-[var(--m-inset)] hover:text-[var(--h5-danger)]"
-          >
-            驳回
-          </Button>
-          <Button
-            type="button"
-            disabled={busy}
-            data-testid="detail-approve-btn"
-            onClick={handleApprove}
-            className="h-10 flex-1 rounded-lg bg-[var(--brand-primary)] text-[14px] font-semibold text-white hover:bg-[var(--brand-primary-hover)] hover:text-white"
-          >
-            {busy ? '处理中' : '同意'}
-          </Button>
-        </footer>
-      ) : null}
+      <footer className="flex shrink-0 items-center gap-2.5 border-t border-[var(--m-border)] bg-[var(--m-surface)] px-3 py-2.5">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy}
+          data-testid="detail-transfer-btn"
+          onClick={handleTransfer}
+          className="h-10 shrink-0 gap-1 rounded-lg border-[var(--m-border)] bg-[var(--m-surface)] px-3 text-[12px] font-medium text-[var(--m-text-secondary)] hover:bg-[var(--m-inset)]"
+        >
+          <Forward className="h-[18px] w-[18px]" />
+          <span>转办</span>
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy}
+          data-testid="detail-reject-btn"
+          onClick={() => onRequestReject(currentItem)}
+          className="h-10 flex-1 rounded-lg border-[var(--m-border)] bg-[var(--m-surface)] text-[14px] font-medium text-[var(--h5-danger)] hover:bg-[var(--m-inset)] hover:text-[var(--h5-danger)]"
+        >
+          驳回
+        </Button>
+        <Button
+          type="button"
+          disabled={busy}
+          data-testid="detail-approve-btn"
+          onClick={handleApprove}
+          className="h-10 flex-1 rounded-lg bg-[var(--brand-primary)] text-[14px] font-semibold text-white hover:bg-[var(--brand-primary-hover)] hover:text-white"
+        >
+          {busy ? '处理中' : '同意'}
+        </Button>
+      </footer>
 
       <MobileActionSheet
         open={overflowOpen}

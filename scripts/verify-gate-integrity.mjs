@@ -282,12 +282,12 @@ export function auditGateIntegrity({
 
   for (const relPath of allScripts) {
     const absPath = path.join(rootDir, relPath);
+    const stat = fs.statSync(absPath);
     const src = fs.readFileSync(absPath, 'utf8');
-    const normalizedSize = Buffer.byteLength(src.replace(/\r\n/g, '\n'), 'utf8');
     if (/\bplaywright(?:-core)?\b/.test(src) && /\b(?:chromium|launch)\b/.test(src) && relPath !== 'scripts/verify-gate-integrity.mjs') {
       playwrightScripts.push(relPath);
     }
-    if (normalizedSize > OVERSIZED_LIMIT_BYTES) {
+    if (stat.size > OVERSIZED_LIMIT_BYTES) {
       const cap = oversizedAllow.get(relPath);
       if (!cap) {
         gaps.push(createGapEntry({
@@ -296,16 +296,16 @@ export function auditGateIntegrity({
           location: relPath,
           check: 'oversized-script-registered',
           status: 'suspected_bug',
-          detail: `${relPath} is ${normalizedSize} B (> 40 KiB) and is not registered in ${ledgerRelPath} oversizedAllowlist`
+          detail: `${relPath} is ${stat.size} B (> 40 KiB) and is not registered in ${ledgerRelPath} oversizedAllowlist`
         }));
-      } else if (normalizedSize > cap) {
+      } else if (stat.size > cap) {
         gaps.push(createGapEntry({
           gate: 'verify-gate-integrity',
           type: 'blind_spot',
           location: relPath,
           check: 'oversized-script-ceiling',
           status: 'suspected_bug',
-          detail: `${relPath} grew to ${normalizedSize} B, exceeding registered ceiling ${cap} B`
+          detail: `${relPath} grew to ${stat.size} B, exceeding registered ceiling ${cap} B`
         }));
       }
     }

@@ -12,7 +12,6 @@ export type H5L2ViewState =
   | { kind: 'entity-form'; entityKey: string }
   | { kind: 'entity-detail'; entityKey: string; recordId: string }
   | { kind: 'approval'; entityKey: string; recordId: string }
-  | { kind: 'approval-action' }
   | { kind: 'admin-section'; section: H5AdminSectionKey };
 
 export interface H5RoutingTile {
@@ -149,10 +148,6 @@ export function parseH5Location(
   const segments = cleanPath.split('/').filter(Boolean);
   const first = segments[0]?.toLowerCase() || '';
   if (first === 'todo' || first === 'approvals' || first === 'inbox') {
-    const second = (segments[1] || '').toLowerCase();
-    if (first === 'approvals' && (second === 'action' || second === 'decision')) {
-      return { tab: 'todo', l2View: { kind: 'approval-action' } };
-    }
     return { tab: 'todo', l2View: null };
   }
   if (first === 'messages' || first === 'im' || first === 'im-list' || first === 'notifications') {
@@ -189,9 +184,6 @@ export function buildH5Path(tab: H5L1TabKey, l2View: H5L2ViewState): string {
   if (l2View) {
     if (l2View.kind === 'admin-section') {
       return `/${l2View.section}`;
-    }
-    if (l2View.kind === 'approval-action') {
-      return '/approvals/action';
     }
     const slug = toKebabSlug(l2View.entityKey);
     if (l2View.kind === 'entity-list') return `/${slug}`;
