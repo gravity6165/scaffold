@@ -79,6 +79,30 @@ export function runChecks(source) {
   ) {
     errors.push('TPL-47 dual-tab violation: L2 business screen must render 新增填报 / 历史记录 dual-tab bar');
   }
+  if (
+    !source.includes("testId: 'h5-tab-workspace'") ||
+    !source.includes("testId: 'h5-tab-im-list'") ||
+    !source.includes("testId: 'h5-tab-inbox'") ||
+    !source.includes("testId: 'h5-tab-profile'")
+  ) {
+    errors.push('Phase3 TPL tab testid violation: bottom 4 tabs must align to h5-tab-workspace / h5-tab-im-list / h5-tab-inbox / h5-tab-profile');
+  }
+  const l1TplMatches = source.match(/data-template-id=\{l1TemplateId\}/g) || [];
+  if (l1TplMatches.length < 4) {
+    errors.push(`Phase3 TPL-04/06/09/10 violation: all 4 L1 tabs must declare data-template-id={l1TemplateId} (found ${l1TplMatches.length})`);
+  }
+  if (!source.includes('data-testid="notifications-view"')) {
+    errors.push('Phase3 TPL-09 violation: messages tab must expose data-testid="notifications-view"');
+  }
+  if (!source.includes('data-testid="h5-inbox-workspace"') || !source.includes('data-testid="h5-inbox-list"')) {
+    errors.push('Phase3 TPL-10 violation: todo tab must expose data-testid="h5-inbox-workspace" and data-testid="h5-inbox-list"');
+  }
+  if (!source.includes('data-template-id="TPL-13"') || !source.includes('data-template-id="TPL-14"')) {
+    errors.push('Phase3 L2 template marker violation: detail/approval screens must declare data-template-id TPL-13/TPL-14');
+  }
+  if (!source.includes("from './h5Routing'")) {
+    errors.push('Phase3 routing violation: UniversalMobileEngine must import routing helpers from ./h5Routing');
+  }
 
   return errors;
 }
@@ -256,9 +280,16 @@ function runSelfTest() {
   }
 
   const goodSample = `
+    import { parseH5Location } from './h5Routing';
     const t = bundle.manifest.shortName || bundle.manifest.shortTitle;
     const lbl = resolveFieldLabel(k, entity, entityFieldLabels);
     const prop = 'entityFieldLabels={bundle.entityFieldLabels?.[l2View.entityKey]}';
+    const tabs = [{ testId: 'h5-tab-workspace' }, { testId: 'h5-tab-im-list' }, { testId: 'h5-tab-inbox' }, { testId: 'h5-tab-profile' }];
+    <div data-template-id={l1TemplateId}></div>
+    <div data-template-id={l1TemplateId}><main data-testid="notifications-view"></main></div>
+    <div data-testid="h5-inbox-workspace" data-template-id={l1TemplateId}><main data-testid="h5-inbox-list"></main></div>
+    <div data-template-id={l1TemplateId}></div>
+    <div data-template-id="TPL-13"></div><div data-template-id="TPL-14"></div>
     <div>查看详情 审批决策 确认同意 确认驳回</div>
     {snapshot.auditLogs.length > 0 ? <section>近期动态</section> : null}
     <div data-testid="notification-item-structured"></div>
