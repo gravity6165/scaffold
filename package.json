@@ -26,9 +26,11 @@
     "verify:kernel": "node scripts/run-verify-gate.mjs --full --profile kernel --json",
     "verify:pr-evidence": "node scripts/verify-pr-evidence.mjs",
     "verify:pr-evidence:self-test": "node scripts/verify-pr-evidence.mjs --self-test",
-    "ci:local": "node scripts/run-ci-local.mjs"
+    "ci:local": "node scripts/run-ci-local.mjs",
+    "test:pbt": "node scripts/test-evaluate-condition-pbt.mjs"
   },
   "devDependencies": {
-    "playwright-core": "1.48.2"
+    "playwright-core": "1.48.2",
+    "fast-check": "3.23.2"
   }
 }
