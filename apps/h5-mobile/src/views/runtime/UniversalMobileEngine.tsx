@@ -3561,6 +3561,37 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
         </div>
       );
     }
+    if (l2View.kind === 'approval-action') {
+      const target = pendingApprovals[0] ?? store.listPendingApprovals()[0];
+      if (!target) {
+        return renderL1();
+      }
+      const approvalEntity = resolveEntity(entities, target.entityKey);
+      return (
+        <BlueprintApprovalScreen
+          store={store}
+          entity={approvalEntity}
+          record={target.record}
+          statusEnums={bundle.statusEnums}
+          entityFieldLabels={bundle.entityFieldLabels?.[target.entityKey]}
+          onBack={() => {
+            setL2View(null);
+            setActiveTab('todo');
+          }}
+          onOpenDetail={() =>
+            setL2View({
+              kind: 'entity-detail',
+              entityKey: target.entityKey,
+              recordId: target.record.id
+            })
+          }
+          onDone={() => {
+            setL2View(null);
+            setActiveTab('todo');
+          }}
+        />
+      );
+    }
     const entity = resolveEntity(entities, l2View.entityKey);
     const l2TemplateId =
       l2View.kind === 'entity-list'
