@@ -93,6 +93,48 @@ function findChromeExecutable() {
   return findExecutable(['/usr/bin/chromium', '/usr/bin/google-chrome', '/usr/bin/chromium-browser', 'chromium', 'google-chrome']);
 }
 
+const RUNTIME_CRASH_PATTERNS = [
+  { id: 'error_boundary_cn', re: /页面加载异常/ },
+  { id: 'error_boundary_reload', re: /请尝试重新加载当前页面/ },
+  { id: 'react_minified_error', re: /Minified React error/i },
+  { id: 'next_app_error', re: /Application error:\s*a client-side exception/i },
+  { id: 'unhandled_runtime_error', re: /Unhandled Runtime Error/i },
+];
+
+export function detectRuntimeCrashMarkers(yamlOrText) {
+  const text = String(yamlOrText || '');
+  const markers = [];
+  for (const p of RUNTIME_CRASH_PATTERNS) {
+    if (p.re.test(text)) markers.push(p.id);
+  }
+  return { crashed: markers.length > 0, markers };
+}
+
+export function evaluateCreateFormOpen({ yaml, textboxesCount = 0, buttonsCount = 0, hasSubmitOrNext = false }) {
+  const crash = detectRuntimeCrashMarkers(yaml);
+  if (crash.crashed) {
+    return { ok: false, reason: 'error_boundary_crash', markers: crash.markers };
+  }
+  if (textboxesCount === 0 && !hasSubmitOrNext) {
+    return { ok: false, reason: 'empty_form_no_controls', markers: [] };
+  }
+  if (buttonsCount === 0 && textboxesCount === 0) {
+    return { ok: false, reason: 'empty_form_no_controls', markers: [] };
+  }
+  return { ok: true, reason: 'ok', markers: [] };
+}
+
+export function evaluateDetailViewOpen({ yaml }) {
+  const crash = detectRuntimeCrashMarkers(yaml);
+  if (crash.crashed) {
+    return { ok: false, reason: 'error_boundary_crash', markers: crash.markers };
+  }
+  if (!yaml || String(yaml).trim().length < 40) {
+    return { ok: false, reason: 'empty_detail_snapshot', markers: [] };
+  }
+  return { ok: true, reason: 'ok', markers: [] };
+}
+
 export function probeTooling(preferredPwcli = '') {
   const localPwcli = path.join(REPO_ROOT, 'node_modules/.bin/playwright-cli');
   const probePwcli = '/tmp/pwcli-probe/node_modules/.bin/playwright-cli';
@@ -552,8 +594,12 @@ async function runEvaluation(args) {
     let filterTabChecked = false;
     let calendarChecked = false;
     let formSubmitChecked = false;
+    let fullPageFormSubmitChecked = false;
+    let overlayFormSubmitChecked = false;
+    let emptySubmitValidated = false;
     let overlayLayoutChecked = false;
     let detailWorkflowChecked = false;
+    let detailEditChecked = false;
     let reloadPersistenceStatus = 'NOT_RUN';
     let reloadProbeTarget = '';
     let reloadProbeMarker = '';
@@ -607,8 +653,10 @@ async function runEvaluation(args) {
         const target = new URL(item.url, baseUrl).toString();
         await cli.goto(target);
         let snap = await cli.snapshot();
+        const routeCrash = detectRuntimeCrashMarkers(snap.yaml);
+        record(`pc_route_no_crash:${item.cleanUrl}`, !routeCrash.crashed, routeCrash.crashed ? `markers=${routeCrash.markers.join(',')}` : 'clean');
         const fp = normalizeFingerprint(snap.yaml);
-        const distinct = checkRouteNotFallback(item.cleanUrl, homeText, fp);
+        const distinct = !routeCrash.crashed && checkRouteNotFallback(item.cleanUrl, homeText, fp);
         record(`pc_route_ok:${item.cleanUrl}`, distinct, `label="${item.label}" distinct=${distinct}`);
 
         if (!filterTabChecked && item.cleanUrl !== '/approvals' && snap.refs.tabs.length > 0) {
@@ -650,21 +698,33 @@ async function runEvaluation(args) {
           }
         }
 
-        let triedForm = false;
-        if (!formSubmitChecked && item.cleanUrl !== '/approvals') {
+        if (item.cleanUrl !== '/approvals') {
           const createAction = await clickButtonFresh(cli, /新增|发起|登记|新建/, 'form_open');
           if (createAction.clicked) {
             const formSnap = await cli.snapshot();
-            if (formSnap.refs.textboxes.length > 0) {
-              triedForm = true;
-              const formShot = path.join(outDir, `${args.label}-02-form.png`);
-              await cli.screenshot(formShot);
-              if (!screenshots.includes(formShot)) screenshots.push(formShot);
-              if (!overlayLayoutChecked) {
-                try {
-                  const rawOverlay = await cli.eval(buildOverlayProbeExpression());
-                  const layout = parseEvalJson(rawOverlay);
-                  if (layout && layout.found) {
+            const hasSubmitOrNext = Boolean(
+              pickFormSubmitButton(formSnap.refs.buttons) ||
+              formSnap.refs.buttons.some((b) => /下一步|保存|提交/.test(b.label))
+            );
+            const formHealth = evaluateCreateFormOpen({
+              yaml: formSnap.yaml,
+              textboxesCount: formSnap.refs.textboxes.length,
+              buttonsCount: formSnap.refs.buttons.length,
+              hasSubmitOrNext,
+            });
+            record(
+              `dynamic_form_open_healthy:${item.cleanUrl}`,
+              formHealth.ok,
+              formHealth.ok ? `fields=${formSnap.refs.textboxes.length}` : `${formHealth.reason}${formHealth.markers.length ? ` markers=${formHealth.markers.join(',')}` : ''}`
+            );
+            if (formHealth.ok) {
+              let isOverlay = false;
+              try {
+                const rawOverlay = await cli.eval(buildOverlayProbeExpression());
+                const layout = parseEvalJson(rawOverlay);
+                if (layout && layout.found) {
+                  isOverlay = true;
+                  if (!overlayLayoutChecked) {
                     overlayLayoutChecked = true;
                     const check = validateOverlayLayout(layout, FORM_THRESHOLDS);
                     record(
@@ -673,66 +733,117 @@ async function runEvaluation(args) {
                       `archetype=${layout.formArchetype || 'unknown'} cols=${layout.columnCount} liveList=${layout.liveListBehind} translucent=${layout.backdropTranslucent}${check.errors.length ? ` errors=${check.errors.join(',')}` : ''}`
                     );
                   }
-                } catch (err) {
-                  record(`dynamic_overlay_layout:${item.cleanUrl}`, false, err.message);
                 }
+              } catch (err) {
+                record(`dynamic_overlay_layout:${item.cleanUrl}`, false, err.message);
               }
-              const probeValue = 'E2E测试数据';
-              for (const tb of formSnap.refs.textboxes.slice(0, 3)) {
-                await cli.fill(tb.ref, probeValue).catch(() => {});
-              }
-              let activeFormSnap = formSnap;
-              let submitBtn = pickFormSubmitButton(activeFormSnap.refs.buttons);
-              for (let stepHop = 0; !submitBtn && stepHop < 4; stepHop += 1) {
-                const nextBtn = activeFormSnap.refs.buttons.find((b) => /下一步/.test(b.label));
-                if (!nextBtn) break;
-                await cli.click(nextBtn.ref);
-                activeFormSnap = await cli.snapshot();
+              const shouldRunFullSubmit = isOverlay ? !overlayFormSubmitChecked : !fullPageFormSubmitChecked;
+              if (shouldRunFullSubmit) {
+                const formShot = path.join(outDir, `${args.label}-02-${isOverlay ? 'overlay' : 'fullpage'}-form.png`);
+                await cli.screenshot(formShot);
+                if (!screenshots.includes(formShot)) screenshots.push(formShot);
+                if (!emptySubmitValidated) {
+                  const earlySubmit = pickFormSubmitButton(formSnap.refs.buttons);
+                  if (earlySubmit) {
+                    emptySubmitValidated = true;
+                    await clickButtonFresh(cli, null, 'form_empty_submit_probe', pickFormSubmitButton).catch(() => {});
+                    const afterEmptySnap = await cli.snapshot();
+                    const emptyCrash = detectRuntimeCrashMarkers(afterEmptySnap.yaml);
+                    record(`dynamic_form_empty_submit_no_crash:${item.cleanUrl}`, !emptyCrash.crashed, emptyCrash.crashed ? `markers=${emptyCrash.markers.join(',')}` : 'clean');
+                  }
+                }
+                const probeValue = 'E2E测试数据';
+                let activeFormSnap = await cli.snapshot();
                 for (const tb of activeFormSnap.refs.textboxes.slice(0, 3)) {
                   await cli.fill(tb.ref, probeValue).catch(() => {});
                 }
-                submitBtn = pickFormSubmitButton(activeFormSnap.refs.buttons);
-              }
-              if (submitBtn) {
-                await clickButtonFresh(cli, null, 'form_submit', pickFormSubmitButton);
-                const afterSubmitSnap = await cli.snapshot();
-                const submittedOk = afterSubmitSnap.yaml !== activeFormSnap.yaml;
-                record(`dynamic_form_submit:${item.cleanUrl}`, submittedOk, `submit="${submitBtn.label}"`);
-                if (submittedOk) {
-                  formSubmitChecked = true;
-                  if (!reloadProbeTarget) {
-                    reloadProbeTarget = target;
-                    reloadProbeMarker = probeValue;
+                let submitBtn = pickFormSubmitButton(activeFormSnap.refs.buttons);
+                for (let stepHop = 0; !submitBtn && stepHop < 4; stepHop += 1) {
+                  const nextBtn = activeFormSnap.refs.buttons.find((b) => /下一步/.test(b.label));
+                  if (!nextBtn) break;
+                  await cli.click(nextBtn.ref);
+                  activeFormSnap = await cli.snapshot();
+                  const stepCrash = detectRuntimeCrashMarkers(activeFormSnap.yaml);
+                  record(`dynamic_wizard_step_no_crash:${item.cleanUrl}:step${stepHop + 1}`, !stepCrash.crashed, stepCrash.crashed ? `markers=${stepCrash.markers.join(',')}` : 'clean');
+                  if (stepCrash.crashed) break;
+                  for (const tb of activeFormSnap.refs.textboxes.slice(0, 3)) {
+                    await cli.fill(tb.ref, probeValue).catch(() => {});
+                  }
+                  submitBtn = pickFormSubmitButton(activeFormSnap.refs.buttons);
+                }
+                if (submitBtn) {
+                  await clickButtonFresh(cli, null, 'form_submit', pickFormSubmitButton);
+                  const afterSubmitSnap = await cli.snapshot();
+                  const submitCrash = detectRuntimeCrashMarkers(afterSubmitSnap.yaml);
+                  const submittedOk = !submitCrash.crashed && afterSubmitSnap.yaml !== activeFormSnap.yaml;
+                  record(`dynamic_form_submit:${item.cleanUrl}`, submittedOk, `mode=${isOverlay ? 'overlay' : 'fullpage'} submit="${submitBtn.label}"${submitCrash.crashed ? ` crash=${submitCrash.markers.join(',')}` : ''}`);
+                  if (submittedOk) {
+                    formSubmitChecked = true;
+                    if (isOverlay) overlayFormSubmitChecked = true;
+                    else fullPageFormSubmitChecked = true;
+                    if (!reloadProbeTarget) {
+                      reloadProbeTarget = target;
+                      reloadProbeMarker = probeValue;
+                    }
                   }
                 }
-              } else {
-                record(`dynamic_form_open:${item.cleanUrl}`, true, `fields=${formSnap.refs.textboxes.length}`);
               }
-              await clickButtonFresh(cli, /取消|关闭/, 'form_cancel').catch(() => {});
+              await clickButtonFresh(cli, /取消|关闭|返回/, 'form_cancel').catch(() => {});
+              const afterBackSnap = await cli.snapshot();
+              const backCrash = detectRuntimeCrashMarkers(afterBackSnap.yaml);
+              record(`dynamic_form_roundtrip_no_crash:${item.cleanUrl}`, !backCrash.crashed, backCrash.crashed ? `markers=${backCrash.markers.join(',')}` : 'clean');
+            } else {
+              await cli.goto(target);
             }
           }
         }
 
-        if (!detailWorkflowChecked && item.cleanUrl !== '/approvals') {
+        if (item.cleanUrl !== '/approvals') {
           const viewAction = await clickButtonFresh(cli, /^查看$/, 'detail_open');
           if (viewAction.clicked) {
-            detailWorkflowChecked = true;
             const detailSnap = await cli.snapshot();
-            const detailShot = path.join(outDir, `${args.label}-04-detail.png`);
-            await cli.screenshot(detailShot);
-            screenshots.push(detailShot);
-            const txBtn = detailSnap.refs.buttons.find((b) => /提交|审批|通过|复核|核验|开始|完成|确认|核销|收货|调整|归档/.test(b.label));
-            if (txBtn) {
-              await cli.click(txBtn.ref);
-              const afterTxSnap = await cli.snapshot();
-              const txOk = afterTxSnap.yaml !== detailSnap.yaml;
-              record(`dynamic_workflow_transition:${item.cleanUrl}`, txOk, `action="${txBtn.label}"`);
-              if (txOk && !reloadProbeTarget) {
-                reloadProbeTarget = target;
-                reloadProbeMarker = txBtn.label;
+            const detailHealth = evaluateDetailViewOpen({ yaml: detailSnap.yaml });
+            record(
+              `dynamic_detail_open_healthy:${item.cleanUrl}`,
+              detailHealth.ok,
+              detailHealth.ok ? `chars=${detailSnap.yaml.length}` : `${detailHealth.reason}${detailHealth.markers.length ? ` markers=${detailHealth.markers.join(',')}` : ''}`
+            );
+            if (detailHealth.ok) {
+              if (!detailWorkflowChecked) {
+                detailWorkflowChecked = true;
+                const detailShot = path.join(outDir, `${args.label}-04-detail.png`);
+                await cli.screenshot(detailShot);
+                screenshots.push(detailShot);
+                if (!detailEditChecked) {
+                  const editAction = await clickButtonFresh(cli, /^编辑$/, 'detail_edit_open');
+                  if (editAction.clicked) {
+                    detailEditChecked = true;
+                    const editSnap = await cli.snapshot();
+                    const editCrash = detectRuntimeCrashMarkers(editSnap.yaml);
+                    record(`dynamic_detail_edit_no_crash:${item.cleanUrl}`, !editCrash.crashed, editCrash.crashed ? `markers=${editCrash.markers.join(',')}` : 'clean');
+                    await clickButtonFresh(cli, /取消|关闭|返回/, 'detail_edit_cancel').catch(() => {});
+                  }
+                }
+                const postEditDetailSnap = await cli.snapshot();
+                const txBtn = postEditDetailSnap.refs.buttons.find((b) => /提交|审批|通过|复核|核验|开始|完成|确认|核销|收货|调整|归档/.test(b.label));
+                if (txBtn) {
+                  await cli.click(txBtn.ref);
+                  const afterTxSnap = await cli.snapshot();
+                  const txCrash = detectRuntimeCrashMarkers(afterTxSnap.yaml);
+                  const txOk = !txCrash.crashed && afterTxSnap.yaml !== postEditDetailSnap.yaml;
+                  record(`dynamic_workflow_transition:${item.cleanUrl}`, txOk, `action="${txBtn.label}"${txCrash.crashed ? ` crash=${txCrash.markers.join(',')}` : ''}`);
+                  if (txOk && !reloadProbeTarget) {
+                    reloadProbeTarget = target;
+                    reloadProbeMarker = txBtn.label;
+                  }
+                }
               }
+              await clickButtonFresh(cli, /^返回$/, 'detail_back').catch(() => {});
+              const afterDetailBack = await cli.snapshot();
+              const detailBackCrash = detectRuntimeCrashMarkers(afterDetailBack.yaml);
+              record(`dynamic_detail_roundtrip_no_crash:${item.cleanUrl}`, !detailBackCrash.crashed, detailBackCrash.crashed ? `markers=${detailBackCrash.markers.join(',')}` : 'clean');
             } else {
-              record(`detail_view_captured:${item.cleanUrl}`, detailSnap.yaml.length > 0, `shot=${path.basename(detailShot)}`);
+              await cli.goto(target);
             }
           }
         }
@@ -1554,6 +1665,25 @@ function runSelfTest(args) {
   cases.push({
     name: 'GREEN DOM structure redlines accept clean PC and H5 snapshots',
     ok: domGoodPc.ok && domGoodH5.ok,
+  });
+  const crashYaml = '- heading "页面加载异常" [level=1]\n- paragraph: 请尝试重新加载当前页面\n- button "重新加载" [ref=e1]';
+  const formCrashCheck = evaluateCreateFormOpen({ yaml: crashYaml, textboxesCount: 0, buttonsCount: 1, hasSubmitOrNext: false });
+  const formEmptyCheck = evaluateCreateFormOpen({ yaml: '- main: 空白内容', textboxesCount: 0, buttonsCount: 0, hasSubmitOrNext: false });
+  const detailCrashCheck = evaluateDetailViewOpen({ yaml: crashYaml });
+  const formGoodCheck = evaluateCreateFormOpen({ yaml: '- heading "新建工序报工"\n- textbox "班次" [ref=e2]\n- button "提交保存" [ref=e3]', textboxesCount: 1, buttonsCount: 2, hasSubmitOrNext: true });
+  const detailGoodCheck = evaluateDetailViewOpen({ yaml: '- heading "工序报工详情"\n- text: 工单编号 WO-2026-001 产线 A1 合格数量 120 报工状态 已提交' });
+  cases.push({
+    name: 'RED runtime crash oracle rejects ErrorBoundary on create form and detail view plus 0-control silent swallow',
+    ok: !formCrashCheck.ok
+      && formCrashCheck.reason === 'error_boundary_crash'
+      && !formEmptyCheck.ok
+      && formEmptyCheck.reason === 'empty_form_no_controls'
+      && !detailCrashCheck.ok
+      && detailCrashCheck.reason === 'error_boundary_crash',
+  });
+  cases.push({
+    name: 'GREEN runtime crash oracle accepts healthy create form and detail view snapshots',
+    ok: formGoodCheck.ok && detailGoodCheck.ok,
   });
 
   let failed = 0;

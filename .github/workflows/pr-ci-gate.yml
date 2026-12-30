@@ -52,6 +52,8 @@ jobs:
           node scripts/verify-h5-ui-hygiene.mjs
           node scripts/verify-batch3-h5.mjs
           node scripts/verify-seed-domain-purity.mjs --self-test
+          node scripts/verify-react-hooks-order.mjs --self-test
+          node scripts/verify-react-hooks-order.mjs
           npm run eval:e2e:self-test
 
       - name: Typecheck and build PC + H5

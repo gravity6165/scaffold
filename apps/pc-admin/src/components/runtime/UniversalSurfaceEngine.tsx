@@ -2072,6 +2072,20 @@ function BlueprintEntityPageInner({
     [entityFieldKeys]
   );
 
+  const extraActiveFilterCount = useMemo(() => {
+    let count = 0;
+    for (const extra of derivedListFilters.extraEnums) {
+      const val = enumFilters[extra.key];
+      if (val && val !== '__all__') {
+        count += 1;
+      }
+    }
+    if (dateFrom || dateTo) {
+      count += 1;
+    }
+    return count;
+  }, [derivedListFilters.extraEnums, enumFilters, dateFrom, dateTo]);
+
   if (isRouteUnauthorized) {
     return (
       <div className="flex flex-col gap-[var(--layout-gap)]">
@@ -2894,20 +2908,6 @@ function BlueprintEntityPageInner({
       </>
     );
   }
-
-  const extraActiveFilterCount = useMemo(() => {
-    let count = 0;
-    for (const extra of derivedListFilters.extraEnums) {
-      const val = enumFilters[extra.key];
-      if (val && val !== '__all__') {
-        count += 1;
-      }
-    }
-    if (dateFrom || dateTo) {
-      count += 1;
-    }
-    return count;
-  }, [derivedListFilters.extraEnums, enumFilters, dateFrom, dateTo]);
 
   const hasAnyActiveFilter =
     keyword.trim().length > 0 ||
