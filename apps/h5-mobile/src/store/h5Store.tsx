@@ -2596,7 +2596,7 @@ export function H5StoreProvider({ children }: { children: React.ReactNode }) {
     try {
       window.localStorage.removeItem(DEMO_DATA_STORAGE_KEY);
     } catch {
-      return;
+      void 0;
     }
     setState((prev) => ({
       ...buildInitialDemoData(),

@@ -339,7 +339,7 @@ const STORE_STATUS_LABEL_MAP: Record<string, string> = {
 const PENDING_APPROVAL_STATUS_RE = /(?:pending|submitted|review|audit|verify|待审批|待审核|待复核|待核验|待造价|待财务|待总监)/i;
 const APPROVAL_TO_RE = /(?:approv|verif|pass|agree|accept|clear|lock|confirm|pending_finance|pending_director)/i;
 const APPROVAL_LABEL_RE = /(?:同意|批准|通过|核实|复核|审定|放行|锁库|确认)/i;
-const APPROVE_DECISION_RE = /(?:approv|verif|pass|agree|accept|clear|lock|confirm|active|effective|published|pending_finance|pending_director|同意|批准|通过|核实|复核|审定|放行|锁库|确认)/i;
+const APPROVE_DECISION_RE = /(?:(?<!pending_)approv|verif|pass|agree|accept|clear|lock|confirm|active|effective|published|pending_finance|pending_director|同意|批准|通过|核实|复核|审定|放行|锁库|确认)/i;
 const REJECT_DECISION_RE = /(?:reject|rejected|disput|returned|cancelled|draft|驳回|退回|争议)/i;
 
 const DEFAULT_CLOCK = '2026-07-01T09:00:00Z';
@@ -667,10 +667,12 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
     }
   }
 
+  const frozenSeed = cloneDeep(bundle.seed);
+
   function buildFreshSnapshot(): BlueprintRuntimeSnapshot {
     return {
       revision: 1,
-      records: normalizeSeedRecords(bundle.seed),
+      records: normalizeSeedRecords(frozenSeed),
       activeRole: initialRole,
       activeDept: initialDept,
       simulatedClock: initialClock,
@@ -970,7 +972,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
 
   function listRecords(entityKey: string): BlueprintRecord[] {
     const rows = snapshot.records[entityKey];
-    return Array.isArray(rows) ? rows : [];
+    return Array.isArray(rows) ? [...rows] : [];
   }
 
   function getRecord(entityKey: string, id: string): BlueprintRecord | undefined {
@@ -989,6 +991,9 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
       typeof draft.id === 'string' && draft.id.trim().length > 0
         ? draft.id.trim()
         : generateRecordId(entityKey, entity, existing);
+    if (existing.some((row) => String(row.id) === id)) {
+      return { ok: false, error: '记录编号已存在', blockedBy: 'duplicate_id' };
+    }
     const initialStatus =
       typeof draft.status === 'string' && draft.status.trim().length > 0
         ? draft.status.trim()
@@ -1196,12 +1201,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
           blockedBy: 'invalid_transition'
         };
       }
-      if (
-        Array.isArray(matchedRule.allowedRoles) &&
-        matchedRule.allowedRoles.length > 0 &&
-        snapshot.activeRole &&
-        !matchedRule.allowedRoles.includes(snapshot.activeRole)
-      ) {
+      if (!isRoleAllowedForRule(matchedRule.allowedRoles, snapshot.activeRole)) {
         const roleLabel = resolveRoleLabel(bundle, snapshot.activeRole);
         return {
           ok: false,
@@ -1407,6 +1407,33 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
     return items;
   }
 
+  function isSuperAdminRoleId(roleId: string): boolean {
+    const normalized = roleId.trim().toLowerCase();
+    if (!normalized) return false;
+    return (
+      normalized === 'admin' ||
+      normalized === 'super' ||
+      normalized === 'role-super' ||
+      normalized === 'super_admin' ||
+      normalized === 'system_admin' ||
+      normalized === 'hq_admin' ||
+      normalized === 'owner'
+    );
+  }
+
+  function isRoleAllowedForRule(allowedRoles: readonly string[] | undefined, activeRole: string): boolean {
+    if (!Array.isArray(allowedRoles) || allowedRoles.length === 0) {
+      return true;
+    }
+    if (!activeRole || !activeRole.trim()) {
+      return false;
+    }
+    if (isSuperAdminRoleId(activeRole)) {
+      return true;
+    }
+    return allowedRoles.includes(activeRole);
+  }
+
   function canRoleDecideApproval(
     entityKey: string,
     recordId: string,
@@ -1429,10 +1456,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
       if (!rule) {
         return false;
       }
-      if (!Array.isArray(rule.allowedRoles) || rule.allowedRoles.length === 0) {
-        return true;
-      }
-      return rule.allowedRoles.includes(snapshot.activeRole);
+      return isRoleAllowedForRule(rule.allowedRoles, snapshot.activeRole);
     };
     if (decision) {
       const normalized = normalizeDecision(decision);
