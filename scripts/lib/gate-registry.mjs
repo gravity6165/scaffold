@@ -6,7 +6,8 @@ export const KERNEL_GATES = [
   { id: 'qa-hud-parity', script: 'scripts/verify-qa-hud-parity.mjs', tier: 'kernel', surface: 'both', watchDirs: ['apps/pc-admin', 'apps/h5-mobile'] },
   { id: 'gate-integrity', script: 'scripts/verify-gate-integrity.mjs', tier: 'kernel', surface: 'both', watchDirs: ['scripts'] },
   { id: 'monolith-boundaries', script: 'scripts/verify-monolith-boundaries.mjs', tier: 'kernel', surface: 'both', watchDirs: ['scripts/compose', 'scripts/compose-from-blueprint.mjs', 'apps/pc-admin/src/components/runtime'] },
-  { id: 'demo-os', script: 'scripts/verify-demo-os.mjs', tier: 'kernel', surface: 'h5', watchDirs: ['apps/h5-mobile'] }
+  { id: 'demo-os', script: 'scripts/verify-demo-os.mjs', tier: 'kernel', surface: 'h5', watchDirs: ['apps/h5-mobile'] },
+  { id: 'react-hooks-order', script: 'scripts/verify-react-hooks-order.mjs', tier: 'kernel', surface: 'both', watchDirs: ['apps/pc-admin/src', 'apps/h5-mobile/src'] }
 ];
 
 export const PLUGIN_PACKS = {

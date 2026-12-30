@@ -21,6 +21,10 @@ export default function App() {
   if (ACTIVE_BLUEPRINT_BUNDLE !== null) {
     return <UniversalMobileEngine bundle={ACTIVE_BLUEPRINT_BUNDLE} />;
   }
+  return <LegacyTemplateApp />;
+}
+
+function LegacyTemplateApp() {
   const { state, desktopMode, activeOrg, activePersona, isLoggedIn, loginDemo, logoutDemo, setBrand, setTheme, setDesktopMode, resetAllData, rejectItem, acknowledgeAlert } = useH5Store();
 
   const [activeTab, setActiveTab] = useState<PrimaryTab>('workspace');
