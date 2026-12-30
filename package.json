@@ -24,7 +24,10 @@
     "eval:e2e": "node scripts/run-pwcli-proofshot-eval.mjs",
     "eval:e2e:self-test": "node scripts/run-pwcli-proofshot-eval.mjs --self-test",
     "health": "node scripts/demo-health-score.mjs",
-    "verify:kernel": "node scripts/run-verify-gate.mjs --full --profile kernel --json"
+    "verify:kernel": "node scripts/run-verify-gate.mjs --full --profile kernel --json",
+    "verify:pr-evidence": "node scripts/verify-pr-evidence.mjs",
+    "verify:pr-evidence:self-test": "node scripts/verify-pr-evidence.mjs --self-test",
+    "ci:local": "node scripts/run-ci-local.mjs"
   },
   "devDependencies": {
     "playwright-core": "1.48.2"

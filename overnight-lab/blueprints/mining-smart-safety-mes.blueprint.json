@@ -1,0 +1,1993 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "mining-smart-safety-mes",
+  "name": "智慧矿山井下安全监测与开采调度平台",
+  "systemType": "MES/EAM/BI预警",
+  "industry": "智慧矿山开采与井下安全监测",
+  "complexity": "极复杂",
+  "domain": {
+    "id": "mining-smart-safety-mes",
+    "key": "mining-smart-safety-mes",
+    "name": "智慧矿山井下安全监测与开采调度平台",
+    "requiresLedger": false,
+    "description": "面向智慧矿山开采与井下安全监测场景的跨系统综合压测平台，覆盖矿井巷道采区分级树、井下防爆设备标准库、瓦斯通风监测规则、安全隐患闭环看板、井下爆破作业审批单、采掘班次交接放行向导与瓦斯超限预警记录全闭环管理。",
+    "roles": [
+      {
+        "id": "mine_safety_director",
+        "label": "矿山安全总监",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "shaft_captain",
+        "label": "采区区队长",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "ventilation_engineer",
+        "label": "通防工程师",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "dispatch_operator",
+        "label": "井下调度员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "workshops": [
+      "一采区东翼综采面",
+      "一采区西翼掘进面",
+      "二采区主运输大巷",
+      "二采区中央变电所",
+      "北翼回风立井风机房",
+      "井底水仓主排水泵房"
+    ],
+    "materials": [
+      "MG500电牵引采煤机",
+      "ZY12000液压支架组",
+      "矿用防爆局部通风机",
+      "激光甲烷瓦斯传感器",
+      "井下隔爆馈电开关柜",
+      "矿用胶带输送机滚筒"
+    ],
+    "sensorZones": [
+      "101综采面上隅角探头",
+      "102掘进面迎头瓦斯口",
+      "北翼总回风巷风速点",
+      "主运输皮带机头测温",
+      "井底水仓水位监测点",
+      "中央变电所局放探头"
+    ],
+    "deviationEvents": [
+      "101采面上隅角瓦斯浓度偏高",
+      "102掘进面局部风筒破损漏风",
+      "主运输皮带托辊摩擦升温告警",
+      "井底水仓涌水量突增预警",
+      "防爆馈电开关绝缘阻值偏低",
+      "顶板离层仪读数超警戒阈值"
+    ],
+    "capaActions": [
+      "立即撤人断电并加大局部风量",
+      "停机更换受损风筒并复测风速",
+      "停带更换卡死托辊并红外复检",
+      "启动备用大功率排水泵强排",
+      "隔离故障回路并更换真空开关",
+      "补打锚索加强顶板支护并复测"
+    ],
+    "testItems": [
+      "瓦斯光学仪复测",
+      "巷道断面风速测",
+      "防爆接合面检査",
+      "顶板锚固力拉拔",
+      "排水泵流量核验",
+      "馈电保护跳闸测"
+    ],
+    "qaDirectors": [
+      "阎志强",
+      "严建军",
+      "穆国栋"
+    ],
+    "mfgLeads": [
+      "陶海峰",
+      "姜明远",
+      "尹立新"
+    ],
+    "qcAnalysts": [
+      "夏雨桐",
+      "郝子轩",
+      "常思远"
+    ],
+    "coldchainOps": [
+      "毛志伟",
+      "黎文博",
+      "武晓东"
+    ]
+  },
+  "entities": [
+    {
+      "id": "mine_tunnel_zone_tree",
+      "name": "矿井巷道采区分级树",
+      "createButtonLabel": "新增节点",
+      "entityKind": "master",
+      "topology": "tree",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "treeConfig": {
+        "parentField": "parentNodeId",
+        "pathField": "nodePath",
+        "levelField": "nodeLevel"
+      },
+      "fields": [
+        {
+          "name": "nodeCode",
+          "label": "采区巷道编码",
+          "type": "string"
+        },
+        {
+          "name": "nodeName",
+          "label": "采区巷道名称",
+          "type": "string"
+        },
+        {
+          "name": "parentNodeId",
+          "label": "上级矿井节点",
+          "type": "string"
+        },
+        {
+          "name": "nodePath",
+          "label": "巷道层级路径",
+          "type": "string"
+        },
+        {
+          "name": "nodeLevel",
+          "label": "区域层级深度",
+          "type": "integer"
+        },
+        {
+          "name": "cleanGrade",
+          "label": "瓦斯等级分类",
+          "type": "enum",
+          "values": [
+            "高瓦斯重点采区",
+            "煤与瓦斯突出区",
+            "低瓦斯常规采区",
+            "地面工业广场区"
+          ]
+        },
+        {
+          "name": "versionNo",
+          "label": "巷道树版本号",
+          "type": "string"
+        },
+        {
+          "name": "managerName",
+          "label": "区域负责主管",
+          "type": "string"
+        },
+        {
+          "name": "validatedDate",
+          "label": "验证生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "区域设备状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "preparing",
+            "frozen",
+            "obsolete"
+          ]
+        }
+      ],
+      "shortName": "采区巷道"
+    },
+    {
+      "id": "mining_equip_catalog",
+      "name": "井下防爆设备标准库",
+      "createButtonLabel": "新增标准",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "materialCode",
+          "label": "防爆设备编码",
+          "type": "string"
+        },
+        {
+          "name": "materialName",
+          "label": "防爆设备名称",
+          "type": "string"
+        },
+        {
+          "name": "materialType",
+          "label": "井下装备类别",
+          "type": "enum",
+          "values": [
+            "采掘机械装备",
+            "通防监测系统",
+            "主运提升系统",
+            "排水供电系统"
+          ]
+        },
+        {
+          "name": "storageCond",
+          "label": "法定储存条件",
+          "type": "enum",
+          "values": [
+            "2至8度冷藏",
+            "零下20度冷冻",
+            "零下80度深冷",
+            "阴凉避光保存"
+          ]
+        },
+        {
+          "name": "shelfLifeMonths",
+          "label": "标示效期月数",
+          "type": "integer"
+        },
+        {
+          "name": "sampleQty",
+          "label": "标准取样数量",
+          "type": "number"
+        },
+        {
+          "name": "unitLabel",
+          "label": "物料计量单位",
+          "type": "enum",
+          "values": [
+            "瓶",
+            "克",
+            "升",
+            "套"
+          ]
+        },
+        {
+          "name": "specVersion",
+          "label": "质量标准版本",
+          "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "标准维护专员",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "标准生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "标准启用状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "probation",
+            "warning",
+            "deprecated"
+          ]
+        }
+      ],
+      "shortName": "防爆设备"
+    },
+    {
+      "id": "engine_health_rule",
+      "name": "瓦斯通风监测规则",
+      "createButtonLabel": "新增规则",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "ruleCode",
+          "label": "通防规则编码",
+          "type": "string"
+        },
+        {
+          "name": "ruleName",
+          "label": "通防规则名称",
+          "type": "string"
+        },
+        {
+          "name": "sensorZone",
+          "label": "绑定温控区域",
+          "type": "string"
+        },
+        {
+          "name": "minOilTempC",
+          "label": "下限警戒温度",
+          "type": "number"
+        },
+        {
+          "name": "maxOilTempC",
+          "label": "上限警戒温度",
+          "type": "number"
+        },
+        {
+          "name": "delayMinutes",
+          "label": "超限报警延时",
+          "type": "integer"
+        },
+        {
+          "name": "alertLevel",
+          "label": "超限响应等级",
+          "type": "enum",
+          "values": [
+            "一级重大超限",
+            "二级重要预警",
+            "三级提示波动"
+          ]
+        },
+        {
+          "name": "ownerName",
+          "label": "规则运维专员",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "规则生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "规则运行状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "paused",
+            "inactive"
+          ]
+        }
+      ],
+      "shortName": "通防规则"
+    },
+    {
+      "id": "mro_defect_ticket",
+      "name": "安全隐患闭环单",
+      "createButtonLabel": "新建异常",
+      "entityKind": "document",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "attachments": [
+        {
+          "id": "borescope_card_files",
+          "name": "孔探照片与签署工卡",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "ticketNo",
+          "label": "排故工单编号",
+          "type": "string"
+        },
+        {
+          "name": "defectTitle",
+          "label": "矿山排故主题",
+          "type": "string"
+        },
+        {
+          "name": "hangarBayName",
+          "label": "发生洁净区域",
+          "type": "string"
+        },
+        {
+          "name": "batchNo",
+          "label": "关联生产批号",
+          "type": "string"
+        },
+        {
+          "name": "severityLevel",
+          "label": "异常风险等级",
+          "type": "enum",
+          "values": [
+            "重大异常",
+            "主要异常",
+            "次要异常"
+          ]
+        },
+        {
+          "name": "affectedQty",
+          "label": "受影响瓶数",
+          "type": "integer"
+        },
+        {
+          "name": "foundDate",
+          "label": "异常发现日期",
+          "type": "string"
+        },
+        {
+          "name": "mfgLeadName",
+          "label": "提报采区主管",
+          "type": "string"
+        },
+        {
+          "name": "qcAnalystName",
+          "label": "复测质控专员",
+          "type": "string"
+        },
+        {
+          "name": "qaDirectorName",
+          "label": "裁决受权人",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "异常处置状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "analyzing",
+            "pending_qa_review",
+            "closed",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "analyzing",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "defectTitle",
+          "hangarBayName",
+          "batchNo",
+          "severityLevel",
+          "borescope_card_files"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-矿山-DEV-TITLE",
+          "when": "defectTitle == ''",
+          "then": {
+            "blockSubmit": true,
+            "message": "请填写矿山排故主题并上传孔探照片与签署工卡"
+          }
+        }
+      ],
+      "shortName": "矿山排故"
+    },
+    {
+      "id": "blasting_work_permit",
+      "name": "井下爆破作业审批单",
+      "createButtonLabel": "新建整改",
+      "entityKind": "document",
+      "topology": "1:N",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "attachments": [
+        {
+          "id": "capa_verify_files",
+          "name": "改善验证报告与培训签到表",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "capaNo",
+          "label": "整改督办编号",
+          "type": "string"
+        },
+        {
+          "name": "capaTitle",
+          "label": "整改措施主题",
+          "type": "string"
+        },
+        {
+          "name": "defectTitle",
+          "label": "关联质量异常",
+          "type": "string"
+        },
+        {
+          "name": "hangarBayName",
+          "label": "整改责任区域",
+          "type": "string"
+        },
+        {
+          "name": "actionCategory",
+          "label": "整改措施分类",
+          "type": "enum",
+          "values": [
+            "工艺参数纠偏",
+            "设备检漏复核",
+            "水系统消毒",
+            "采掘探头标定",
+            "人员规范培训"
+          ]
+        },
+        {
+          "name": "estimatedCostYuan",
+          "label": "整改预算金额",
+          "type": "number"
+        },
+        {
+          "name": "targetDueDate",
+          "label": "计划完成日期",
+          "type": "string"
+        },
+        {
+          "name": "mfgLeadName",
+          "label": "执行采区主管",
+          "type": "string"
+        },
+        {
+          "name": "qcAnalystName",
+          "label": "核验质控人员",
+          "type": "string"
+        },
+        {
+          "name": "qaDirectorName",
+          "label": "批准受权人",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "整改审批状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_qc_verify",
+            "pending_qp_signoff",
+            "approved",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "pending_qc_verify",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "capaTitle",
+          "hangarBayName",
+          "actionCategory",
+          "estimatedCostYuan",
+          "capa_verify_files"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-矿山-改善-COST",
+          "when": "estimatedCostYuan <= 0",
+          "then": {
+            "blockSubmit": true,
+            "message": "整改预算金额必须大于0方可提交质控核验"
+          }
+        }
+      ],
+      "shortName": "品控执行"
+    },
+    {
+      "id": "aircraft_crs_release",
+      "name": "采掘班次交接放行向导评审单",
+      "createButtonLabel": "新建班次交接",
+      "entityKind": "document",
+      "topology": "batch-aggregation",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "release_test_items",
+          "name": "班次交接检验项目明细",
+          "fields": [
+            {
+              "name": "itemCode",
+              "label": "检验项目编码",
+              "type": "string"
+            },
+            {
+              "name": "testItemName",
+              "label": "班次交接检验项目",
+              "type": "string"
+            },
+            {
+              "name": "specLimit",
+              "label": "药典标准限度",
+              "type": "string"
+            },
+            {
+              "name": "actualResult",
+              "label": "实测检验结果",
+              "type": "string"
+            },
+            {
+              "name": "sampleQty",
+              "label": "检测取样量",
+              "type": "number"
+            },
+            {
+              "name": "conclusion",
+              "label": "单项判定结论",
+              "type": "enum",
+              "values": [
+                "符合规定",
+                "超标复测",
+                "待复核"
+              ]
+            }
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "packNo",
+          "label": "班次交接评审编号",
+          "type": "string"
+        },
+        {
+          "name": "releaseTitle",
+          "label": "批次班次交接主题",
+          "type": "string"
+        },
+        {
+          "name": "batchNo",
+          "label": "成品生产批号",
+          "type": "string"
+        },
+        {
+          "name": "hangarBayName",
+          "label": "所属井下采区",
+          "type": "string"
+        },
+        {
+          "name": "plannedQty",
+          "label": "计划投产数量",
+          "type": "integer"
+        },
+        {
+          "name": "goodQty",
+          "label": "合格成品数量",
+          "type": "integer"
+        },
+        {
+          "name": "yieldRatePct",
+          "label": "成品收率百分数百分数",
+          "type": "number"
+        },
+        {
+          "name": "mfgLeadName",
+          "label": "提报航线工程师",
+          "type": "string"
+        },
+        {
+          "name": "qcAnalystName",
+          "label": "复核质控员",
+          "type": "string"
+        },
+        {
+          "name": "qaDirectorName",
+          "label": "班次交接受权人",
+          "type": "string"
+        },
+        {
+          "name": "releaseDate",
+          "label": "计划班次交接日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "批次班次交接状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_qc_review",
+            "pending_qp_signoff",
+            "released",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "pending_qc_review",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "releaseTitle",
+          "batchNo",
+          "plannedQty",
+          "goodQty"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-矿山-BATCH-QTY",
+          "when": "plannedQty <= 0",
+          "then": {
+            "blockSubmit": true,
+            "message": "计划投产数量必须大于0方可提交班次交接评审"
+          }
+        }
+      ],
+      "shortName": "品控放行"
+    },
+    {
+      "id": "flight_exceedance_log",
+      "name": "瓦斯超限预警记录",
+      "createButtonLabel": "登记超限",
+      "entityKind": "document",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "excursionNo",
+          "label": "瓦斯预警编号",
+          "type": "string"
+        },
+        {
+          "name": "defectTitle",
+          "label": "瓦斯超限摘要",
+          "type": "string"
+        },
+        {
+          "name": "sensorZone",
+          "label": "异常测温点位",
+          "type": "string"
+        },
+        {
+          "name": "batchNo",
+          "label": "关联掘进面号",
+          "type": "string"
+        },
+        {
+          "name": "peakTempC",
+          "label": "峰值实测温度",
+          "type": "number"
+        },
+        {
+          "name": "durationMinutes",
+          "label": "超限持续分钟",
+          "type": "integer"
+        },
+        {
+          "name": "alertLevel",
+          "label": "超限风险等级",
+          "type": "enum",
+          "values": [
+            "一级重大超限",
+            "二级重要预警",
+            "三级提示波动"
+          ]
+        },
+        {
+          "name": "foundDate",
+          "label": "超限发现日期",
+          "type": "string"
+        },
+        {
+          "name": "coldchainOpsName",
+          "label": "登记采掘专员",
+          "type": "string"
+        },
+        {
+          "name": "qaDirectorName",
+          "label": "评估受权人",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "超限处置状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "verifying",
+            "resolved",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "verifying",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "defectTitle",
+          "sensorZone",
+          "peakTempC",
+          "durationMinutes"
+        ]
+      },
+      "shortName": "瓦斯预警"
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "mro_defect_ticket",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "异常草稿"
+        },
+        {
+          "id": "analyzing",
+          "category": "active",
+          "label": "根因调查中"
+        },
+        {
+          "id": "pending_qa_review",
+          "category": "active",
+          "label": "待受权人裁决"
+        },
+        {
+          "id": "closed",
+          "category": "terminal",
+          "label": "已闭环关闭"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回作废"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "analyzing",
+          "action": "submit_deviation",
+          "allowedRoles": [
+            "shaft_captain",
+            "ventilation_engineer"
+          ]
+        },
+        {
+          "from": "analyzing",
+          "to": "pending_qa_review",
+          "action": "escalate_deviation",
+          "allowedRoles": [
+            "shaft_captain",
+            "ventilation_engineer"
+          ]
+        },
+        {
+          "from": "pending_qa_review",
+          "to": "closed",
+          "action": "close_deviation",
+          "allowedRoles": [
+            "mine_safety_director"
+          ]
+        },
+        {
+          "from": "pending_qa_review",
+          "to": "rejected",
+          "action": "reject_deviation",
+          "allowedRoles": [
+            "mine_safety_director"
+          ]
+        },
+        {
+          "from": "analyzing",
+          "to": "rejected",
+          "action": "dismiss_deviation",
+          "allowedRoles": [
+            "mine_safety_director",
+            "shaft_captain"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "blasting_work_permit",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "整改草稿"
+        },
+        {
+          "id": "pending_qc_verify",
+          "category": "active",
+          "label": "待质控核验"
+        },
+        {
+          "id": "pending_qp_signoff",
+          "category": "active",
+          "label": "待受权人签批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已验收结案"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回重整"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_qc_verify",
+          "action": "submit_capa",
+          "allowedRoles": [
+            "shaft_captain"
+          ]
+        },
+        {
+          "from": "pending_qc_verify",
+          "to": "pending_qp_signoff",
+          "action": "pass_qc_verify",
+          "allowedRoles": [
+            "ventilation_engineer"
+          ]
+        },
+        {
+          "from": "pending_qc_verify",
+          "to": "rejected",
+          "action": "reject_qc_verify",
+          "allowedRoles": [
+            "ventilation_engineer"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "approved",
+          "action": "approve_capa",
+          "allowedRoles": [
+            "mine_safety_director"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "rejected",
+          "action": "reject_qp_capa",
+          "allowedRoles": [
+            "mine_safety_director"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "aircraft_crs_release",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "班次交接草稿"
+        },
+        {
+          "id": "pending_qc_review",
+          "category": "active",
+          "label": "待质控复核"
+        },
+        {
+          "id": "pending_qp_signoff",
+          "category": "active",
+          "label": "待受权人班次交接"
+        },
+        {
+          "id": "released",
+          "category": "terminal",
+          "label": "已批准班次交接"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已拒放销毁"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_qc_review",
+          "action": "submit_release",
+          "allowedRoles": [
+            "shaft_captain"
+          ]
+        },
+        {
+          "from": "pending_qc_review",
+          "to": "pending_qp_signoff",
+          "action": "pass_qc_review",
+          "allowedRoles": [
+            "ventilation_engineer"
+          ]
+        },
+        {
+          "from": "pending_qc_review",
+          "to": "rejected",
+          "action": "reject_qc_review",
+          "allowedRoles": [
+            "ventilation_engineer"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "released",
+          "action": "release_batch",
+          "allowedRoles": [
+            "mine_safety_director"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "rejected",
+          "action": "reject_batch",
+          "allowedRoles": [
+            "mine_safety_director"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "flight_exceedance_log",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "超限草稿"
+        },
+        {
+          "id": "verifying",
+          "category": "active",
+          "label": "稳定评估中"
+        },
+        {
+          "id": "resolved",
+          "category": "terminal",
+          "label": "已解冻班次交接"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已冻结隔离"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "verifying",
+          "action": "submit_excursion",
+          "allowedRoles": [
+            "dispatch_operator"
+          ]
+        },
+        {
+          "from": "verifying",
+          "to": "resolved",
+          "action": "resolve_excursion",
+          "allowedRoles": [
+            "mine_safety_director",
+            "ventilation_engineer"
+          ]
+        },
+        {
+          "from": "verifying",
+          "to": "rejected",
+          "action": "reject_excursion",
+          "allowedRoles": [
+            "mine_safety_director",
+            "dispatch_operator"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": [
+    {
+      "role": "mine_safety_director",
+      "permissions": [
+        {
+          "entity": "mine_tunnel_zone_tree",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "mining_equip_catalog",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "engine_health_rule",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "mro_defect_ticket",
+          "actions": [
+            "read",
+            "close_deviation",
+            "reject_deviation",
+            "dismiss_deviation"
+          ]
+        },
+        {
+          "entity": "blasting_work_permit",
+          "actions": [
+            "read",
+            "approve_capa",
+            "reject_qp_capa"
+          ]
+        },
+        {
+          "entity": "aircraft_crs_release",
+          "actions": [
+            "read",
+            "release_batch",
+            "reject_batch"
+          ]
+        },
+        {
+          "entity": "flight_exceedance_log",
+          "actions": [
+            "read",
+            "resolve_excursion",
+            "reject_excursion"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "shaft_captain",
+      "permissions": [
+        {
+          "entity": "mine_tunnel_zone_tree",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "mining_equip_catalog",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "engine_health_rule",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "mro_defect_ticket",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_deviation",
+            "escalate_deviation",
+            "dismiss_deviation"
+          ]
+        },
+        {
+          "entity": "blasting_work_permit",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_capa"
+          ]
+        },
+        {
+          "entity": "aircraft_crs_release",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_release"
+          ]
+        },
+        {
+          "entity": "flight_exceedance_log",
+          "actions": [
+            "read"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "ventilation_engineer",
+      "permissions": [
+        {
+          "entity": "mine_tunnel_zone_tree",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "mining_equip_catalog",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "engine_health_rule",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "mro_defect_ticket",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_deviation",
+            "escalate_deviation"
+          ]
+        },
+        {
+          "entity": "blasting_work_permit",
+          "actions": [
+            "read",
+            "pass_qc_verify",
+            "reject_qc_verify"
+          ]
+        },
+        {
+          "entity": "aircraft_crs_release",
+          "actions": [
+            "read",
+            "pass_qc_review",
+            "reject_qc_review"
+          ]
+        },
+        {
+          "entity": "flight_exceedance_log",
+          "actions": [
+            "read",
+            "resolve_excursion"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "dispatch_operator",
+      "permissions": [
+        {
+          "entity": "mine_tunnel_zone_tree",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "mining_equip_catalog",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "engine_health_rule",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "mro_defect_ticket",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "blasting_work_permit",
+          "actions": []
+        },
+        {
+          "entity": "aircraft_crs_release",
+          "actions": []
+        },
+        {
+          "entity": "flight_exceedance_log",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_excursion",
+            "reject_excursion"
+          ]
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "WF-矿山-01",
+      "name": "质量异常根因调查与受权人裁决闭环",
+      "actors": [
+        "shaft_captain",
+        "ventilation_engineer",
+        "mine_safety_director"
+      ],
+      "entities": [
+        "mine_tunnel_zone_tree",
+        "mro_defect_ticket"
+      ],
+      "sourceState": "analyzing",
+      "targetState": "pending_qa_review",
+      "transitionAction": "escalate_deviation"
+    },
+    {
+      "id": "WF-矿山-02",
+      "name": "改善整改执行质控核验与受权人批准",
+      "actors": [
+        "shaft_captain",
+        "ventilation_engineer",
+        "mine_safety_director"
+      ],
+      "entities": [
+        "mro_defect_ticket",
+        "blasting_work_permit"
+      ],
+      "sourceState": "pending_qc_verify",
+      "targetState": "pending_qp_signoff",
+      "transitionAction": "pass_qc_verify"
+    },
+    {
+      "id": "WF-矿山-03",
+      "name": "采掘班次交接放行向导质控复核与受权人签发",
+      "actors": [
+        "shaft_captain",
+        "ventilation_engineer",
+        "mine_safety_director"
+      ],
+      "entities": [
+        "mining_equip_catalog",
+        "aircraft_crs_release"
+      ],
+      "sourceState": "pending_qp_signoff",
+      "targetState": "released",
+      "transitionAction": "release_batch"
+    },
+    {
+      "id": "WF-矿山-04",
+      "name": "采掘超限异常评估解冻与发货冻结",
+      "actors": [
+        "dispatch_operator",
+        "ventilation_engineer",
+        "mine_safety_director"
+      ],
+      "entities": [
+        "engine_health_rule",
+        "flight_exceedance_log"
+      ],
+      "sourceState": "verifying",
+      "targetState": "resolved",
+      "transitionAction": "resolve_excursion"
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "质量总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "mine_safety_director",
+        "shaft_captain",
+        "ventilation_engineer",
+        "dispatch_operator"
+      ],
+      "entities": [
+        "mine_tunnel_zone_tree",
+        "mining_equip_catalog",
+        "engine_health_rule",
+        "mro_defect_ticket",
+        "blasting_work_permit",
+        "aircraft_crs_release",
+        "flight_exceedance_log"
+      ]
+    },
+    {
+      "moduleId": "approval-center",
+      "moduleName": "审批中心",
+      "route": "/approvals",
+      "floorplan": "worklist",
+      "primaryEntity": "*",
+      "mutationScope": "approve_only",
+      "templateCapability": "agent-approvals",
+      "roles": [
+        "mine_safety_director",
+        "shaft_captain",
+        "ventilation_engineer"
+      ],
+      "entities": [
+        "mro_defect_ticket",
+        "blasting_work_permit",
+        "aircraft_crs_release",
+        "flight_exceedance_log"
+      ]
+    },
+    {
+      "moduleId": "master-gmp-workshop-tree",
+      "moduleName": "洁净采区树",
+      "route": "/master/mine-tunnel-zone-trees",
+      "floorplan": "list_report",
+      "primaryEntity": "mine_tunnel_zone_tree",
+      "mutationScope": "manage_document",
+      "templateCapability": "tree-table",
+      "roles": [
+        "mine_safety_director",
+        "shaft_captain",
+        "ventilation_engineer",
+        "dispatch_operator"
+      ],
+      "entities": [
+        "mine_tunnel_zone_tree"
+      ]
+    },
+    {
+      "moduleId": "master-material-spec-catalog",
+      "moduleName": "时寿乳料标准库",
+      "route": "/master/mining-equip-catalogs",
+      "floorplan": "list_report",
+      "primaryEntity": "mining_equip_catalog",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-card-grid",
+      "roles": [
+        "mine_safety_director",
+        "shaft_captain",
+        "ventilation_engineer",
+        "dispatch_operator"
+      ],
+      "entities": [
+        "mining_equip_catalog"
+      ]
+    },
+    {
+      "moduleId": "master-coldchain-sensor-rule",
+      "moduleName": "温控监测规则",
+      "route": "/master/gas-vent-thresholds",
+      "floorplan": "list_report",
+      "primaryEntity": "engine_health_rule",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-crud",
+      "roles": [
+        "mine_safety_director",
+        "shaft_captain",
+        "ventilation_engineer",
+        "dispatch_operator"
+      ],
+      "entities": [
+        "engine_health_rule"
+      ]
+    },
+    {
+      "moduleId": "doc-quality-deviation-ticket",
+      "moduleName": "质量异常工单",
+      "route": "/hazard-rectify-boards",
+      "floorplan": "list_report",
+      "primaryEntity": "mro_defect_ticket",
+      "mutationScope": "manage_document",
+      "templateCapability": "scenario-kanban",
+      "roles": [
+        "mine_safety_director",
+        "shaft_captain",
+        "ventilation_engineer",
+        "dispatch_operator"
+      ],
+      "entities": [
+        "mro_defect_ticket",
+        "mine_tunnel_zone_tree"
+      ]
+    },
+    {
+      "moduleId": "doc-capa-rectification-order",
+      "moduleName": "改善整改单",
+      "route": "/blasting-work-permits",
+      "floorplan": "list_report",
+      "primaryEntity": "blasting_work_permit",
+      "mutationScope": "manage_document",
+      "templateCapability": "advanced-detail",
+      "roles": [
+        "mine_safety_director",
+        "shaft_captain",
+        "ventilation_engineer"
+      ],
+      "entities": [
+        "blasting_work_permit",
+        "mro_defect_ticket",
+        "mine_tunnel_zone_tree"
+      ]
+    },
+    {
+      "moduleId": "doc-batch-release-pack",
+      "moduleName": "批次班次交接评审",
+      "route": "/shift-production-plans",
+      "floorplan": "list_report",
+      "primaryEntity": "aircraft_crs_release",
+      "mutationScope": "manage_document",
+      "templateCapability": "step-wizard",
+      "roles": [
+        "mine_safety_director",
+        "shaft_captain",
+        "ventilation_engineer"
+      ],
+      "entities": [
+        "aircraft_crs_release",
+        "mining_equip_catalog"
+      ]
+    },
+    {
+      "moduleId": "doc-coldchain-excursion-log",
+      "moduleName": "采掘瓦斯预警",
+      "route": "/gas-exceedance-alarms",
+      "floorplan": "list_report",
+      "primaryEntity": "flight_exceedance_log",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-crud",
+      "roles": [
+        "mine_safety_director",
+        "shaft_captain",
+        "ventilation_engineer",
+        "dispatch_operator"
+      ],
+      "entities": [
+        "flight_exceedance_log",
+        "engine_health_rule"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "质量工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "mine_safety_director",
+        "shaft_captain",
+        "ventilation_engineer",
+        "dispatch_operator"
+      ],
+      "entities": [
+        "mro_defect_ticket",
+        "blasting_work_permit",
+        "aircraft_crs_release",
+        "flight_exceedance_log"
+      ]
+    },
+    {
+      "moduleId": "m-inbox",
+      "moduleName": "班次交接待办",
+      "scenario": "todo-inbox",
+      "route": "/inbox",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "mine_safety_director",
+        "shaft_captain",
+        "ventilation_engineer"
+      ],
+      "entities": [
+        "mro_defect_ticket",
+        "blasting_work_permit",
+        "aircraft_crs_release",
+        "flight_exceedance_log"
+      ]
+    },
+    {
+      "moduleId": "m-notifications",
+      "moduleName": "质量消息",
+      "scenario": "notifications",
+      "route": "/notifications",
+      "templateCapability": "notification-center",
+      "roles": [
+        "mine_safety_director",
+        "shaft_captain",
+        "ventilation_engineer",
+        "dispatch_operator"
+      ],
+      "entities": [
+        "mro_defect_ticket",
+        "blasting_work_permit",
+        "aircraft_crs_release",
+        "flight_exceedance_log"
+      ]
+    },
+    {
+      "moduleId": "m-profile",
+      "moduleName": "个人中心",
+      "scenario": "profile",
+      "route": "/profile",
+      "templateCapability": "profile-center",
+      "roles": [
+        "mine_safety_director",
+        "shaft_captain",
+        "ventilation_engineer",
+        "dispatch_operator"
+      ],
+      "entities": [
+        "mine_tunnel_zone_tree"
+      ]
+    },
+    {
+      "moduleId": "m-deviation-evidence",
+      "moduleName": "异常现场照片取证",
+      "scenario": "upload-deviation-evidence",
+      "route": "/hazard-rectify-boards/evidence",
+      "templateCapability": "photo-evidence",
+      "roles": [
+        "shaft_captain",
+        "ventilation_engineer"
+      ],
+      "entities": [
+        "mro_defect_ticket",
+        "mine_tunnel_zone_tree"
+      ]
+    },
+    {
+      "moduleId": "m-capa-proof",
+      "moduleName": "改善验证材料上传",
+      "scenario": "upload-capa-verify-files",
+      "route": "/blasting-work-permits/evidence",
+      "templateCapability": "photo-evidence",
+      "roles": [
+        "shaft_captain",
+        "ventilation_engineer"
+      ],
+      "entities": [
+        "blasting_work_permit",
+        "mro_defect_ticket"
+      ]
+    },
+    {
+      "moduleId": "m-batch-release-new",
+      "moduleName": "批次班次交接检验明细填报",
+      "scenario": "create-batch-release-pack",
+      "route": "/shift-production-plans/new",
+      "templateCapability": "line-item-subtable-form",
+      "roles": [
+        "shaft_captain",
+        "ventilation_engineer"
+      ],
+      "entities": [
+        "aircraft_crs_release",
+        "mining_equip_catalog"
+      ]
+    },
+    {
+      "moduleId": "m-sensor-scan",
+      "moduleName": "采掘探头扫码巡检",
+      "scenario": "scan-coldchain-sensor",
+      "route": "/gas-exceedance-alarms/scan",
+      "templateCapability": "device-scan",
+      "roles": [
+        "dispatch_operator",
+        "ventilation_engineer",
+        "mine_safety_director"
+      ],
+      "entities": [
+        "flight_exceedance_log",
+        "engine_health_rule"
+      ]
+    },
+    {
+      "moduleId": "m-approval-decision",
+      "moduleName": "矿山质量班次交接审批",
+      "scenario": "approve-gmp-document",
+      "route": "/approvals/action",
+      "templateCapability": "approval-decision",
+      "roles": [
+        "mine_safety_director",
+        "ventilation_engineer"
+      ],
+      "entities": [
+        "mro_defect_ticket",
+        "blasting_work_permit",
+        "aircraft_crs_release",
+        "flight_exceedance_log"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-dev-evidence",
+      "label": "异常取证",
+      "group": "异常处置",
+      "roles": [
+        "shaft_captain",
+        "ventilation_engineer"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/hazard-rectify-boards/evidence",
+      "targetEntity": "mro_defect_ticket"
+    },
+    {
+      "tileId": "tile-capa-proof",
+      "label": "整改验证",
+      "group": "整改督办",
+      "roles": [
+        "shaft_captain",
+        "ventilation_engineer"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/blasting-work-permits/evidence",
+      "targetEntity": "blasting_work_permit"
+    },
+    {
+      "tileId": "tile-batch-new",
+      "label": "班次交接填报",
+      "group": "批次班次交接",
+      "roles": [
+        "shaft_captain",
+        "ventilation_engineer"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/shift-production-plans/new",
+      "targetEntity": "aircraft_crs_release"
+    },
+    {
+      "tileId": "tile-sensor-scan",
+      "label": "探头扫码",
+      "group": "采掘储运",
+      "roles": [
+        "dispatch_operator",
+        "ventilation_engineer",
+        "mine_safety_director"
+      ],
+      "dutyType": "scan_execute",
+      "targetRoute": "/gas-exceedance-alarms/scan",
+      "targetEntity": "flight_exceedance_log"
+    },
+    {
+      "tileId": "tile-approval-center",
+      "label": "审批班次交接",
+      "group": "受权签批",
+      "roles": [
+        "mine_safety_director",
+        "ventilation_engineer"
+      ],
+      "dutyType": "approve",
+      "targetRoute": "/approvals/action",
+      "targetEntity": "aircraft_crs_release"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "mine_tunnel_zone_tree",
+      "to": "mine_tunnel_zone_tree",
+      "type": "tree"
+    },
+    {
+      "from": "mine_tunnel_zone_tree",
+      "to": "mro_defect_ticket",
+      "type": "1:N"
+    },
+    {
+      "from": "mro_defect_ticket",
+      "to": "blasting_work_permit",
+      "type": "1:N"
+    },
+    {
+      "from": "mining_equip_catalog",
+      "to": "aircraft_crs_release",
+      "type": "1:N"
+    },
+    {
+      "from": "engine_health_rule",
+      "to": "flight_exceedance_log",
+      "type": "1:N"
+    }
+  ],
+  "orchestrations": [
+    {
+      "id": "ORC-矿山-01",
+      "name": "质量异常工单升级后自动派生井下爆破作业审批单",
+      "sourceEntity": "mro_defect_ticket",
+      "targetEntity": "blasting_work_permit",
+      "trigger": "on_escalate_deviation",
+      "mode": "spawn_capa_order"
+    },
+    {
+      "id": "ORC-矿山-02",
+      "name": "改善整改单受权人签批后回写关联异常闭环状态",
+      "sourceEntity": "blasting_work_permit",
+      "targetEntity": "mro_defect_ticket",
+      "trigger": "on_approve_capa",
+      "mode": "close_related_deviation"
+    },
+    {
+      "id": "ORC-矿山-03",
+      "name": "采掘超限异常冻结后同步锁定关联批次班次交接评审",
+      "sourceEntity": "flight_exceedance_log",
+      "targetEntity": "aircraft_crs_release",
+      "trigger": "on_reject_excursion",
+      "mode": "hold_related_batch"
+    }
+  ],
+  "demoScripts": [
+    {
+      "id": "DS-矿山-01",
+      "name": "无菌灌装微粒异常取证与改善整改闭环",
+      "steps": [
+        {
+          "stepId": "DS01-S1",
+          "role": "shaft_captain",
+          "surface": "H5",
+          "action": "陈立新针对无菌灌装A级洁净区灌装压塞微粒计数超警戒限上传孔探照片与签署工卡",
+          "statePreset": "mro_defect_ticket.status = analyzing"
+        },
+        {
+          "stepId": "DS01-S2",
+          "role": "ventilation_engineer",
+          "surface": "PC",
+          "action": "李思雨完成高效过滤器完整性检漏复测并核验改善验证报告与培训签到表",
+          "statePreset": "blasting_work_permit.status = pending_qp_signoff"
+        },
+        {
+          "stepId": "DS01-S3",
+          "role": "mine_safety_director",
+          "surface": "PC",
+          "action": "顾明德在审批中心签批井下爆破作业审批单并闭环关闭关联质量异常工单",
+          "statePreset": "blasting_work_permit.status = approved"
+        }
+      ]
+    },
+    {
+      "id": "DS-矿山-02",
+      "name": "采掘超限扫码登记与定检灌装批次受权班次交接",
+      "steps": [
+        {
+          "stepId": "DS02-S1",
+          "role": "dispatch_operator",
+          "surface": "H5",
+          "action": "刘伟健在生物制品2至8度冷藏车扫码巡检并登记采掘干线运输温度短时瓦斯预警",
+          "statePreset": "flight_exceedance_log.status = verifying"
+        },
+        {
+          "stepId": "DS02-S2",
+          "role": "ventilation_engineer",
+          "surface": "PC",
+          "action": "张文静复核班次交接检验项目明细并推进采掘班次交接放行向导评审单至受权人班次交接",
+          "statePreset": "aircraft_crs_release.status = pending_qp_signoff"
+        },
+        {
+          "stepId": "DS02-S3",
+          "role": "mine_safety_director",
+          "surface": "PC",
+          "action": "周静怡完成定检灌装批次最终签发批准班次交接",
+          "statePreset": "aircraft_crs_release.status = released"
+        }
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "AC-矿山-01",
+      "summary": "井下调度员无权访问审批中心与批次班次交接评审单路由",
+      "roles": [
+        "dispatch_operator"
+      ],
+      "expected": "直接访问审批中心与批次班次交接评审单路由将被RBAC守卫拦截"
+    },
+    {
+      "id": "AC-矿山-02",
+      "summary": "质量异常工单与井下爆破作业审批单提交前必须上传至少1份取证附件",
+      "roles": [
+        "shaft_captain",
+        "ventilation_engineer"
+      ],
+      "expected": "孔探照片与签署工卡和改善验证报告与培训签到表均为必填附件"
+    },
+    {
+      "id": "AC-矿山-03",
+      "summary": "采掘班次交接放行向导评审单通过分步向导填写班次交接检验项目明细并经受权人签发",
+      "roles": [
+        "shaft_captain",
+        "ventilation_engineer",
+        "mine_safety_director"
+      ],
+      "expected": "班次交接检验项目明细包含编码项目限度实测结果取样量与单项判定结论"
+    },
+    {
+      "id": "AC-矿山-04",
+      "summary": "矿井巷道采区分级树支持层级折叠与节点联动筛选",
+      "roles": [
+        "mine_safety_director",
+        "shaft_captain"
+      ],
+      "expected": "矿井巷道采区分级树使用tree拓扑与上级矿井节点指针"
+    }
+  ],
+  "businessRules": [
+    {
+      "id": "BR-矿山-01",
+      "rule": "本系统为民航矿山维修与乳料品控管理域，严禁出现无关行业术语或无效占位文案。"
+    },
+    {
+      "id": "BR-矿山-02",
+      "rule": "安全隐患闭环单提交前必须上传孔探照片与签署工卡并经根因调查后提请受权人裁决。"
+    },
+    {
+      "id": "BR-矿山-03",
+      "rule": "采掘班次交接放行向导评审单与审批中心对井下调度员隐藏并拦截，最终批准班次交接仅限矿山安全总监执行。"
+    },
+    {
+      "id": "BR-矿山-04",
+      "rule": "井下爆破作业审批单必须上传改善验证报告与培训签到表并经质控核验与受权人签批后方可验收结案。"
+    }
+  ],
+  "terminology": {
+    "mine_tunnel_zone_tree": "矿井巷道采区分级树",
+    "mining_equip_catalog": "井下防爆设备标准库",
+    "engine_health_rule": "瓦斯通风监测规则",
+    "mro_defect_ticket": "安全隐患闭环单",
+    "blasting_work_permit": "井下爆破作业审批单",
+    "aircraft_crs_release": "采掘班次交接放行向导评审单",
+    "flight_exceedance_log": "瓦斯超限预警记录"
+  },
+  "forbiddenTerms": [
+    "借贷平衡",
+    "核销码",
+    "核销链接",
+    "产后",
+    "月子"
+  ]
+}

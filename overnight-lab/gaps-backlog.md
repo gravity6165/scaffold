@@ -19,19 +19,98 @@
 
 ---
 
-## 必须补 Stage 4 与 Round 11
+## 已修复归档 Round 11
+
+- `[R11-FIXED][台账维度5]` 清理 `scripts/lib/compose-seed-compiler.mjs` 中 `erpSpecs` 的跨行业五金/劳保规格残留（`100双/盒`、`M8×30mm`、`DN25标准型` 替换为通用中性规格），`semiconductor-fab-yield` 重新实例化泄漏由 `16` 降至 `0`。
+- `[R11-FIXED][台账维度6]` 在 `apps/pc-admin/src/components/runtime/UniversalSurfaceEngine.tsx` 的数字输入处增加非负即时钳制与 `min={0}`（保留温差/偏移等允许负数语义）。
+- `[R11-VERIFIED][台账维度11/12]` `npm run verify` 输出 `ALL 26 GATES PASSED`（退出码 `0`），实例 PC `14` 页与 H5 `1775` 模块重建退出码均为 `0`；实例专属 Chromium 走查因沙箱拦截 `127.0.0.1` 诚实标注为 `待验证`。
+
+## 已修复归档 Round 12 与 Stage Review 04
+
+- `[R12-VERIFIED][台账维度5/10/11/12]` 智慧港口多式联运 `maritime-port-tms` 连续第 10 轮零手改首次构建全通（`227ms`），使用虚拟源 `mountVirtualOrigin` 完成 PC `1440×900` 9/9 路由、H5 `390×844` 四底栏与 `1280×900` 外框 `重置数据` 实机验证，全部 `0` 报错、`0` 溢出、`0` 五金串味，得分 `9.0 / 10`。
+- `[R12-FUSE-PROVEN][台账维度10/12]` 实测纯手机画布红线与回滚保险丝：误注屏内重置按钮被 `verify-batch3-h5` 与 `verify-h5-ui-hygiene` 即时拦截，自动回滚至 `49d0207` 后 `npm run verify` 输出 `ALL 26 GATES PASSED`。
+- `[REVIEW-04][定期瘦身插件]` 完成 `review-04.md`：`scripts/*.mjs` 全量扫描识别 `9` 个孤立/辅助脚本候选，`AGENTS.md`（48 行）与 `REVIEW.md`（101 行）完成 `/reflect` → `/correct` → `/no-prose` 减法清单梳理。
+
+## 已修复归档 Round 13
+
+- `[R13-LEAN][台账维度12]` 按 `review-04.md` 瘦身清单核查引用后，安全删除全仓零引用的旧脚本 `scripts/generate-instance-plan.mjs`，全量 `npm run verify` 保持 `ALL 26 GATES PASSED`（`317` 文件零注释）。
+- `[R13-VERIFIED][台账维度10/11/12]` 航空机务定检 `aviation-mro-fleet` 连续第 11 轮零手改首次构建全通（`202ms`），PC `1440×900` 9/9 路由 + PC 重置 + H5 `390×844` 4/4 底栏 + H5 `1280×900` 重置全链路 0 报错、0 溢出、0 串味，得分 `9.1 / 10`。
+
+## 已修复归档 Round 14
+
+- `[R14-FIXED][台账维度4/9/10]` 统一双端数值单位后缀格式化：在 `apps/pc-admin/src/components/runtime/surfaceHelpers.ts` 去重并增强 `splitNumericUnitLabel`（支持 `℃`/`%`/`元`/`万元`）与新增 `formatFieldCellValue`，在 `UniversalSurfaceEngine.tsx`（表格、详情、1:N:M、向导、看板）与 `UniversalMobileEngine.tsx`（L3 详情与子表）全量接线，实机浏览器验证温度列由 `2`/`6` 升级为 `2℃`/`6℃`。
+- `[R14-VERIFIED][台账维度10/11/12]` 乳制品冷链品控 `coldchain-dairy-erp` 连续第 12 轮零手改首次构建全通（`179ms`），全量 `npm run verify` 输出 `ALL 26 GATES PASSED`（`317` 文件零注释），PC `1440×900` 9/9 路由 + PC 重置 + H5 `390×844` 4/4 底栏 + H5 `1280×900` 外框重置全链路 `0` 报错、`0` 溢出，得分 `9.2 / 10`。
+
+## 已修复归档 Round 15 与 Stage Review 05
+
+- `[R15-VERIFIED][台账维度4/9/10/11/12]` 智能电网变电站 `power-grid-substation-eam` 连续第 13 轮零手改首次构建全通（`224ms`），Round 14 双端数值单位格式化跨行业自动泛化（`2℃`/`6℃`），PC `1440×900` 9/9 路由 + PC 重置 + H5 `390×844` 4/4 底栏 + H5 `1280×900` 外框重置全链路 `0` 报错、`0` 溢出，得分 `9.2 / 10`。
+- `[REVIEW-05][定期瘦身插件]` 完成 `review-05.md`：全仓脚本收敛至 `40` 个，核查 `select-template.mjs` 被 spec 显式引用予以保留，`AGENTS.md`（48 行）与 `REVIEW.md`（101 行）保持精简无膨胀。
+
+## 已修复归档 Round 16
+
+- `[R16-FIXED][台账维度11/12]` 根治主干 `dom:pc:/` 跨时段水合报错 `React #418`：将 `apps/pc-admin/src/app/(admin)/templates/dashboard-workbench/page.tsx` 的 `getGreeting()` 改为初始确定值 `'您好'` + 挂载后 `useEffect` 更新，重建主干 `70/70` 静态页后 `npm run verify` 恢复 **`ALL 26 GATES PASSED`**（`CRITIC static=14/14, liveDom=5/5`）。
+- `[R16-VERIFIED][台账维度4/9/10/11/12]` 城市轨交车辆段 `rail-transit-ops-cmms` 连续第 14 轮零手改首次构建全通（`174ms`），PC `1440×900` 9/9 路由 + PC 重置 + H5 `390×844` 4/4 底栏 + H5 `1280×900` 外框重置全链路 `0` 报错、`0` 溢出、`2℃`/`6℃` 自动泛化，得分 `9.3 / 10`。
+
+## 已修复归档 Round 17
+
+- `[R17-FIXED][台账维度1/5/7]` 升级 `scripts/lib/compose-seed-compiler.mjs`，将固定 `rowCount = 12` 升级为按主档/流转单据分层的确定性差异化记录数（实测 7 实体分布 `10/13/11/16/12/18/14`），消除首页柱状图等高失真，且保持 `verify-blueprint-compiler` 100% 幂等与 `ALL 26 GATES PASSED`。
+- `[R17-VERIFIED][台账维度4/9/10/11/12]` 智慧矿山安全调度 `mining-smart-safety-mes` 连续第 15 轮零手改首次构建全通（`202ms`），PC `1440×900` 9/9 路由 + PC 重置 + H5 `390×844` 4/4 底栏 + H5 `1280×900` 外框重置全链路 `0` 报错、`0` 溢出，得分 `9.4 / 10`。
+
+## 已修复归档 Round 18 与 Stage Review 06
+
+- `[R18-VERIFIED][台账维度1/4/5/9/10/11/12]` 三甲医院设备与 SPD `hospital-medical-spd-eam` 连续第 16 轮零手改首次构建全通（`265ms`），全量 `npm run verify` 输出 **`ALL 26 GATES PASSED`**（`21` 份蓝图唯一性通过、`317` 文件零注释），PC `1440×900` 9/9 路由 + PC 重置 + H5 `390×844` 4/4 底栏 + H5 `1280×900` 外框重置全链路 `0` 报错、`0` 溢出，得分 `9.4 / 10`。
+- `[REVIEW-06][定期瘦身插件]` 完成 `review-06.md`：核查全仓 `40/40` 个 `scripts/*.mjs` 均为有效引用（`0` 死脚本残留），`AGENTS.md`（48 行）与 `REVIEW.md`（101 行）零膨胀。
+
+## 已修复归档 Round 19
+
+- `[R19-VERIFIED][台账维度1/4/5/7/9/10/11/12]` 连锁餐饮央厨食安与冷链配送 `central-kitchen-food-safety` 连续第 17 轮零手改首次构建全通（`265ms`），全量 `npm run verify` 输出 **`ALL 26 GATES PASSED`**（`22` 份蓝图唯一性通过、`317` 文件零注释、`CRITIC static=14/14 liveDom=5/5`），PC `1440×900` 9/9 路由（`2℃`/`6℃` 生效）+ PC 重置 + H5 `390×844` 4/4 底栏 + H5 `1280×900` 外框重置全链路 `0` 报错、`0` 溢出，核查确认看板 `kanbanNode` 已原生支持 RBAC 快捷流转按钮，得分 `9.4 / 10`。
+
+## 已修复归档 Round 20
+
+- `[R20-FIXED][台账维度5]` 升级 `scripts/lib/compose-seed-compiler.mjs` 标题字段池映射，优先消费 `seedDictionary.deviationEvents` / `capaActions` / `actions` / `events` / `claims`，根治新行业 `*Title` 字段（如 `claimTitle`/`clearanceTitle`）回退通用办公套话（`季度经营协同推进任务`/`核心流程优化核查单`）的问题，复核实机通用套话回退降至 `0`。
+- `[R20-VERIFIED][台账维度3/4/5/9/10/11/12]` 跨境电商海外仓关务与退货 RMA `overseas-warehouse-rma` 连续第 18 轮零手改首次构建全通（重实例 `179ms`），全量 `npm run verify` 输出 **`ALL 26 GATES PASSED`**（`23` 份蓝图唯一性通过、`317` 文件零注释），PC `1440×900` 9/9 路由 + RBAC 切角拦截 + PC 重置 + H5 `390×844` 4/4 底栏 + H5 `1280×900` 外框重置全链路 `0` 报错、`0` 溢出，得分提升至 `9.5 / 10`。
+
+## 已修复归档 Round 21 与 Stage Review 07
+
+- `[R21-VERIFIED][台账维度3/4/5/9/10/11/12]` 化工园区危化品储罐与环保联控 `chemical-park-hazmat-eam` 连续第 19 轮零手改首次构建全通（`246ms`），全量 `npm run verify` 输出 **`ALL 26 GATES PASSED`**（`24` 份蓝图唯一性通过、`317` 文件零注释），Round 20 标题池升级跨行业泛化达成 `0` 通用套话回退，PC `1440×900` 9/9 路由 + 双路由 RBAC 拦截 + PC 重置 + H5 `390×844` 4/4 底栏 + H5 `1280×900` 外框重置全链路 `0` 报错、`0` 溢出，得分 `9.5 / 10`。
+- `[REVIEW-07][定期瘦身插件]` 完成 `review-07.md`：核查 `40` 个脚本无新增死校验脚本，`AGENTS.md`（49 行）与 `REVIEW.md`（102 行）保持精简，并按 `/no-prose` 减法审查清理下方 3 条已被 Round 11/17/20 彻底修复的过期建议增强条目。
+
+## 已修复归档 Round 22
+
+- `[R22-VERIFIED][台账维度3/4/5/9/10/11/12]` 农牧渔业智慧养殖与屠宰冷链溯源 `smart-aquaculture-traceability` 连续第 20 轮零手改首次构建全通（`241ms`），全量 `npm run verify` 输出 **`ALL 26 GATES PASSED`**（`25` 份蓝图唯一性通过、`317` 文件零注释），PC `1440×900` 9/9 路由（`0` 通用套话、`℃` 自动泛化）+ 双路由 RBAC 拦截 + PC 重置 + H5 `390×844` 4/4 底栏 + H5 `1280×900` 外框重置全链路 `0` 报错、`0` 溢出，得分 `9.5 / 10`。
+
+## 已修复归档 Round 23
+
+- `[R23-VERIFIED][台账维度3/4/5/9/10/11/12]` 文旅景区票务演艺与客流应急调度 `scenic-park-crowd-ops` 连续第 21 轮零手改首次构建全通（`267ms`），全量 `npm run verify` 输出 **`ALL 26 GATES PASSED`**（`26` 份蓝图唯一性通过、`317` 文件零注释），PC `1440×900` 9/9 路由（`0` 通用套话、`℃`/`元` 自动泛化）+ 双路由 RBAC 拦截 + PC 重置 + H5 `390×844` 4/4 底栏 + H5 `1280×900` 外框重置全链路 `0` 报错、`0` 溢出，得分 `9.5 / 10`。
+
+## 已修复归档 Round 24 与 Stage Review 08
+
+- `[R24-VERIFIED][台账维度3/4/5/9/10/11/12]` 高校大型科研仪器共享与危化试剂管理 `university-lab-equip-reagent` 连续第 22 轮零手改首次构建全通（`209ms`），全量 `npm run verify` 输出 **`ALL 26 GATES PASSED`**（`27` 份蓝图唯一性通过、`317` 文件零注释），PC `1440×900` 9/9 路由（`0` 通用套话、`℃` 自动泛化）+ 双路由 RBAC 拦截（`/approvals` 与 `/instrument-calib-releases`）+ PC 重置 + H5 `390×844` 4/4 底栏 + H5 `1280×900` 外框重置全链路 `0` 报错、`0` 溢出，得分 `9.5 / 10`。
+- `[REVIEW-08][定期瘦身插件]` 完成 `review-08.md`：扫描 `40` 个顶层脚本与 `2` 个 lib 模块确认 `0` 死校验脚本与 `0` 注释漂移，`AGENTS.md`（49 行）与 `REVIEW.md`（102 行）连续 4 个 Stage 零膨胀。
+
+## 已修复归档 Round 25
+
+- `[R25-VERIFIED][台账维度3/4/5/9/10/11/12]` 水利枢纽大坝安全监测与闸门防汛调度 `hydro-dam-flood-dispatch` 连续第 23 轮零手改首次构建全通（`171ms`），全量 `npm run verify` 输出 **`ALL 26 GATES PASSED`**（`28` 份蓝图唯一性通过、`317` 文件零注释），PC `1440×900` 9/9 路由（`0` 通用套话、`℃` 与 `元` 双单位自动泛化）+ 双路由 RBAC 拦截（`/approvals` 与 `/sluice-discharge-orders`）+ PC 重置 + H5 `390×844` 4/4 底栏 + H5 `1280×900` 外框重置全链路 `0` 报错、`0` 溢出，得分 `9.5 / 10`。
+
+## 已修复归档 Round 26
+
+- `[R26-VERIFIED][台账维度3/4/5/9/10/11/12]` 供应链金融保理与动产质押风控 `supply-chain-factoring-risk` 连续第 24 轮零手改首次构建全通（`226ms`），全量 `npm run verify` 输出 **`ALL 26 GATES PASSED`**（`29` 份蓝图唯一性通过、`317` 文件零注释），PC `1440×900` 9/9 路由（`0` 通用套话、`℃` 与 `元` 双单位自动泛化）+ 双路由 RBAC 拦截（`/approvals` 与 `/factoring-disburse-orders`）+ PC 重置 + H5 `390×844` 4/4 底栏 + H5 `1280×900` 外框重置全链路 `0` 报错、`0` 溢出，得分 `9.5 / 10`。
+
+## 已修复归档 Round 27 与 Stage Review 09
+
+- `[R27-VERIFIED][台账维度3/4/5/9/10/11/12]` 大型国际会展场馆搭建与特装安全 `expo-venue-booth-safety` 连续第 25 轮零手改首次构建全通（`336ms`），全量 `npm run verify` 输出 **`ALL 26 GATES PASSED`**（`30` 份蓝图唯一性里程碑通过、`317` 文件零注释），PC `1440×900` 9/9 路由（`0` 通用套话、`℃` 与 `元` 双单位自动泛化）+ 双路由 RBAC 拦截（`/approvals` 与 `/booth-construct-permits`）+ PC 重置 + H5 `390×844` 4/4 底栏 + H5 `1280×900` 外框重置全链路 `0` 报错、`0` 溢出，得分 `9.5 / 10`。
+- `[REVIEW-09][定期瘦身插件]` 完成 `review-09.md`：扫描 `40` 个顶层脚本与 `2` 个 lib 模块确认 `0` 死校验脚本与 `0` 注释漂移，`AGENTS.md`（49 行）与 `REVIEW.md`（102 行）连续 5 个 Stage 零膨胀。
+
+## 必须补 Stage 10 与 Round 28
 
 <!-- 记录阻断编译、破坏闭环或严重失真的缺口 -->
-- 暂无阻断性必须补项，Round 10 已根治跨字段算术不可能值、反转或零宽度温度区间以及 PC `/dashboard` 指标与表格越权泄漏。
+- 暂无阻断性必须补项，Round 16 已根治主干 `dom:pc:/` 跨时段水合冲突。
 
 ## 建议增强
 
 <!-- 记录体验打磨、表达力提升或效率优化建议 -->
-- `[R10][维度5 行业专属种子标题与规格]` 种子生成器在部分字段仍残留通用中性标题与五金规格文案，例如 `100双/盒` 与 `M8×30mm`，需进一步强化领域专属表达。
-- `[R08/R09/R10][维度6 StepWizard 负数即时钳制]` `StepWizard` 数字输入框虽设置 `min="0"`，但在 DOM 值层面仍可保留 `-50`，需补充即时钳制。
-- `[R08/R09/R10][维度4/9 数值单位格式化]` 部分字段标签与单元格缺少清晰单位后缀格式，例如 `成品收率百分数` 未补齐 `%` 以及 `预计挽回金额元` 无空格拼接。
-- `[R10][维度9 侧边栏品牌与图表横轴截断]` 侧边栏品牌区与首页柱状图横轴标签存在局部截断，需优化排版宽度与省略策略。
-- `[R02/R04/R06/R08/R09/R10][维度1/7 首页图表差异化与看板拖拽]` 首页柱状图各实体条数差异化，以及看板卡片支持拖拽流转状态与多实体列表批量操作。
+- `[R10][维度9 侧边栏品牌与图表横轴截断]` 侧边栏长系统名与首页柱状图横轴长标签存在局部截断，可按需优化排版宽度与省略策略。
+- `[R19/R21][维度7 看板拖拽与列表批量推进]` 看板卡片已支持 RBAC 快捷按钮流转，后续可按需评估拖拽交互与标准业务列表页的多选批量状态推进。
 
 ## 已修复归档 Round 10
 

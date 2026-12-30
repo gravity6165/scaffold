@@ -30,6 +30,12 @@
       "status": "accepted",
       "reason": "Parameterized Evaluator receipt gate requiring --receipt <path>; self-test runs via npm run verify:self-test.",
       "linkedCheck": "node scripts/verify-workflow-lock.mjs --self-test"
+    },
+    {
+      "script": "scripts/verify-pr-evidence.mjs",
+      "status": "accepted",
+      "reason": "Parameterized PR body evidence gate requiring PR_BODY or --body-file; runs on pull_request CI and via npm run ci:local (--self-test).",
+      "linkedCheck": "node scripts/verify-pr-evidence.mjs --self-test"
     }
   ]
 }

@@ -148,18 +148,75 @@
         "levelField": "assetLevel"
       },
       "fields": [
-        { "name": "assetCode", "label": "资产设备编码", "type": "string" },
-        { "name": "assetName", "label": "资产节点名称", "type": "string" },
-        { "name": "parentAssetId", "label": "上级资产节点", "type": "string" },
-        { "name": "assetPath", "label": "资产层级路径", "type": "string" },
-        { "name": "assetLevel", "label": "资产层级深度", "type": "integer" },
-        { "name": "stationName", "label": "所属新能源场站", "type": "string" },
-        { "name": "assetCategory", "label": "设备专业类别", "type": "enum", "values": ["风电机组", "光伏逆变器", "升压变电", "集电线路"] },
-        { "name": "ratedPowerMw", "label": "额定装机兆瓦", "type": "number" },
-        { "name": "commissionedDate", "label": "并网投运日期", "type": "string" },
-        { "name": "managerName", "label": "责任运维经理", "type": "string" },
-        { "name": "status", "label": "设备运行状态", "type": "enum", "values": ["online", "maintenance", "offline", "retired"] }
-      ]
+        {
+          "name": "assetCode",
+          "label": "资产设备编码",
+          "type": "string"
+        },
+        {
+          "name": "assetName",
+          "label": "资产节点名称",
+          "type": "string"
+        },
+        {
+          "name": "parentAssetId",
+          "label": "上级资产节点",
+          "type": "string"
+        },
+        {
+          "name": "assetPath",
+          "label": "资产层级路径",
+          "type": "string"
+        },
+        {
+          "name": "assetLevel",
+          "label": "资产层级深度",
+          "type": "integer"
+        },
+        {
+          "name": "stationName",
+          "label": "所属新能源场站",
+          "type": "string"
+        },
+        {
+          "name": "assetCategory",
+          "label": "设备专业类别",
+          "type": "enum",
+          "values": [
+            "风电机组",
+            "光伏逆变器",
+            "升压变电",
+            "集电线路"
+          ]
+        },
+        {
+          "name": "ratedPowerMw",
+          "label": "额定装机兆瓦",
+          "type": "number"
+        },
+        {
+          "name": "commissionedDate",
+          "label": "并网投运日期",
+          "type": "string"
+        },
+        {
+          "name": "managerName",
+          "label": "责任运维经理",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "设备运行状态",
+          "type": "enum",
+          "values": [
+            "online",
+            "maintenance",
+            "offline",
+            "retired"
+          ]
+        }
+      ],
+      "shortName": "场站风机与逆变器"
     },
     {
       "id": "spare_part_catalog",
@@ -170,17 +227,70 @@
       "aggregateRoot": true,
       "hasLineItems": false,
       "fields": [
-        { "name": "partCode", "label": "备件物料编码", "type": "string" },
-        { "name": "partName", "label": "备品备件名称", "type": "string" },
-        { "name": "partCategory", "label": "备件分类归属", "type": "enum", "values": ["机械传动件", "功率电子件", "传感器仪表", "高压开关件"] },
-        { "name": "applicableModel", "label": "适用设备型号", "type": "string" },
-        { "name": "warehouseName", "label": "存放中心库房", "type": "string" },
-        { "name": "stockQty", "label": "当前在库数量", "type": "integer" },
-        { "name": "safetyStockQty", "label": "安全库存阈值", "type": "integer" },
-        { "name": "unitPriceYuan", "label": "参考单价元", "type": "number" },
-        { "name": "keeperName", "label": "责任备件库管", "type": "string" },
-        { "name": "status", "label": "备件库存状态", "type": "enum", "values": ["available", "reserved", "warning", "discontinued"] }
-      ]
+        {
+          "name": "partCode",
+          "label": "备件物料编码",
+          "type": "string"
+        },
+        {
+          "name": "partName",
+          "label": "备品备件名称",
+          "type": "string"
+        },
+        {
+          "name": "partCategory",
+          "label": "备件分类归属",
+          "type": "enum",
+          "values": [
+            "机械传动件",
+            "功率电子件",
+            "传感器仪表",
+            "高压开关件"
+          ]
+        },
+        {
+          "name": "applicableModel",
+          "label": "适用设备型号",
+          "type": "string"
+        },
+        {
+          "name": "warehouseName",
+          "label": "存放中心库房",
+          "type": "string"
+        },
+        {
+          "name": "stockQty",
+          "label": "当前在库数量",
+          "type": "integer"
+        },
+        {
+          "name": "safetyStockQty",
+          "label": "安全库存阈值",
+          "type": "integer"
+        },
+        {
+          "name": "unitPriceYuan",
+          "label": "参考单价元",
+          "type": "number"
+        },
+        {
+          "name": "keeperName",
+          "label": "责任备件库管",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "备件库存状态",
+          "type": "enum",
+          "values": [
+            "available",
+            "reserved",
+            "warning",
+            "discontinued"
+          ]
+        }
+      ],
+      "shortName": "关键备品备件"
     },
     {
       "id": "fault_repair_workorder",
@@ -195,12 +305,36 @@
           "id": "repair_spare_lines",
           "name": "抢修备件消耗明细",
           "fields": [
-            { "name": "partCode", "label": "备件编码", "type": "string" },
-            { "name": "partName", "label": "备件名称", "type": "string" },
-            { "name": "warehouseName", "label": "发料库房", "type": "string" },
-            { "name": "usedQty", "label": "消耗数量", "type": "integer" },
-            { "name": "unitCostYuan", "label": "单价元", "type": "number" },
-            { "name": "lineCostYuan", "label": "明细费用元", "type": "number" }
+            {
+              "name": "partCode",
+              "label": "备件编码",
+              "type": "string"
+            },
+            {
+              "name": "partName",
+              "label": "备件名称",
+              "type": "string"
+            },
+            {
+              "name": "warehouseName",
+              "label": "发料库房",
+              "type": "string"
+            },
+            {
+              "name": "usedQty",
+              "label": "消耗数量",
+              "type": "integer"
+            },
+            {
+              "name": "unitCostYuan",
+              "label": "单价元",
+              "type": "number"
+            },
+            {
+              "name": "lineCostYuan",
+              "label": "明细费用元",
+              "type": "number"
+            }
           ]
         }
       ],
@@ -216,19 +350,84 @@
         }
       ],
       "fields": [
-        { "name": "workorderNo", "label": "抢修工单编号", "type": "string" },
-        { "name": "stationName", "label": "故障发生场站", "type": "string" },
-        { "name": "assetName", "label": "故障设备名称", "type": "string" },
-        { "name": "faultDesc", "label": "故障现象描述", "type": "string" },
-        { "name": "severityLevel", "label": "故障紧急等级", "type": "enum", "values": ["一级停机故障", "二级限发缺陷", "三级一般隐患"] },
-        { "name": "vendorName", "label": "协同维保单位", "type": "string" },
-        { "name": "estimatedCostYuan", "label": "预计抢修费用", "type": "number" },
-        { "name": "downtimeHours", "label": "预计停机小时", "type": "number" },
-        { "name": "reportDate", "label": "故障提报日期", "type": "string" },
-        { "name": "engineerName", "label": "主责抢修工程", "type": "string" },
-        { "name": "safetyName", "label": "许可安监专工", "type": "string" },
-        { "name": "managerName", "label": "验收运维经理", "type": "string" },
-        { "name": "status", "label": "抢修流转状态", "type": "enum", "values": ["draft", "pending_safety_permit", "repairing", "pending_acceptance", "completed", "cancelled"] }
+        {
+          "name": "workorderNo",
+          "label": "抢修工单编号",
+          "type": "string"
+        },
+        {
+          "name": "stationName",
+          "label": "故障发生场站",
+          "type": "string"
+        },
+        {
+          "name": "assetName",
+          "label": "故障设备名称",
+          "type": "string"
+        },
+        {
+          "name": "faultDesc",
+          "label": "故障现象描述",
+          "type": "string"
+        },
+        {
+          "name": "severityLevel",
+          "label": "故障紧急等级",
+          "type": "enum",
+          "values": [
+            "一级停机故障",
+            "二级限发缺陷",
+            "三级一般隐患"
+          ]
+        },
+        {
+          "name": "vendorName",
+          "label": "协同维保单位",
+          "type": "string"
+        },
+        {
+          "name": "estimatedCostYuan",
+          "label": "预计抢修费用",
+          "type": "number"
+        },
+        {
+          "name": "downtimeHours",
+          "label": "预计停机小时",
+          "type": "number"
+        },
+        {
+          "name": "reportDate",
+          "label": "故障提报日期",
+          "type": "string"
+        },
+        {
+          "name": "engineerName",
+          "label": "主责抢修工程",
+          "type": "string"
+        },
+        {
+          "name": "safetyName",
+          "label": "许可安监专工",
+          "type": "string"
+        },
+        {
+          "name": "managerName",
+          "label": "验收运维经理",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "抢修流转状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_safety_permit",
+            "repairing",
+            "pending_acceptance",
+            "completed",
+            "cancelled"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -251,7 +450,8 @@
             "message": "预计抢修费用不能为负数请重新核对。"
           }
         }
-      ]
+      ],
+      "shortName": "设备故障抢修"
     },
     {
       "id": "preventive_inspection_plan",
@@ -266,12 +466,41 @@
           "id": "inspection_check_items",
           "name": "预防性点检项目明细",
           "fields": [
-            { "name": "itemCode", "label": "点检项号", "type": "string" },
-            { "name": "checkArea", "label": "检查部位", "type": "string" },
-            { "name": "standardRange", "label": "标准参数范围", "type": "string" },
-            { "name": "measuredValue", "label": "实测数值", "type": "string" },
-            { "name": "checkResult", "label": "判定结果", "type": "enum", "values": ["正常", "预警", "异常"] },
-            { "name": "remark", "label": "现场备注", "type": "string" }
+            {
+              "name": "itemCode",
+              "label": "点检项号",
+              "type": "string"
+            },
+            {
+              "name": "checkArea",
+              "label": "检查部位",
+              "type": "string"
+            },
+            {
+              "name": "standardRange",
+              "label": "标准参数范围",
+              "type": "string"
+            },
+            {
+              "name": "measuredValue",
+              "label": "实测数值",
+              "type": "string"
+            },
+            {
+              "name": "checkResult",
+              "label": "判定结果",
+              "type": "enum",
+              "values": [
+                "正常",
+                "预警",
+                "异常"
+              ]
+            },
+            {
+              "name": "remark",
+              "label": "现场备注",
+              "type": "string"
+            }
           ]
         }
       ],
@@ -287,17 +516,75 @@
         }
       ],
       "fields": [
-        { "name": "planNo", "label": "巡检工单编号", "type": "string" },
-        { "name": "stationName", "label": "巡检所属场站", "type": "string" },
-        { "name": "assetName", "label": "重点巡检设备", "type": "string" },
-        { "name": "inspectionType", "label": "预防巡检类型", "type": "enum", "values": ["月度定检", "季度保养", "红外测温专项", "防雷防风特巡"] },
-        { "name": "plannedDate", "label": "计划执行日期", "type": "string" },
-        { "name": "actualDate", "label": "实际完成日期", "type": "string" },
-        { "name": "checkItemCount", "label": "点检项目总数", "type": "integer" },
-        { "name": "abnormalCount", "label": "异常缺陷项数", "type": "integer" },
-        { "name": "engineerName", "label": "执行巡检工程", "type": "string" },
-        { "name": "reviewerName", "label": "复核运维经理", "type": "string" },
-        { "name": "status", "label": "巡检审批状态", "type": "enum", "values": ["draft", "assigned", "inspecting", "pending_review", "approved", "rejected"] }
+        {
+          "name": "planNo",
+          "label": "巡检工单编号",
+          "type": "string"
+        },
+        {
+          "name": "stationName",
+          "label": "巡检所属场站",
+          "type": "string"
+        },
+        {
+          "name": "assetName",
+          "label": "重点巡检设备",
+          "type": "string"
+        },
+        {
+          "name": "inspectionType",
+          "label": "预防巡检类型",
+          "type": "enum",
+          "values": [
+            "月度定检",
+            "季度保养",
+            "红外测温专项",
+            "防雷防风特巡"
+          ]
+        },
+        {
+          "name": "plannedDate",
+          "label": "计划执行日期",
+          "type": "string"
+        },
+        {
+          "name": "actualDate",
+          "label": "实际完成日期",
+          "type": "string"
+        },
+        {
+          "name": "checkItemCount",
+          "label": "点检项目总数",
+          "type": "integer"
+        },
+        {
+          "name": "abnormalCount",
+          "label": "异常缺陷项数",
+          "type": "integer"
+        },
+        {
+          "name": "engineerName",
+          "label": "执行巡检工程",
+          "type": "string"
+        },
+        {
+          "name": "reviewerName",
+          "label": "复核运维经理",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "巡检审批状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "assigned",
+            "inspecting",
+            "pending_review",
+            "approved",
+            "rejected"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -310,7 +597,8 @@
           "inspectionType",
           "inspection_check_photos"
         ]
-      }
+      },
+      "shortName": "预防性巡检"
     },
     {
       "id": "spare_requisition_order",
@@ -325,28 +613,113 @@
           "id": "requisition_part_lines",
           "name": "领用备件清单明细",
           "fields": [
-            { "name": "partCode", "label": "备件编码", "type": "string" },
-            { "name": "partName", "label": "备件名称", "type": "string" },
-            { "name": "specModel", "label": "规格型号", "type": "string" },
-            { "name": "requestQty", "label": "申领数量", "type": "integer" },
-            { "name": "unitPriceYuan", "label": "估算单价元", "type": "number" },
-            { "name": "lineAmountYuan", "label": "明细金额元", "type": "number" }
+            {
+              "name": "partCode",
+              "label": "备件编码",
+              "type": "string"
+            },
+            {
+              "name": "partName",
+              "label": "备件名称",
+              "type": "string"
+            },
+            {
+              "name": "specModel",
+              "label": "规格型号",
+              "type": "string"
+            },
+            {
+              "name": "requestQty",
+              "label": "申领数量",
+              "type": "integer"
+            },
+            {
+              "name": "unitPriceYuan",
+              "label": "估算单价元",
+              "type": "number"
+            },
+            {
+              "name": "lineAmountYuan",
+              "label": "明细金额元",
+              "type": "number"
+            }
           ]
         }
       ],
       "fields": [
-        { "name": "requisitionNo", "label": "领用单编号", "type": "string" },
-        { "name": "stationName", "label": "领用目标场站", "type": "string" },
-        { "name": "warehouseName", "label": "出库备件库房", "type": "string" },
-        { "name": "relatedWorkorderNo", "label": "关联抢修工单", "type": "string" },
-        { "name": "requisitionReason", "label": "备件申领用途", "type": "enum", "values": ["紧急抢修领用", "定检预防更换", "技改升级配套", "备库安全补货"] },
-        { "name": "totalQty", "label": "申领总件数", "type": "integer" },
-        { "name": "totalAmountYuan", "label": "申领总金额元", "type": "number" },
-        { "name": "needDate", "label": "期望领用日期", "type": "string" },
-        { "name": "engineerName", "label": "领用申请人", "type": "string" },
-        { "name": "managerName", "label": "审批运维经理", "type": "string" },
-        { "name": "keeperName", "label": "出库备件库管", "type": "string" },
-        { "name": "status", "label": "领用审批状态", "type": "enum", "values": ["draft", "pending_manager_approval", "pending_warehouse_issue", "issued", "rejected"] }
+        {
+          "name": "requisitionNo",
+          "label": "领用单编号",
+          "type": "string"
+        },
+        {
+          "name": "stationName",
+          "label": "领用目标场站",
+          "type": "string"
+        },
+        {
+          "name": "warehouseName",
+          "label": "出库备件库房",
+          "type": "string"
+        },
+        {
+          "name": "relatedWorkorderNo",
+          "label": "关联抢修工单",
+          "type": "string"
+        },
+        {
+          "name": "requisitionReason",
+          "label": "备件申领用途",
+          "type": "enum",
+          "values": [
+            "紧急抢修领用",
+            "定检预防更换",
+            "技改升级配套",
+            "备库安全补货"
+          ]
+        },
+        {
+          "name": "totalQty",
+          "label": "申领总件数",
+          "type": "integer"
+        },
+        {
+          "name": "totalAmountYuan",
+          "label": "申领总金额元",
+          "type": "number"
+        },
+        {
+          "name": "needDate",
+          "label": "期望领用日期",
+          "type": "string"
+        },
+        {
+          "name": "engineerName",
+          "label": "领用申请人",
+          "type": "string"
+        },
+        {
+          "name": "managerName",
+          "label": "审批运维经理",
+          "type": "string"
+        },
+        {
+          "name": "keeperName",
+          "label": "出库备件库管",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "领用审批状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_manager_approval",
+            "pending_warehouse_issue",
+            "issued",
+            "rejected"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -369,7 +742,8 @@
             "message": "申领总件数必须大于0方可提交审批。"
           }
         }
-      ]
+      ],
+      "shortName": "抢修备件领用单"
     },
     {
       "id": "work_permit_ticket",
@@ -380,16 +754,69 @@
       "aggregateRoot": true,
       "hasLineItems": false,
       "fields": [
-        { "name": "permitNo", "label": "工作票编号", "type": "string" },
-        { "name": "ticketType", "label": "工作票类型", "type": "enum", "values": ["风电第一种票", "高压第一种票", "高压第二种票", "高空吊装许可"] },
-        { "name": "stationName", "label": "作业所属场站", "type": "string" },
-        { "name": "assetName", "label": "停电隔离设备", "type": "string" },
-        { "name": "safetyMeasure", "label": "安全隔离措施", "type": "string" },
-        { "name": "validStartDate", "label": "许可开始日期", "type": "string" },
-        { "name": "validEndDate", "label": "许可结束日期", "type": "string" },
-        { "name": "engineerName", "label": "工作负责人", "type": "string" },
-        { "name": "safetyName", "label": "许可安监专工", "type": "string" },
-        { "name": "status", "label": "两票许可状态", "type": "enum", "values": ["draft", "pending_safety_audit", "active_permit", "closed", "voided"] }
+        {
+          "name": "permitNo",
+          "label": "工作票编号",
+          "type": "string"
+        },
+        {
+          "name": "ticketType",
+          "label": "工作票类型",
+          "type": "enum",
+          "values": [
+            "风电第一种票",
+            "高压第一种票",
+            "高压第二种票",
+            "高空吊装许可"
+          ]
+        },
+        {
+          "name": "stationName",
+          "label": "作业所属场站",
+          "type": "string"
+        },
+        {
+          "name": "assetName",
+          "label": "停电隔离设备",
+          "type": "string"
+        },
+        {
+          "name": "safetyMeasure",
+          "label": "安全隔离措施",
+          "type": "string"
+        },
+        {
+          "name": "validStartDate",
+          "label": "许可开始日期",
+          "type": "string"
+        },
+        {
+          "name": "validEndDate",
+          "label": "许可结束日期",
+          "type": "string"
+        },
+        {
+          "name": "engineerName",
+          "label": "工作负责人",
+          "type": "string"
+        },
+        {
+          "name": "safetyName",
+          "label": "许可安监专工",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "两票许可状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_safety_audit",
+            "active_permit",
+            "closed",
+            "voided"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -402,7 +829,8 @@
           "assetName",
           "safetyMeasure"
         ]
-      }
+      },
+      "shortName": "高压工作许可两票"
     },
     {
       "id": "maintenance_vendor",
@@ -413,16 +841,64 @@
       "aggregateRoot": true,
       "hasLineItems": false,
       "fields": [
-        { "name": "vendorCode", "label": "服务商编码", "type": "string" },
-        { "name": "vendorName", "label": "服务商全称", "type": "string" },
-        { "name": "serviceScope", "label": "承揽维保范围", "type": "enum", "values": ["整机定检与抢修", "高空吊装与叶片", "升压站预防试验", "光伏组串清洗"] },
-        { "name": "qualificationNo", "label": "电力施工资质号", "type": "string" },
-        { "name": "contractExpiry", "label": "合同有效截止", "type": "string" },
-        { "name": "contactName", "label": "驻场项目经理", "type": "string" },
-        { "name": "contactPhone", "label": "应急联系电话", "type": "string" },
-        { "name": "responseHours", "label": "约定到场小时", "type": "integer" },
-        { "name": "status", "label": "合作准入状态", "type": "enum", "values": ["active", "suspended", "inactive"] }
-      ]
+        {
+          "name": "vendorCode",
+          "label": "服务商编码",
+          "type": "string"
+        },
+        {
+          "name": "vendorName",
+          "label": "服务商全称",
+          "type": "string"
+        },
+        {
+          "name": "serviceScope",
+          "label": "承揽维保范围",
+          "type": "enum",
+          "values": [
+            "整机定检与抢修",
+            "高空吊装与叶片",
+            "升压站预防试验",
+            "光伏组串清洗"
+          ]
+        },
+        {
+          "name": "qualificationNo",
+          "label": "电力施工资质号",
+          "type": "string"
+        },
+        {
+          "name": "contractExpiry",
+          "label": "合同有效截止",
+          "type": "string"
+        },
+        {
+          "name": "contactName",
+          "label": "驻场项目经理",
+          "type": "string"
+        },
+        {
+          "name": "contactPhone",
+          "label": "应急联系电话",
+          "type": "string"
+        },
+        {
+          "name": "responseHours",
+          "label": "约定到场小时",
+          "type": "integer"
+        },
+        {
+          "name": "status",
+          "label": "合作准入状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "suspended",
+            "inactive"
+          ]
+        }
+      ],
+      "shortName": "外委维保服务商"
     }
   ],
   "stateMachines": [
@@ -430,75 +906,320 @@
       "entity": "fault_repair_workorder",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "抢修草稿" },
-        { "id": "pending_safety_permit", "category": "active", "label": "待安全许可" },
-        { "id": "repairing", "category": "active", "label": "现场抢修中" },
-        { "id": "pending_acceptance", "category": "active", "label": "待验收复电" },
-        { "id": "completed", "category": "terminal", "label": "已完工复电" },
-        { "id": "cancelled", "category": "terminal", "label": "已取消作废" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "抢修草稿"
+        },
+        {
+          "id": "pending_safety_permit",
+          "category": "active",
+          "label": "待安全许可"
+        },
+        {
+          "id": "repairing",
+          "category": "active",
+          "label": "现场抢修中"
+        },
+        {
+          "id": "pending_acceptance",
+          "category": "active",
+          "label": "待验收复电"
+        },
+        {
+          "id": "completed",
+          "category": "terminal",
+          "label": "已完工复电"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已取消作废"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_safety_permit", "action": "submit_repair", "allowedRoles": ["field_engineer", "station_manager"] },
-        { "from": "pending_safety_permit", "to": "repairing", "action": "approve_safety_start", "allowedRoles": ["safety_supervisor"] },
-        { "from": "pending_safety_permit", "to": "cancelled", "action": "reject_safety_start", "allowedRoles": ["safety_supervisor", "station_manager"] },
-        { "from": "repairing", "to": "pending_acceptance", "action": "submit_acceptance", "allowedRoles": ["field_engineer"] },
-        { "from": "pending_acceptance", "to": "completed", "action": "accept_repair", "allowedRoles": ["station_manager", "safety_supervisor"] },
-        { "from": "pending_acceptance", "to": "repairing", "action": "return_rework", "allowedRoles": ["station_manager", "safety_supervisor"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel_repair", "allowedRoles": ["field_engineer", "station_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_safety_permit",
+          "action": "submit_repair",
+          "allowedRoles": [
+            "field_engineer",
+            "station_manager"
+          ]
+        },
+        {
+          "from": "pending_safety_permit",
+          "to": "repairing",
+          "action": "approve_safety_start",
+          "allowedRoles": [
+            "safety_supervisor"
+          ]
+        },
+        {
+          "from": "pending_safety_permit",
+          "to": "cancelled",
+          "action": "reject_safety_start",
+          "allowedRoles": [
+            "safety_supervisor",
+            "station_manager"
+          ]
+        },
+        {
+          "from": "repairing",
+          "to": "pending_acceptance",
+          "action": "submit_acceptance",
+          "allowedRoles": [
+            "field_engineer"
+          ]
+        },
+        {
+          "from": "pending_acceptance",
+          "to": "completed",
+          "action": "accept_repair",
+          "allowedRoles": [
+            "station_manager",
+            "safety_supervisor"
+          ]
+        },
+        {
+          "from": "pending_acceptance",
+          "to": "repairing",
+          "action": "return_rework",
+          "allowedRoles": [
+            "station_manager",
+            "safety_supervisor"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel_repair",
+          "allowedRoles": [
+            "field_engineer",
+            "station_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "preventive_inspection_plan",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "巡检草稿" },
-        { "id": "assigned", "category": "active", "label": "已派单待检" },
-        { "id": "inspecting", "category": "active", "label": "现场点检中" },
-        { "id": "pending_review", "category": "active", "label": "待经理复核" },
-        { "id": "approved", "category": "terminal", "label": "已归档通过" },
-        { "id": "rejected", "category": "terminal", "label": "已退回重检" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "巡检草稿"
+        },
+        {
+          "id": "assigned",
+          "category": "active",
+          "label": "已派单待检"
+        },
+        {
+          "id": "inspecting",
+          "category": "active",
+          "label": "现场点检中"
+        },
+        {
+          "id": "pending_review",
+          "category": "active",
+          "label": "待经理复核"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已归档通过"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已退回重检"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "assigned", "action": "assign_inspection", "allowedRoles": ["station_manager", "field_engineer"] },
-        { "from": "assigned", "to": "inspecting", "action": "start_inspection", "allowedRoles": ["field_engineer"] },
-        { "from": "inspecting", "to": "pending_review", "action": "submit_inspection", "allowedRoles": ["field_engineer"] },
-        { "from": "pending_review", "to": "approved", "action": "approve_inspection", "allowedRoles": ["station_manager"] },
-        { "from": "pending_review", "to": "rejected", "action": "reject_inspection", "allowedRoles": ["station_manager"] }
+        {
+          "from": "draft",
+          "to": "assigned",
+          "action": "assign_inspection",
+          "allowedRoles": [
+            "station_manager",
+            "field_engineer"
+          ]
+        },
+        {
+          "from": "assigned",
+          "to": "inspecting",
+          "action": "start_inspection",
+          "allowedRoles": [
+            "field_engineer"
+          ]
+        },
+        {
+          "from": "inspecting",
+          "to": "pending_review",
+          "action": "submit_inspection",
+          "allowedRoles": [
+            "field_engineer"
+          ]
+        },
+        {
+          "from": "pending_review",
+          "to": "approved",
+          "action": "approve_inspection",
+          "allowedRoles": [
+            "station_manager"
+          ]
+        },
+        {
+          "from": "pending_review",
+          "to": "rejected",
+          "action": "reject_inspection",
+          "allowedRoles": [
+            "station_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "spare_requisition_order",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "领用草稿" },
-        { "id": "pending_manager_approval", "category": "active", "label": "待经理审批" },
-        { "id": "pending_warehouse_issue", "category": "active", "label": "待库房出库" },
-        { "id": "issued", "category": "terminal", "label": "已发料出库" },
-        { "id": "rejected", "category": "terminal", "label": "已驳回申请" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "领用草稿"
+        },
+        {
+          "id": "pending_manager_approval",
+          "category": "active",
+          "label": "待经理审批"
+        },
+        {
+          "id": "pending_warehouse_issue",
+          "category": "active",
+          "label": "待库房出库"
+        },
+        {
+          "id": "issued",
+          "category": "terminal",
+          "label": "已发料出库"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回申请"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_manager_approval", "action": "submit_requisition", "allowedRoles": ["field_engineer", "spare_parts_keeper"] },
-        { "from": "pending_manager_approval", "to": "pending_warehouse_issue", "action": "approve_requisition", "allowedRoles": ["station_manager"] },
-        { "from": "pending_manager_approval", "to": "rejected", "action": "reject_requisition", "allowedRoles": ["station_manager"] },
-        { "from": "pending_warehouse_issue", "to": "issued", "action": "issue_spare_parts", "allowedRoles": ["spare_parts_keeper"] },
-        { "from": "pending_warehouse_issue", "to": "rejected", "action": "cancel_warehouse_issue", "allowedRoles": ["spare_parts_keeper", "station_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_manager_approval",
+          "action": "submit_requisition",
+          "allowedRoles": [
+            "field_engineer",
+            "spare_parts_keeper"
+          ]
+        },
+        {
+          "from": "pending_manager_approval",
+          "to": "pending_warehouse_issue",
+          "action": "approve_requisition",
+          "allowedRoles": [
+            "station_manager"
+          ]
+        },
+        {
+          "from": "pending_manager_approval",
+          "to": "rejected",
+          "action": "reject_requisition",
+          "allowedRoles": [
+            "station_manager"
+          ]
+        },
+        {
+          "from": "pending_warehouse_issue",
+          "to": "issued",
+          "action": "issue_spare_parts",
+          "allowedRoles": [
+            "spare_parts_keeper"
+          ]
+        },
+        {
+          "from": "pending_warehouse_issue",
+          "to": "rejected",
+          "action": "cancel_warehouse_issue",
+          "allowedRoles": [
+            "spare_parts_keeper",
+            "station_manager"
+          ]
+        }
       ]
     },
     {
       "entity": "work_permit_ticket",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "两票草稿" },
-        { "id": "pending_safety_audit", "category": "active", "label": "待安监审核" },
-        { "id": "active_permit", "category": "active", "label": "生效执行中" },
-        { "id": "closed", "category": "terminal", "label": "已终结归档" },
-        { "id": "voided", "category": "terminal", "label": "已作废关闭" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "两票草稿"
+        },
+        {
+          "id": "pending_safety_audit",
+          "category": "active",
+          "label": "待安监审核"
+        },
+        {
+          "id": "active_permit",
+          "category": "active",
+          "label": "生效执行中"
+        },
+        {
+          "id": "closed",
+          "category": "terminal",
+          "label": "已终结归档"
+        },
+        {
+          "id": "voided",
+          "category": "terminal",
+          "label": "已作废关闭"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_safety_audit", "action": "submit_permit", "allowedRoles": ["field_engineer"] },
-        { "from": "pending_safety_audit", "to": "active_permit", "action": "approve_permit", "allowedRoles": ["safety_supervisor"] },
-        { "from": "pending_safety_audit", "to": "voided", "action": "void_permit", "allowedRoles": ["safety_supervisor", "station_manager"] },
-        { "from": "active_permit", "to": "closed", "action": "close_permit", "allowedRoles": ["safety_supervisor", "station_manager"] }
+        {
+          "from": "draft",
+          "to": "pending_safety_audit",
+          "action": "submit_permit",
+          "allowedRoles": [
+            "field_engineer"
+          ]
+        },
+        {
+          "from": "pending_safety_audit",
+          "to": "active_permit",
+          "action": "approve_permit",
+          "allowedRoles": [
+            "safety_supervisor"
+          ]
+        },
+        {
+          "from": "pending_safety_audit",
+          "to": "voided",
+          "action": "void_permit",
+          "allowedRoles": [
+            "safety_supervisor",
+            "station_manager"
+          ]
+        },
+        {
+          "from": "active_permit",
+          "to": "closed",
+          "action": "close_permit",
+          "allowedRoles": [
+            "safety_supervisor",
+            "station_manager"
+          ]
+        }
       ]
     }
   ],
@@ -506,49 +1227,243 @@
     {
       "role": "station_manager",
       "permissions": [
-        { "entity": "station_asset_node", "actions": ["create", "read", "update"] },
-        { "entity": "spare_part_catalog", "actions": ["create", "read", "update"] },
-        { "entity": "fault_repair_workorder", "actions": ["create", "read", "update", "submit_repair", "reject_safety_start", "accept_repair", "return_rework", "cancel_repair"] },
-        { "entity": "preventive_inspection_plan", "actions": ["create", "read", "update", "assign_inspection", "approve_inspection", "reject_inspection"] },
-        { "entity": "spare_requisition_order", "actions": ["read", "approve_requisition", "reject_requisition", "cancel_warehouse_issue"] },
-        { "entity": "work_permit_ticket", "actions": ["read", "void_permit", "close_permit"] },
-        { "entity": "maintenance_vendor", "actions": ["create", "read", "update"] }
+        {
+          "entity": "station_asset_node",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "spare_part_catalog",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "fault_repair_workorder",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_repair",
+            "reject_safety_start",
+            "accept_repair",
+            "return_rework",
+            "cancel_repair"
+          ]
+        },
+        {
+          "entity": "preventive_inspection_plan",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "assign_inspection",
+            "approve_inspection",
+            "reject_inspection"
+          ]
+        },
+        {
+          "entity": "spare_requisition_order",
+          "actions": [
+            "read",
+            "approve_requisition",
+            "reject_requisition",
+            "cancel_warehouse_issue"
+          ]
+        },
+        {
+          "entity": "work_permit_ticket",
+          "actions": [
+            "read",
+            "void_permit",
+            "close_permit"
+          ]
+        },
+        {
+          "entity": "maintenance_vendor",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        }
       ]
     },
     {
       "role": "field_engineer",
       "permissions": [
-        { "entity": "station_asset_node", "actions": ["read"] },
-        { "entity": "spare_part_catalog", "actions": ["read"] },
-        { "entity": "fault_repair_workorder", "actions": ["create", "read", "update", "submit_repair", "submit_acceptance", "cancel_repair"] },
-        { "entity": "preventive_inspection_plan", "actions": ["create", "read", "update", "assign_inspection", "start_inspection", "submit_inspection"] },
-        { "entity": "spare_requisition_order", "actions": ["create", "read", "update", "submit_requisition"] },
-        { "entity": "work_permit_ticket", "actions": ["create", "read", "update", "submit_permit"] },
-        { "entity": "maintenance_vendor", "actions": ["read"] }
+        {
+          "entity": "station_asset_node",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "spare_part_catalog",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "fault_repair_workorder",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_repair",
+            "submit_acceptance",
+            "cancel_repair"
+          ]
+        },
+        {
+          "entity": "preventive_inspection_plan",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "assign_inspection",
+            "start_inspection",
+            "submit_inspection"
+          ]
+        },
+        {
+          "entity": "spare_requisition_order",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_requisition"
+          ]
+        },
+        {
+          "entity": "work_permit_ticket",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_permit"
+          ]
+        },
+        {
+          "entity": "maintenance_vendor",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     },
     {
       "role": "safety_supervisor",
       "permissions": [
-        { "entity": "station_asset_node", "actions": ["read"] },
-        { "entity": "spare_part_catalog", "actions": ["read"] },
-        { "entity": "fault_repair_workorder", "actions": ["read", "approve_safety_start", "reject_safety_start", "accept_repair", "return_rework"] },
-        { "entity": "preventive_inspection_plan", "actions": ["read"] },
-        { "entity": "spare_requisition_order", "actions": ["read"] },
-        { "entity": "work_permit_ticket", "actions": ["read", "approve_permit", "void_permit", "close_permit"] },
-        { "entity": "maintenance_vendor", "actions": ["read", "update"] }
+        {
+          "entity": "station_asset_node",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "spare_part_catalog",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "fault_repair_workorder",
+          "actions": [
+            "read",
+            "approve_safety_start",
+            "reject_safety_start",
+            "accept_repair",
+            "return_rework"
+          ]
+        },
+        {
+          "entity": "preventive_inspection_plan",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "spare_requisition_order",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "work_permit_ticket",
+          "actions": [
+            "read",
+            "approve_permit",
+            "void_permit",
+            "close_permit"
+          ]
+        },
+        {
+          "entity": "maintenance_vendor",
+          "actions": [
+            "read",
+            "update"
+          ]
+        }
       ]
     },
     {
       "role": "spare_parts_keeper",
       "permissions": [
-        { "entity": "station_asset_node", "actions": ["read"] },
-        { "entity": "spare_part_catalog", "actions": ["create", "read", "update"] },
-        { "entity": "fault_repair_workorder", "actions": ["read"] },
-        { "entity": "preventive_inspection_plan", "actions": ["read"] },
-        { "entity": "spare_requisition_order", "actions": ["create", "read", "update", "submit_requisition", "issue_spare_parts", "cancel_warehouse_issue"] },
-        { "entity": "work_permit_ticket", "actions": ["read"] },
-        { "entity": "maintenance_vendor", "actions": ["read"] }
+        {
+          "entity": "station_asset_node",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "spare_part_catalog",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "fault_repair_workorder",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "preventive_inspection_plan",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "spare_requisition_order",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_requisition",
+            "issue_spare_parts",
+            "cancel_warehouse_issue"
+          ]
+        },
+        {
+          "entity": "work_permit_ticket",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "maintenance_vendor",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     }
   ],
@@ -556,8 +1471,16 @@
     {
       "id": "WF-EAM-01",
       "name": "设备故障提报安监许可与抢修验收",
-      "actors": ["field_engineer", "safety_supervisor", "station_manager"],
-      "entities": ["station_asset_node", "fault_repair_workorder", "work_permit_ticket"],
+      "actors": [
+        "field_engineer",
+        "safety_supervisor",
+        "station_manager"
+      ],
+      "entities": [
+        "station_asset_node",
+        "fault_repair_workorder",
+        "work_permit_ticket"
+      ],
       "sourceState": "pending_safety_permit",
       "targetState": "repairing",
       "transitionAction": "approve_safety_start"
@@ -565,8 +1488,14 @@
     {
       "id": "WF-EAM-02",
       "name": "预防性巡检打卡红外取证与经理复核",
-      "actors": ["field_engineer", "station_manager"],
-      "entities": ["station_asset_node", "preventive_inspection_plan"],
+      "actors": [
+        "field_engineer",
+        "station_manager"
+      ],
+      "entities": [
+        "station_asset_node",
+        "preventive_inspection_plan"
+      ],
       "sourceState": "pending_review",
       "targetState": "approved",
       "transitionAction": "approve_inspection"
@@ -574,8 +1503,15 @@
     {
       "id": "WF-EAM-03",
       "name": "抢修备件领用经理审批与库房出库",
-      "actors": ["field_engineer", "station_manager", "spare_parts_keeper"],
-      "entities": ["spare_part_catalog", "spare_requisition_order"],
+      "actors": [
+        "field_engineer",
+        "station_manager",
+        "spare_parts_keeper"
+      ],
+      "entities": [
+        "spare_part_catalog",
+        "spare_requisition_order"
+      ],
       "sourceState": "pending_manager_approval",
       "targetState": "pending_warehouse_issue",
       "transitionAction": "approve_requisition"
@@ -583,8 +1519,15 @@
     {
       "id": "WF-EAM-04",
       "name": "高压工作许可两票安监审批与终结",
-      "actors": ["field_engineer", "safety_supervisor", "station_manager"],
-      "entities": ["station_asset_node", "work_permit_ticket"],
+      "actors": [
+        "field_engineer",
+        "safety_supervisor",
+        "station_manager"
+      ],
+      "entities": [
+        "station_asset_node",
+        "work_permit_ticket"
+      ],
       "sourceState": "pending_safety_audit",
       "targetState": "active_permit",
       "transitionAction": "approve_permit"
@@ -599,8 +1542,20 @@
       "primaryEntity": "*",
       "mutationScope": "none",
       "templateCapability": "dashboard-analytics",
-      "roles": ["station_manager", "field_engineer", "safety_supervisor", "spare_parts_keeper"],
-      "entities": ["station_asset_node", "spare_part_catalog", "fault_repair_workorder", "preventive_inspection_plan", "spare_requisition_order", "work_permit_ticket"]
+      "roles": [
+        "station_manager",
+        "field_engineer",
+        "safety_supervisor",
+        "spare_parts_keeper"
+      ],
+      "entities": [
+        "station_asset_node",
+        "spare_part_catalog",
+        "fault_repair_workorder",
+        "preventive_inspection_plan",
+        "spare_requisition_order",
+        "work_permit_ticket"
+      ]
     },
     {
       "moduleId": "approval-center",
@@ -610,8 +1565,17 @@
       "primaryEntity": "*",
       "mutationScope": "approve_only",
       "templateCapability": "agent-approvals",
-      "roles": ["station_manager", "safety_supervisor", "spare_parts_keeper"],
-      "entities": ["fault_repair_workorder", "preventive_inspection_plan", "spare_requisition_order", "work_permit_ticket"]
+      "roles": [
+        "station_manager",
+        "safety_supervisor",
+        "spare_parts_keeper"
+      ],
+      "entities": [
+        "fault_repair_workorder",
+        "preventive_inspection_plan",
+        "spare_requisition_order",
+        "work_permit_ticket"
+      ]
     },
     {
       "moduleId": "master-station-asset-node",
@@ -621,8 +1585,15 @@
       "primaryEntity": "station_asset_node",
       "mutationScope": "manage_document",
       "templateCapability": "tree-table",
-      "roles": ["station_manager", "field_engineer", "safety_supervisor", "spare_parts_keeper"],
-      "entities": ["station_asset_node"]
+      "roles": [
+        "station_manager",
+        "field_engineer",
+        "safety_supervisor",
+        "spare_parts_keeper"
+      ],
+      "entities": [
+        "station_asset_node"
+      ]
     },
     {
       "moduleId": "master-spare-part-catalog",
@@ -632,8 +1603,15 @@
       "primaryEntity": "spare_part_catalog",
       "mutationScope": "manage_document",
       "templateCapability": "list-card-grid",
-      "roles": ["station_manager", "field_engineer", "safety_supervisor", "spare_parts_keeper"],
-      "entities": ["spare_part_catalog"]
+      "roles": [
+        "station_manager",
+        "field_engineer",
+        "safety_supervisor",
+        "spare_parts_keeper"
+      ],
+      "entities": [
+        "spare_part_catalog"
+      ]
     },
     {
       "moduleId": "master-maintenance-vendor",
@@ -643,8 +1621,15 @@
       "primaryEntity": "maintenance_vendor",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["station_manager", "field_engineer", "safety_supervisor", "spare_parts_keeper"],
-      "entities": ["maintenance_vendor"]
+      "roles": [
+        "station_manager",
+        "field_engineer",
+        "safety_supervisor",
+        "spare_parts_keeper"
+      ],
+      "entities": [
+        "maintenance_vendor"
+      ]
     },
     {
       "moduleId": "doc-fault-repair-workorder",
@@ -654,8 +1639,17 @@
       "primaryEntity": "fault_repair_workorder",
       "mutationScope": "manage_document",
       "templateCapability": "scenario-kanban",
-      "roles": ["station_manager", "field_engineer", "safety_supervisor"],
-      "entities": ["fault_repair_workorder", "station_asset_node", "spare_part_catalog", "maintenance_vendor"]
+      "roles": [
+        "station_manager",
+        "field_engineer",
+        "safety_supervisor"
+      ],
+      "entities": [
+        "fault_repair_workorder",
+        "station_asset_node",
+        "spare_part_catalog",
+        "maintenance_vendor"
+      ]
     },
     {
       "moduleId": "doc-preventive-inspection-plan",
@@ -665,8 +1659,15 @@
       "primaryEntity": "preventive_inspection_plan",
       "mutationScope": "manage_document",
       "templateCapability": "advanced-detail",
-      "roles": ["station_manager", "field_engineer", "safety_supervisor"],
-      "entities": ["preventive_inspection_plan", "station_asset_node"]
+      "roles": [
+        "station_manager",
+        "field_engineer",
+        "safety_supervisor"
+      ],
+      "entities": [
+        "preventive_inspection_plan",
+        "station_asset_node"
+      ]
     },
     {
       "moduleId": "doc-spare-requisition-order",
@@ -676,8 +1677,16 @@
       "primaryEntity": "spare_requisition_order",
       "mutationScope": "manage_document",
       "templateCapability": "step-wizard",
-      "roles": ["station_manager", "field_engineer", "spare_parts_keeper"],
-      "entities": ["spare_requisition_order", "spare_part_catalog", "fault_repair_workorder"]
+      "roles": [
+        "station_manager",
+        "field_engineer",
+        "spare_parts_keeper"
+      ],
+      "entities": [
+        "spare_requisition_order",
+        "spare_part_catalog",
+        "fault_repair_workorder"
+      ]
     },
     {
       "moduleId": "doc-work-permit-ticket",
@@ -687,15 +1696,38 @@
       "primaryEntity": "work_permit_ticket",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["station_manager", "field_engineer", "safety_supervisor"],
-      "entities": ["work_permit_ticket", "station_asset_node"]
+      "roles": [
+        "station_manager",
+        "field_engineer",
+        "safety_supervisor"
+      ],
+      "entities": [
+        "work_permit_ticket",
+        "station_asset_node"
+      ]
     }
   ],
   "mobileBottomTabs": [
-    { "id": "tab-workbench", "label": "工作台", "route": "/" },
-    { "id": "tab-inbox", "label": "待办", "route": "/inbox" },
-    { "id": "tab-notifications", "label": "消息", "route": "/notifications" },
-    { "id": "tab-profile", "label": "我的", "route": "/profile" }
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
   ],
   "mobileBindings": [
     {
@@ -704,8 +1736,18 @@
       "scenario": "workbench",
       "route": "/",
       "templateCapability": "app-launcher",
-      "roles": ["station_manager", "field_engineer", "safety_supervisor", "spare_parts_keeper"],
-      "entities": ["fault_repair_workorder", "preventive_inspection_plan", "spare_requisition_order", "work_permit_ticket"]
+      "roles": [
+        "station_manager",
+        "field_engineer",
+        "safety_supervisor",
+        "spare_parts_keeper"
+      ],
+      "entities": [
+        "fault_repair_workorder",
+        "preventive_inspection_plan",
+        "spare_requisition_order",
+        "work_permit_ticket"
+      ]
     },
     {
       "moduleId": "m-inbox",
@@ -713,8 +1755,17 @@
       "scenario": "todo-inbox",
       "route": "/inbox",
       "templateCapability": "todo-task-list",
-      "roles": ["station_manager", "safety_supervisor", "spare_parts_keeper"],
-      "entities": ["fault_repair_workorder", "preventive_inspection_plan", "spare_requisition_order", "work_permit_ticket"]
+      "roles": [
+        "station_manager",
+        "safety_supervisor",
+        "spare_parts_keeper"
+      ],
+      "entities": [
+        "fault_repair_workorder",
+        "preventive_inspection_plan",
+        "spare_requisition_order",
+        "work_permit_ticket"
+      ]
     },
     {
       "moduleId": "m-notifications",
@@ -722,8 +1773,17 @@
       "scenario": "notifications",
       "route": "/notifications",
       "templateCapability": "notification-center",
-      "roles": ["station_manager", "field_engineer", "safety_supervisor", "spare_parts_keeper"],
-      "entities": ["fault_repair_workorder", "preventive_inspection_plan", "work_permit_ticket"]
+      "roles": [
+        "station_manager",
+        "field_engineer",
+        "safety_supervisor",
+        "spare_parts_keeper"
+      ],
+      "entities": [
+        "fault_repair_workorder",
+        "preventive_inspection_plan",
+        "work_permit_ticket"
+      ]
     },
     {
       "moduleId": "m-profile",
@@ -731,8 +1791,15 @@
       "scenario": "profile",
       "route": "/profile",
       "templateCapability": "profile-center",
-      "roles": ["station_manager", "field_engineer", "safety_supervisor", "spare_parts_keeper"],
-      "entities": ["station_asset_node"]
+      "roles": [
+        "station_manager",
+        "field_engineer",
+        "safety_supervisor",
+        "spare_parts_keeper"
+      ],
+      "entities": [
+        "station_asset_node"
+      ]
     },
     {
       "moduleId": "m-inspection-new",
@@ -740,8 +1807,14 @@
       "scenario": "create-preventive-inspection",
       "route": "/preventive-inspection-plans/new",
       "templateCapability": "line-item-subtable-form",
-      "roles": ["field_engineer", "station_manager"],
-      "entities": ["preventive_inspection_plan", "station_asset_node"]
+      "roles": [
+        "field_engineer",
+        "station_manager"
+      ],
+      "entities": [
+        "preventive_inspection_plan",
+        "station_asset_node"
+      ]
     },
     {
       "moduleId": "m-repair-evidence",
@@ -749,8 +1822,14 @@
       "scenario": "upload-repair-evidence",
       "route": "/fault-repair-workorders/evidence",
       "templateCapability": "photo-evidence",
-      "roles": ["field_engineer", "safety_supervisor"],
-      "entities": ["fault_repair_workorder", "station_asset_node"]
+      "roles": [
+        "field_engineer",
+        "safety_supervisor"
+      ],
+      "entities": [
+        "fault_repair_workorder",
+        "station_asset_node"
+      ]
     },
     {
       "moduleId": "m-requisition-new",
@@ -758,8 +1837,14 @@
       "scenario": "create-spare-requisition",
       "route": "/spare-requisition-orders/new",
       "templateCapability": "line-item-subtable-form",
-      "roles": ["field_engineer", "spare_parts_keeper"],
-      "entities": ["spare_requisition_order", "spare_part_catalog"]
+      "roles": [
+        "field_engineer",
+        "spare_parts_keeper"
+      ],
+      "entities": [
+        "spare_requisition_order",
+        "spare_part_catalog"
+      ]
     },
     {
       "moduleId": "m-asset-scan",
@@ -767,8 +1852,15 @@
       "scenario": "scan-station-asset",
       "route": "/station-asset-nodes/scan",
       "templateCapability": "device-scan",
-      "roles": ["field_engineer", "safety_supervisor", "spare_parts_keeper"],
-      "entities": ["station_asset_node", "spare_part_catalog"]
+      "roles": [
+        "field_engineer",
+        "safety_supervisor",
+        "spare_parts_keeper"
+      ],
+      "entities": [
+        "station_asset_node",
+        "spare_part_catalog"
+      ]
     },
     {
       "moduleId": "m-approval-decision",
@@ -776,40 +1868,133 @@
       "scenario": "approve-eam-document",
       "route": "/approvals/action",
       "templateCapability": "approval-decision",
-      "roles": ["station_manager", "safety_supervisor", "spare_parts_keeper"],
-      "entities": ["fault_repair_workorder", "preventive_inspection_plan", "spare_requisition_order", "work_permit_ticket"]
-    },
-    {
-          "route": "/fault-repair-workorders",
-          "title": "故障抢修",
-          "templateCapability": "list-filter-view",
-          "roles": [
-                "station_manager",
-                "field_engineer",
-                "safety_supervisor",
-                "spare_parts_keeper"
-          ],
-          "entities": [
-                "fault_repair_workorder"
-          ]
+      "roles": [
+        "station_manager",
+        "safety_supervisor",
+        "spare_parts_keeper"
+      ],
+      "entities": [
+        "fault_repair_workorder",
+        "preventive_inspection_plan",
+        "spare_requisition_order",
+        "work_permit_ticket"
+      ]
     }
   ],
   "mobileWorkbenchTiles": [
-    { "tileId": "tile-repair-order", "label": "故障抢修", "group": "现场运维", "roles": ["field_engineer", "safety_supervisor", "station_manager"], "dutyType": "query_insight", "targetRoute": "/fault-repair-workorders", "targetEntity": "fault_repair_workorder" },
-    { "tileId": "tile-inspection-new", "label": "巡检打卡", "group": "现场运维", "roles": ["field_engineer", "station_manager"], "dutyType": "create_document", "targetRoute": "/preventive-inspection-plans/new", "targetEntity": "preventive_inspection_plan" },
-    { "tileId": "tile-repair-photo", "label": "现场取证", "group": "安监保障", "roles": ["field_engineer", "safety_supervisor"], "dutyType": "create_document", "targetRoute": "/fault-repair-workorders/evidence", "targetEntity": "fault_repair_workorder" },
-    { "tileId": "tile-spare-req", "label": "备件领用", "group": "备件仓储", "roles": ["field_engineer", "spare_parts_keeper", "station_manager"], "dutyType": "create_document", "targetRoute": "/spare-requisition-orders/new", "targetEntity": "spare_requisition_order" },
-    { "tileId": "tile-asset-scan", "label": "设备扫码", "group": "现场运维", "roles": ["field_engineer", "safety_supervisor", "spare_parts_keeper"], "dutyType": "scan_execute", "targetRoute": "/station-asset-nodes/scan", "targetEntity": "station_asset_node" },
-    { "tileId": "tile-approval-center", "label": "审批中心", "group": "安监保障", "roles": ["station_manager", "safety_supervisor", "spare_parts_keeper"], "dutyType": "approve", "targetRoute": "/approvals/action", "targetEntity": "fault_repair_workorder" }
+    {
+      "tileId": "tile-repair-order",
+      "label": "故障抢修",
+      "group": "现场运维",
+      "roles": [
+        "field_engineer",
+        "safety_supervisor",
+        "station_manager"
+      ],
+      "dutyType": "query_insight",
+      "targetRoute": "/",
+      "targetEntity": "fault_repair_workorder"
+    },
+    {
+      "tileId": "tile-inspection-new",
+      "label": "巡检打卡",
+      "group": "现场运维",
+      "roles": [
+        "field_engineer",
+        "station_manager"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/preventive-inspection-plans/new",
+      "targetEntity": "preventive_inspection_plan"
+    },
+    {
+      "tileId": "tile-repair-photo",
+      "label": "现场取证",
+      "group": "安监保障",
+      "roles": [
+        "field_engineer",
+        "safety_supervisor"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/fault-repair-workorders/evidence",
+      "targetEntity": "fault_repair_workorder"
+    },
+    {
+      "tileId": "tile-spare-req",
+      "label": "备件领用",
+      "group": "备件仓储",
+      "roles": [
+        "field_engineer",
+        "spare_parts_keeper",
+        "station_manager"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/spare-requisition-orders/new",
+      "targetEntity": "spare_requisition_order"
+    },
+    {
+      "tileId": "tile-asset-scan",
+      "label": "设备扫码",
+      "group": "现场运维",
+      "roles": [
+        "field_engineer",
+        "safety_supervisor",
+        "spare_parts_keeper"
+      ],
+      "dutyType": "scan_execute",
+      "targetRoute": "/station-asset-nodes/scan",
+      "targetEntity": "station_asset_node"
+    },
+    {
+      "tileId": "tile-approval-center",
+      "label": "审批中心",
+      "group": "安监保障",
+      "roles": [
+        "station_manager",
+        "safety_supervisor",
+        "spare_parts_keeper"
+      ],
+      "dutyType": "approve",
+      "targetRoute": "/approvals/action",
+      "targetEntity": "fault_repair_workorder"
+    }
   ],
   "mockRelations": [
-    { "from": "station_asset_node", "to": "station_asset_node", "type": "tree" },
-    { "from": "station_asset_node", "to": "fault_repair_workorder", "type": "1:N" },
-    { "from": "station_asset_node", "to": "preventive_inspection_plan", "type": "1:N" },
-    { "from": "station_asset_node", "to": "work_permit_ticket", "type": "1:N" },
-    { "from": "spare_part_catalog", "to": "spare_requisition_order", "type": "1:N" },
-    { "from": "maintenance_vendor", "to": "fault_repair_workorder", "type": "1:N" },
-    { "from": "fault_repair_workorder", "to": "spare_requisition_order", "type": "1:N" }
+    {
+      "from": "station_asset_node",
+      "to": "station_asset_node",
+      "type": "tree"
+    },
+    {
+      "from": "station_asset_node",
+      "to": "fault_repair_workorder",
+      "type": "1:N"
+    },
+    {
+      "from": "station_asset_node",
+      "to": "preventive_inspection_plan",
+      "type": "1:N"
+    },
+    {
+      "from": "station_asset_node",
+      "to": "work_permit_ticket",
+      "type": "1:N"
+    },
+    {
+      "from": "spare_part_catalog",
+      "to": "spare_requisition_order",
+      "type": "1:N"
+    },
+    {
+      "from": "maintenance_vendor",
+      "to": "fault_repair_workorder",
+      "type": "1:N"
+    },
+    {
+      "from": "fault_repair_workorder",
+      "to": "spare_requisition_order",
+      "type": "1:N"
+    }
   ],
   "orchestrations": [
     {
@@ -842,21 +2027,75 @@
       "id": "DS-EAM-01",
       "name": "风电机组故障抢修安监许可与验收复电闭环",
       "steps": [
-        { "stepId": "DS01-S1", "role": "field_engineer", "surface": "H5", "action": "王海涛上传酒泉瓜州风电场一期金风直驱风电机组抢修现场照片并提报工单", "statePreset": "fault_repair_workorder.status = pending_safety_permit" },
-        { "stepId": "DS01-S2", "role": "safety_supervisor", "surface": "PC", "action": "孙永强审核高压两票与高空吊装安全措施并放行开工", "statePreset": "fault_repair_workorder.status = repairing" },
-        { "stepId": "DS01-S3", "role": "field_engineer", "surface": "H5", "action": "王海涛完成主轴承偏航齿轮箱处置并提交验收复电申请", "statePreset": "fault_repair_workorder.status = pending_acceptance" },
-        { "stepId": "DS01-S4", "role": "station_manager", "surface": "PC", "action": "赵明辉在审批中心复核通过并签发完工复电", "statePreset": "fault_repair_workorder.status = completed" }
+        {
+          "stepId": "DS01-S1",
+          "role": "field_engineer",
+          "surface": "H5",
+          "action": "王海涛上传酒泉瓜州风电场一期金风直驱风电机组抢修现场照片并提报工单",
+          "statePreset": "fault_repair_workorder.status = pending_safety_permit"
+        },
+        {
+          "stepId": "DS01-S2",
+          "role": "safety_supervisor",
+          "surface": "PC",
+          "action": "孙永强审核高压两票与高空吊装安全措施并放行开工",
+          "statePreset": "fault_repair_workorder.status = repairing"
+        },
+        {
+          "stepId": "DS01-S3",
+          "role": "field_engineer",
+          "surface": "H5",
+          "action": "王海涛完成主轴承偏航齿轮箱处置并提交验收复电申请",
+          "statePreset": "fault_repair_workorder.status = pending_acceptance"
+        },
+        {
+          "stepId": "DS01-S4",
+          "role": "station_manager",
+          "surface": "PC",
+          "action": "赵明辉在审批中心复核通过并签发完工复电",
+          "statePreset": "fault_repair_workorder.status = completed"
+        }
       ]
     },
     {
       "id": "DS-EAM-02",
       "name": "光伏逆变器巡检异常与备件领用出库闭环",
       "steps": [
-        { "stepId": "DS02-S1", "role": "field_engineer", "surface": "PC", "action": "张建伟在张北坝上光伏基地执行阳光电源集中式逆变器巡检并上传红外测温图", "statePreset": "preventive_inspection_plan.status = pending_review" },
-        { "stepId": "DS02-S2", "role": "station_manager", "surface": "PC", "action": "陈国梁复核通过巡检报告归档", "statePreset": "preventive_inspection_plan.status = approved" },
-        { "stepId": "DS02-S3", "role": "field_engineer", "surface": "PC", "action": "李俊杰按向导发起IGBT功率模块抢修备件领用申请", "statePreset": "spare_requisition_order.status = pending_manager_approval" },
-        { "stepId": "DS02-S4", "role": "station_manager", "surface": "PC", "action": "刘志宏审批通过备件领用单转库房待出库", "statePreset": "spare_requisition_order.status = pending_warehouse_issue" },
-        { "stepId": "DS02-S5", "role": "spare_parts_keeper", "surface": "PC", "action": "林芳华核对瓜州中心备件库库存并完成发料出库", "statePreset": "spare_requisition_order.status = issued" }
+        {
+          "stepId": "DS02-S1",
+          "role": "field_engineer",
+          "surface": "PC",
+          "action": "张建伟在张北坝上光伏基地执行阳光电源集中式逆变器巡检并上传红外测温图",
+          "statePreset": "preventive_inspection_plan.status = pending_review"
+        },
+        {
+          "stepId": "DS02-S2",
+          "role": "station_manager",
+          "surface": "PC",
+          "action": "陈国梁复核通过巡检报告归档",
+          "statePreset": "preventive_inspection_plan.status = approved"
+        },
+        {
+          "stepId": "DS02-S3",
+          "role": "field_engineer",
+          "surface": "PC",
+          "action": "李俊杰按向导发起IGBT功率模块抢修备件领用申请",
+          "statePreset": "spare_requisition_order.status = pending_manager_approval"
+        },
+        {
+          "stepId": "DS02-S4",
+          "role": "station_manager",
+          "surface": "PC",
+          "action": "刘志宏审批通过备件领用单转库房待出库",
+          "statePreset": "spare_requisition_order.status = pending_warehouse_issue"
+        },
+        {
+          "stepId": "DS02-S5",
+          "role": "spare_parts_keeper",
+          "surface": "PC",
+          "action": "林芳华核对瓜州中心备件库库存并完成发料出库",
+          "statePreset": "spare_requisition_order.status = issued"
+        }
       ]
     }
   ],
@@ -864,33 +2103,57 @@
     {
       "id": "AC-EAM-01",
       "summary": "现场巡检工程师无权审批高压两票安全许可与备件领用终审",
-      "roles": ["field_engineer"],
+      "roles": [
+        "field_engineer"
+      ],
       "expected": "work_permit_ticket 仅可提报不可执行 approve_permit 与 close_permit"
     },
     {
       "id": "AC-EAM-02",
       "summary": "抢修工单与巡检工单提交前必须上传至少1张现场取证照片",
-      "roles": ["field_engineer", "safety_supervisor"],
+      "roles": [
+        "field_engineer",
+        "safety_supervisor"
+      ],
       "expected": "repair_site_photos 与 inspection_check_photos 均为必填图片附件"
     },
     {
       "id": "AC-EAM-03",
       "summary": "抢修备件领用单通过分步向导填写明细并经经理审批库管发料",
-      "roles": ["field_engineer", "station_manager", "spare_parts_keeper"],
+      "roles": [
+        "field_engineer",
+        "station_manager",
+        "spare_parts_keeper"
+      ],
       "expected": "requisition_part_lines 包含编码名称规格数量与明细金额"
     },
     {
       "id": "AC-EAM-04",
       "summary": "场站风机与逆变器资产树支持多级层级折叠与节点联动筛选",
-      "roles": ["station_manager", "field_engineer"],
+      "roles": [
+        "station_manager",
+        "field_engineer"
+      ],
       "expected": "station_asset_node 使用 tree 拓扑与 parentAssetId 父级指针"
     }
   ],
   "businessRules": [
-    { "id": "BR-EAM-01", "rule": "本系统为新能源风电与光伏场站运维域，严禁出现无关行业术语或无效占位文案。" },
-    { "id": "BR-EAM-02", "rule": "设备故障抢修工单开工前必须上传抢修现场与挂牌取证照片并经安监专工许可。" },
-    { "id": "BR-EAM-03", "rule": "抢修备件领用单申领总件数必须大于0，经场站运维经理审批后方可由备件库管员出库。" },
-    { "id": "BR-EAM-04", "rule": "高压工作许可两票的审核放行与终结归档仅限安监专工或场站运维经理执行。" }
+    {
+      "id": "BR-EAM-01",
+      "rule": "本系统为新能源风电与光伏场站运维域，严禁出现无关行业术语或无效占位文案。"
+    },
+    {
+      "id": "BR-EAM-02",
+      "rule": "设备故障抢修工单开工前必须上传抢修现场与挂牌取证照片并经安监专工许可。"
+    },
+    {
+      "id": "BR-EAM-03",
+      "rule": "抢修备件领用单申领总件数必须大于0，经场站运维经理审批后方可由备件库管员出库。"
+    },
+    {
+      "id": "BR-EAM-04",
+      "rule": "高压工作许可两票的审核放行与终结归档仅限安监专工或场站运维经理执行。"
+    }
   ],
   "terminology": {
     "station_asset_node": "场站风机与逆变器资产树",
