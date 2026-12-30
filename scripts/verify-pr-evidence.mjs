@@ -150,7 +150,10 @@ export function validatePrBody(bodyText) {
     }
   }
 
-  const browserRow = findRow((full) => /pc|1440/i.test(full) && /390\s*[x×]\s*844|h5/i.test(full));
+  const browserRow =
+    findRow((full, r) => r !== ciRow && /pc|1440/i.test(full) && /390\s*[x×]\s*844/i.test(full)) ||
+    findRow((full, r) => r !== ciRow && /pc|1440/i.test(full) && /390\s*[x×]\s*844|h5/i.test(full)) ||
+    findRow((full) => /pc|1440/i.test(full) && /390\s*[x×]\s*844|h5/i.test(full));
   if (!browserRow) {
     errors.push('Missing required row for dual-end browser pre-audit (PC + H5 390x844)');
   } else {
@@ -259,6 +262,11 @@ function runSelfTest() {
         name: 'GREEN complete PR evidence receipt',
         expectExit: 'zero',
         body: validPrBody
+      },
+      {
+        name: 'GREEN ciRow mentioning build-pc/build-h5 does not shadow browserRow',
+        expectExit: 'zero',
+        body: validPrBody.replace('19/19 门禁与双端构建全部通过', '20/20 通过，含 build-pc 与 build-h5')
       }
     ];
 

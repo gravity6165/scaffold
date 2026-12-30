@@ -22,6 +22,7 @@ Adversarial audit blind spots: `docs/adversarial-audit-checklist.md`.
 
 ## Commands
 - `npm run ci:local` — unified local & PR CI hard gate (100% aligned with `.github/workflows/pr-ci-gate.yml`)
+- `npm run pr:open -- --title "<title>" --body-file <path> --watch` — single supported PR launcher (blocks missing/invalid Evidence Receipt locally before calling `gh`)
 - `npm run verify:kernel` — run minimal kernel gates (`profile=kernel`)
 - `node scripts/run-verify-gate.mjs --full --json` — run full gate suite (`profile=full`)
 - `npm run verify:self-test` — run all gate self-tests + workflow lock + E2E oracle self-tests
@@ -32,7 +33,7 @@ Adversarial audit blind spots: `docs/adversarial-audit-checklist.md`.
 
 | Rule | Enforced By |
 |---|---|
-| PR body must carry Evidence Receipt table with real commands, exit codes, RED→GREEN, PC+390x844, and taste log link | `.github/pull_request_template.md` + `scripts/verify-pr-evidence.mjs` (PR CI + `npm run ci:local`) |
+| Never call raw `gh pr create --body`; PR body must pass Evidence Receipt locally before opening | `scripts/open-pr.mjs` (`npm run pr:open`) + `.github/pull_request_template.md` + `scripts/verify-pr-evidence.mjs` (local preflight + PR CI) |
 | Never keep retired blueprints in `overnight-lab/blind-tests/` or hardcode retired slugs | `scripts/verify-retired-slug-guard.mjs` (`npm run ci:local` + PR CI) |
 | PC list pages must auto-derive enum/date filters + collapsible "更多筛选" + reset | `apps/pc-admin/src/components/runtime/listFilterHelpers.ts` + `BlueprintListFilterToolbar.tsx` + `scripts/verify-visual-qa-redlines.mjs` |
 | H5 relative base `./` multi-segment hash guard, conditional wizard, 1:N `lineItems`, and tile `label` | `apps/h5-mobile/index.html` + `UniversalMobileEngine.tsx` + `scripts/verify-visual-qa-redlines.mjs` |
