@@ -2,6 +2,7 @@
   "schemaVersion": "2.1.0",
   "id": "chemical-park-hazmat-eam",
   "name": "化工园区危化品储罐安全与环保联控平台",
+  "shortName": "化工危化安全",
   "systemType": "EAM/QMS/BI预警",
   "industry": "化工园区危化品储罐与环保安全联控",
   "complexity": "极复杂",

@@ -2,6 +2,7 @@
   "schemaVersion": "2.1.0",
   "id": "overseas-warehouse-rma",
   "name": "跨境电商海外仓关务与退货RMA平台",
+  "shortName": "海外仓RMA",
   "systemType": "WMS/OMS/TMS",
   "industry": "跨境电商海外仓与逆向物流RMA",
   "complexity": "极复杂",

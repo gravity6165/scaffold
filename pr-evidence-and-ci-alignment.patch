@@ -1,0 +1,667 @@
+From e682f168919aa50e5ddeb31cf70f045dc1897f56 Mon Sep 17 00:00:00 2001
+From: gravity6165 <buidoantran665@gmail.com>
+Date: Tue, 29 Dec 2026 17:19:47 +0900
+Subject: [PATCH] chore(workflow): enforce PR evidence receipt, 3-round review
+ cap, and unified ci:local gate
+
+---
+ .github/pull_request_template.md    |  15 ++
+ .github/workflows/pr-ci-gate.yml    |  33 +--
+ AGENTS.md                           |  19 +-
+ README.md                           |  50 ++---
+ docs/GOALS.md                       |   2 +-
+ docs/adversarial-audit-checklist.md |   3 +-
+ docs/design-principles.md           |   2 +-
+ package.json                        |   5 +-
+ scripts/gate-accepted.json          |   6 +
+ scripts/run-ci-local.mjs            |  58 +++++
+ scripts/verify-pr-evidence.mjs      | 326 ++++++++++++++++++++++++++++
+ 11 files changed, 450 insertions(+), 69 deletions(-)
+ create mode 100644 .github/pull_request_template.md
+ create mode 100644 scripts/run-ci-local.mjs
+ create mode 100644 scripts/verify-pr-evidence.mjs
+
+diff --git a/.github/pull_request_template.md b/.github/pull_request_template.md
+new file mode 100644
+index 0000000..534305f
+--- /dev/null
++++ b/.github/pull_request_template.md
+@@ -0,0 +1,15 @@
++## 变更目标 (Why)
++
++<!-- 用 1-2 句话说明本 PR 解决的问题与最小改动范围 -->
++
++## 证据交卷表 (Evidence Receipt)
++
++> 必填项：每一行必须附真实执行命令、退出码与关键结果摘要，禁止口头宣称“已通过”或留占位符。
++
++| 检查项 | 真实命令 | 退出码 | 关键结果摘要 |
++| --- | --- | --- | --- |
++| 本地统一硬门禁 | `npm run ci:local` | `0` | 列出门禁总数、typecheck 与 PC/H5 构建结果 |
++| 先红后绿证明 (RED→GREEN) | `<触发 RED 与 GREEN 的真实命令>` | `RED: 1 -> GREEN: 0` | 说明反例被拦下的真实报错及修复后的通过结果 |
++| 双端实机预审 (PC 1440x900 + H5 390x844) | `<真实浏览器预审或 E2E 命令>` | `0` | PC 1440x900 与 H5 390x844 关键路径、零控制台错误、Reset Data 结果 |
++| 独立对抗审查 (最多 3 轮，仅拦 Medium+) | `轮次 1/3` | `0` | 0 Medium+ 问题清零放行（如有 Low 仅记录不阻塞） |
++| 审美与设计取舍清单 | `<交互式取舍页或取舍记录链接/路径>` | `N/A` | 记录本次未明说的设计与交互取舍及备选方案链接 |
+diff --git a/.github/workflows/pr-ci-gate.yml b/.github/workflows/pr-ci-gate.yml
+index 7169e5a..bd5e9de 100644
+--- a/.github/workflows/pr-ci-gate.yml
++++ b/.github/workflows/pr-ci-gate.yml
+@@ -36,31 +36,14 @@ jobs:
+       - name: Install workspace dependencies
+         run: npm ci
+ 
+-      - name: Run mechanical gate checks
+-        run: |
+-          set -euo pipefail
+-          npm run verify:kernel
+-          node scripts/verify-workflow-lock.mjs --self-test
+-          node scripts/verify-archetype-runtime-parity.mjs --self-test
+-          node scripts/verify-archetype-runtime-parity.mjs
+-          node scripts/verify-copy-wall.mjs
+-          node scripts/verify-visual-qa-redlines.mjs --self-test
+-          node scripts/verify-visual-qa-redlines.mjs
+-          node scripts/verify-retired-slug-guard.mjs --self-test
+-          node scripts/verify-retired-slug-guard.mjs
+-          node scripts/verify-blind-tests-compile.mjs
+-          node scripts/verify-h5-ui-hygiene.mjs
+-          node scripts/verify-batch3-h5.mjs
+-          node scripts/verify-seed-domain-purity.mjs --self-test
+-          npm run eval:e2e:self-test
+-
+-      - name: Typecheck and build PC + H5
+-        run: |
+-          set -euo pipefail
+-          npx --workspace=apps/pc-admin tsc --noEmit
+-          npx --workspace=apps/h5-mobile tsc --noEmit
+-          npm run build:pc
+-          npm run build:h5
++      - name: Verify PR Evidence Receipt
++        if: github.event_name == 'pull_request'
++        env:
++          PR_BODY: ${{ github.event.pull_request.body }}
++        run: node scripts/verify-pr-evidence.mjs
++
++      - name: Run unified hard gate (100% aligned with local)
++        run: npm run ci:local
+ 
+   runtime-e2e-node22:
+     name: Dynamic E2E & Evidence (Node 22)
+diff --git a/AGENTS.md b/AGENTS.md
+index f78bbb3..3b900b1 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -13,11 +13,17 @@ Adversarial audit blind spots: `docs/adversarial-audit-checklist.md`.
+ 1. Never hand-patch generated business instances; fix defects in the scaffold and re-instantiate.
+ 2. Zero code comments (`//`, `/* */`, `<!-- -->`) in `.ts`, `.tsx`, `.mjs`, `.js`, `.css`.
+ 3. Every change must pass real browser verification on PC (`1440x900`) and H5 (`390x844`) with zero raw camelCase keys, zero `-01` fake enums, zero pitch copy, and clean Reset Data.
++4. Every PR must fill the Evidence Receipt table in `.github/pull_request_template.md` (enforced by `scripts/verify-pr-evidence.mjs` in PR CI) with real commands, exit codes, RED→GREEN proof, PC+390x844 browser pre-audit, and Taste & Design Trade-off Log link.
++
++## Independent Adversarial Review Cap
++- Maximum **3 rounds** per PR/batch (`max_rounds = 3`).
++- Block **only Medium severity and above** (`Medium / High / Critical`); `Low` and style-only nits are non-blocking.
++- Once `Medium+` reaches **0**, stop immediately and approve/merge; never over-review minor details.
+ 
+ ## Commands
+-- `npm run build` — build PC (`apps/pc-admin`) and H5 (`apps/h5-mobile`)
++- `npm run ci:local` — unified local & PR CI hard gate (100% aligned with `.github/workflows/pr-ci-gate.yml`)
+ - `npm run verify:kernel` — run minimal kernel gates (`profile=kernel`)
+-- `node scripts/run-verify-gate.mjs --full --json` — run full 38-gate suite (`profile=full`)
++- `node scripts/run-verify-gate.mjs --full --json` — run full gate suite (`profile=full`)
+ - `npm run verify:self-test` — run all gate self-tests + workflow lock + E2E oracle self-tests
+ - `npm run health` — print composite 0–100 health scorecard
+ - `node scripts/instantiate-demo.mjs --blueprint <path> --out <dir>` — compile dual-end instance
+@@ -26,9 +32,10 @@ Adversarial audit blind spots: `docs/adversarial-audit-checklist.md`.
+ 
+ | Rule | Enforced By |
+ |---|---|
+-| Never keep retired blueprints in `overnight-lab/blind-tests/` or hardcode retired slugs | `scripts/verify-retired-slug-guard.mjs` (runs in PR CI) |
++| PR body must carry Evidence Receipt table with real commands, exit codes, RED→GREEN, PC+390x844, and taste log link | `.github/pull_request_template.md` + `scripts/verify-pr-evidence.mjs` (PR CI + `npm run ci:local`) |
++| Never keep retired blueprints in `overnight-lab/blind-tests/` or hardcode retired slugs | `scripts/verify-retired-slug-guard.mjs` (`npm run ci:local` + PR CI) |
+ | PC list pages must auto-derive enum/date filters + collapsible "更多筛选" + reset | `apps/pc-admin/src/components/runtime/listFilterHelpers.ts` + `BlueprintListFilterToolbar.tsx` + `scripts/verify-visual-qa-redlines.mjs` |
+ | H5 relative base `./` multi-segment hash guard, conditional wizard, 1:N `lineItems`, and tile `label` | `apps/h5-mobile/index.html` + `UniversalMobileEngine.tsx` + `scripts/verify-visual-qa-redlines.mjs` |
+-| Zero untranslated camelCase keys, bare `ID` labels, or `-01` fake enums | `scripts/lib/compose-field-labels.mjs` (`hasCjk` guard) + `scripts/verify-seed-domain-purity.mjs` (kernel + PR CI) |
+-| Never grow monolith runtime files past ceiling; extract sibling modules | `scripts/verify-monolith-boundaries.mjs` (`npm run verify:kernel` + PR CI) |
+-| Zero code comments in runtime/script files | `scripts/verify-no-comments.mjs` (`npm run verify:kernel` + PR CI) |
++| Zero untranslated camelCase keys, bare `ID` labels, or `-01` fake enums | `scripts/lib/compose-field-labels.mjs` (`hasCjk` guard) + `scripts/verify-seed-domain-purity.mjs` (kernel + `npm run ci:local`) |
++| Never grow monolith runtime files past ceiling; extract sibling modules | `scripts/verify-monolith-boundaries.mjs` (`npm run verify:kernel` + `npm run ci:local`) |
++| Zero code comments in runtime/script files | `scripts/verify-no-comments.mjs` (`npm run verify:kernel` + `npm run ci:local`) |
+diff --git a/README.md b/README.md
+index 6210642..36327d8 100644
+--- a/README.md
++++ b/README.md
+@@ -4,50 +4,32 @@
+ 
+ ## 在线预览站
+ 
+-在浏览器中直接打开以下地址查看在线预览：
+-
+ https://scaffold-preview.pages.dev/
+ 
+ ## 项目核心机制
+ 
+-- **物理骨架优先（Zone-0）**：直接挂载 `apps/pc-admin`（PC 管理端）与 `apps/h5-mobile`（H5 移动端），不从空白 UI 仓库重新搭建。
+-- **蓝图与契约驱动**：通过 `blueprints/<slug>.blueprint.json` 与 `.rules.json` 声明实体拓扑、子表绑定、附件校验、时态模式、树结构、条件规则与账本边界；界面遵循 `contracts/archetype-registry.json`、`contracts/mobile-ui-registry.json` 与 `contracts/form-container-thresholds.json`。
+-- **双端交互约束**：PC 端默认列表优先（List-First）、单表或标签页呈现、标准密度；H5 端保持纯 Stitch V3 插槽填充，二级页面不渲染底部导航栏。
+-- **生成与验收分离**：代码/实例生成方不得自行签收最终端到端结果，须由独立只读验收方运行动态浏览器检查与截图核验。
++- **物理骨架优先（Zone-0）**：直接挂载 `apps/pc-admin` 与 `apps/h5-mobile`，不从空白 UI 仓库重新搭建。
++- **蓝图与契约驱动**：通过 `blueprints/<slug>.blueprint.json` 与 `contracts/` 声明实体拓扑、表单容器阈值与双端运行契约。
++- **生成与验收分离**：独立对抗审查最多执行 3 轮，仅拦截中危（Medium）及以上问题，清零即放行。
+ 
+-## 常用校验命令
++## 统一校验入口
+ 
+ ```bash
+-# 完整门禁校验（静默模式 / 原始输出）
+-node scripts/verify-silent.mjs
+-npm run verify
+-
+-# 门禁自检
+-npm run verify:self-test
+-
+-# 蓝图模型与业务不变量校验
+-node scripts/verify-blueprint-model.mjs --blueprint blueprints/<slug>.blueprint.json
+-node scripts/verify-business-invariants.mjs --blueprint blueprints/<slug>.blueprint.json
++# 本地与远程 PR CI 100% 对齐的统一硬门禁
++npm run ci:local
+ 
+-# PC / H5 界面规范检查
+-node scripts/verify-pc-ui-hygiene.mjs --target <instance_dir>
+-node scripts/verify-h5-ui-hygiene.mjs --target <instance_dir>
++# 极简内核门禁与健康度评分
++npm run verify:kernel
++npm run health
+ 
+-# 种子数据域纯净度与原型/表单阈值一致性检查
+-node scripts/verify-seed-domain-purity.mjs
+-node scripts/verify-archetype-runtime-parity.mjs --self-test
+-
+-# 真实生成实例端到端验收（独立验收方执行）
++# 真实生成实例双端浏览器端到端验收
+ npm run eval:e2e -- --instance <dir> --out <shots> --label <name>
+-
+-# 模板复用与脚手架浏览器端到端检查
+-node scripts/verify-template-reuse.mjs
+-npm run verify:browser
+ ```
+ 
+-## 参考文档
++## 单一事实来源文档
+ 
+-- 执行契约与边界：`AGENTS.md`
+-- 评审标准、原型矩阵与防坑清单：`REVIEW.md`
+-- 真实端到端验收协议：`docs/real-e2e-verification-protocol.md`
+-- 表单容器阈值契约：`contracts/form-container-thresholds.json`
++- 执行索引与命令清单：`AGENTS.md`
++- 设计原则与冲突裁决：`docs/design-principles.md`
++- 量化目标与健康度：`docs/GOALS.md`
++- 对抗式审计清单：`docs/adversarial-audit-checklist.md`
++- PR 证据交卷表模板：`.github/pull_request_template.md`
+diff --git a/docs/GOALS.md b/docs/GOALS.md
+index 953b855..4aed986 100644
+--- a/docs/GOALS.md
++++ b/docs/GOALS.md
+@@ -22,7 +22,7 @@
+ | **G4** | 模板骨架冻结与形态合规率 | 15 | `node scripts/verify-archetype-runtime-parity.mjs` + `contracts/form-container-thresholds.json` | PC 15 canonical + 22 别名 = 37 映射（2 个降级告警：`scenario-gantt`、`scenario-timeline`）；H5 9 canonical + 35 别名 = 44 映射；阈值契约存在 | PC 弹窗/抽屉严格单列、PC 模板骨架冻结 100%；H5 无条件长表单同页分组折叠，仅 `hasConditionalBranch` 切 `TPL-30` 向导 | 0 个未声明原型映射、0 个违规多列弹窗/抽屉 |
+ | **G5** | 双端对称与免刷新联动率 | 10 | `node scripts/verify-qa-hud-parity.mjs` | PC+H5 HUD 对称通过，31 个 `data-testid` 令牌与持久化 `localStorage` 键校验通过（122ms） | HUD 100% 对称 + `storage`/`BroadcastChannel` 跨端免刷新联动 | `verify-qa-hud-parity` 0 失败 |
+ | **G6** | 对客自助导览完成度 | 5 | `scripts/build-preview-hub.mjs` 存在性及导览产物检查 | `scripts/build-preview-hub.mjs` 已就位；3–5 步零话术对客导览与确认清单导出待补齐 | 3–5 步零话术自助导览 + 客户对齐清单导出可用 | 严禁出现销售话术、内部术语或裸像素尺寸 |
+-| **G7** | 全量门禁全绿率 | 10 | `node scripts/run-verify-gate.mjs --full && npm run verify:self-test` | 单项静态探针 7/7 全部 PASS（本次健康度聚合脚本 100/100） | `run-verify-gate --full` + `verify:self-test` = 100% | 关键静态门禁 0 跳过、0 静默失败 |
++| **G7** | 全量门禁全绿率 | 10 | `npm run ci:local && npm run verify:self-test` | 单项静态探针 7/7 全部 PASS（本次健康度聚合脚本 100/100） | `ci:local` + `verify:self-test` = 100% | 关键静态门禁 0 跳过、0 静默失败，本地与远程 PR CI 入口一致 |
+ | **G8** | 验证效率 | 5 | `node scripts/demo-health-score.mjs` | 7 项核心探针合计耗时约 2.0s（`verify-domain-blueprints` 711ms、`verify-seed-domain-purity` 522ms、其余均 < 250ms） | 健康度聚合 `<= 5000ms`；增量静态门禁 `<= 15000ms` | 健康度聚合 `<= 10000ms` |
+ 
+ ## 评分计算说明
+diff --git a/docs/adversarial-audit-checklist.md b/docs/adversarial-audit-checklist.md
+index 879eadc..bf948c3 100644
+--- a/docs/adversarial-audit-checklist.md
++++ b/docs/adversarial-audit-checklist.md
+@@ -35,4 +35,5 @@
+ 
+ 1. **只修脚手架，不手改业务实例**：每次人工核查发现新共性缺陷，先将反例补充为 `scripts/run-pwcli-proofshot-eval.mjs`（或其他共享门禁）的 RED 自测用例，再在共享层修复至 GREEN。
+ 2. **先跑红绿反证，再更新状态**：未经过真实反例报错验证的规则，不视为有效防线。
+-3. **如实标注缺口**：在评估报告与客户沟通材料中明确区分“已自动验证”“已人工抽查”与“演示态限制”，不以“构建成功”或口头承诺代替实测证据。
++3. **如实标注缺口**：在 PR 证据交卷表（`.github/pull_request_template.md`）与评估报告中附真实命令、退出码与结果摘要，不以口头宣称“已通过”代替实测证据。
++4. **独立对抗审查硬上限**：每次 PR 或批次交付的独立对抗审查**最多执行 3 轮**；仅拦截**中危（Medium）及以上**问题，中危及以上清零即放行收工，严禁为低危细枝末节无限加轮。
+diff --git a/docs/design-principles.md b/docs/design-principles.md
+index 3ec7c88..df221cb 100644
+--- a/docs/design-principles.md
++++ b/docs/design-principles.md
+@@ -38,7 +38,7 @@
+ 
+ - 产品边界、业务取舍与视觉审美由人把关；AI 负责实现，并将每一次纠偏第一时间左移为自动化门禁，配合“坏样例先报错、修复后必通过”的红绿反证与结构化缺口报告。
+ - 交付前必须在真实浏览器中完成 PC 与 Mobile H5 双端实测，不以“编译通过”或口头承诺代替验证。
+-- **最小探针与隔离评审**：接入新环境、跨机链路或批量高风险改造前，先跑零副作用最小探针，未拿到实测输出前状态一律标「待验证」；关键代码、蓝图、架构方案与规则整理实行生成与验收隔离，由独立会话或异构模型背靠背核验。代价是增加前置探针与额外评审轮次；不适用于单文件文案修改或纯只读查询。
++- **最小探针与隔离评审**：接入新环境、跨机链路或批量高风险改造前，先跑零副作用最小探针，未拿到实测输出前状态一律标「待验证」；关键代码、蓝图、架构方案与规则整理实行生成与验收隔离，由独立会话或异构模型背靠背核验。独立对抗审查硬上限为最多 3 轮，仅拦截中危（Medium）及以上问题，清零即放行收工。代价是增加前置探针与额外评审轮次；不适用于单文件文案修改或纯只读查询。
+ 
+ ## 7. 新增确认规则（按优先级排序）
+ 
+diff --git a/package.json b/package.json
+index 734a9c0..6148629 100644
+--- a/package.json
++++ b/package.json
+@@ -24,7 +24,10 @@
+     "eval:e2e": "node scripts/run-pwcli-proofshot-eval.mjs",
+     "eval:e2e:self-test": "node scripts/run-pwcli-proofshot-eval.mjs --self-test",
+     "health": "node scripts/demo-health-score.mjs",
+-    "verify:kernel": "node scripts/run-verify-gate.mjs --full --profile kernel --json"
++    "verify:kernel": "node scripts/run-verify-gate.mjs --full --profile kernel --json",
++    "verify:pr-evidence": "node scripts/verify-pr-evidence.mjs",
++    "verify:pr-evidence:self-test": "node scripts/verify-pr-evidence.mjs --self-test",
++    "ci:local": "node scripts/run-ci-local.mjs"
+   },
+   "devDependencies": {
+     "playwright-core": "1.48.2"
+diff --git a/scripts/gate-accepted.json b/scripts/gate-accepted.json
+index 4983114..3836b71 100644
+--- a/scripts/gate-accepted.json
++++ b/scripts/gate-accepted.json
+@@ -30,6 +30,12 @@
+       "status": "accepted",
+       "reason": "Parameterized Evaluator receipt gate requiring --receipt <path>; self-test runs via npm run verify:self-test.",
+       "linkedCheck": "node scripts/verify-workflow-lock.mjs --self-test"
++    },
++    {
++      "script": "scripts/verify-pr-evidence.mjs",
++      "status": "accepted",
++      "reason": "Parameterized PR body evidence gate requiring PR_BODY or --body-file; runs on pull_request CI and via npm run ci:local (--self-test).",
++      "linkedCheck": "node scripts/verify-pr-evidence.mjs --self-test"
+     }
+   ]
+ }
+diff --git a/scripts/run-ci-local.mjs b/scripts/run-ci-local.mjs
+new file mode 100644
+index 0000000..f3b760f
+--- /dev/null
++++ b/scripts/run-ci-local.mjs
+@@ -0,0 +1,58 @@
++import { spawnSync } from 'node:child_process';
++import path from 'node:path';
++import { fileURLToPath } from 'node:url';
++
++const __filename = fileURLToPath(import.meta.url);
++const IS_WIN = process.platform === 'win32';
++const NPM_BIN = IS_WIN ? 'npm.cmd' : 'npm';
++const NPX_BIN = IS_WIN ? 'npx.cmd' : 'npx';
++
++export const CI_LOCAL_STEPS = [
++  { name: 'kernel-gates', bin: NPM_BIN, args: ['run', 'verify:kernel'], label: 'npm run verify:kernel' },
++  { name: 'pr-evidence-self-test', bin: process.execPath, args: ['scripts/verify-pr-evidence.mjs', '--self-test'], label: 'node scripts/verify-pr-evidence.mjs --self-test' },
++  { name: 'workflow-lock-self-test', bin: process.execPath, args: ['scripts/verify-workflow-lock.mjs', '--self-test'], label: 'node scripts/verify-workflow-lock.mjs --self-test' },
++  { name: 'archetype-parity-self-test', bin: process.execPath, args: ['scripts/verify-archetype-runtime-parity.mjs', '--self-test'], label: 'node scripts/verify-archetype-runtime-parity.mjs --self-test' },
++  { name: 'archetype-parity', bin: process.execPath, args: ['scripts/verify-archetype-runtime-parity.mjs'], label: 'node scripts/verify-archetype-runtime-parity.mjs' },
++  { name: 'copy-wall', bin: process.execPath, args: ['scripts/verify-copy-wall.mjs'], label: 'node scripts/verify-copy-wall.mjs' },
++  { name: 'visual-qa-redlines-self-test', bin: process.execPath, args: ['scripts/verify-visual-qa-redlines.mjs', '--self-test'], label: 'node scripts/verify-visual-qa-redlines.mjs --self-test' },
++  { name: 'visual-qa-redlines', bin: process.execPath, args: ['scripts/verify-visual-qa-redlines.mjs'], label: 'node scripts/verify-visual-qa-redlines.mjs' },
++  { name: 'retired-slug-guard-self-test', bin: process.execPath, args: ['scripts/verify-retired-slug-guard.mjs', '--self-test'], label: 'node scripts/verify-retired-slug-guard.mjs --self-test' },
++  { name: 'retired-slug-guard', bin: process.execPath, args: ['scripts/verify-retired-slug-guard.mjs'], label: 'node scripts/verify-retired-slug-guard.mjs' },
++  { name: 'blind-tests-compile', bin: process.execPath, args: ['scripts/verify-blind-tests-compile.mjs'], label: 'node scripts/verify-blind-tests-compile.mjs' },
++  { name: 'h5-ui-hygiene', bin: process.execPath, args: ['scripts/verify-h5-ui-hygiene.mjs'], label: 'node scripts/verify-h5-ui-hygiene.mjs' },
++  { name: 'batch3-h5', bin: process.execPath, args: ['scripts/verify-batch3-h5.mjs'], label: 'node scripts/verify-batch3-h5.mjs' },
++  { name: 'seed-domain-purity-self-test', bin: process.execPath, args: ['scripts/verify-seed-domain-purity.mjs', '--self-test'], label: 'node scripts/verify-seed-domain-purity.mjs --self-test' },
++  { name: 'eval-e2e-self-test', bin: NPM_BIN, args: ['run', 'eval:e2e:self-test'], label: 'npm run eval:e2e:self-test' },
++  { name: 'tsc-pc', bin: NPX_BIN, args: ['--workspace=apps/pc-admin', 'tsc', '--noEmit'], label: 'npx --workspace=apps/pc-admin tsc --noEmit' },
++  { name: 'tsc-h5', bin: NPX_BIN, args: ['--workspace=apps/h5-mobile', 'tsc', '--noEmit'], label: 'npx --workspace=apps/h5-mobile tsc --noEmit' },
++  { name: 'build-pc', bin: NPM_BIN, args: ['run', 'build:pc'], label: 'npm run build:pc' },
++  { name: 'build-h5', bin: NPM_BIN, args: ['run', 'build:h5'], label: 'npm run build:h5' }
++];
++
++function runAll() {
++  const startedAt = Date.now();
++  const total = CI_LOCAL_STEPS.length;
++  for (let i = 0; i < total; i += 1) {
++    const step = CI_LOCAL_STEPS[i];
++    const stepStart = Date.now();
++    console.log(`[ci:local ${i + 1}/${total}] ${step.label}`);
++    const useShell = IS_WIN && (step.bin.endsWith('.cmd') || step.bin.endsWith('.bat'));
++    const res = spawnSync(step.bin, step.args, {
++      stdio: 'inherit',
++      shell: useShell
++    });
++    const code = typeof res.status === 'number' ? res.status : 1;
++    const elapsed = Date.now() - stepStart;
++    if (code !== 0) {
++      console.error(`FAIL [ci:local ${i + 1}/${total}] ${step.name} exited with code ${code} (${elapsed}ms)`);
++      process.exit(code);
++    }
++    console.log(`PASS [ci:local ${i + 1}/${total}] ${step.name} (${elapsed}ms)`);
++  }
++  console.log(`ALL ${total}/${total} CI:LOCAL CHECKS PASSED (${Date.now() - startedAt}ms)`);
++}
++
++const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
++if (isMain) {
++  runAll();
++}
+diff --git a/scripts/verify-pr-evidence.mjs b/scripts/verify-pr-evidence.mjs
+new file mode 100644
+index 0000000..25884d7
+--- /dev/null
++++ b/scripts/verify-pr-evidence.mjs
+@@ -0,0 +1,326 @@
++import fs from 'node:fs';
++import os from 'node:os';
++import path from 'node:path';
++import { execFileSync } from 'node:child_process';
++import { fileURLToPath } from 'node:url';
++
++const SCRIPT_PATH = fileURLToPath(import.meta.url);
++
++const PLACEHOLDER_RE = new RegExp(
++  '(?:<[^<>]{2,}>|\\b(?:TBD|TODO|FIXME|PLACEHOLDER)\\b|待补充|待填写|待验证|填写此处|示例命令)',
++  'i'
++);
++
++const BARE_CLAIM_RE = new RegExp(
++  '^(?:已通过|通过|全绿|正常|无问题|没问题|ok|pass|passed|done|lgtm|yes|true|n/a|-|—|\\.+)$',
++  'i'
++);
++
++const LINK_OR_PATH_RE = new RegExp(
++  '(?:https?://\\S+|(?:[a-zA-Z0-9._-]+/)+[a-zA-Z0-9._-]+\\.(?:html|md|json|png|jpg|webp)|[a-zA-Z0-9._-]+\\.(?:html|md))',
++  'i'
++);
++
++function stripInlineCode(text) {
++  return String(text || '').trim().replace(/^`+|`+$/g, '').trim();
++}
++
++function isPlaceholderOrEmpty(raw) {
++  const val = stripInlineCode(raw);
++  if (!val) return true;
++  if (PLACEHOLDER_RE.test(val)) return true;
++  return false;
++}
++
++function isBareOralClaim(raw) {
++  const val = stripInlineCode(raw);
++  if (!val) return true;
++  return BARE_CLAIM_RE.test(val);
++}
++
++function parseMarkdownTableRows(markdown) {
++  const lines = String(markdown || '').split(/\r?\n/);
++  const rows = [];
++  for (const rawLine of lines) {
++    const line = rawLine.trim();
++    if (!line.startsWith('|') || !line.endsWith('|')) continue;
++    const cells = line
++      .slice(1, -1)
++      .split('|')
++      .map((c) => c.trim());
++    if (cells.length < 4) continue;
++    const isSeparator = cells.every((c) => /^:?-{3,}:?$/.test(c));
++    if (isSeparator) continue;
++    const isHeader =
++      /检查项|check/i.test(cells[0]) &&
++      /命令|command/i.test(cells[1]) &&
++      /退出码|exit/i.test(cells[2]);
++    if (isHeader) continue;
++    rows.push({
++      item: cells[0],
++      command: cells[1],
++      exitCode: cells[2],
++      summary: cells.slice(3).join(' | ')
++    });
++  }
++  return rows;
++}
++
++function hasZeroExitCode(raw) {
++  const val = stripInlineCode(raw);
++  return /(?:^|[^0-9])0(?=$|[^0-9])/.test(val);
++}
++
++function hasRedToGreenExit(raw) {
++  const val = stripInlineCode(raw);
++  const hasNonZero = /(?:^|[^0-9])[1-9][0-9]*(?=$|[^0-9])/.test(val);
++  const hasZero = hasZeroExitCode(val);
++  const hasRedGreenWords = /red/i.test(val) && /green/i.test(val);
++  return (hasNonZero && hasZero) || (hasRedGreenWords && hasZero);
++}
++
++export function validatePrBody(bodyText) {
++  const errors = [];
++  const text = String(bodyText || '').trim();
++  if (!text) {
++    return {
++      ok: false,
++      errors: ['PR body is empty; Evidence Receipt table (证据交卷表) is required']
++    };
++  }
++
++  if (!/证据交卷表|Evidence Receipt/i.test(text)) {
++    errors.push('Missing section heading "证据交卷表" (or "Evidence Receipt")');
++  }
++
++  const rows = parseMarkdownTableRows(text);
++  if (rows.length === 0) {
++    errors.push(
++      'Missing 4-column Markdown Evidence Receipt table (检查项 | 真实命令 | 退出码 | 关键结果摘要)'
++    );
++    return { ok: false, errors };
++  }
++
++  const findRow = (matcher) =>
++    rows.find((r) => matcher(`${r.item} ${r.command} ${r.exitCode} ${r.summary}`, r));
++
++  const ciRow = findRow(
++    (full, r) => /ci:local|统一硬门禁|统一门禁|本地门禁/i.test(r.item) || /ci:local|run-ci-local/i.test(r.command)
++  );
++  if (!ciRow) {
++    errors.push('Missing required row for unified local/CI gate (npm run ci:local)');
++  } else {
++    if (
++      isPlaceholderOrEmpty(ciRow.command) ||
++      isBareOralClaim(ciRow.command) ||
++      !/ci:local|run-ci-local/i.test(ciRow.command)
++    ) {
++      errors.push('Unified gate row must include the real command (npm run ci:local)');
++    }
++    if (isPlaceholderOrEmpty(ciRow.exitCode) || !hasZeroExitCode(ciRow.exitCode)) {
++      errors.push(`Unified gate row must report exit code 0 (got "${ciRow.exitCode}")`);
++    }
++    if (
++      isPlaceholderOrEmpty(ciRow.summary) ||
++      isBareOralClaim(ciRow.summary) ||
++      stripInlineCode(ciRow.summary).length < 6
++    ) {
++      errors.push('Unified gate row summary cannot be empty or a bare "已通过" claim');
++    }
++  }
++
++  const redGreenRow = findRow((full) => /先红后绿|red\s*(?:->|→|\/)\s*green/i.test(full));
++  if (!redGreenRow) {
++    errors.push('Missing required row for RED->GREEN proof (先红后绿证明)');
++  } else {
++    if (isPlaceholderOrEmpty(redGreenRow.command) || isBareOralClaim(redGreenRow.command)) {
++      errors.push('RED->GREEN row must include the real verification command');
++    }
++    if (isPlaceholderOrEmpty(redGreenRow.exitCode) || !hasRedToGreenExit(redGreenRow.exitCode)) {
++      errors.push(
++        `RED->GREEN row must show non-zero -> 0 exit transition (e.g. "RED: 1 -> GREEN: 0", got "${redGreenRow.exitCode}")`
++      );
++    }
++    if (
++      isPlaceholderOrEmpty(redGreenRow.summary) ||
++      isBareOralClaim(redGreenRow.summary) ||
++      stripInlineCode(redGreenRow.summary).length < 6
++    ) {
++      errors.push('RED->GREEN row summary must describe the failing case and passing result');
++    }
++  }
++
++  const browserRow = findRow((full) => /pc|1440/i.test(full) && /390\s*[x×]\s*844|h5/i.test(full));
++  if (!browserRow) {
++    errors.push('Missing required row for dual-end browser pre-audit (PC + H5 390x844)');
++  } else {
++    const full = `${browserRow.item} ${browserRow.command} ${browserRow.summary}`;
++    if (!/390\s*[x×]\s*844/i.test(full)) {
++      errors.push('Dual-end browser row must explicitly cover H5 390x844 viewport');
++    }
++    if (isPlaceholderOrEmpty(browserRow.command) || isBareOralClaim(browserRow.command)) {
++      errors.push('Dual-end browser row must include the real command or verification method');
++    }
++    if (isPlaceholderOrEmpty(browserRow.exitCode) || !hasZeroExitCode(browserRow.exitCode)) {
++      errors.push(`Dual-end browser row must report exit code 0 (got "${browserRow.exitCode}")`);
++    }
++    if (
++      isPlaceholderOrEmpty(browserRow.summary) ||
++      isBareOralClaim(browserRow.summary) ||
++      stripInlineCode(browserRow.summary).length < 6
++    ) {
++      errors.push('Dual-end browser row summary cannot be empty or a bare "已通过" claim');
++    }
++  }
++
++  const tasteRow = findRow((full) => /审美|设计取舍|取舍清单|taste/i.test(full));
++  if (!tasteRow) {
++    errors.push('Missing required row for Taste & Design Trade-off Log link (审美与设计取舍清单)');
++  } else {
++    const combinedLinkField = `${tasteRow.command} ${tasteRow.summary}`;
++    if (isPlaceholderOrEmpty(tasteRow.command) && isPlaceholderOrEmpty(tasteRow.summary)) {
++      errors.push('Taste & Design Trade-off Log row cannot be empty or placeholder');
++    } else if (!LINK_OR_PATH_RE.test(combinedLinkField)) {
++      errors.push(
++        'Taste & Design Trade-off Log row must include a concrete URL or repo file path (e.g. https://... or docs/.../*.html)'
++      );
++    }
++    if (
++      isPlaceholderOrEmpty(tasteRow.summary) ||
++      isBareOralClaim(tasteRow.summary) ||
++      stripInlineCode(tasteRow.summary).length < 4
++    ) {
++      errors.push('Taste & Design Trade-off Log row must include a concise rationale summary');
++    }
++  }
++
++  return { ok: errors.length === 0, errors, checkedRows: rows.length };
++}
++
++function runCliExpectExit(bodyPath) {
++  try {
++    execFileSync(process.execPath, [SCRIPT_PATH, '--body-file', bodyPath], { stdio: 'pipe' });
++    return 0;
++  } catch (err) {
++    return typeof err.status === 'number' ? err.status : 1;
++  }
++}
++
++function runSelfTest() {
++  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pr-evidence-test-'));
++  try {
++    const validPrBody = [
++      '## 变更目标 (Why)',
++      '',
++      '对齐本地与远程 PR 门禁入口并强制 PR 正文提交实测证据。',
++      '',
++      '## 证据交卷表 (Evidence Receipt)',
++      '',
++      '| 检查项 | 真实命令 | 退出码 | 关键结果摘要 |',
++      '| --- | --- | --- | --- |',
++      '| 本地统一硬门禁 | `npm run ci:local` | `0` | 19/19 门禁与双端构建全部通过 |',
++      '| 先红后绿证明 (RED→GREEN) | `node scripts/verify-pr-evidence.mjs --self-test` | `RED: 1 -> GREEN: 0` | 6 个缺证据反例全部退出码 1 拦截，完整交卷表退出码 0 放行 |',
++      '| 双端实机预审 (PC 1440x900 + H5 390x844) | `npm run eval:e2e:self-test` | `0` | PC 1440x900 与 H5 390x844 探针自测通过，无控制台报错 |',
++      '| 审美与设计取舍清单 | `artifacts/taste-tradeoff-log.html` | `N/A` | 记录门禁分层、PR 交卷表列结构与审查上限 3 项取舍 |'
++    ].join('\n');
++
++    const cases = [
++      {
++        name: 'RED empty PR body',
++        expectExit: 'nonzero',
++        body: ''
++      },
++      {
++        name: 'RED oral-only pass claim without table',
++        expectExit: 'nonzero',
++        body: '本次改动全部已通过，本地和双端 390x844 都没问题，可以合并。'
++      },
++      {
++        name: 'RED missing RED->GREEN row',
++        expectExit: 'nonzero',
++        body: validPrBody.split('\n').filter((l) => !l.includes('先红后绿')).join('\n')
++      },
++      {
++        name: 'RED missing PC + 390x844 browser pre-audit row',
++        expectExit: 'nonzero',
++        body: validPrBody.split('\n').filter((l) => !l.includes('390x844')).join('\n')
++      },
++      {
++        name: 'RED missing Taste & Design Trade-off Log link',
++        expectExit: 'nonzero',
++        body: validPrBody.replace('artifacts/taste-tradeoff-log.html', '<链接>')
++      },
++      {
++        name: 'RED bare "已通过" in summary without real detail',
++        expectExit: 'nonzero',
++        body: validPrBody.replace('19/19 门禁与双端构建全部通过', '已通过')
++      },
++      {
++        name: 'GREEN complete PR evidence receipt',
++        expectExit: 'zero',
++        body: validPrBody
++      }
++    ];
++
++    let failedCount = 0;
++    for (let i = 0; i < cases.length; i += 1) {
++      const c = cases[i];
++      const fPath = path.join(tmpDir, `pr-${i}.md`);
++      fs.writeFileSync(fPath, c.body, 'utf8');
++      const code = runCliExpectExit(fPath);
++      const ok = c.expectExit === 'zero' ? code === 0 : code !== 0;
++      console.log(`${ok ? 'PASS' : 'FAIL'} ${c.name} (exit=${code})`);
++      if (!ok) failedCount += 1;
++    }
++
++    if (failedCount > 0) {
++      process.stderr.write(`pr-evidence self-test failed: ${failedCount}/${cases.length}\n`);
++      process.exit(1);
++    }
++    console.log(`pr-evidence self-test passed: ${cases.length}/${cases.length}`);
++  } finally {
++    fs.rmSync(tmpDir, { recursive: true, force: true });
++  }
++}
++
++function readBodyFromArgs(args) {
++  const fileIdx = args.indexOf('--body-file');
++  if (fileIdx >= 0 && args[fileIdx + 1]) {
++    return fs.readFileSync(args[fileIdx + 1], 'utf8');
++  }
++  const bodyIdx = args.indexOf('--body');
++  if (bodyIdx >= 0 && typeof args[bodyIdx + 1] === 'string') {
++    return args[bodyIdx + 1];
++  }
++  if (args.includes('--stdin')) {
++    return fs.readFileSync(0, 'utf8');
++  }
++  if (typeof process.env.PR_BODY === 'string') {
++    return process.env.PR_BODY;
++  }
++  return null;
++}
++
++const isMain = process.argv[1] && path.resolve(process.argv[1]) === SCRIPT_PATH;
++if (isMain) {
++  const args = process.argv.slice(2);
++  if (args.includes('--self-test')) {
++    runSelfTest();
++  } else {
++    const body = readBodyFromArgs(args);
++    if (body === null) {
++      process.stderr.write(
++        'Usage: node scripts/verify-pr-evidence.mjs --body-file <path> | --body <text> | --stdin | --self-test (or PR_BODY env)\n'
++      );
++      process.exit(1);
++    }
++    const result = validatePrBody(body);
++    if (!result.ok) {
++      process.stderr.write(
++        `FAIL verify-pr-evidence (${result.errors.length} missing/invalid items)\n${result.errors.map((e) => `- ${e}`).join('\n')}\n`
++      );
++      process.exit(1);
++    }
++    console.log(`PASS verify-pr-evidence (${result.checkedRows} evidence rows verified)`);
++  }
++}
+-- 
+2.52.0.windows.1
+

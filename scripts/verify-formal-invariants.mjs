@@ -103,10 +103,16 @@ export function checkRbacInvariant(bp, label) {
 
 export function checkEntityDepth(bp, label) {
   const errors = [];
-  if (typeof bp.shortName === 'string' && bp.shortName.trim().length > 0) {
-    const cjkCount = (bp.shortName.trim().match(/[\u4e00-\u9fff]/g) || []).length;
+  const bpShortName = typeof bp.shortName === 'string' ? bp.shortName.trim() : '';
+  if (!bpShortName) {
+    errors.push(`${label}: blueprint missing shortName (must be non-empty, <=6 CJK chars and <=8 total chars)`);
+  } else {
+    const cjkCount = (bpShortName.match(/[\u4e00-\u9fff]/g) || []).length;
     if (cjkCount > 6) {
       errors.push(`${label}: blueprint shortName "${bp.shortName}" exceeds 6 CJK chars (${cjkCount})`);
+    }
+    if ([...bpShortName].length > 8) {
+      errors.push(`${label}: blueprint shortName "${bp.shortName}" exceeds 8 chars (${[...bpShortName].length})`);
     }
   }
   for (const e of bp.entities || []) {
@@ -266,7 +272,7 @@ export function checkSpecRuntimeDeadRoutes(repoRoot) {
 
 function loadBlueprints() {
   const items = [];
-  for (const relDir of ['blueprints', 'overnight-lab/blind-tests']) {
+  for (const relDir of ['blueprints', 'overnight-lab/blind-tests', 'overnight-lab/blueprints']) {
     const absDir = path.join(root, relDir);
     if (!fs.existsSync(absDir)) continue;
     for (const f of fs.readdirSync(absDir).filter((x) => x.endsWith('.blueprint.json')).sort()) {
@@ -343,7 +349,21 @@ function runSelfTest() {
     failures.push(`Global uniqueness + H5 tile targetRoute negative fixture expected >=2 errors, got ${uniqErrs.length}`);
   }
 
+  const missingBpShortName = {
+    entities: [
+      {
+        id: 'ok_entity',
+        shortName: '测试实体',
+        fields: [{ name: 'a' }, { name: 'b' }, { name: 'c' }, { name: 'd' }, { name: 'e' }]
+      }
+    ]
+  };
+  if (checkEntityDepth(missingBpShortName, 'fixture').length === 0) {
+    failures.push('Missing top-level shortName negative fixture was NOT caught');
+  }
+
   const shallowBp = {
+    shortName: '浅实体测试',
     entities: [
       {
         id: 'stub_entity',
@@ -361,7 +381,7 @@ function runSelfTest() {
     console.error(`verify-formal-invariants SELF-TEST FAILED:\n- ${failures.join('\n- ')}`);
     process.exit(1);
   }
-  console.log('verify-formal-invariants SELF-TEST OK (5/5 negative fixtures caught)');
+  console.log('verify-formal-invariants SELF-TEST OK (6/6 negative fixtures caught)');
 }
 
 const isMainModule = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;

@@ -2,6 +2,7 @@
   "schemaVersion": "2.1.0",
   "id": "auto-parts-mes",
   "name": "汽车零部件离散制造MES报工与节拍异常处置系统",
+  "shortName": "汽配制造MES",
   "systemType": "MES/QMS",
   "industry": "汽车零部件离散制造",
   "complexity": "复杂",
@@ -544,16 +545,16 @@
           "type": "enum",
           "values": [
             "draft",
-            "pending_approval",
-            "approved",
-            "rejected"
+            "pending_verify",
+            "verified",
+            "returned"
           ]
         }
       ],
       "docLifecycle": {
         "draftState": "draft",
-        "submittedState": "pending_approval",
-        "cancelledState": "rejected",
+        "submittedState": "pending_verify",
+        "cancelledState": "returned",
         "amendable": false,
         "lockedFieldsOnSubmit": [
           "workOrderId",
@@ -1048,42 +1049,42 @@
           "label": "待提交"
         },
         {
-          "id": "pending_approval",
+          "id": "pending_verify",
           "category": "active",
-          "label": "待审批"
+          "label": "待复核"
         },
         {
-          "id": "approved",
+          "id": "verified",
           "category": "terminal",
-          "label": "已批准"
+          "label": "已核准"
         },
         {
-          "id": "rejected",
+          "id": "returned",
           "category": "terminal",
-          "label": "已驳回"
+          "label": "已退回"
         }
       ],
       "transitions": [
         {
           "from": "draft",
-          "to": "pending_approval",
+          "to": "pending_verify",
           "action": "submit_report",
           "allowedRoles": [
             "line_operator"
           ]
         },
         {
-          "from": "pending_approval",
-          "to": "approved",
-          "action": "approve",
+          "from": "pending_verify",
+          "to": "verified",
+          "action": "verify_report",
           "allowedRoles": [
             "shift_supervisor"
           ]
         },
         {
-          "from": "pending_approval",
-          "to": "rejected",
-          "action": "reject",
+          "from": "pending_verify",
+          "to": "returned",
+          "action": "return_report",
           "allowedRoles": [
             "shift_supervisor"
           ]

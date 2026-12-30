@@ -147,7 +147,7 @@ export function loadOvernightDataset(rootDir = DEFAULT_ROOT) {
     const reportRel = entry.reportPath || path.join('overnight-lab', 'rounds', `${entry.roundId}.md`);
     const reportAbs = path.join(rootDir, reportRel);
     const reportMd = fs.existsSync(reportAbs) ? fs.readFileSync(reportAbs, 'utf8') : '';
-    const displayName = cleanDisplayName(entry.businessName || bp?.shortName || bp?.name, `第 ${idx + 1} 轮业务实例`);
+    const displayName = cleanDisplayName(bp?.shortName || entry.businessName || bp?.name, `第 ${idx + 1} 轮业务实例`);
     const numericScore = typeof entry.score === 'number' && !Number.isNaN(entry.score) ? entry.score : null;
     const firstTry = typeof entry.firstTryBuildPass === 'boolean' ? entry.firstTryBuildPass : idx >= 2;
     const rolesCount = Array.isArray(entry.roles)

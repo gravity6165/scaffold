@@ -2,6 +2,7 @@
   "schemaVersion": "2.1.0",
   "id": "renewables-eam-cmms",
   "name": "新能源风电光伏设备资产与维保系统",
+  "shortName": "新能源EAM",
   "systemType": "EAM/CMMS",
   "industry": "新能源风电与光伏场站运维",
   "complexity": "复杂",

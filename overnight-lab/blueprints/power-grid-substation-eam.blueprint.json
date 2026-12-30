@@ -2,6 +2,7 @@
   "schemaVersion": "2.1.0",
   "id": "power-grid-substation-eam",
   "name": "智能电网变电站巡检与负荷预警平台",
+  "shortName": "变电巡检EAM",
   "systemType": "EAM/BI预警/OA",
   "industry": "电力电网变电站运维与负荷调度",
   "complexity": "极复杂",

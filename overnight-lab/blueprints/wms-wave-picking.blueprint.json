@@ -2,6 +2,7 @@
   "schemaVersion": "2.1.0",
   "id": "wms-wave-picking",
   "name": "电商仓配波次拣货与动态库存盘点系统",
+  "shortName": "仓配拣货WMS",
   "systemType": "WMS/TMS",
   "industry": "电商仓配与冷链履约",
   "complexity": "复杂",

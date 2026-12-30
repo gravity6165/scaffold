@@ -2,6 +2,7 @@
   "schemaVersion": "2.1.0",
   "id": "retail-hrm-payroll",
   "name": "连锁零售门店人事排班与薪酬系统",
+  "shortName": "零售排班HRM",
   "systemType": "HRM",
   "industry": "连锁零售多门店人事与薪酬管理",
   "complexity": "复杂",

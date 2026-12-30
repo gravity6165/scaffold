@@ -2,6 +2,7 @@
   "schemaVersion": "2.1.0",
   "id": "epc-contract-bpm",
   "name": "工程总包进度款审批与合同变更协同系统",
+  "shortName": "工程总包BPM",
   "systemType": "OA/BPM",
   "industry": "工程总包与建筑施工",
   "complexity": "复杂",
