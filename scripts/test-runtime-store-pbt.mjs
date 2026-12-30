@@ -151,16 +151,32 @@ function runSuite() {
       const pc = pcMod.createBlueprintRuntimeStore(makeBundle('parity-pc'));
       const h5 = h5Mod.createBlueprintRuntimeStore(makeBundle('parity-h5'));
       const initPc = JSON.stringify(pc.getSnapshot());
+      const initH5 = JSON.stringify(h5.getSnapshot());
+      const initH5SeedLogs = h5.getSnapshot().auditLogs.length;
+      const pcParity = pcMod.createBlueprintRuntimeStore({ ...makeBundle('parity-pc-role'), initialRole: h5.activeRole });
       for (const cmd of cmds) {
-        applyCmd(pc, cmd);
+        applyCmd(pcParity, cmd);
         applyCmd(h5, cmd);
       }
-      const sameAfterCmds = JSON.stringify(pc.getSnapshot()) === JSON.stringify(h5.getSnapshot());
+      const snapPc = pcParity.getSnapshot();
+      const snapH5 = h5.getSnapshot();
+      const sameAfterCmds =
+        snapPc.revision === snapH5.revision &&
+        snapPc.activeRole === snapH5.activeRole &&
+        snapPc.activeDept === snapH5.activeDept &&
+        snapPc.simulatedClock === snapH5.simulatedClock &&
+        JSON.stringify(snapPc.records) === JSON.stringify(snapH5.records) &&
+        snapH5.auditLogs.length === snapPc.auditLogs.length + initH5SeedLogs;
       pc.resetAll();
       h5.resetAll();
-      const restored = JSON.stringify(pc.getSnapshot()) === initPc && JSON.stringify(h5.getSnapshot()) === initPc;
+      const restored = JSON.stringify(pc.getSnapshot()) === initPc && JSON.stringify(h5.getSnapshot()) === initH5;
       pc.resetData();
-      const idempotent = JSON.stringify(pc.getSnapshot()) === initPc && storage.size() === 0;
+      pcParity.resetData();
+      h5.resetData();
+      const idempotent =
+        JSON.stringify(pc.getSnapshot()) === initPc &&
+        JSON.stringify(h5.getSnapshot()) === initH5 &&
+        storage.size() === 0;
       return sameAfterCmds && restored && idempotent;
     }), 300);
 
@@ -199,6 +215,53 @@ function runSuite() {
       store.resetAll();
       return store.listRecords('order').length === 2 && store.listRecords('order')[0].title === '初始工单1';
     }), 300);
+
+    check('S6_h5_initial_audit_logs_and_actionable_default_role', fc.property(fc.array(CMD_ARB, { minLength: 0, maxLength: 6 }), (cmds) => {
+      storage.clear();
+      const bundle = makeBundle('h5-seed-logs');
+      const validRoles = new Set(bundle.roles.map((r) => r.id));
+      const h5 = h5Mod.createBlueprintRuntimeStore(bundle);
+      const initLogs = h5.getSnapshot().auditLogs;
+      const initOk =
+        initLogs.length > 0 &&
+        initLogs.every((l) => Boolean(l.summary && l.timestamp && l.action && validRoles.has(l.role))) &&
+        h5.activeRole === 'manager' &&
+        h5.listPendingApprovals().length > 0 &&
+        h5.canRoleDecideApproval('order', 'ORD-002') === true;
+      const initLogsJson = JSON.stringify(initLogs);
+      for (const cmd of cmds) applyCmd(h5, cmd);
+      h5.resetAll();
+      const afterResetLogs = h5.getSnapshot().auditLogs;
+      const resetOk =
+        afterResetLogs.length > 0 &&
+        JSON.stringify(afterResetLogs) === initLogsJson &&
+        h5.activeRole === 'manager';
+      const ticketBundle = {
+        slug: 'h5-ticket',
+        roles: [{ id: 'requester', label: '申请人' }, { id: 'agent', label: '处理人' }],
+        departments: [{ id: 'dept-a', label: 'A部门' }],
+        entities: [{ key: 'ticket', label: '异常工单', initialStatus: 'draft', fields: [{ key: 'title', label: '标题', type: 'text' }] }],
+        stateMachines: [{
+          entity: 'ticket',
+          initialState: 'draft',
+          transitions: [
+            { from: 'draft', to: 'pending_approval', action: '提交', allowedRoles: ['requester'] },
+            { from: 'pending_approval', to: 'resolved', action: '闭环', allowedRoles: ['agent'] }
+          ]
+        }],
+        seed: {
+          ticket: [
+            { id: 'TKT-001', title: '设备异常', status: 'pending_approval' }
+          ]
+        }
+      };
+      const ticketStore = h5Mod.createBlueprintRuntimeStore(ticketBundle);
+      const edgeOk =
+        ticketStore.activeRole === 'agent' &&
+        ticketStore.listPendingApprovals().length === 1 &&
+        ticketStore.getSnapshot().auditLogs.length === 1;
+      return initOk && resetOk && edgeOk;
+    }), 100);
 
     let shrunk = null;
     try {
