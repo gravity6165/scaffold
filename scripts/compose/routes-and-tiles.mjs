@@ -34,14 +34,15 @@ export function buildCreateButtonLabel(rawLabel, explicitCreateLabel = '') {
       clean = boundaryParts[0];
     }
   }
-  return clean ? `新增${clean}` : '新增';
+  if (!clean) return '新增';
+  return clean.startsWith('新增') ? clean : `新增${clean}`;
 }
 
 export function generatePcRoutesTs(blueprint, archData) {
   const capIndex = archData && archData.capabilityIndex && typeof archData.capabilityIndex === 'object'
     ? archData.capabilityIndex
     : {};
-  const bindings = Array.isArray(blueprint.pcBindings) ? blueprint.pcBindings : [];
+  const bindings = Array.isArray(blueprint && (blueprint && blueprint.pcBindings)) ? (blueprint && blueprint.pcBindings).filter((b) => b && typeof b === 'object') : [];
   const routes = bindings.map((binding) => {
     const cap = String(binding.templateCapability || '').trim();
     const resolved = capIndex[cap] || {};
@@ -85,7 +86,7 @@ export function generateH5RoutesTs(blueprint, mobileData) {
   const capIndex = v3Arch.capabilityIndex && typeof v3Arch.capabilityIndex === 'object'
     ? v3Arch.capabilityIndex
     : {};
-  const bindings = Array.isArray(blueprint.mobileBindings) ? blueprint.mobileBindings : [];
+  const bindings = Array.isArray(blueprint && (blueprint && blueprint.mobileBindings)) ? (blueprint && blueprint.mobileBindings).filter((b) => b && typeof b === 'object') : [];
   const routes = bindings.map((binding) => {
     const cap = String(binding.templateCapability || '').trim();
     const resolved = capIndex[cap] || {};
@@ -126,7 +127,7 @@ export function generateH5RoutesTs(blueprint, mobileData) {
 }
 
 export function normalizeBottomTabs(blueprint) {
-  const tabs = Array.isArray(blueprint.mobileBottomTabs) ? blueprint.mobileBottomTabs : [];
+  const tabs = Array.isArray(blueprint && (blueprint && blueprint.mobileBottomTabs)) ? (blueprint && blueprint.mobileBottomTabs) : [];
   return tabs.map((tab) => ({
     id: String(tab && tab.id ? tab.id : '').trim(),
     label: String(tab && tab.label ? tab.label : '').trim(),
@@ -135,15 +136,15 @@ export function normalizeBottomTabs(blueprint) {
 }
 
 export function normalizeWorkbenchTiles(blueprint) {
-  const tiles = Array.isArray(blueprint.mobileWorkbenchTiles) ? blueprint.mobileWorkbenchTiles : [];
+  const tiles = Array.isArray(blueprint && (blueprint && blueprint.mobileWorkbenchTiles)) ? (blueprint && blueprint.mobileWorkbenchTiles) : [];
   const entityMap = new Map();
-  for (const ent of Array.isArray(blueprint.entities) ? blueprint.entities : []) {
+  for (const ent of Array.isArray(blueprint && (blueprint && blueprint.entities)) ? (blueprint && blueprint.entities) : []) {
     const entId = getEntityId(ent);
     if (entId) {
       entityMap.set(entId, ent);
     }
   }
-  const pcBindings = Array.isArray(blueprint.pcBindings) ? blueprint.pcBindings : [];
+  const pcBindings = Array.isArray(blueprint && (blueprint && blueprint.pcBindings)) ? (blueprint && blueprint.pcBindings) : [];
   return tiles.map((tile) => {
     const targetEntity = String((tile && (tile.targetEntity || tile.entity)) || '').trim();
     const label = resolveConciseTileLabel(tile, entityMap, pcBindings);

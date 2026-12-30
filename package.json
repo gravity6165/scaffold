@@ -27,7 +27,7 @@
     "verify:pr-evidence": "node scripts/verify-pr-evidence.mjs",
     "verify:pr-evidence:self-test": "node scripts/verify-pr-evidence.mjs --self-test",
     "ci:local": "node scripts/run-ci-local.mjs",
-    "test:pbt": "node scripts/test-evaluate-condition-pbt.mjs"
+    "test:pbt": "node scripts/test-evaluate-condition-pbt.mjs && node scripts/test-blueprint-compiler-pbt.mjs"
   },
   "devDependencies": {
     "playwright-core": "1.48.2",

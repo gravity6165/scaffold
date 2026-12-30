@@ -82,7 +82,7 @@ export function resolveConciseTileLabel(tile, entityMap, pcBindings) {
   }
   const targetEntity = String((tile && (tile.targetEntity || tile.entity)) || '').trim();
   if (targetEntity) {
-    const entity = entityMap.get(targetEntity);
+    const entity = entityMap && typeof entityMap.get === 'function' ? entityMap.get(targetEntity) : undefined;
     const resolved = getEntityLabel(entity || targetEntity, pcBindings);
     if (hasCjk(resolved)) {
       const stripped = resolved.replace(VERBOSE_ENTITY_SUFFIX_RE, '').trim() || resolved;

@@ -189,7 +189,7 @@ export function compileRowScopeRules(blueprint) {
 }
 
 export function normalizeStateMachinesWithGuards(blueprint) {
-  const raw = Array.isArray(blueprint && blueprint.stateMachines) ? blueprint.stateMachines : [];
+  const raw = Array.isArray(blueprint && blueprint.stateMachines) ? blueprint.stateMachines.filter((sm) => sm && typeof sm === 'object') : [];
   return raw.map((sm) => ({
     entity: String(sm.entity || '').trim(),
     initialState: String(sm.initialState || '').trim(),
@@ -198,7 +198,7 @@ export function normalizeStateMachinesWithGuards(blueprint) {
       label: s && typeof s === 'object' && typeof s.label === 'string' && s.label.trim() ? s.label.trim() : getStateId(s),
       category: s && typeof s === 'object' && typeof s.category === 'string' && s.category.trim() ? s.category.trim() : 'active'
     })),
-    transitions: (Array.isArray(sm.transitions) ? sm.transitions : []).map((tr) => {
+    transitions: (Array.isArray(sm.transitions) ? sm.transitions.filter((tr) => tr && typeof tr === 'object') : []).map((tr) => {
       const from = String(tr.from || '').trim();
       const explicitGuard = typeof tr.guard === 'string' && tr.guard.trim()
         ? tr.guard.trim()
