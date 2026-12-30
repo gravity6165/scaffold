@@ -137,17 +137,70 @@
         "levelField": "orgLevel"
       },
       "fields": [
-        { "name": "orgCode", "label": "组织指标编码", "type": "string" },
-        { "name": "orgName", "label": "组织指标名称", "type": "string" },
-        { "name": "parentOrgId", "label": "上级组织节点", "type": "string" },
-        { "name": "orgPath", "label": "组织层级路径", "type": "string" },
-        { "name": "orgLevel", "label": "组织层级深度", "type": "integer" },
-        { "name": "businessFormat", "label": "所属业态板块", "type": "enum", "values": ["华东商业综合体群", "华南智慧零售板块", "西南文旅康养板块", "京津冀现代物流板块"] },
-        { "name": "versionNo", "label": "指标树版本号", "type": "string" },
-        { "name": "managerName", "label": "业态负责经理", "type": "string" },
-        { "name": "effectiveDate", "label": "节点生效日期", "type": "string" },
-        { "name": "status", "label": "组织节点状态", "type": "enum", "values": ["active", "preparing", "frozen", "obsolete"] }
-      ]
+        {
+          "name": "orgCode",
+          "label": "组织指标编码",
+          "type": "string"
+        },
+        {
+          "name": "orgName",
+          "label": "组织指标名称",
+          "type": "string"
+        },
+        {
+          "name": "parentOrgId",
+          "label": "上级组织节点",
+          "type": "string"
+        },
+        {
+          "name": "orgPath",
+          "label": "组织层级路径",
+          "type": "string"
+        },
+        {
+          "name": "orgLevel",
+          "label": "组织层级深度",
+          "type": "integer"
+        },
+        {
+          "name": "businessFormat",
+          "label": "所属业态板块",
+          "type": "enum",
+          "values": [
+            "华东商业综合体群",
+            "华南智慧零售板块",
+            "西南文旅康养板块",
+            "京津冀现代物流板块"
+          ]
+        },
+        {
+          "name": "versionNo",
+          "label": "指标树版本号",
+          "type": "string"
+        },
+        {
+          "name": "managerName",
+          "label": "业态负责经理",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "节点生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "组织节点状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "preparing",
+            "frozen",
+            "obsolete"
+          ]
+        }
+      ],
+      "shortName": "集团多业态组织指"
     },
     {
       "id": "kpi_metric_catalog",
@@ -158,18 +211,88 @@
       "aggregateRoot": true,
       "hasLineItems": false,
       "fields": [
-        { "name": "metricCode", "label": "核心指标编码", "type": "string" },
-        { "name": "metricName", "label": "指标标准名称", "type": "string" },
-        { "name": "metricDomain", "label": "经营分析主题", "type": "enum", "values": ["盈利能力分析", "营运效率分析", "资金现金流", "客户复购留存", "库存周转健康"] },
-        { "name": "calcCycle", "label": "统计计算周期", "type": "enum", "values": ["日度监控", "周度汇总", "月度结账", "季度复盘"] },
-        { "name": "unitLabel", "label": "指标计量单位", "type": "enum", "values": ["百分比", "万元", "天", "元每平米"] },
-        { "name": "targetValue", "label": "年度基准目标值", "type": "number" },
-        { "name": "redlineValue", "label": "经营预警红线值", "type": "number" },
-        { "name": "sourceSystem", "label": "上游数据来源", "type": "string" },
-        { "name": "ownerName", "label": "口径治理主管", "type": "string" },
-        { "name": "updatedDate", "label": "口径修订日期", "type": "string" },
-        { "name": "status", "label": "指标口径状态", "type": "enum", "values": ["active", "probation", "warning", "deprecated"] }
-      ]
+        {
+          "name": "metricCode",
+          "label": "核心指标编码",
+          "type": "string"
+        },
+        {
+          "name": "metricName",
+          "label": "指标标准名称",
+          "type": "string"
+        },
+        {
+          "name": "metricDomain",
+          "label": "经营分析主题",
+          "type": "enum",
+          "values": [
+            "盈利能力分析",
+            "营运效率分析",
+            "资金现金流",
+            "客户复购留存",
+            "库存周转健康"
+          ]
+        },
+        {
+          "name": "calcCycle",
+          "label": "统计计算周期",
+          "type": "enum",
+          "values": [
+            "日度监控",
+            "周度汇总",
+            "月度结账",
+            "季度复盘"
+          ]
+        },
+        {
+          "name": "unitLabel",
+          "label": "指标计量单位",
+          "type": "enum",
+          "values": [
+            "百分比",
+            "万元",
+            "天",
+            "元每平米"
+          ]
+        },
+        {
+          "name": "targetValue",
+          "label": "年度基准目标值",
+          "type": "number"
+        },
+        {
+          "name": "redlineValue",
+          "label": "经营预警红线值",
+          "type": "number"
+        },
+        {
+          "name": "sourceSystem",
+          "label": "上游数据来源",
+          "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "口径治理主管",
+          "type": "string"
+        },
+        {
+          "name": "updatedDate",
+          "label": "口径修订日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "指标口径状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "probation",
+            "warning",
+            "deprecated"
+          ]
+        }
+      ],
+      "shortName": "核心经营指标口径"
     },
     {
       "id": "alert_threshold_rule",
@@ -180,18 +303,91 @@
       "aggregateRoot": true,
       "hasLineItems": false,
       "fields": [
-        { "name": "ruleCode", "label": "预警规则编码", "type": "string" },
-        { "name": "ruleName", "label": "阈值规则名称", "type": "string" },
-        { "name": "metricName", "label": "绑定核心指标", "type": "string" },
-        { "name": "businessFormat", "label": "适用业态板块", "type": "enum", "values": ["华东商业综合体群", "华南智慧零售板块", "西南文旅康养板块", "京津冀现代物流板块"] },
-        { "name": "compareMode", "label": "异常判定口径", "type": "enum", "values": ["同比偏离", "环比下滑", "绝对值越界", "连续三期走低"] },
-        { "name": "thresholdPct", "label": "触发偏离阈值", "type": "number" },
-        { "name": "severityLevel", "label": "预警响应等级", "type": "enum", "values": ["重大红线", "重要橙警", "常规黄警"] },
-        { "name": "notifyRole", "label": "默认推送角色", "type": "enum", "values": ["集团财务总监", "数据运营主管", "业态总经理", "内审督办专员"] },
-        { "name": "ownerName", "label": "规则配置主管", "type": "string" },
-        { "name": "effectiveDate", "label": "规则生效日期", "type": "string" },
-        { "name": "status", "label": "规则启用状态", "type": "enum", "values": ["active", "paused", "inactive"] }
-      ]
+        {
+          "name": "ruleCode",
+          "label": "预警规则编码",
+          "type": "string"
+        },
+        {
+          "name": "ruleName",
+          "label": "阈值规则名称",
+          "type": "string"
+        },
+        {
+          "name": "metricName",
+          "label": "绑定核心指标",
+          "type": "string"
+        },
+        {
+          "name": "businessFormat",
+          "label": "适用业态板块",
+          "type": "enum",
+          "values": [
+            "华东商业综合体群",
+            "华南智慧零售板块",
+            "西南文旅康养板块",
+            "京津冀现代物流板块"
+          ]
+        },
+        {
+          "name": "compareMode",
+          "label": "异常判定口径",
+          "type": "enum",
+          "values": [
+            "同比偏离",
+            "环比下滑",
+            "绝对值越界",
+            "连续三期走低"
+          ]
+        },
+        {
+          "name": "thresholdPct",
+          "label": "触发偏离阈值",
+          "type": "number"
+        },
+        {
+          "name": "severityLevel",
+          "label": "预警响应等级",
+          "type": "enum",
+          "values": [
+            "重大红线",
+            "重要橙警",
+            "常规黄警"
+          ]
+        },
+        {
+          "name": "notifyRole",
+          "label": "默认推送角色",
+          "type": "enum",
+          "values": [
+            "集团财务总监",
+            "数据运营主管",
+            "业态总经理",
+            "内审督办专员"
+          ]
+        },
+        {
+          "name": "ownerName",
+          "label": "规则配置主管",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "规则生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "规则启用状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "paused",
+            "inactive"
+          ]
+        }
+      ],
+      "shortName": "智能预警阈值规则"
     },
     {
       "id": "anomaly_alert_ticket",
@@ -214,18 +410,78 @@
         }
       ],
       "fields": [
-        { "name": "ticketNo", "label": "预警工单编号", "type": "string" },
-        { "name": "alertTitle", "label": "异常预警主题", "type": "string" },
-        { "name": "orgName", "label": "触发业态组织", "type": "string" },
-        { "name": "metricName", "label": "异常经营指标", "type": "string" },
-        { "name": "ruleName", "label": "命中阈值规则", "type": "string" },
-        { "name": "severityLevel", "label": "预警严重等级", "type": "enum", "values": ["重大红线", "重要橙警", "常规黄警"] },
-        { "name": "variancePct", "label": "偏差幅度百分比", "type": "number" },
-        { "name": "impactAmountYuan", "label": "预估影响金额元", "type": "number" },
-        { "name": "detectedDate", "label": "异常发现日期", "type": "string" },
-        { "name": "biLeadName", "label": "研判数据主管", "type": "string" },
-        { "name": "buManagerName", "label": "认领业态经理", "type": "string" },
-        { "name": "status", "label": "预警处置状态", "type": "enum", "values": ["draft", "analyzing", "pending_lead_dispatch", "closed", "rejected"] }
+        {
+          "name": "ticketNo",
+          "label": "预警工单编号",
+          "type": "string"
+        },
+        {
+          "name": "alertTitle",
+          "label": "异常预警主题",
+          "type": "string"
+        },
+        {
+          "name": "orgName",
+          "label": "触发业态组织",
+          "type": "string"
+        },
+        {
+          "name": "metricName",
+          "label": "异常经营指标",
+          "type": "string"
+        },
+        {
+          "name": "ruleName",
+          "label": "命中阈值规则",
+          "type": "string"
+        },
+        {
+          "name": "severityLevel",
+          "label": "预警严重等级",
+          "type": "enum",
+          "values": [
+            "重大红线",
+            "重要橙警",
+            "常规黄警"
+          ]
+        },
+        {
+          "name": "variancePct",
+          "label": "偏差幅度百分比",
+          "type": "number"
+        },
+        {
+          "name": "impactAmountYuan",
+          "label": "预估影响金额元",
+          "type": "number"
+        },
+        {
+          "name": "detectedDate",
+          "label": "异常发现日期",
+          "type": "string"
+        },
+        {
+          "name": "biLeadName",
+          "label": "研判数据主管",
+          "type": "string"
+        },
+        {
+          "name": "buManagerName",
+          "label": "认领业态经理",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "预警处置状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "analyzing",
+            "pending_lead_dispatch",
+            "closed",
+            "rejected"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -249,7 +505,8 @@
             "message": "请填写异常预警主题并上传异常波动截图与明细导出。"
           }
         }
-      ]
+      ],
+      "shortName": "经营异常预警"
     },
     {
       "id": "rectification_action_plan",
@@ -272,17 +529,75 @@
         }
       ],
       "fields": [
-        { "name": "planNo", "label": "整改督办编号", "type": "string" },
-        { "name": "planTitle", "label": "整改方案主题", "type": "string" },
-        { "name": "orgName", "label": "整改责任组织", "type": "string" },
-        { "name": "alertTitle", "label": "关联异常预警", "type": "string" },
-        { "name": "actionType", "label": "整改措施类型", "type": "enum", "values": ["毛利结构修复", "库存加速去化", "应收回款攻坚", "成本费用压降", "会员复购拉升"] },
-        { "name": "recoveredAmountYuan", "label": "预计挽回金额元", "type": "number" },
-        { "name": "targetDueDate", "label": "承诺闭环日期", "type": "string" },
-        { "name": "buManagerName", "label": "提报业态经理", "type": "string" },
-        { "name": "auditName", "label": "核验内审专员", "type": "string" },
-        { "name": "cfoName", "label": "终审财务总监", "type": "string" },
-        { "name": "status", "label": "督办审批状态", "type": "enum", "values": ["draft", "pending_audit_verify", "pending_cfo_signoff", "approved", "rejected"] }
+        {
+          "name": "planNo",
+          "label": "整改督办编号",
+          "type": "string"
+        },
+        {
+          "name": "planTitle",
+          "label": "整改方案主题",
+          "type": "string"
+        },
+        {
+          "name": "orgName",
+          "label": "整改责任组织",
+          "type": "string"
+        },
+        {
+          "name": "alertTitle",
+          "label": "关联异常预警",
+          "type": "string"
+        },
+        {
+          "name": "actionType",
+          "label": "整改措施类型",
+          "type": "enum",
+          "values": [
+            "毛利结构修复",
+            "库存加速去化",
+            "应收回款攻坚",
+            "成本费用压降",
+            "会员复购拉升"
+          ]
+        },
+        {
+          "name": "recoveredAmountYuan",
+          "label": "预计挽回金额元",
+          "type": "number"
+        },
+        {
+          "name": "targetDueDate",
+          "label": "承诺闭环日期",
+          "type": "string"
+        },
+        {
+          "name": "buManagerName",
+          "label": "提报业态经理",
+          "type": "string"
+        },
+        {
+          "name": "auditName",
+          "label": "核验内审专员",
+          "type": "string"
+        },
+        {
+          "name": "cfoName",
+          "label": "终审财务总监",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "督办审批状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_audit_verify",
+            "pending_cfo_signoff",
+            "approved",
+            "rejected"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -306,7 +621,8 @@
             "message": "预计挽回金额必须大于0方可提交内审实效核验。"
           }
         }
-      ]
+      ],
+      "shortName": "异常整改督办单"
     },
     {
       "id": "monthly_ops_review_pack",
@@ -321,29 +637,118 @@
           "id": "ops_variance_lines",
           "name": "业态经营差异明细",
           "fields": [
-            { "name": "lineCode", "label": "差异明细编码", "type": "string" },
-            { "name": "orgName", "label": "所属业态板块", "type": "string" },
-            { "name": "metricName", "label": "核心考核指标", "type": "string" },
-            { "name": "budgetAmountYuan", "label": "预算目标金额元", "type": "number" },
-            { "name": "actualAmountYuan", "label": "实际达成金额元", "type": "number" },
-            { "name": "variancePct", "label": "达成偏差百分比", "type": "number" },
-            { "name": "reviewRemark", "label": "复盘归因说明", "type": "string" }
+            {
+              "name": "lineCode",
+              "label": "差异明细编码",
+              "type": "string"
+            },
+            {
+              "name": "orgName",
+              "label": "所属业态板块",
+              "type": "string"
+            },
+            {
+              "name": "metricName",
+              "label": "核心考核指标",
+              "type": "string"
+            },
+            {
+              "name": "budgetAmountYuan",
+              "label": "预算目标金额元",
+              "type": "number"
+            },
+            {
+              "name": "actualAmountYuan",
+              "label": "实际达成金额元",
+              "type": "number"
+            },
+            {
+              "name": "variancePct",
+              "label": "达成偏差百分比",
+              "type": "number"
+            },
+            {
+              "name": "reviewRemark",
+              "label": "复盘归因说明",
+              "type": "string"
+            }
           ]
         }
       ],
       "fields": [
-        { "name": "packNo", "label": "复盘评审编号", "type": "string" },
-        { "name": "reviewTitle", "label": "月度复盘主题", "type": "string" },
-        { "name": "reviewMonth", "label": "复盘考核月份", "type": "string" },
-        { "name": "businessFormat", "label": "核心分析业态", "type": "enum", "values": ["华东商业综合体群", "华南智慧零售板块", "西南文旅康养板块", "京津冀现代物流板块"] },
-        { "name": "alertCount", "label": "本月预警总数", "type": "integer" },
-        { "name": "closedAlertCount", "label": "已闭环预警数", "type": "integer" },
-        { "name": "totalVarianceYuan", "label": "差异总额万元", "type": "number" },
-        { "name": "biLeadName", "label": "编制数据主管", "type": "string" },
-        { "name": "auditName", "label": "复核内审专员", "type": "string" },
-        { "name": "cfoName", "label": "签发财务总监", "type": "string" },
-        { "name": "releaseDate", "label": "计划签发日期", "type": "string" },
-        { "name": "status", "label": "复盘评审状态", "type": "enum", "values": ["draft", "pending_lead_review", "pending_cfo_signoff", "released", "rejected"] }
+        {
+          "name": "packNo",
+          "label": "复盘评审编号",
+          "type": "string"
+        },
+        {
+          "name": "reviewTitle",
+          "label": "月度复盘主题",
+          "type": "string"
+        },
+        {
+          "name": "reviewMonth",
+          "label": "复盘考核月份",
+          "type": "string"
+        },
+        {
+          "name": "businessFormat",
+          "label": "核心分析业态",
+          "type": "enum",
+          "values": [
+            "华东商业综合体群",
+            "华南智慧零售板块",
+            "西南文旅康养板块",
+            "京津冀现代物流板块"
+          ]
+        },
+        {
+          "name": "alertCount",
+          "label": "本月预警总数",
+          "type": "integer"
+        },
+        {
+          "name": "closedAlertCount",
+          "label": "已闭环预警数",
+          "type": "integer"
+        },
+        {
+          "name": "totalVarianceYuan",
+          "label": "差异总额万元",
+          "type": "number"
+        },
+        {
+          "name": "biLeadName",
+          "label": "编制数据主管",
+          "type": "string"
+        },
+        {
+          "name": "auditName",
+          "label": "复核内审专员",
+          "type": "string"
+        },
+        {
+          "name": "cfoName",
+          "label": "签发财务总监",
+          "type": "string"
+        },
+        {
+          "name": "releaseDate",
+          "label": "计划签发日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "复盘评审状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_lead_review",
+            "pending_cfo_signoff",
+            "released",
+            "rejected"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -366,7 +771,8 @@
             "message": "本月预警总数不可为负数，请核实后提交评审。"
           }
         }
-      ]
+      ],
+      "shortName": "月度经营复盘评审"
     },
     {
       "id": "data_quality_incident",
@@ -377,17 +783,78 @@
       "aggregateRoot": true,
       "hasLineItems": false,
       "fields": [
-        { "name": "incidentNo", "label": "同步异常编号", "type": "string" },
-        { "name": "incidentTitle", "label": "数据异常摘要", "type": "string" },
-        { "name": "sourceSystem", "label": "故障上游系统", "type": "string" },
-        { "name": "incidentType", "label": "异常故障类型", "type": "enum", "values": ["接口同步延迟", "口径字段缺失", "重复记录污染", "汇总对账不平"] },
-        { "name": "severityLevel", "label": "影响严重等级", "type": "enum", "values": ["重大红线", "重要橙警", "常规黄警"] },
-        { "name": "affectedRows", "label": "影响数据行数", "type": "integer" },
-        { "name": "foundDate", "label": "异常发现日期", "type": "string" },
-        { "name": "biLeadName", "label": "处置数据主管", "type": "string" },
-        { "name": "auditName", "label": "核验内审专员", "type": "string" },
-        { "name": "rootCauseDesc", "label": "异常根因说明", "type": "string" },
-        { "name": "status", "label": "数据异常状态", "type": "enum", "values": ["draft", "verifying", "resolved", "rejected"] }
+        {
+          "name": "incidentNo",
+          "label": "同步异常编号",
+          "type": "string"
+        },
+        {
+          "name": "incidentTitle",
+          "label": "数据异常摘要",
+          "type": "string"
+        },
+        {
+          "name": "sourceSystem",
+          "label": "故障上游系统",
+          "type": "string"
+        },
+        {
+          "name": "incidentType",
+          "label": "异常故障类型",
+          "type": "enum",
+          "values": [
+            "接口同步延迟",
+            "口径字段缺失",
+            "重复记录污染",
+            "汇总对账不平"
+          ]
+        },
+        {
+          "name": "severityLevel",
+          "label": "影响严重等级",
+          "type": "enum",
+          "values": [
+            "重大红线",
+            "重要橙警",
+            "常规黄警"
+          ]
+        },
+        {
+          "name": "affectedRows",
+          "label": "影响数据行数",
+          "type": "integer"
+        },
+        {
+          "name": "foundDate",
+          "label": "异常发现日期",
+          "type": "string"
+        },
+        {
+          "name": "biLeadName",
+          "label": "处置数据主管",
+          "type": "string"
+        },
+        {
+          "name": "auditName",
+          "label": "核验内审专员",
+          "type": "string"
+        },
+        {
+          "name": "rootCauseDesc",
+          "label": "异常根因说明",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "数据异常状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "verifying",
+            "resolved",
+            "rejected"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -400,7 +867,8 @@
           "incidentType",
           "affectedRows"
         ]
-      }
+      },
+      "shortName": "数据源同步异常单"
     }
   ],
   "stateMachines": [
@@ -408,69 +876,277 @@
       "entity": "anomaly_alert_ticket",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "预警草稿" },
-        { "id": "analyzing", "category": "active", "label": "异常研判中" },
-        { "id": "pending_lead_dispatch", "category": "active", "label": "待主管分派督办" },
-        { "id": "closed", "category": "terminal", "label": "已闭环销号" },
-        { "id": "rejected", "category": "terminal", "label": "已误报驳回" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "预警草稿"
+        },
+        {
+          "id": "analyzing",
+          "category": "active",
+          "label": "异常研判中"
+        },
+        {
+          "id": "pending_lead_dispatch",
+          "category": "active",
+          "label": "待主管分派督办"
+        },
+        {
+          "id": "closed",
+          "category": "terminal",
+          "label": "已闭环销号"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已误报驳回"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "analyzing", "action": "submit_alert", "allowedRoles": ["bi_ops_lead", "bu_general_manager"] },
-        { "from": "analyzing", "to": "pending_lead_dispatch", "action": "escalate_alert", "allowedRoles": ["bi_ops_lead"] },
-        { "from": "pending_lead_dispatch", "to": "closed", "action": "close_alert", "allowedRoles": ["audit_supervisor", "group_cfo"] },
-        { "from": "pending_lead_dispatch", "to": "rejected", "action": "reject_alert", "allowedRoles": ["bi_ops_lead", "group_cfo"] },
-        { "from": "analyzing", "to": "rejected", "action": "dismiss_alert", "allowedRoles": ["bi_ops_lead"] }
+        {
+          "from": "draft",
+          "to": "analyzing",
+          "action": "submit_alert",
+          "allowedRoles": [
+            "bi_ops_lead",
+            "bu_general_manager"
+          ]
+        },
+        {
+          "from": "analyzing",
+          "to": "pending_lead_dispatch",
+          "action": "escalate_alert",
+          "allowedRoles": [
+            "bi_ops_lead"
+          ]
+        },
+        {
+          "from": "pending_lead_dispatch",
+          "to": "closed",
+          "action": "close_alert",
+          "allowedRoles": [
+            "audit_supervisor",
+            "group_cfo"
+          ]
+        },
+        {
+          "from": "pending_lead_dispatch",
+          "to": "rejected",
+          "action": "reject_alert",
+          "allowedRoles": [
+            "bi_ops_lead",
+            "group_cfo"
+          ]
+        },
+        {
+          "from": "analyzing",
+          "to": "rejected",
+          "action": "dismiss_alert",
+          "allowedRoles": [
+            "bi_ops_lead"
+          ]
+        }
       ]
     },
     {
       "entity": "rectification_action_plan",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "整改草稿" },
-        { "id": "pending_audit_verify", "category": "active", "label": "待内审实效核验" },
-        { "id": "pending_cfo_signoff", "category": "active", "label": "待总监终审销号" },
-        { "id": "approved", "category": "terminal", "label": "已验收销号" },
-        { "id": "rejected", "category": "terminal", "label": "已驳回重整" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "整改草稿"
+        },
+        {
+          "id": "pending_audit_verify",
+          "category": "active",
+          "label": "待内审实效核验"
+        },
+        {
+          "id": "pending_cfo_signoff",
+          "category": "active",
+          "label": "待总监终审销号"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已验收销号"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回重整"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_audit_verify", "action": "submit_rectification", "allowedRoles": ["bu_general_manager"] },
-        { "from": "pending_audit_verify", "to": "pending_cfo_signoff", "action": "pass_audit_verify", "allowedRoles": ["audit_supervisor"] },
-        { "from": "pending_audit_verify", "to": "rejected", "action": "reject_audit_verify", "allowedRoles": ["audit_supervisor"] },
-        { "from": "pending_cfo_signoff", "to": "approved", "action": "approve_rectification", "allowedRoles": ["group_cfo"] },
-        { "from": "pending_cfo_signoff", "to": "rejected", "action": "reject_cfo_signoff", "allowedRoles": ["group_cfo"] }
+        {
+          "from": "draft",
+          "to": "pending_audit_verify",
+          "action": "submit_rectification",
+          "allowedRoles": [
+            "bu_general_manager"
+          ]
+        },
+        {
+          "from": "pending_audit_verify",
+          "to": "pending_cfo_signoff",
+          "action": "pass_audit_verify",
+          "allowedRoles": [
+            "audit_supervisor"
+          ]
+        },
+        {
+          "from": "pending_audit_verify",
+          "to": "rejected",
+          "action": "reject_audit_verify",
+          "allowedRoles": [
+            "audit_supervisor"
+          ]
+        },
+        {
+          "from": "pending_cfo_signoff",
+          "to": "approved",
+          "action": "approve_rectification",
+          "allowedRoles": [
+            "group_cfo"
+          ]
+        },
+        {
+          "from": "pending_cfo_signoff",
+          "to": "rejected",
+          "action": "reject_cfo_signoff",
+          "allowedRoles": [
+            "group_cfo"
+          ]
+        }
       ]
     },
     {
       "entity": "monthly_ops_review_pack",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "复盘草稿" },
-        { "id": "pending_lead_review", "category": "active", "label": "待运营主管复核" },
-        { "id": "pending_cfo_signoff", "category": "active", "label": "待总监签发归档" },
-        { "id": "released", "category": "terminal", "label": "已签发发布" },
-        { "id": "rejected", "category": "terminal", "label": "已驳回修订" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "复盘草稿"
+        },
+        {
+          "id": "pending_lead_review",
+          "category": "active",
+          "label": "待运营主管复核"
+        },
+        {
+          "id": "pending_cfo_signoff",
+          "category": "active",
+          "label": "待总监签发归档"
+        },
+        {
+          "id": "released",
+          "category": "terminal",
+          "label": "已签发发布"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回修订"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_lead_review", "action": "submit_review_pack", "allowedRoles": ["bi_ops_lead", "audit_supervisor"] },
-        { "from": "pending_lead_review", "to": "pending_cfo_signoff", "action": "pass_lead_review", "allowedRoles": ["bi_ops_lead"] },
-        { "from": "pending_lead_review", "to": "rejected", "action": "reject_lead_review", "allowedRoles": ["bi_ops_lead"] },
-        { "from": "pending_cfo_signoff", "to": "released", "action": "release_review_pack", "allowedRoles": ["group_cfo"] },
-        { "from": "pending_cfo_signoff", "to": "rejected", "action": "reject_review_pack", "allowedRoles": ["group_cfo"] }
+        {
+          "from": "draft",
+          "to": "pending_lead_review",
+          "action": "submit_review_pack",
+          "allowedRoles": [
+            "bi_ops_lead",
+            "audit_supervisor"
+          ]
+        },
+        {
+          "from": "pending_lead_review",
+          "to": "pending_cfo_signoff",
+          "action": "pass_lead_review",
+          "allowedRoles": [
+            "bi_ops_lead"
+          ]
+        },
+        {
+          "from": "pending_lead_review",
+          "to": "rejected",
+          "action": "reject_lead_review",
+          "allowedRoles": [
+            "bi_ops_lead"
+          ]
+        },
+        {
+          "from": "pending_cfo_signoff",
+          "to": "released",
+          "action": "release_review_pack",
+          "allowedRoles": [
+            "group_cfo"
+          ]
+        },
+        {
+          "from": "pending_cfo_signoff",
+          "to": "rejected",
+          "action": "reject_review_pack",
+          "allowedRoles": [
+            "group_cfo"
+          ]
+        }
       ]
     },
     {
       "entity": "data_quality_incident",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "异常草稿" },
-        { "id": "verifying", "category": "active", "label": "数据校验中" },
-        { "id": "resolved", "category": "terminal", "label": "已修复恢复" },
-        { "id": "rejected", "category": "terminal", "label": "已驳回关闭" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "异常草稿"
+        },
+        {
+          "id": "verifying",
+          "category": "active",
+          "label": "数据校验中"
+        },
+        {
+          "id": "resolved",
+          "category": "terminal",
+          "label": "已修复恢复"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回关闭"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "verifying", "action": "submit_incident", "allowedRoles": ["bi_ops_lead"] },
-        { "from": "verifying", "to": "resolved", "action": "resolve_incident", "allowedRoles": ["audit_supervisor", "bi_ops_lead"] },
-        { "from": "verifying", "to": "rejected", "action": "reject_incident", "allowedRoles": ["audit_supervisor", "group_cfo"] }
+        {
+          "from": "draft",
+          "to": "verifying",
+          "action": "submit_incident",
+          "allowedRoles": [
+            "bi_ops_lead"
+          ]
+        },
+        {
+          "from": "verifying",
+          "to": "resolved",
+          "action": "resolve_incident",
+          "allowedRoles": [
+            "audit_supervisor",
+            "bi_ops_lead"
+          ]
+        },
+        {
+          "from": "verifying",
+          "to": "rejected",
+          "action": "reject_incident",
+          "allowedRoles": [
+            "audit_supervisor",
+            "group_cfo"
+          ]
+        }
       ]
     }
   ],
@@ -478,49 +1154,233 @@
     {
       "role": "group_cfo",
       "permissions": [
-        { "entity": "business_org_hierarchy", "actions": ["create", "read", "update"] },
-        { "entity": "kpi_metric_catalog", "actions": ["read", "update"] },
-        { "entity": "alert_threshold_rule", "actions": ["read", "update"] },
-        { "entity": "anomaly_alert_ticket", "actions": ["read", "close_alert", "reject_alert"] },
-        { "entity": "rectification_action_plan", "actions": ["read", "approve_rectification", "reject_cfo_signoff"] },
-        { "entity": "monthly_ops_review_pack", "actions": ["read", "release_review_pack", "reject_review_pack"] },
-        { "entity": "data_quality_incident", "actions": ["read", "reject_incident"] }
+        {
+          "entity": "business_org_hierarchy",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "kpi_metric_catalog",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "alert_threshold_rule",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "anomaly_alert_ticket",
+          "actions": [
+            "read",
+            "close_alert",
+            "reject_alert"
+          ]
+        },
+        {
+          "entity": "rectification_action_plan",
+          "actions": [
+            "read",
+            "approve_rectification",
+            "reject_cfo_signoff"
+          ]
+        },
+        {
+          "entity": "monthly_ops_review_pack",
+          "actions": [
+            "read",
+            "release_review_pack",
+            "reject_review_pack"
+          ]
+        },
+        {
+          "entity": "data_quality_incident",
+          "actions": [
+            "read",
+            "reject_incident"
+          ]
+        }
       ]
     },
     {
       "role": "bi_ops_lead",
       "permissions": [
-        { "entity": "business_org_hierarchy", "actions": ["create", "read", "update"] },
-        { "entity": "kpi_metric_catalog", "actions": ["create", "read", "update"] },
-        { "entity": "alert_threshold_rule", "actions": ["create", "read", "update"] },
-        { "entity": "anomaly_alert_ticket", "actions": ["create", "read", "update", "submit_alert", "escalate_alert", "reject_alert", "dismiss_alert"] },
-        { "entity": "rectification_action_plan", "actions": ["read"] },
-        { "entity": "monthly_ops_review_pack", "actions": ["create", "read", "update", "submit_review_pack", "pass_lead_review", "reject_lead_review"] },
-        { "entity": "data_quality_incident", "actions": ["create", "read", "update", "submit_incident", "resolve_incident"] }
+        {
+          "entity": "business_org_hierarchy",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "kpi_metric_catalog",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "alert_threshold_rule",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "anomaly_alert_ticket",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_alert",
+            "escalate_alert",
+            "reject_alert",
+            "dismiss_alert"
+          ]
+        },
+        {
+          "entity": "rectification_action_plan",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "monthly_ops_review_pack",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_review_pack",
+            "pass_lead_review",
+            "reject_lead_review"
+          ]
+        },
+        {
+          "entity": "data_quality_incident",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_incident",
+            "resolve_incident"
+          ]
+        }
       ]
     },
     {
       "role": "bu_general_manager",
       "permissions": [
-        { "entity": "business_org_hierarchy", "actions": ["read"] },
-        { "entity": "kpi_metric_catalog", "actions": ["read"] },
-        { "entity": "alert_threshold_rule", "actions": ["read"] },
-        { "entity": "anomaly_alert_ticket", "actions": ["create", "read", "update", "submit_alert"] },
-        { "entity": "rectification_action_plan", "actions": ["create", "read", "update", "submit_rectification"] },
-        { "entity": "monthly_ops_review_pack", "actions": [] },
-        { "entity": "data_quality_incident", "actions": ["read"] }
+        {
+          "entity": "business_org_hierarchy",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "kpi_metric_catalog",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "alert_threshold_rule",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "anomaly_alert_ticket",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_alert"
+          ]
+        },
+        {
+          "entity": "rectification_action_plan",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_rectification"
+          ]
+        },
+        {
+          "entity": "monthly_ops_review_pack",
+          "actions": []
+        },
+        {
+          "entity": "data_quality_incident",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     },
     {
       "role": "audit_supervisor",
       "permissions": [
-        { "entity": "business_org_hierarchy", "actions": ["read"] },
-        { "entity": "kpi_metric_catalog", "actions": ["read"] },
-        { "entity": "alert_threshold_rule", "actions": ["read"] },
-        { "entity": "anomaly_alert_ticket", "actions": ["read", "close_alert"] },
-        { "entity": "rectification_action_plan", "actions": ["read", "pass_audit_verify", "reject_audit_verify"] },
-        { "entity": "monthly_ops_review_pack", "actions": ["create", "read", "update", "submit_review_pack"] },
-        { "entity": "data_quality_incident", "actions": ["read", "resolve_incident", "reject_incident"] }
+        {
+          "entity": "business_org_hierarchy",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "kpi_metric_catalog",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "alert_threshold_rule",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "anomaly_alert_ticket",
+          "actions": [
+            "read",
+            "close_alert"
+          ]
+        },
+        {
+          "entity": "rectification_action_plan",
+          "actions": [
+            "read",
+            "pass_audit_verify",
+            "reject_audit_verify"
+          ]
+        },
+        {
+          "entity": "monthly_ops_review_pack",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_review_pack"
+          ]
+        },
+        {
+          "entity": "data_quality_incident",
+          "actions": [
+            "read",
+            "resolve_incident",
+            "reject_incident"
+          ]
+        }
       ]
     }
   ],
@@ -528,8 +1388,16 @@
     {
       "id": "WF-BI-01",
       "name": "经营异常预警研判分派与闭环销号",
-      "actors": ["bi_ops_lead", "bu_general_manager", "audit_supervisor", "group_cfo"],
-      "entities": ["alert_threshold_rule", "anomaly_alert_ticket"],
+      "actors": [
+        "bi_ops_lead",
+        "bu_general_manager",
+        "audit_supervisor",
+        "group_cfo"
+      ],
+      "entities": [
+        "alert_threshold_rule",
+        "anomaly_alert_ticket"
+      ],
       "sourceState": "analyzing",
       "targetState": "pending_lead_dispatch",
       "transitionAction": "escalate_alert"
@@ -537,8 +1405,15 @@
     {
       "id": "WF-BI-02",
       "name": "异常整改方案内审核验与总监销号",
-      "actors": ["bu_general_manager", "audit_supervisor", "group_cfo"],
-      "entities": ["anomaly_alert_ticket", "rectification_action_plan"],
+      "actors": [
+        "bu_general_manager",
+        "audit_supervisor",
+        "group_cfo"
+      ],
+      "entities": [
+        "anomaly_alert_ticket",
+        "rectification_action_plan"
+      ],
       "sourceState": "pending_audit_verify",
       "targetState": "pending_cfo_signoff",
       "transitionAction": "pass_audit_verify"
@@ -546,8 +1421,15 @@
     {
       "id": "WF-BI-03",
       "name": "月度经营复盘评审主管复核与总监签发",
-      "actors": ["bi_ops_lead", "audit_supervisor", "group_cfo"],
-      "entities": ["kpi_metric_catalog", "monthly_ops_review_pack"],
+      "actors": [
+        "bi_ops_lead",
+        "audit_supervisor",
+        "group_cfo"
+      ],
+      "entities": [
+        "kpi_metric_catalog",
+        "monthly_ops_review_pack"
+      ],
       "sourceState": "pending_cfo_signoff",
       "targetState": "released",
       "transitionAction": "release_review_pack"
@@ -555,8 +1437,15 @@
     {
       "id": "WF-BI-04",
       "name": "数据源同步异常校验修复与恢复关闭",
-      "actors": ["bi_ops_lead", "audit_supervisor", "group_cfo"],
-      "entities": ["kpi_metric_catalog", "data_quality_incident"],
+      "actors": [
+        "bi_ops_lead",
+        "audit_supervisor",
+        "group_cfo"
+      ],
+      "entities": [
+        "kpi_metric_catalog",
+        "data_quality_incident"
+      ],
       "sourceState": "verifying",
       "targetState": "resolved",
       "transitionAction": "resolve_incident"
@@ -571,8 +1460,21 @@
       "primaryEntity": "*",
       "mutationScope": "none",
       "templateCapability": "dashboard-analytics",
-      "roles": ["group_cfo", "bi_ops_lead", "bu_general_manager", "audit_supervisor"],
-      "entities": ["business_org_hierarchy", "kpi_metric_catalog", "alert_threshold_rule", "anomaly_alert_ticket", "rectification_action_plan", "monthly_ops_review_pack", "data_quality_incident"]
+      "roles": [
+        "group_cfo",
+        "bi_ops_lead",
+        "bu_general_manager",
+        "audit_supervisor"
+      ],
+      "entities": [
+        "business_org_hierarchy",
+        "kpi_metric_catalog",
+        "alert_threshold_rule",
+        "anomaly_alert_ticket",
+        "rectification_action_plan",
+        "monthly_ops_review_pack",
+        "data_quality_incident"
+      ]
     },
     {
       "moduleId": "approval-center",
@@ -582,8 +1484,17 @@
       "primaryEntity": "*",
       "mutationScope": "approve_only",
       "templateCapability": "agent-approvals",
-      "roles": ["group_cfo", "bi_ops_lead", "audit_supervisor"],
-      "entities": ["anomaly_alert_ticket", "rectification_action_plan", "monthly_ops_review_pack", "data_quality_incident"]
+      "roles": [
+        "group_cfo",
+        "bi_ops_lead",
+        "audit_supervisor"
+      ],
+      "entities": [
+        "anomaly_alert_ticket",
+        "rectification_action_plan",
+        "monthly_ops_review_pack",
+        "data_quality_incident"
+      ]
     },
     {
       "moduleId": "master-business-org-hierarchy",
@@ -593,8 +1504,15 @@
       "primaryEntity": "business_org_hierarchy",
       "mutationScope": "manage_document",
       "templateCapability": "tree-table",
-      "roles": ["group_cfo", "bi_ops_lead", "bu_general_manager", "audit_supervisor"],
-      "entities": ["business_org_hierarchy"]
+      "roles": [
+        "group_cfo",
+        "bi_ops_lead",
+        "bu_general_manager",
+        "audit_supervisor"
+      ],
+      "entities": [
+        "business_org_hierarchy"
+      ]
     },
     {
       "moduleId": "master-kpi-metric-catalog",
@@ -604,8 +1522,15 @@
       "primaryEntity": "kpi_metric_catalog",
       "mutationScope": "manage_document",
       "templateCapability": "list-card-grid",
-      "roles": ["group_cfo", "bi_ops_lead", "bu_general_manager", "audit_supervisor"],
-      "entities": ["kpi_metric_catalog"]
+      "roles": [
+        "group_cfo",
+        "bi_ops_lead",
+        "bu_general_manager",
+        "audit_supervisor"
+      ],
+      "entities": [
+        "kpi_metric_catalog"
+      ]
     },
     {
       "moduleId": "master-alert-threshold-rule",
@@ -615,8 +1540,15 @@
       "primaryEntity": "alert_threshold_rule",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["group_cfo", "bi_ops_lead", "bu_general_manager", "audit_supervisor"],
-      "entities": ["alert_threshold_rule"]
+      "roles": [
+        "group_cfo",
+        "bi_ops_lead",
+        "bu_general_manager",
+        "audit_supervisor"
+      ],
+      "entities": [
+        "alert_threshold_rule"
+      ]
     },
     {
       "moduleId": "doc-anomaly-alert-ticket",
@@ -626,8 +1558,17 @@
       "primaryEntity": "anomaly_alert_ticket",
       "mutationScope": "manage_document",
       "templateCapability": "scenario-kanban",
-      "roles": ["group_cfo", "bi_ops_lead", "bu_general_manager", "audit_supervisor"],
-      "entities": ["anomaly_alert_ticket", "business_org_hierarchy", "alert_threshold_rule"]
+      "roles": [
+        "group_cfo",
+        "bi_ops_lead",
+        "bu_general_manager",
+        "audit_supervisor"
+      ],
+      "entities": [
+        "anomaly_alert_ticket",
+        "business_org_hierarchy",
+        "alert_threshold_rule"
+      ]
     },
     {
       "moduleId": "doc-rectification-action-plan",
@@ -637,8 +1578,17 @@
       "primaryEntity": "rectification_action_plan",
       "mutationScope": "manage_document",
       "templateCapability": "advanced-detail",
-      "roles": ["group_cfo", "bi_ops_lead", "bu_general_manager", "audit_supervisor"],
-      "entities": ["rectification_action_plan", "anomaly_alert_ticket", "business_org_hierarchy"]
+      "roles": [
+        "group_cfo",
+        "bi_ops_lead",
+        "bu_general_manager",
+        "audit_supervisor"
+      ],
+      "entities": [
+        "rectification_action_plan",
+        "anomaly_alert_ticket",
+        "business_org_hierarchy"
+      ]
     },
     {
       "moduleId": "doc-monthly-ops-review-pack",
@@ -648,8 +1598,15 @@
       "primaryEntity": "monthly_ops_review_pack",
       "mutationScope": "manage_document",
       "templateCapability": "step-wizard",
-      "roles": ["group_cfo", "bi_ops_lead", "audit_supervisor"],
-      "entities": ["monthly_ops_review_pack", "kpi_metric_catalog"]
+      "roles": [
+        "group_cfo",
+        "bi_ops_lead",
+        "audit_supervisor"
+      ],
+      "entities": [
+        "monthly_ops_review_pack",
+        "kpi_metric_catalog"
+      ]
     },
     {
       "moduleId": "doc-data-quality-incident",
@@ -659,15 +1616,39 @@
       "primaryEntity": "data_quality_incident",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["group_cfo", "bi_ops_lead", "bu_general_manager", "audit_supervisor"],
-      "entities": ["data_quality_incident", "kpi_metric_catalog"]
+      "roles": [
+        "group_cfo",
+        "bi_ops_lead",
+        "bu_general_manager",
+        "audit_supervisor"
+      ],
+      "entities": [
+        "data_quality_incident",
+        "kpi_metric_catalog"
+      ]
     }
   ],
   "mobileBottomTabs": [
-    { "id": "tab-workbench", "label": "工作台", "route": "/" },
-    { "id": "tab-inbox", "label": "待办", "route": "/inbox" },
-    { "id": "tab-notifications", "label": "消息", "route": "/notifications" },
-    { "id": "tab-profile", "label": "我的", "route": "/profile" }
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
   ],
   "mobileBindings": [
     {
@@ -676,8 +1657,18 @@
       "scenario": "workbench",
       "route": "/",
       "templateCapability": "app-launcher",
-      "roles": ["group_cfo", "bi_ops_lead", "bu_general_manager", "audit_supervisor"],
-      "entities": ["anomaly_alert_ticket", "rectification_action_plan", "monthly_ops_review_pack", "data_quality_incident"]
+      "roles": [
+        "group_cfo",
+        "bi_ops_lead",
+        "bu_general_manager",
+        "audit_supervisor"
+      ],
+      "entities": [
+        "anomaly_alert_ticket",
+        "rectification_action_plan",
+        "monthly_ops_review_pack",
+        "data_quality_incident"
+      ]
     },
     {
       "moduleId": "m-inbox",
@@ -685,8 +1676,17 @@
       "scenario": "todo-inbox",
       "route": "/inbox",
       "templateCapability": "todo-task-list",
-      "roles": ["group_cfo", "bi_ops_lead", "audit_supervisor"],
-      "entities": ["anomaly_alert_ticket", "rectification_action_plan", "monthly_ops_review_pack", "data_quality_incident"]
+      "roles": [
+        "group_cfo",
+        "bi_ops_lead",
+        "audit_supervisor"
+      ],
+      "entities": [
+        "anomaly_alert_ticket",
+        "rectification_action_plan",
+        "monthly_ops_review_pack",
+        "data_quality_incident"
+      ]
     },
     {
       "moduleId": "m-notifications",
@@ -694,8 +1694,18 @@
       "scenario": "notifications",
       "route": "/notifications",
       "templateCapability": "notification-center",
-      "roles": ["group_cfo", "bi_ops_lead", "bu_general_manager", "audit_supervisor"],
-      "entities": ["anomaly_alert_ticket", "rectification_action_plan", "monthly_ops_review_pack", "data_quality_incident"]
+      "roles": [
+        "group_cfo",
+        "bi_ops_lead",
+        "bu_general_manager",
+        "audit_supervisor"
+      ],
+      "entities": [
+        "anomaly_alert_ticket",
+        "rectification_action_plan",
+        "monthly_ops_review_pack",
+        "data_quality_incident"
+      ]
     },
     {
       "moduleId": "m-profile",
@@ -703,8 +1713,15 @@
       "scenario": "profile",
       "route": "/profile",
       "templateCapability": "profile-center",
-      "roles": ["group_cfo", "bi_ops_lead", "bu_general_manager", "audit_supervisor"],
-      "entities": ["business_org_hierarchy"]
+      "roles": [
+        "group_cfo",
+        "bi_ops_lead",
+        "bu_general_manager",
+        "audit_supervisor"
+      ],
+      "entities": [
+        "business_org_hierarchy"
+      ]
     },
     {
       "moduleId": "m-alert-evidence",
@@ -712,8 +1729,14 @@
       "scenario": "upload-alert-evidence",
       "route": "/anomaly-alert-tickets/evidence",
       "templateCapability": "photo-evidence",
-      "roles": ["bi_ops_lead", "bu_general_manager"],
-      "entities": ["anomaly_alert_ticket", "business_org_hierarchy"]
+      "roles": [
+        "bi_ops_lead",
+        "bu_general_manager"
+      ],
+      "entities": [
+        "anomaly_alert_ticket",
+        "business_org_hierarchy"
+      ]
     },
     {
       "moduleId": "m-rectification-proof",
@@ -721,8 +1744,14 @@
       "scenario": "upload-rectification-proof",
       "route": "/rectification-action-plans/evidence",
       "templateCapability": "photo-evidence",
-      "roles": ["bu_general_manager", "audit_supervisor"],
-      "entities": ["rectification_action_plan", "anomaly_alert_ticket"]
+      "roles": [
+        "bu_general_manager",
+        "audit_supervisor"
+      ],
+      "entities": [
+        "rectification_action_plan",
+        "anomaly_alert_ticket"
+      ]
     },
     {
       "moduleId": "m-monthly-review-new",
@@ -730,8 +1759,14 @@
       "scenario": "create-monthly-review-pack",
       "route": "/monthly-ops-review-packs/new",
       "templateCapability": "line-item-subtable-form",
-      "roles": ["bi_ops_lead", "audit_supervisor"],
-      "entities": ["monthly_ops_review_pack", "kpi_metric_catalog"]
+      "roles": [
+        "bi_ops_lead",
+        "audit_supervisor"
+      ],
+      "entities": [
+        "monthly_ops_review_pack",
+        "kpi_metric_catalog"
+      ]
     },
     {
       "moduleId": "m-store-scan",
@@ -739,8 +1774,15 @@
       "scenario": "scan-store-bi-code",
       "route": "/data-quality-incidents/scan",
       "templateCapability": "device-scan",
-      "roles": ["bi_ops_lead", "audit_supervisor", "bu_general_manager"],
-      "entities": ["data_quality_incident", "business_org_hierarchy"]
+      "roles": [
+        "bi_ops_lead",
+        "audit_supervisor",
+        "bu_general_manager"
+      ],
+      "entities": [
+        "data_quality_incident",
+        "business_org_hierarchy"
+      ]
     },
     {
       "moduleId": "m-approval-decision",
@@ -748,24 +1790,114 @@
       "scenario": "approve-bi-document",
       "route": "/approvals/action",
       "templateCapability": "approval-decision",
-      "roles": ["group_cfo", "bi_ops_lead", "audit_supervisor"],
-      "entities": ["anomaly_alert_ticket", "rectification_action_plan", "monthly_ops_review_pack", "data_quality_incident"]
+      "roles": [
+        "group_cfo",
+        "bi_ops_lead",
+        "audit_supervisor"
+      ],
+      "entities": [
+        "anomaly_alert_ticket",
+        "rectification_action_plan",
+        "monthly_ops_review_pack",
+        "data_quality_incident"
+      ]
     }
   ],
   "mobileWorkbenchTiles": [
-    { "tileId": "tile-alert-evidence", "label": "异常取证", "group": "预警监控", "roles": ["bi_ops_lead", "bu_general_manager"], "dutyType": "create_document", "targetRoute": "/anomaly-alert-tickets/evidence", "targetEntity": "anomaly_alert_ticket" },
-    { "tileId": "tile-rect-proof", "label": "整改佐证", "group": "督办闭环", "roles": ["bu_general_manager", "audit_supervisor"], "dutyType": "create_document", "targetRoute": "/rectification-action-plans/evidence", "targetEntity": "rectification_action_plan" },
-    { "tileId": "tile-review-new", "label": "复盘填报", "group": "经营复盘", "roles": ["bi_ops_lead", "audit_supervisor"], "dutyType": "create_document", "targetRoute": "/monthly-ops-review-packs/new", "targetEntity": "monthly_ops_review_pack" },
-    { "tileId": "tile-store-scan", "label": "终端扫码", "group": "数据质量", "roles": ["bi_ops_lead", "audit_supervisor", "bu_general_manager"], "dutyType": "scan_execute", "targetRoute": "/data-quality-incidents/scan", "targetEntity": "data_quality_incident" },
-    { "tileId": "tile-approval-center", "label": "审批中心", "group": "决策销号", "roles": ["group_cfo", "bi_ops_lead", "audit_supervisor"], "dutyType": "approve", "targetRoute": "/approvals/action", "targetEntity": "rectification_action_plan" }
+    {
+      "tileId": "tile-alert-evidence",
+      "label": "异常取证",
+      "group": "预警监控",
+      "roles": [
+        "bi_ops_lead",
+        "bu_general_manager"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/anomaly-alert-tickets/evidence",
+      "targetEntity": "anomaly_alert_ticket"
+    },
+    {
+      "tileId": "tile-rect-proof",
+      "label": "整改佐证",
+      "group": "督办闭环",
+      "roles": [
+        "bu_general_manager",
+        "audit_supervisor"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/rectification-action-plans/evidence",
+      "targetEntity": "rectification_action_plan"
+    },
+    {
+      "tileId": "tile-review-new",
+      "label": "复盘填报",
+      "group": "经营复盘",
+      "roles": [
+        "bi_ops_lead",
+        "audit_supervisor"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/monthly-ops-review-packs/new",
+      "targetEntity": "monthly_ops_review_pack"
+    },
+    {
+      "tileId": "tile-store-scan",
+      "label": "终端扫码",
+      "group": "数据质量",
+      "roles": [
+        "bi_ops_lead",
+        "audit_supervisor",
+        "bu_general_manager"
+      ],
+      "dutyType": "scan_execute",
+      "targetRoute": "/data-quality-incidents/scan",
+      "targetEntity": "data_quality_incident"
+    },
+    {
+      "tileId": "tile-approval-center",
+      "label": "审批中心",
+      "group": "决策销号",
+      "roles": [
+        "group_cfo",
+        "bi_ops_lead",
+        "audit_supervisor"
+      ],
+      "dutyType": "approve",
+      "targetRoute": "/approvals/action",
+      "targetEntity": "rectification_action_plan"
+    }
   ],
   "mockRelations": [
-    { "from": "business_org_hierarchy", "to": "business_org_hierarchy", "type": "tree" },
-    { "from": "kpi_metric_catalog", "to": "alert_threshold_rule", "type": "1:N" },
-    { "from": "alert_threshold_rule", "to": "anomaly_alert_ticket", "type": "1:N" },
-    { "from": "anomaly_alert_ticket", "to": "rectification_action_plan", "type": "1:N" },
-    { "from": "kpi_metric_catalog", "to": "monthly_ops_review_pack", "type": "1:N" },
-    { "from": "kpi_metric_catalog", "to": "data_quality_incident", "type": "1:N" }
+    {
+      "from": "business_org_hierarchy",
+      "to": "business_org_hierarchy",
+      "type": "tree"
+    },
+    {
+      "from": "kpi_metric_catalog",
+      "to": "alert_threshold_rule",
+      "type": "1:N"
+    },
+    {
+      "from": "alert_threshold_rule",
+      "to": "anomaly_alert_ticket",
+      "type": "1:N"
+    },
+    {
+      "from": "anomaly_alert_ticket",
+      "to": "rectification_action_plan",
+      "type": "1:N"
+    },
+    {
+      "from": "kpi_metric_catalog",
+      "to": "monthly_ops_review_pack",
+      "type": "1:N"
+    },
+    {
+      "from": "kpi_metric_catalog",
+      "to": "data_quality_incident",
+      "type": "1:N"
+    }
   ],
   "orchestrations": [
     {
@@ -798,18 +1930,54 @@
       "id": "DS-BI-01",
       "name": "经营异常预警波动取证研判与分派督办闭环",
       "steps": [
-        { "stepId": "DS01-S1", "role": "bi_ops_lead", "surface": "H5", "action": "林嘉悦针对华南智慧零售板块毛利率同比跌破红线上传异常波动截图与明细导出", "statePreset": "anomaly_alert_ticket.status = analyzing" },
-        { "stepId": "DS01-S2", "role": "bi_ops_lead", "surface": "PC", "action": "陈志远在看板复核偏差幅度并分派业态总经理提报整改方案", "statePreset": "anomaly_alert_ticket.status = pending_lead_dispatch" },
-        { "stepId": "DS01-S3", "role": "group_cfo", "surface": "PC", "action": "陆振邦在审批中心复核预估影响金额并完成重大预警闭环销号", "statePreset": "anomaly_alert_ticket.status = closed" }
+        {
+          "stepId": "DS01-S1",
+          "role": "bi_ops_lead",
+          "surface": "H5",
+          "action": "林嘉悦针对华南智慧零售板块毛利率同比跌破红线上传异常波动截图与明细导出",
+          "statePreset": "anomaly_alert_ticket.status = analyzing"
+        },
+        {
+          "stepId": "DS01-S2",
+          "role": "bi_ops_lead",
+          "surface": "PC",
+          "action": "陈志远在看板复核偏差幅度并分派业态总经理提报整改方案",
+          "statePreset": "anomaly_alert_ticket.status = pending_lead_dispatch"
+        },
+        {
+          "stepId": "DS01-S3",
+          "role": "group_cfo",
+          "surface": "PC",
+          "action": "陆振邦在审批中心复核预估影响金额并完成重大预警闭环销号",
+          "statePreset": "anomaly_alert_ticket.status = closed"
+        }
       ]
     },
     {
       "id": "DS-BI-02",
       "name": "整改方案内审抽检核验与月度经营复盘签发",
       "steps": [
-        { "stepId": "DS02-S1", "role": "bu_general_manager", "surface": "H5", "action": "张建国上传高毛利品类陈列优化专项方案整改佐证报告与复盘材料", "statePreset": "rectification_action_plan.status = pending_audit_verify" },
-        { "stepId": "DS02-S2", "role": "audit_supervisor", "surface": "PC", "action": "王晓敏完成整改实效核验并流转集团财务总监终审销号", "statePreset": "rectification_action_plan.status = pending_cfo_signoff" },
-        { "stepId": "DS02-S3", "role": "group_cfo", "surface": "PC", "action": "沈明哲审阅月度经营复盘评审单并签发归档发布", "statePreset": "monthly_ops_review_pack.status = released" }
+        {
+          "stepId": "DS02-S1",
+          "role": "bu_general_manager",
+          "surface": "H5",
+          "action": "张建国上传高毛利品类陈列优化专项方案整改佐证报告与复盘材料",
+          "statePreset": "rectification_action_plan.status = pending_audit_verify"
+        },
+        {
+          "stepId": "DS02-S2",
+          "role": "audit_supervisor",
+          "surface": "PC",
+          "action": "王晓敏完成整改实效核验并流转集团财务总监终审销号",
+          "statePreset": "rectification_action_plan.status = pending_cfo_signoff"
+        },
+        {
+          "stepId": "DS02-S3",
+          "role": "group_cfo",
+          "surface": "PC",
+          "action": "沈明哲审阅月度经营复盘评审单并签发归档发布",
+          "statePreset": "monthly_ops_review_pack.status = released"
+        }
       ]
     }
   ],
@@ -817,33 +1985,57 @@
     {
       "id": "AC-BI-01",
       "summary": "业态总经理无权访问月度经营复盘评审单路由",
-      "roles": ["bu_general_manager"],
+      "roles": [
+        "bu_general_manager"
+      ],
       "expected": "直接访问月度复盘单路由将被RBAC守卫拦截"
     },
     {
       "id": "AC-BI-02",
       "summary": "异常预警工单与整改督办单提交前必须上传至少1份佐证附件",
-      "roles": ["bi_ops_lead", "bu_general_manager"],
+      "roles": [
+        "bi_ops_lead",
+        "bu_general_manager"
+      ],
       "expected": "异常波动截图与明细导出和整改佐证报告与复盘材料均为必填附件"
     },
     {
       "id": "AC-BI-03",
       "summary": "月度经营复盘评审单通过分步向导填写业态差异明细并经总监签发",
-      "roles": ["bi_ops_lead", "audit_supervisor", "group_cfo"],
+      "roles": [
+        "bi_ops_lead",
+        "audit_supervisor",
+        "group_cfo"
+      ],
       "expected": "业态经营差异明细包含编码板块指标预算实际达成偏差百分比与归因说明"
     },
     {
       "id": "AC-BI-04",
       "summary": "集团多业态组织指标树支持层级折叠与节点联动筛选",
-      "roles": ["group_cfo", "bi_ops_lead"],
+      "roles": [
+        "group_cfo",
+        "bi_ops_lead"
+      ],
       "expected": "集团多业态组织指标树使用tree拓扑与上级组织节点指针"
     }
   ],
   "businessRules": [
-    { "id": "BR-BI-01", "rule": "本系统为大型综合商业集团多业态经营分析域，严禁出现无关行业术语或无效占位文案。" },
-    { "id": "BR-BI-02", "rule": "经营异常预警工单提交前必须上传异常波动截图与明细导出并经数据运营主管研判分派。" },
-    { "id": "BR-BI-03", "rule": "月度经营复盘评审单仅限集团财务总监数据运营主管与内审督办专员访问，签发归档仅限集团财务总监执行。" },
-    { "id": "BR-BI-04", "rule": "异常整改督办单必须上传整改佐证报告与复盘材料并经内审实效核验与财务总监终审后方可销号。" }
+    {
+      "id": "BR-BI-01",
+      "rule": "本系统为大型综合商业集团多业态经营分析域，严禁出现无关行业术语或无效占位文案。"
+    },
+    {
+      "id": "BR-BI-02",
+      "rule": "经营异常预警工单提交前必须上传异常波动截图与明细导出并经数据运营主管研判分派。"
+    },
+    {
+      "id": "BR-BI-03",
+      "rule": "月度经营复盘评审单仅限集团财务总监数据运营主管与内审督办专员访问，签发归档仅限集团财务总监执行。"
+    },
+    {
+      "id": "BR-BI-04",
+      "rule": "异常整改督办单必须上传整改佐证报告与复盘材料并经内审实效核验与财务总监终审后方可销号。"
+    }
   ],
   "terminology": {
     "business_org_hierarchy": "集团多业态组织指标树",

@@ -136,17 +136,70 @@
         "levelField": "nodeLevel"
       },
       "fields": [
-        { "name": "nodeCode", "label": "车间设备编码", "type": "string" },
-        { "name": "nodeName", "label": "车间设备名称", "type": "string" },
-        { "name": "parentNodeId", "label": "上级洁净区域", "type": "string" },
-        { "name": "nodePath", "label": "区域层级路径", "type": "string" },
-        { "name": "nodeLevel", "label": "区域层级深度", "type": "integer" },
-        { "name": "cleanGrade", "label": "洁净级别分类", "type": "enum", "values": ["A级无菌核心", "B级背景区域", "C级洁净控制", "冷链受控温区"] },
-        { "name": "versionNo", "label": "设备树版本号", "type": "string" },
-        { "name": "managerName", "label": "区域负责主管", "type": "string" },
-        { "name": "validatedDate", "label": "验证生效日期", "type": "string" },
-        { "name": "status", "label": "区域设备状态", "type": "enum", "values": ["active", "preparing", "frozen", "obsolete"] }
-      ]
+        {
+          "name": "nodeCode",
+          "label": "车间设备编码",
+          "type": "string"
+        },
+        {
+          "name": "nodeName",
+          "label": "车间设备名称",
+          "type": "string"
+        },
+        {
+          "name": "parentNodeId",
+          "label": "上级洁净区域",
+          "type": "string"
+        },
+        {
+          "name": "nodePath",
+          "label": "区域层级路径",
+          "type": "string"
+        },
+        {
+          "name": "nodeLevel",
+          "label": "区域层级深度",
+          "type": "integer"
+        },
+        {
+          "name": "cleanGrade",
+          "label": "洁净级别分类",
+          "type": "enum",
+          "values": [
+            "A级无菌核心",
+            "B级背景区域",
+            "C级洁净控制",
+            "冷链受控温区"
+          ]
+        },
+        {
+          "name": "versionNo",
+          "label": "设备树版本号",
+          "type": "string"
+        },
+        {
+          "name": "managerName",
+          "label": "区域负责主管",
+          "type": "string"
+        },
+        {
+          "name": "validatedDate",
+          "label": "验证生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "区域设备状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "preparing",
+            "frozen",
+            "obsolete"
+          ]
+        }
+      ],
+      "shortName": "GMP洁净车间设"
     },
     {
       "id": "material_spec_catalog",
@@ -157,18 +210,87 @@
       "aggregateRoot": true,
       "hasLineItems": false,
       "fields": [
-        { "name": "materialCode", "label": "原辅料标准码", "type": "string" },
-        { "name": "materialName", "label": "原辅料标准名", "type": "string" },
-        { "name": "materialType", "label": "药用物料类别", "type": "enum", "values": ["生物原液", "药用辅料", "直接接触包材", "缓冲盐试剂"] },
-        { "name": "storageCond", "label": "法定储存条件", "type": "enum", "values": ["2至8度冷藏", "零下20度冷冻", "零下80度深冷", "阴凉避光保存"] },
-        { "name": "shelfLifeMonths", "label": "标示效期月数", "type": "integer" },
-        { "name": "sampleQty", "label": "标准取样数量", "type": "number" },
-        { "name": "unitLabel", "label": "物料计量单位", "type": "enum", "values": ["瓶", "克", "升", "套"] },
-        { "name": "specVersion", "label": "质量标准版本", "type": "string" },
-        { "name": "ownerName", "label": "标准维护专员", "type": "string" },
-        { "name": "effectiveDate", "label": "标准生效日期", "type": "string" },
-        { "name": "status", "label": "标准启用状态", "type": "enum", "values": ["active", "probation", "warning", "deprecated"] }
-      ]
+        {
+          "name": "materialCode",
+          "label": "原辅料标准码",
+          "type": "string"
+        },
+        {
+          "name": "materialName",
+          "label": "原辅料标准名",
+          "type": "string"
+        },
+        {
+          "name": "materialType",
+          "label": "药用物料类别",
+          "type": "enum",
+          "values": [
+            "生物原液",
+            "药用辅料",
+            "直接接触包材",
+            "缓冲盐试剂"
+          ]
+        },
+        {
+          "name": "storageCond",
+          "label": "法定储存条件",
+          "type": "enum",
+          "values": [
+            "2至8度冷藏",
+            "零下20度冷冻",
+            "零下80度深冷",
+            "阴凉避光保存"
+          ]
+        },
+        {
+          "name": "shelfLifeMonths",
+          "label": "标示效期月数",
+          "type": "integer"
+        },
+        {
+          "name": "sampleQty",
+          "label": "标准取样数量",
+          "type": "number"
+        },
+        {
+          "name": "unitLabel",
+          "label": "物料计量单位",
+          "type": "enum",
+          "values": [
+            "瓶",
+            "克",
+            "升",
+            "套"
+          ]
+        },
+        {
+          "name": "specVersion",
+          "label": "质量标准版本",
+          "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "标准维护专员",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "标准生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "标准启用状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "probation",
+            "warning",
+            "deprecated"
+          ]
+        }
+      ],
+      "shortName": "药用原辅料标准库"
     },
     {
       "id": "coldchain_sensor_rule",
@@ -179,17 +301,68 @@
       "aggregateRoot": true,
       "hasLineItems": false,
       "fields": [
-        { "name": "ruleCode", "label": "温控规则编码", "type": "string" },
-        { "name": "ruleName", "label": "温控规则名称", "type": "string" },
-        { "name": "sensorZone", "label": "绑定温控区域", "type": "string" },
-        { "name": "minTempC", "label": "下限警戒温度", "type": "number" },
-        { "name": "maxTempC", "label": "上限警戒温度", "type": "number" },
-        { "name": "delayMinutes", "label": "超温报警延时", "type": "integer" },
-        { "name": "alertLevel", "label": "超温响应等级", "type": "enum", "values": ["一级重大超温", "二级重要预警", "三级提示波动"] },
-        { "name": "ownerName", "label": "规则运维专员", "type": "string" },
-        { "name": "effectiveDate", "label": "规则生效日期", "type": "string" },
-        { "name": "status", "label": "规则运行状态", "type": "enum", "values": ["active", "paused", "inactive"] }
-      ]
+        {
+          "name": "ruleCode",
+          "label": "温控规则编码",
+          "type": "string"
+        },
+        {
+          "name": "ruleName",
+          "label": "温控规则名称",
+          "type": "string"
+        },
+        {
+          "name": "sensorZone",
+          "label": "绑定温控区域",
+          "type": "string"
+        },
+        {
+          "name": "minTempC",
+          "label": "下限警戒温度",
+          "type": "number"
+        },
+        {
+          "name": "maxTempC",
+          "label": "上限警戒温度",
+          "type": "number"
+        },
+        {
+          "name": "delayMinutes",
+          "label": "超温报警延时",
+          "type": "integer"
+        },
+        {
+          "name": "alertLevel",
+          "label": "超温响应等级",
+          "type": "enum",
+          "values": [
+            "一级重大超温",
+            "二级重要预警",
+            "三级提示波动"
+          ]
+        },
+        {
+          "name": "ownerName",
+          "label": "规则运维专员",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "规则生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "规则运行状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "paused",
+            "inactive"
+          ]
+        }
+      ],
+      "shortName": "冷链温控监测规则"
     },
     {
       "id": "quality_deviation_ticket",
@@ -212,17 +385,73 @@
         }
       ],
       "fields": [
-        { "name": "ticketNo", "label": "偏差工单编号", "type": "string" },
-        { "name": "deviationTitle", "label": "质量偏差主题", "type": "string" },
-        { "name": "workshopName", "label": "发生洁净区域", "type": "string" },
-        { "name": "batchNo", "label": "关联生产批号", "type": "string" },
-        { "name": "severityLevel", "label": "偏差风险等级", "type": "enum", "values": ["重大偏差", "主要偏差", "次要偏差"] },
-        { "name": "affectedQty", "label": "受影响瓶数", "type": "integer" },
-        { "name": "foundDate", "label": "偏差发现日期", "type": "string" },
-        { "name": "mfgLeadName", "label": "提报车间主管", "type": "string" },
-        { "name": "qcAnalystName", "label": "复测质控专员", "type": "string" },
-        { "name": "qaDirectorName", "label": "裁决受权人", "type": "string" },
-        { "name": "status", "label": "偏差处置状态", "type": "enum", "values": ["draft", "analyzing", "pending_qa_review", "closed", "rejected"] }
+        {
+          "name": "ticketNo",
+          "label": "偏差工单编号",
+          "type": "string"
+        },
+        {
+          "name": "deviationTitle",
+          "label": "质量偏差主题",
+          "type": "string"
+        },
+        {
+          "name": "workshopName",
+          "label": "发生洁净区域",
+          "type": "string"
+        },
+        {
+          "name": "batchNo",
+          "label": "关联生产批号",
+          "type": "string"
+        },
+        {
+          "name": "severityLevel",
+          "label": "偏差风险等级",
+          "type": "enum",
+          "values": [
+            "重大偏差",
+            "主要偏差",
+            "次要偏差"
+          ]
+        },
+        {
+          "name": "affectedQty",
+          "label": "受影响瓶数",
+          "type": "integer"
+        },
+        {
+          "name": "foundDate",
+          "label": "偏差发现日期",
+          "type": "string"
+        },
+        {
+          "name": "mfgLeadName",
+          "label": "提报车间主管",
+          "type": "string"
+        },
+        {
+          "name": "qcAnalystName",
+          "label": "复测质控专员",
+          "type": "string"
+        },
+        {
+          "name": "qaDirectorName",
+          "label": "裁决受权人",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "偏差处置状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "analyzing",
+            "pending_qa_review",
+            "closed",
+            "rejected"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -246,7 +475,8 @@
             "message": "请填写质量偏差主题并上传偏差现场照片与检测图谱"
           }
         }
-      ]
+      ],
+      "shortName": "质量偏差调查"
     },
     {
       "id": "capa_rectification_order",
@@ -269,17 +499,75 @@
         }
       ],
       "fields": [
-        { "name": "capaNo", "label": "整改督办编号", "type": "string" },
-        { "name": "capaTitle", "label": "整改措施主题", "type": "string" },
-        { "name": "deviationTitle", "label": "关联质量偏差", "type": "string" },
-        { "name": "workshopName", "label": "整改责任区域", "type": "string" },
-        { "name": "actionCategory", "label": "整改措施分类", "type": "enum", "values": ["工艺参数纠偏", "设备检漏复核", "水系统消毒", "冷链探头标定", "人员规范培训"] },
-        { "name": "estimatedCostYuan", "label": "整改预算金额", "type": "number" },
-        { "name": "targetDueDate", "label": "计划完成日期", "type": "string" },
-        { "name": "mfgLeadName", "label": "执行车间主管", "type": "string" },
-        { "name": "qcAnalystName", "label": "核验质控人员", "type": "string" },
-        { "name": "qaDirectorName", "label": "批准受权人", "type": "string" },
-        { "name": "status", "label": "整改审批状态", "type": "enum", "values": ["draft", "pending_qc_verify", "pending_qp_signoff", "approved", "rejected"] }
+        {
+          "name": "capaNo",
+          "label": "整改督办编号",
+          "type": "string"
+        },
+        {
+          "name": "capaTitle",
+          "label": "整改措施主题",
+          "type": "string"
+        },
+        {
+          "name": "deviationTitle",
+          "label": "关联质量偏差",
+          "type": "string"
+        },
+        {
+          "name": "workshopName",
+          "label": "整改责任区域",
+          "type": "string"
+        },
+        {
+          "name": "actionCategory",
+          "label": "整改措施分类",
+          "type": "enum",
+          "values": [
+            "工艺参数纠偏",
+            "设备检漏复核",
+            "水系统消毒",
+            "冷链探头标定",
+            "人员规范培训"
+          ]
+        },
+        {
+          "name": "estimatedCostYuan",
+          "label": "整改预算金额",
+          "type": "number"
+        },
+        {
+          "name": "targetDueDate",
+          "label": "计划完成日期",
+          "type": "string"
+        },
+        {
+          "name": "mfgLeadName",
+          "label": "执行车间主管",
+          "type": "string"
+        },
+        {
+          "name": "qcAnalystName",
+          "label": "核验质控人员",
+          "type": "string"
+        },
+        {
+          "name": "qaDirectorName",
+          "label": "批准受权人",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "整改审批状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_qc_verify",
+            "pending_qp_signoff",
+            "approved",
+            "rejected"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -303,7 +591,8 @@
             "message": "整改预算金额必须大于0方可提交质控核验"
           }
         }
-      ]
+      ],
+      "shortName": "CAPA整改督办"
     },
     {
       "id": "batch_release_pack",
@@ -318,28 +607,112 @@
           "id": "release_test_items",
           "name": "放行检验项目明细",
           "fields": [
-            { "name": "itemCode", "label": "检验项目编码", "type": "string" },
-            { "name": "testItemName", "label": "放行检验项目", "type": "string" },
-            { "name": "specLimit", "label": "药典标准限度", "type": "string" },
-            { "name": "actualResult", "label": "实测检验结果", "type": "string" },
-            { "name": "sampleQty", "label": "检测取样量", "type": "number" },
-            { "name": "conclusion", "label": "单项判定结论", "type": "enum", "values": ["符合规定", "超标复测", "待复核"] }
+            {
+              "name": "itemCode",
+              "label": "检验项目编码",
+              "type": "string"
+            },
+            {
+              "name": "testItemName",
+              "label": "放行检验项目",
+              "type": "string"
+            },
+            {
+              "name": "specLimit",
+              "label": "药典标准限度",
+              "type": "string"
+            },
+            {
+              "name": "actualResult",
+              "label": "实测检验结果",
+              "type": "string"
+            },
+            {
+              "name": "sampleQty",
+              "label": "检测取样量",
+              "type": "number"
+            },
+            {
+              "name": "conclusion",
+              "label": "单项判定结论",
+              "type": "enum",
+              "values": [
+                "符合规定",
+                "超标复测",
+                "待复核"
+              ]
+            }
           ]
         }
       ],
       "fields": [
-        { "name": "packNo", "label": "放行评审编号", "type": "string" },
-        { "name": "releaseTitle", "label": "批次放行主题", "type": "string" },
-        { "name": "batchNo", "label": "成品生产批号", "type": "string" },
-        { "name": "workshopName", "label": "生产洁净车间", "type": "string" },
-        { "name": "plannedQty", "label": "计划投产数量", "type": "integer" },
-        { "name": "goodQty", "label": "合格成品数量", "type": "integer" },
-        { "name": "yieldRatePct", "label": "成品收率百分数", "type": "number" },
-        { "name": "mfgLeadName", "label": "提报生产主管", "type": "string" },
-        { "name": "qcAnalystName", "label": "复核质控员", "type": "string" },
-        { "name": "qaDirectorName", "label": "放行受权人", "type": "string" },
-        { "name": "releaseDate", "label": "计划放行日期", "type": "string" },
-        { "name": "status", "label": "批次放行状态", "type": "enum", "values": ["draft", "pending_qc_review", "pending_qp_signoff", "released", "rejected"] }
+        {
+          "name": "packNo",
+          "label": "放行评审编号",
+          "type": "string"
+        },
+        {
+          "name": "releaseTitle",
+          "label": "批次放行主题",
+          "type": "string"
+        },
+        {
+          "name": "batchNo",
+          "label": "成品生产批号",
+          "type": "string"
+        },
+        {
+          "name": "workshopName",
+          "label": "生产洁净车间",
+          "type": "string"
+        },
+        {
+          "name": "plannedQty",
+          "label": "计划投产数量",
+          "type": "integer"
+        },
+        {
+          "name": "goodQty",
+          "label": "合格成品数量",
+          "type": "integer"
+        },
+        {
+          "name": "yieldRatePct",
+          "label": "成品收率百分数",
+          "type": "number"
+        },
+        {
+          "name": "mfgLeadName",
+          "label": "提报生产主管",
+          "type": "string"
+        },
+        {
+          "name": "qcAnalystName",
+          "label": "复核质控员",
+          "type": "string"
+        },
+        {
+          "name": "qaDirectorName",
+          "label": "放行受权人",
+          "type": "string"
+        },
+        {
+          "name": "releaseDate",
+          "label": "计划放行日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "批次放行状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_qc_review",
+            "pending_qp_signoff",
+            "released",
+            "rejected"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -362,7 +735,8 @@
             "message": "计划投产数量必须大于0方可提交放行评审"
           }
         }
-      ]
+      ],
+      "shortName": "成品批次放行评审"
     },
     {
       "id": "coldchain_excursion_log",
@@ -373,17 +747,72 @@
       "aggregateRoot": true,
       "hasLineItems": false,
       "fields": [
-        { "name": "excursionNo", "label": "超温记录编号", "type": "string" },
-        { "name": "excursionTitle", "label": "冷链超温摘要", "type": "string" },
-        { "name": "sensorZone", "label": "异常温控区域", "type": "string" },
-        { "name": "batchNo", "label": "涉事成品批号", "type": "string" },
-        { "name": "peakTempC", "label": "峰值实测温度", "type": "number" },
-        { "name": "durationMinutes", "label": "超温持续分钟", "type": "integer" },
-        { "name": "alertLevel", "label": "超温风险等级", "type": "enum", "values": ["一级重大超温", "二级重要预警", "三级提示波动"] },
-        { "name": "foundDate", "label": "超温发现日期", "type": "string" },
-        { "name": "coldchainOpsName", "label": "登记冷链专员", "type": "string" },
-        { "name": "qaDirectorName", "label": "评估受权人", "type": "string" },
-        { "name": "status", "label": "超温处置状态", "type": "enum", "values": ["draft", "verifying", "resolved", "rejected"] }
+        {
+          "name": "excursionNo",
+          "label": "超温记录编号",
+          "type": "string"
+        },
+        {
+          "name": "excursionTitle",
+          "label": "冷链超温摘要",
+          "type": "string"
+        },
+        {
+          "name": "sensorZone",
+          "label": "异常温控区域",
+          "type": "string"
+        },
+        {
+          "name": "batchNo",
+          "label": "涉事成品批号",
+          "type": "string"
+        },
+        {
+          "name": "peakTempC",
+          "label": "峰值实测温度",
+          "type": "number"
+        },
+        {
+          "name": "durationMinutes",
+          "label": "超温持续分钟",
+          "type": "integer"
+        },
+        {
+          "name": "alertLevel",
+          "label": "超温风险等级",
+          "type": "enum",
+          "values": [
+            "一级重大超温",
+            "二级重要预警",
+            "三级提示波动"
+          ]
+        },
+        {
+          "name": "foundDate",
+          "label": "超温发现日期",
+          "type": "string"
+        },
+        {
+          "name": "coldchainOpsName",
+          "label": "登记冷链专员",
+          "type": "string"
+        },
+        {
+          "name": "qaDirectorName",
+          "label": "评估受权人",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "超温处置状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "verifying",
+            "resolved",
+            "rejected"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -396,7 +825,8 @@
           "peakTempC",
           "durationMinutes"
         ]
-      }
+      },
+      "shortName": "冷链超温异常"
     }
   ],
   "stateMachines": [
@@ -404,69 +834,276 @@
       "entity": "quality_deviation_ticket",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "偏差草稿" },
-        { "id": "analyzing", "category": "active", "label": "根因调查中" },
-        { "id": "pending_qa_review", "category": "active", "label": "待受权人裁决" },
-        { "id": "closed", "category": "terminal", "label": "已闭环关闭" },
-        { "id": "rejected", "category": "terminal", "label": "已驳回作废" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "偏差草稿"
+        },
+        {
+          "id": "analyzing",
+          "category": "active",
+          "label": "根因调查中"
+        },
+        {
+          "id": "pending_qa_review",
+          "category": "active",
+          "label": "待受权人裁决"
+        },
+        {
+          "id": "closed",
+          "category": "terminal",
+          "label": "已闭环关闭"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回作废"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "analyzing", "action": "submit_deviation", "allowedRoles": ["mfg_lead", "qc_analyst"] },
-        { "from": "analyzing", "to": "pending_qa_review", "action": "escalate_deviation", "allowedRoles": ["mfg_lead", "qc_analyst"] },
-        { "from": "pending_qa_review", "to": "closed", "action": "close_deviation", "allowedRoles": ["qa_director"] },
-        { "from": "pending_qa_review", "to": "rejected", "action": "reject_deviation", "allowedRoles": ["qa_director"] },
-        { "from": "analyzing", "to": "rejected", "action": "dismiss_deviation", "allowedRoles": ["qa_director", "mfg_lead"] }
+        {
+          "from": "draft",
+          "to": "analyzing",
+          "action": "submit_deviation",
+          "allowedRoles": [
+            "mfg_lead",
+            "qc_analyst"
+          ]
+        },
+        {
+          "from": "analyzing",
+          "to": "pending_qa_review",
+          "action": "escalate_deviation",
+          "allowedRoles": [
+            "mfg_lead",
+            "qc_analyst"
+          ]
+        },
+        {
+          "from": "pending_qa_review",
+          "to": "closed",
+          "action": "close_deviation",
+          "allowedRoles": [
+            "qa_director"
+          ]
+        },
+        {
+          "from": "pending_qa_review",
+          "to": "rejected",
+          "action": "reject_deviation",
+          "allowedRoles": [
+            "qa_director"
+          ]
+        },
+        {
+          "from": "analyzing",
+          "to": "rejected",
+          "action": "dismiss_deviation",
+          "allowedRoles": [
+            "qa_director",
+            "mfg_lead"
+          ]
+        }
       ]
     },
     {
       "entity": "capa_rectification_order",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "整改草稿" },
-        { "id": "pending_qc_verify", "category": "active", "label": "待质控核验" },
-        { "id": "pending_qp_signoff", "category": "active", "label": "待受权人签批" },
-        { "id": "approved", "category": "terminal", "label": "已验收结案" },
-        { "id": "rejected", "category": "terminal", "label": "已驳回重整" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "整改草稿"
+        },
+        {
+          "id": "pending_qc_verify",
+          "category": "active",
+          "label": "待质控核验"
+        },
+        {
+          "id": "pending_qp_signoff",
+          "category": "active",
+          "label": "待受权人签批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已验收结案"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回重整"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_qc_verify", "action": "submit_capa", "allowedRoles": ["mfg_lead"] },
-        { "from": "pending_qc_verify", "to": "pending_qp_signoff", "action": "pass_qc_verify", "allowedRoles": ["qc_analyst"] },
-        { "from": "pending_qc_verify", "to": "rejected", "action": "reject_qc_verify", "allowedRoles": ["qc_analyst"] },
-        { "from": "pending_qp_signoff", "to": "approved", "action": "approve_capa", "allowedRoles": ["qa_director"] },
-        { "from": "pending_qp_signoff", "to": "rejected", "action": "reject_qp_capa", "allowedRoles": ["qa_director"] }
+        {
+          "from": "draft",
+          "to": "pending_qc_verify",
+          "action": "submit_capa",
+          "allowedRoles": [
+            "mfg_lead"
+          ]
+        },
+        {
+          "from": "pending_qc_verify",
+          "to": "pending_qp_signoff",
+          "action": "pass_qc_verify",
+          "allowedRoles": [
+            "qc_analyst"
+          ]
+        },
+        {
+          "from": "pending_qc_verify",
+          "to": "rejected",
+          "action": "reject_qc_verify",
+          "allowedRoles": [
+            "qc_analyst"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "approved",
+          "action": "approve_capa",
+          "allowedRoles": [
+            "qa_director"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "rejected",
+          "action": "reject_qp_capa",
+          "allowedRoles": [
+            "qa_director"
+          ]
+        }
       ]
     },
     {
       "entity": "batch_release_pack",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "放行草稿" },
-        { "id": "pending_qc_review", "category": "active", "label": "待质控复核" },
-        { "id": "pending_qp_signoff", "category": "active", "label": "待受权人放行" },
-        { "id": "released", "category": "terminal", "label": "已批准放行" },
-        { "id": "rejected", "category": "terminal", "label": "已拒放销毁" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "放行草稿"
+        },
+        {
+          "id": "pending_qc_review",
+          "category": "active",
+          "label": "待质控复核"
+        },
+        {
+          "id": "pending_qp_signoff",
+          "category": "active",
+          "label": "待受权人放行"
+        },
+        {
+          "id": "released",
+          "category": "terminal",
+          "label": "已批准放行"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已拒放销毁"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_qc_review", "action": "submit_release", "allowedRoles": ["mfg_lead"] },
-        { "from": "pending_qc_review", "to": "pending_qp_signoff", "action": "pass_qc_review", "allowedRoles": ["qc_analyst"] },
-        { "from": "pending_qc_review", "to": "rejected", "action": "reject_qc_review", "allowedRoles": ["qc_analyst"] },
-        { "from": "pending_qp_signoff", "to": "released", "action": "release_batch", "allowedRoles": ["qa_director"] },
-        { "from": "pending_qp_signoff", "to": "rejected", "action": "reject_batch", "allowedRoles": ["qa_director"] }
+        {
+          "from": "draft",
+          "to": "pending_qc_review",
+          "action": "submit_release",
+          "allowedRoles": [
+            "mfg_lead"
+          ]
+        },
+        {
+          "from": "pending_qc_review",
+          "to": "pending_qp_signoff",
+          "action": "pass_qc_review",
+          "allowedRoles": [
+            "qc_analyst"
+          ]
+        },
+        {
+          "from": "pending_qc_review",
+          "to": "rejected",
+          "action": "reject_qc_review",
+          "allowedRoles": [
+            "qc_analyst"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "released",
+          "action": "release_batch",
+          "allowedRoles": [
+            "qa_director"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "rejected",
+          "action": "reject_batch",
+          "allowedRoles": [
+            "qa_director"
+          ]
+        }
       ]
     },
     {
       "entity": "coldchain_excursion_log",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "超温草稿" },
-        { "id": "verifying", "category": "active", "label": "稳定评估中" },
-        { "id": "resolved", "category": "terminal", "label": "已解冻放行" },
-        { "id": "rejected", "category": "terminal", "label": "已冻结隔离" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "超温草稿"
+        },
+        {
+          "id": "verifying",
+          "category": "active",
+          "label": "稳定评估中"
+        },
+        {
+          "id": "resolved",
+          "category": "terminal",
+          "label": "已解冻放行"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已冻结隔离"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "verifying", "action": "submit_excursion", "allowedRoles": ["coldchain_ops"] },
-        { "from": "verifying", "to": "resolved", "action": "resolve_excursion", "allowedRoles": ["qa_director", "qc_analyst"] },
-        { "from": "verifying", "to": "rejected", "action": "reject_excursion", "allowedRoles": ["qa_director", "coldchain_ops"] }
+        {
+          "from": "draft",
+          "to": "verifying",
+          "action": "submit_excursion",
+          "allowedRoles": [
+            "coldchain_ops"
+          ]
+        },
+        {
+          "from": "verifying",
+          "to": "resolved",
+          "action": "resolve_excursion",
+          "allowedRoles": [
+            "qa_director",
+            "qc_analyst"
+          ]
+        },
+        {
+          "from": "verifying",
+          "to": "rejected",
+          "action": "reject_excursion",
+          "allowedRoles": [
+            "qa_director",
+            "coldchain_ops"
+          ]
+        }
       ]
     }
   ],
@@ -474,49 +1111,228 @@
     {
       "role": "qa_director",
       "permissions": [
-        { "entity": "gmp_workshop_tree", "actions": ["create", "read", "update"] },
-        { "entity": "material_spec_catalog", "actions": ["read", "update"] },
-        { "entity": "coldchain_sensor_rule", "actions": ["read", "update"] },
-        { "entity": "quality_deviation_ticket", "actions": ["read", "close_deviation", "reject_deviation", "dismiss_deviation"] },
-        { "entity": "capa_rectification_order", "actions": ["read", "approve_capa", "reject_qp_capa"] },
-        { "entity": "batch_release_pack", "actions": ["read", "release_batch", "reject_batch"] },
-        { "entity": "coldchain_excursion_log", "actions": ["read", "resolve_excursion", "reject_excursion"] }
+        {
+          "entity": "gmp_workshop_tree",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "material_spec_catalog",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "coldchain_sensor_rule",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "quality_deviation_ticket",
+          "actions": [
+            "read",
+            "close_deviation",
+            "reject_deviation",
+            "dismiss_deviation"
+          ]
+        },
+        {
+          "entity": "capa_rectification_order",
+          "actions": [
+            "read",
+            "approve_capa",
+            "reject_qp_capa"
+          ]
+        },
+        {
+          "entity": "batch_release_pack",
+          "actions": [
+            "read",
+            "release_batch",
+            "reject_batch"
+          ]
+        },
+        {
+          "entity": "coldchain_excursion_log",
+          "actions": [
+            "read",
+            "resolve_excursion",
+            "reject_excursion"
+          ]
+        }
       ]
     },
     {
       "role": "mfg_lead",
       "permissions": [
-        { "entity": "gmp_workshop_tree", "actions": ["create", "read", "update"] },
-        { "entity": "material_spec_catalog", "actions": ["read"] },
-        { "entity": "coldchain_sensor_rule", "actions": ["read"] },
-        { "entity": "quality_deviation_ticket", "actions": ["create", "read", "update", "submit_deviation", "escalate_deviation", "dismiss_deviation"] },
-        { "entity": "capa_rectification_order", "actions": ["create", "read", "update", "submit_capa"] },
-        { "entity": "batch_release_pack", "actions": ["create", "read", "update", "submit_release"] },
-        { "entity": "coldchain_excursion_log", "actions": ["read"] }
+        {
+          "entity": "gmp_workshop_tree",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "material_spec_catalog",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "coldchain_sensor_rule",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "quality_deviation_ticket",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_deviation",
+            "escalate_deviation",
+            "dismiss_deviation"
+          ]
+        },
+        {
+          "entity": "capa_rectification_order",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_capa"
+          ]
+        },
+        {
+          "entity": "batch_release_pack",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_release"
+          ]
+        },
+        {
+          "entity": "coldchain_excursion_log",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     },
     {
       "role": "qc_analyst",
       "permissions": [
-        { "entity": "gmp_workshop_tree", "actions": ["read"] },
-        { "entity": "material_spec_catalog", "actions": ["create", "read", "update"] },
-        { "entity": "coldchain_sensor_rule", "actions": ["read"] },
-        { "entity": "quality_deviation_ticket", "actions": ["create", "read", "update", "submit_deviation", "escalate_deviation"] },
-        { "entity": "capa_rectification_order", "actions": ["read", "pass_qc_verify", "reject_qc_verify"] },
-        { "entity": "batch_release_pack", "actions": ["read", "pass_qc_review", "reject_qc_review"] },
-        { "entity": "coldchain_excursion_log", "actions": ["read", "resolve_excursion"] }
+        {
+          "entity": "gmp_workshop_tree",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "material_spec_catalog",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "coldchain_sensor_rule",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "quality_deviation_ticket",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_deviation",
+            "escalate_deviation"
+          ]
+        },
+        {
+          "entity": "capa_rectification_order",
+          "actions": [
+            "read",
+            "pass_qc_verify",
+            "reject_qc_verify"
+          ]
+        },
+        {
+          "entity": "batch_release_pack",
+          "actions": [
+            "read",
+            "pass_qc_review",
+            "reject_qc_review"
+          ]
+        },
+        {
+          "entity": "coldchain_excursion_log",
+          "actions": [
+            "read",
+            "resolve_excursion"
+          ]
+        }
       ]
     },
     {
       "role": "coldchain_ops",
       "permissions": [
-        { "entity": "gmp_workshop_tree", "actions": ["read"] },
-        { "entity": "material_spec_catalog", "actions": ["read"] },
-        { "entity": "coldchain_sensor_rule", "actions": ["create", "read", "update"] },
-        { "entity": "quality_deviation_ticket", "actions": ["read"] },
-        { "entity": "capa_rectification_order", "actions": [] },
-        { "entity": "batch_release_pack", "actions": [] },
-        { "entity": "coldchain_excursion_log", "actions": ["create", "read", "update", "submit_excursion", "reject_excursion"] }
+        {
+          "entity": "gmp_workshop_tree",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "material_spec_catalog",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "coldchain_sensor_rule",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "quality_deviation_ticket",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "capa_rectification_order",
+          "actions": []
+        },
+        {
+          "entity": "batch_release_pack",
+          "actions": []
+        },
+        {
+          "entity": "coldchain_excursion_log",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_excursion",
+            "reject_excursion"
+          ]
+        }
       ]
     }
   ],
@@ -524,8 +1340,15 @@
     {
       "id": "WF-GMP-01",
       "name": "质量偏差根因调查与受权人裁决闭环",
-      "actors": ["mfg_lead", "qc_analyst", "qa_director"],
-      "entities": ["gmp_workshop_tree", "quality_deviation_ticket"],
+      "actors": [
+        "mfg_lead",
+        "qc_analyst",
+        "qa_director"
+      ],
+      "entities": [
+        "gmp_workshop_tree",
+        "quality_deviation_ticket"
+      ],
       "sourceState": "analyzing",
       "targetState": "pending_qa_review",
       "transitionAction": "escalate_deviation"
@@ -533,8 +1356,15 @@
     {
       "id": "WF-GMP-02",
       "name": "CAPA整改执行质控核验与受权人批准",
-      "actors": ["mfg_lead", "qc_analyst", "qa_director"],
-      "entities": ["quality_deviation_ticket", "capa_rectification_order"],
+      "actors": [
+        "mfg_lead",
+        "qc_analyst",
+        "qa_director"
+      ],
+      "entities": [
+        "quality_deviation_ticket",
+        "capa_rectification_order"
+      ],
       "sourceState": "pending_qc_verify",
       "targetState": "pending_qp_signoff",
       "transitionAction": "pass_qc_verify"
@@ -542,8 +1372,15 @@
     {
       "id": "WF-GMP-03",
       "name": "成品批次放行质控复核与受权人签发",
-      "actors": ["mfg_lead", "qc_analyst", "qa_director"],
-      "entities": ["material_spec_catalog", "batch_release_pack"],
+      "actors": [
+        "mfg_lead",
+        "qc_analyst",
+        "qa_director"
+      ],
+      "entities": [
+        "material_spec_catalog",
+        "batch_release_pack"
+      ],
       "sourceState": "pending_qp_signoff",
       "targetState": "released",
       "transitionAction": "release_batch"
@@ -551,8 +1388,15 @@
     {
       "id": "WF-GMP-04",
       "name": "冷链超温异常评估解冻与发货冻结",
-      "actors": ["coldchain_ops", "qc_analyst", "qa_director"],
-      "entities": ["coldchain_sensor_rule", "coldchain_excursion_log"],
+      "actors": [
+        "coldchain_ops",
+        "qc_analyst",
+        "qa_director"
+      ],
+      "entities": [
+        "coldchain_sensor_rule",
+        "coldchain_excursion_log"
+      ],
       "sourceState": "verifying",
       "targetState": "resolved",
       "transitionAction": "resolve_excursion"
@@ -567,8 +1411,21 @@
       "primaryEntity": "*",
       "mutationScope": "none",
       "templateCapability": "dashboard-analytics",
-      "roles": ["qa_director", "mfg_lead", "qc_analyst", "coldchain_ops"],
-      "entities": ["gmp_workshop_tree", "material_spec_catalog", "coldchain_sensor_rule", "quality_deviation_ticket", "capa_rectification_order", "batch_release_pack", "coldchain_excursion_log"]
+      "roles": [
+        "qa_director",
+        "mfg_lead",
+        "qc_analyst",
+        "coldchain_ops"
+      ],
+      "entities": [
+        "gmp_workshop_tree",
+        "material_spec_catalog",
+        "coldchain_sensor_rule",
+        "quality_deviation_ticket",
+        "capa_rectification_order",
+        "batch_release_pack",
+        "coldchain_excursion_log"
+      ]
     },
     {
       "moduleId": "approval-center",
@@ -578,8 +1435,17 @@
       "primaryEntity": "*",
       "mutationScope": "approve_only",
       "templateCapability": "agent-approvals",
-      "roles": ["qa_director", "mfg_lead", "qc_analyst"],
-      "entities": ["quality_deviation_ticket", "capa_rectification_order", "batch_release_pack", "coldchain_excursion_log"]
+      "roles": [
+        "qa_director",
+        "mfg_lead",
+        "qc_analyst"
+      ],
+      "entities": [
+        "quality_deviation_ticket",
+        "capa_rectification_order",
+        "batch_release_pack",
+        "coldchain_excursion_log"
+      ]
     },
     {
       "moduleId": "master-gmp-workshop-tree",
@@ -589,8 +1455,15 @@
       "primaryEntity": "gmp_workshop_tree",
       "mutationScope": "manage_document",
       "templateCapability": "tree-table",
-      "roles": ["qa_director", "mfg_lead", "qc_analyst", "coldchain_ops"],
-      "entities": ["gmp_workshop_tree"]
+      "roles": [
+        "qa_director",
+        "mfg_lead",
+        "qc_analyst",
+        "coldchain_ops"
+      ],
+      "entities": [
+        "gmp_workshop_tree"
+      ]
     },
     {
       "moduleId": "master-material-spec-catalog",
@@ -600,8 +1473,15 @@
       "primaryEntity": "material_spec_catalog",
       "mutationScope": "manage_document",
       "templateCapability": "list-card-grid",
-      "roles": ["qa_director", "mfg_lead", "qc_analyst", "coldchain_ops"],
-      "entities": ["material_spec_catalog"]
+      "roles": [
+        "qa_director",
+        "mfg_lead",
+        "qc_analyst",
+        "coldchain_ops"
+      ],
+      "entities": [
+        "material_spec_catalog"
+      ]
     },
     {
       "moduleId": "master-coldchain-sensor-rule",
@@ -611,8 +1491,15 @@
       "primaryEntity": "coldchain_sensor_rule",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["qa_director", "mfg_lead", "qc_analyst", "coldchain_ops"],
-      "entities": ["coldchain_sensor_rule"]
+      "roles": [
+        "qa_director",
+        "mfg_lead",
+        "qc_analyst",
+        "coldchain_ops"
+      ],
+      "entities": [
+        "coldchain_sensor_rule"
+      ]
     },
     {
       "moduleId": "doc-quality-deviation-ticket",
@@ -622,8 +1509,16 @@
       "primaryEntity": "quality_deviation_ticket",
       "mutationScope": "manage_document",
       "templateCapability": "scenario-kanban",
-      "roles": ["qa_director", "mfg_lead", "qc_analyst", "coldchain_ops"],
-      "entities": ["quality_deviation_ticket", "gmp_workshop_tree"]
+      "roles": [
+        "qa_director",
+        "mfg_lead",
+        "qc_analyst",
+        "coldchain_ops"
+      ],
+      "entities": [
+        "quality_deviation_ticket",
+        "gmp_workshop_tree"
+      ]
     },
     {
       "moduleId": "doc-capa-rectification-order",
@@ -633,8 +1528,16 @@
       "primaryEntity": "capa_rectification_order",
       "mutationScope": "manage_document",
       "templateCapability": "advanced-detail",
-      "roles": ["qa_director", "mfg_lead", "qc_analyst"],
-      "entities": ["capa_rectification_order", "quality_deviation_ticket", "gmp_workshop_tree"]
+      "roles": [
+        "qa_director",
+        "mfg_lead",
+        "qc_analyst"
+      ],
+      "entities": [
+        "capa_rectification_order",
+        "quality_deviation_ticket",
+        "gmp_workshop_tree"
+      ]
     },
     {
       "moduleId": "doc-batch-release-pack",
@@ -644,8 +1547,15 @@
       "primaryEntity": "batch_release_pack",
       "mutationScope": "manage_document",
       "templateCapability": "step-wizard",
-      "roles": ["qa_director", "mfg_lead", "qc_analyst"],
-      "entities": ["batch_release_pack", "material_spec_catalog"]
+      "roles": [
+        "qa_director",
+        "mfg_lead",
+        "qc_analyst"
+      ],
+      "entities": [
+        "batch_release_pack",
+        "material_spec_catalog"
+      ]
     },
     {
       "moduleId": "doc-coldchain-excursion-log",
@@ -655,15 +1565,39 @@
       "primaryEntity": "coldchain_excursion_log",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["qa_director", "mfg_lead", "qc_analyst", "coldchain_ops"],
-      "entities": ["coldchain_excursion_log", "coldchain_sensor_rule"]
+      "roles": [
+        "qa_director",
+        "mfg_lead",
+        "qc_analyst",
+        "coldchain_ops"
+      ],
+      "entities": [
+        "coldchain_excursion_log",
+        "coldchain_sensor_rule"
+      ]
     }
   ],
   "mobileBottomTabs": [
-    { "id": "tab-workbench", "label": "工作台", "route": "/" },
-    { "id": "tab-inbox", "label": "待办", "route": "/inbox" },
-    { "id": "tab-notifications", "label": "消息", "route": "/notifications" },
-    { "id": "tab-profile", "label": "我的", "route": "/profile" }
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
   ],
   "mobileBindings": [
     {
@@ -672,8 +1606,18 @@
       "scenario": "workbench",
       "route": "/",
       "templateCapability": "app-launcher",
-      "roles": ["qa_director", "mfg_lead", "qc_analyst", "coldchain_ops"],
-      "entities": ["quality_deviation_ticket", "capa_rectification_order", "batch_release_pack", "coldchain_excursion_log"]
+      "roles": [
+        "qa_director",
+        "mfg_lead",
+        "qc_analyst",
+        "coldchain_ops"
+      ],
+      "entities": [
+        "quality_deviation_ticket",
+        "capa_rectification_order",
+        "batch_release_pack",
+        "coldchain_excursion_log"
+      ]
     },
     {
       "moduleId": "m-inbox",
@@ -681,8 +1625,17 @@
       "scenario": "todo-inbox",
       "route": "/inbox",
       "templateCapability": "todo-task-list",
-      "roles": ["qa_director", "mfg_lead", "qc_analyst"],
-      "entities": ["quality_deviation_ticket", "capa_rectification_order", "batch_release_pack", "coldchain_excursion_log"]
+      "roles": [
+        "qa_director",
+        "mfg_lead",
+        "qc_analyst"
+      ],
+      "entities": [
+        "quality_deviation_ticket",
+        "capa_rectification_order",
+        "batch_release_pack",
+        "coldchain_excursion_log"
+      ]
     },
     {
       "moduleId": "m-notifications",
@@ -690,8 +1643,18 @@
       "scenario": "notifications",
       "route": "/notifications",
       "templateCapability": "notification-center",
-      "roles": ["qa_director", "mfg_lead", "qc_analyst", "coldchain_ops"],
-      "entities": ["quality_deviation_ticket", "capa_rectification_order", "batch_release_pack", "coldchain_excursion_log"]
+      "roles": [
+        "qa_director",
+        "mfg_lead",
+        "qc_analyst",
+        "coldchain_ops"
+      ],
+      "entities": [
+        "quality_deviation_ticket",
+        "capa_rectification_order",
+        "batch_release_pack",
+        "coldchain_excursion_log"
+      ]
     },
     {
       "moduleId": "m-profile",
@@ -699,8 +1662,15 @@
       "scenario": "profile",
       "route": "/profile",
       "templateCapability": "profile-center",
-      "roles": ["qa_director", "mfg_lead", "qc_analyst", "coldchain_ops"],
-      "entities": ["gmp_workshop_tree"]
+      "roles": [
+        "qa_director",
+        "mfg_lead",
+        "qc_analyst",
+        "coldchain_ops"
+      ],
+      "entities": [
+        "gmp_workshop_tree"
+      ]
     },
     {
       "moduleId": "m-deviation-evidence",
@@ -708,8 +1678,14 @@
       "scenario": "upload-deviation-evidence",
       "route": "/quality-deviation-tickets/evidence",
       "templateCapability": "photo-evidence",
-      "roles": ["mfg_lead", "qc_analyst"],
-      "entities": ["quality_deviation_ticket", "gmp_workshop_tree"]
+      "roles": [
+        "mfg_lead",
+        "qc_analyst"
+      ],
+      "entities": [
+        "quality_deviation_ticket",
+        "gmp_workshop_tree"
+      ]
     },
     {
       "moduleId": "m-capa-proof",
@@ -717,8 +1693,14 @@
       "scenario": "upload-capa-verify-files",
       "route": "/capa-rectification-orders/evidence",
       "templateCapability": "photo-evidence",
-      "roles": ["mfg_lead", "qc_analyst"],
-      "entities": ["capa_rectification_order", "quality_deviation_ticket"]
+      "roles": [
+        "mfg_lead",
+        "qc_analyst"
+      ],
+      "entities": [
+        "capa_rectification_order",
+        "quality_deviation_ticket"
+      ]
     },
     {
       "moduleId": "m-batch-release-new",
@@ -726,8 +1708,14 @@
       "scenario": "create-batch-release-pack",
       "route": "/batch-release-packs/new",
       "templateCapability": "line-item-subtable-form",
-      "roles": ["mfg_lead", "qc_analyst"],
-      "entities": ["batch_release_pack", "material_spec_catalog"]
+      "roles": [
+        "mfg_lead",
+        "qc_analyst"
+      ],
+      "entities": [
+        "batch_release_pack",
+        "material_spec_catalog"
+      ]
     },
     {
       "moduleId": "m-sensor-scan",
@@ -735,8 +1723,15 @@
       "scenario": "scan-coldchain-sensor",
       "route": "/coldchain-excursion-logs/scan",
       "templateCapability": "device-scan",
-      "roles": ["coldchain_ops", "qc_analyst", "qa_director"],
-      "entities": ["coldchain_excursion_log", "coldchain_sensor_rule"]
+      "roles": [
+        "coldchain_ops",
+        "qc_analyst",
+        "qa_director"
+      ],
+      "entities": [
+        "coldchain_excursion_log",
+        "coldchain_sensor_rule"
+      ]
     },
     {
       "moduleId": "m-approval-decision",
@@ -744,23 +1739,107 @@
       "scenario": "approve-gmp-document",
       "route": "/approvals/action",
       "templateCapability": "approval-decision",
-      "roles": ["qa_director", "qc_analyst"],
-      "entities": ["quality_deviation_ticket", "capa_rectification_order", "batch_release_pack", "coldchain_excursion_log"]
+      "roles": [
+        "qa_director",
+        "qc_analyst"
+      ],
+      "entities": [
+        "quality_deviation_ticket",
+        "capa_rectification_order",
+        "batch_release_pack",
+        "coldchain_excursion_log"
+      ]
     }
   ],
   "mobileWorkbenchTiles": [
-    { "tileId": "tile-dev-evidence", "label": "偏差取证", "group": "偏差处置", "roles": ["mfg_lead", "qc_analyst"], "dutyType": "create_document", "targetRoute": "/quality-deviation-tickets/evidence", "targetEntity": "quality_deviation_ticket" },
-    { "tileId": "tile-capa-proof", "label": "整改验证", "group": "整改督办", "roles": ["mfg_lead", "qc_analyst"], "dutyType": "create_document", "targetRoute": "/capa-rectification-orders/evidence", "targetEntity": "capa_rectification_order" },
-    { "tileId": "tile-batch-new", "label": "放行填报", "group": "批次放行", "roles": ["mfg_lead", "qc_analyst"], "dutyType": "create_document", "targetRoute": "/batch-release-packs/new", "targetEntity": "batch_release_pack" },
-    { "tileId": "tile-sensor-scan", "label": "探头扫码", "group": "冷链储运", "roles": ["coldchain_ops", "qc_analyst", "qa_director"], "dutyType": "scan_execute", "targetRoute": "/coldchain-excursion-logs/scan", "targetEntity": "coldchain_excursion_log" },
-    { "tileId": "tile-approval-center", "label": "审批放行", "group": "受权签批", "roles": ["qa_director", "qc_analyst"], "dutyType": "approve", "targetRoute": "/approvals/action", "targetEntity": "batch_release_pack" }
+    {
+      "tileId": "tile-dev-evidence",
+      "label": "偏差取证",
+      "group": "偏差处置",
+      "roles": [
+        "mfg_lead",
+        "qc_analyst"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/quality-deviation-tickets/evidence",
+      "targetEntity": "quality_deviation_ticket"
+    },
+    {
+      "tileId": "tile-capa-proof",
+      "label": "整改验证",
+      "group": "整改督办",
+      "roles": [
+        "mfg_lead",
+        "qc_analyst"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/capa-rectification-orders/evidence",
+      "targetEntity": "capa_rectification_order"
+    },
+    {
+      "tileId": "tile-batch-new",
+      "label": "放行填报",
+      "group": "批次放行",
+      "roles": [
+        "mfg_lead",
+        "qc_analyst"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/batch-release-packs/new",
+      "targetEntity": "batch_release_pack"
+    },
+    {
+      "tileId": "tile-sensor-scan",
+      "label": "探头扫码",
+      "group": "冷链储运",
+      "roles": [
+        "coldchain_ops",
+        "qc_analyst",
+        "qa_director"
+      ],
+      "dutyType": "scan_execute",
+      "targetRoute": "/coldchain-excursion-logs/scan",
+      "targetEntity": "coldchain_excursion_log"
+    },
+    {
+      "tileId": "tile-approval-center",
+      "label": "审批放行",
+      "group": "受权签批",
+      "roles": [
+        "qa_director",
+        "qc_analyst"
+      ],
+      "dutyType": "approve",
+      "targetRoute": "/approvals/action",
+      "targetEntity": "batch_release_pack"
+    }
   ],
   "mockRelations": [
-    { "from": "gmp_workshop_tree", "to": "gmp_workshop_tree", "type": "tree" },
-    { "from": "gmp_workshop_tree", "to": "quality_deviation_ticket", "type": "1:N" },
-    { "from": "quality_deviation_ticket", "to": "capa_rectification_order", "type": "1:N" },
-    { "from": "material_spec_catalog", "to": "batch_release_pack", "type": "1:N" },
-    { "from": "coldchain_sensor_rule", "to": "coldchain_excursion_log", "type": "1:N" }
+    {
+      "from": "gmp_workshop_tree",
+      "to": "gmp_workshop_tree",
+      "type": "tree"
+    },
+    {
+      "from": "gmp_workshop_tree",
+      "to": "quality_deviation_ticket",
+      "type": "1:N"
+    },
+    {
+      "from": "quality_deviation_ticket",
+      "to": "capa_rectification_order",
+      "type": "1:N"
+    },
+    {
+      "from": "material_spec_catalog",
+      "to": "batch_release_pack",
+      "type": "1:N"
+    },
+    {
+      "from": "coldchain_sensor_rule",
+      "to": "coldchain_excursion_log",
+      "type": "1:N"
+    }
   ],
   "orchestrations": [
     {
@@ -793,18 +1872,54 @@
       "id": "DS-GMP-01",
       "name": "无菌灌装微粒偏差取证与CAPA整改闭环",
       "steps": [
-        { "stepId": "DS01-S1", "role": "mfg_lead", "surface": "H5", "action": "陈立新针对无菌灌装A级洁净区灌装压塞微粒计数超警戒限上传偏差现场照片与检测图谱", "statePreset": "quality_deviation_ticket.status = analyzing" },
-        { "stepId": "DS01-S2", "role": "qc_analyst", "surface": "PC", "action": "李思雨完成高效过滤器完整性检漏复测并核验CAPA验证报告与培训签到表", "statePreset": "capa_rectification_order.status = pending_qp_signoff" },
-        { "stepId": "DS01-S3", "role": "qa_director", "surface": "PC", "action": "顾明德在审批中心签批CAPA整改督办单并闭环关闭关联质量偏差工单", "statePreset": "capa_rectification_order.status = approved" }
+        {
+          "stepId": "DS01-S1",
+          "role": "mfg_lead",
+          "surface": "H5",
+          "action": "陈立新针对无菌灌装A级洁净区灌装压塞微粒计数超警戒限上传偏差现场照片与检测图谱",
+          "statePreset": "quality_deviation_ticket.status = analyzing"
+        },
+        {
+          "stepId": "DS01-S2",
+          "role": "qc_analyst",
+          "surface": "PC",
+          "action": "李思雨完成高效过滤器完整性检漏复测并核验CAPA验证报告与培训签到表",
+          "statePreset": "capa_rectification_order.status = pending_qp_signoff"
+        },
+        {
+          "stepId": "DS01-S3",
+          "role": "qa_director",
+          "surface": "PC",
+          "action": "顾明德在审批中心签批CAPA整改督办单并闭环关闭关联质量偏差工单",
+          "statePreset": "capa_rectification_order.status = approved"
+        }
       ]
     },
     {
       "id": "DS-GMP-02",
       "name": "冷链超温扫码登记与成品批次受权放行",
       "steps": [
-        { "stepId": "DS02-S1", "role": "coldchain_ops", "surface": "H5", "action": "刘伟健在生物制品2至8度冷藏车扫码巡检并登记冷链干线运输温度短时超温记录", "statePreset": "coldchain_excursion_log.status = verifying" },
-        { "stepId": "DS02-S2", "role": "qc_analyst", "surface": "PC", "action": "张文静复核放行检验项目明细并推进成品批次放行评审单至受权人放行", "statePreset": "batch_release_pack.status = pending_qp_signoff" },
-        { "stepId": "DS02-S3", "role": "qa_director", "surface": "PC", "action": "周静怡完成成品批次最终签发批准放行", "statePreset": "batch_release_pack.status = released" }
+        {
+          "stepId": "DS02-S1",
+          "role": "coldchain_ops",
+          "surface": "H5",
+          "action": "刘伟健在生物制品2至8度冷藏车扫码巡检并登记冷链干线运输温度短时超温记录",
+          "statePreset": "coldchain_excursion_log.status = verifying"
+        },
+        {
+          "stepId": "DS02-S2",
+          "role": "qc_analyst",
+          "surface": "PC",
+          "action": "张文静复核放行检验项目明细并推进成品批次放行评审单至受权人放行",
+          "statePreset": "batch_release_pack.status = pending_qp_signoff"
+        },
+        {
+          "stepId": "DS02-S3",
+          "role": "qa_director",
+          "surface": "PC",
+          "action": "周静怡完成成品批次最终签发批准放行",
+          "statePreset": "batch_release_pack.status = released"
+        }
       ]
     }
   ],
@@ -812,33 +1927,57 @@
     {
       "id": "AC-GMP-01",
       "summary": "冷链储运专员无权访问审批中心与批次放行评审单路由",
-      "roles": ["coldchain_ops"],
+      "roles": [
+        "coldchain_ops"
+      ],
       "expected": "直接访问审批中心与批次放行评审单路由将被RBAC守卫拦截"
     },
     {
       "id": "AC-GMP-02",
       "summary": "质量偏差工单与CAPA整改督办单提交前必须上传至少1份取证附件",
-      "roles": ["mfg_lead", "qc_analyst"],
+      "roles": [
+        "mfg_lead",
+        "qc_analyst"
+      ],
       "expected": "偏差现场照片与检测图谱和CAPA验证报告与培训签到表均为必填附件"
     },
     {
       "id": "AC-GMP-03",
       "summary": "成品批次放行评审单通过分步向导填写放行检验项目明细并经受权人签发",
-      "roles": ["mfg_lead", "qc_analyst", "qa_director"],
+      "roles": [
+        "mfg_lead",
+        "qc_analyst",
+        "qa_director"
+      ],
       "expected": "放行检验项目明细包含编码项目限度实测结果取样量与单项判定结论"
     },
     {
       "id": "AC-GMP-04",
       "summary": "GMP洁净车间设备树支持层级折叠与节点联动筛选",
-      "roles": ["qa_director", "mfg_lead"],
+      "roles": [
+        "qa_director",
+        "mfg_lead"
+      ],
       "expected": "GMP洁净车间设备树使用tree拓扑与上级洁净区域指针"
     }
   ],
   "businessRules": [
-    { "id": "BR-GMP-01", "rule": "本系统为生物医药与无菌制剂GMP生产域，严禁出现无关行业术语或无效占位文案。" },
-    { "id": "BR-GMP-02", "rule": "质量偏差调查工单提交前必须上传偏差现场照片与检测图谱并经根因调查后提请受权人裁决。" },
-    { "id": "BR-GMP-03", "rule": "成品批次放行评审单与审批中心对冷链储运专员隐藏并拦截，最终批准放行仅限质量受权人执行。" },
-    { "id": "BR-GMP-04", "rule": "CAPA整改督办单必须上传CAPA验证报告与培训签到表并经质控核验与受权人签批后方可验收结案。" }
+    {
+      "id": "BR-GMP-01",
+      "rule": "本系统为生物医药与无菌制剂GMP生产域，严禁出现无关行业术语或无效占位文案。"
+    },
+    {
+      "id": "BR-GMP-02",
+      "rule": "质量偏差调查工单提交前必须上传偏差现场照片与检测图谱并经根因调查后提请受权人裁决。"
+    },
+    {
+      "id": "BR-GMP-03",
+      "rule": "成品批次放行评审单与审批中心对冷链储运专员隐藏并拦截，最终批准放行仅限质量受权人执行。"
+    },
+    {
+      "id": "BR-GMP-04",
+      "rule": "CAPA整改督办单必须上传CAPA验证报告与培训签到表并经质控核验与受权人签批后方可验收结案。"
+    }
   ],
   "terminology": {
     "gmp_workshop_tree": "GMP洁净车间设备树",

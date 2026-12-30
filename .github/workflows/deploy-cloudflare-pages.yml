@@ -1,4 +1,4 @@
-name: Deploy Cloudflare Pages (Blind-Test Hub)
+name: Deploy Cloudflare Pages (27-Round Overnight Hub)
 
 on:
   workflow_dispatch:
@@ -22,6 +22,10 @@ on:
     branches:
       - main
     paths:
+      - "overnight-lab/blueprints/**"
+      - "overnight-lab/rounds/**"
+      - "overnight-lab/reviews/**"
+      - "overnight-lab/ledger.json"
       - "overnight-lab/blind-tests/**"
       - "apps/**"
       - "packages/**"
@@ -40,7 +44,7 @@ concurrency:
 
 jobs:
   deploy-hub:
-    name: Build All Blind-Test Instances & Deploy Hub
+    name: Build All 27 Overnight Instances & Deploy Hub
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -66,9 +70,9 @@ jobs:
           fi
 
           shopt -s nullglob
-          BLUEPRINTS=(overnight-lab/blind-tests/*.blueprint.json)
+          BLUEPRINTS=(overnight-lab/blueprints/*.blueprint.json)
           if [ "${#BLUEPRINTS[@]}" -eq 0 ]; then
-            echo "::notice::No blueprints found in overnight-lab/blind-tests/*.blueprint.json; skipping hub deploy."
+            echo "::notice::No blueprints found in overnight-lab/blueprints/*.blueprint.json; skipping hub deploy."
             echo "should_deploy=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -87,7 +91,7 @@ jobs:
           echo "project_name=$PROJECT_NAME" >> "$GITHUB_OUTPUT"
           echo "cf_branch=$CF_BRANCH" >> "$GITHUB_OUTPUT"
           echo "blueprint_count=${#BLUEPRINTS[@]}" >> "$GITHUB_OUTPUT"
-          echo "Found ${#BLUEPRINTS[@]} blueprints to build."
+          echo "Found ${#BLUEPRINTS[@]} overnight blueprints to build."
 
       - name: Setup Node.js 22
         if: steps.guard.outputs.should_deploy == 'true'
@@ -102,9 +106,9 @@ jobs:
 
       - name: Optional scaffold verification gates
         if: steps.guard.outputs.should_deploy == 'true' && inputs.run_gates == true
-        run: npm run verify
+        run: npm run ci:local
 
-      - name: Instantiate, build, and assemble blind-test hub
+      - name: Instantiate, build all 27 instances, and assemble hub + evidence page
         if: steps.guard.outputs.should_deploy == 'true'
         shell: bash
         run: |
@@ -115,245 +119,54 @@ jobs:
           rm -rf "$HUB_DIST" "$WORK_ROOT"
           mkdir -p "$HUB_DIST" "$WORK_ROOT"
 
-          shopt -s nullglob
-          BLUEPRINTS=(overnight-lab/blind-tests/*.blueprint.json)
-          IFS=$'\n' BLUEPRINTS=($(sort <<<"${BLUEPRINTS[*]}"))
-          unset IFS
-
-          MANIFEST_JSON="$WORK_ROOT/manifest.jsonl"
-          : > "$MANIFEST_JSON"
-
-          for BP in "${BLUEPRINTS[@]}"; do
+          build_one() {
+            local BP="$1"
+            local FILE_BASE SLUG INST_DIR
             FILE_BASE="$(basename "$BP")"
             SLUG="${FILE_BASE%.blueprint.json}"
             INST_DIR="$WORK_ROOT/$SLUG"
 
-            echo "::group::Build $SLUG ($BP)"
-            npm run instantiate -- --blueprint "$BP" --out "$INST_DIR"
+            echo "=== [START] $SLUG ($BP) ==="
+            npm run instantiate -- --blueprint "$BP" --out "$INST_DIR" >/dev/null
+            NEXT_PUBLIC_BASE_PATH="/$SLUG" npm --prefix "$INST_DIR/apps/pc-admin" run build >/dev/null
+            VITE_BASE_PATH="/$SLUG/h5/" npm --prefix "$INST_DIR/apps/h5-mobile" run build >/dev/null
 
-            NEXT_PUBLIC_BASE_PATH="/$SLUG" npm --prefix "$INST_DIR/apps/pc-admin" run build
-            VITE_BASE_PATH="/$SLUG/h5/" npm --prefix "$INST_DIR/apps/h5-mobile" run build
-
-            test -d "$INST_DIR/apps/pc-admin/out"
-            test -d "$INST_DIR/apps/h5-mobile/dist"
+            test -f "$INST_DIR/apps/pc-admin/out/index.html"
+            test -f "$INST_DIR/apps/h5-mobile/dist/index.html"
 
             mkdir -p "$HUB_DIST/$SLUG/h5"
             cp -a "$INST_DIR/apps/pc-admin/out/." "$HUB_DIST/$SLUG/"
             cp -a "$INST_DIR/apps/h5-mobile/dist/." "$HUB_DIST/$SLUG/h5/"
-
-            python3 - "$BP" "$SLUG" >> "$MANIFEST_JSON" <<'PYEOF'
-          import json, re, sys
-          bp_path, slug = sys.argv[1], sys.argv[2]
-          with open(bp_path, encoding="utf-8") as f:
-              data = json.load(f)
-          domain = data.get("domain") or {}
-          raw_name = str(data.get("shortName") or data.get("name") or slug).strip()
-          name = re.sub(r"双端演示系统.*$", "", raw_name).strip()
-          industry = str(data.get("industry") or domain.get("industry") or "").strip()
-          if not industry:
-              tokens = [t.strip() for t in re.split(r"[\s·•/\-—]+", raw_name) if t.strip()]
-              industry = re.sub(r"系统$", "", name).strip() if name else "业务演示"
-              if len(industry) > 14 and tokens:
-                  industry = tokens[0][:14]
-          desc = str(domain.get("description") or domain.get("summary") or "").strip()
-          desc = re.sub(r"^.*?双端演示系统[，,、\s]*", "", desc)
-          desc = re.sub(r"等核心业务流程[。.]?$", "", desc)
-          desc = re.sub(r"^面向", "", desc)
-          desc = re.sub(r"^覆盖", "", desc).strip(" ，,。.")
-          if not desc:
-              desc = f"覆盖{name}全流程核心单据、审批流与双端联动。"
-          else:
-              first_sentence = desc.split("。", 1)[0].strip()
-              clauses = [seg.strip() for seg in re.split(r"[，,；;]", first_sentence) if seg.strip()]
-              compact = clauses[0] if clauses else first_sentence
-              if len(compact) < 18 and len(clauses) > 1:
-                  compact = f"{compact}，{clauses[1]}"
-              desc = compact.rstrip("，,、。 ") + "。"
-          print(json.dumps({
-              "slug": slug,
-              "name": name,
-              "industry": industry,
-              "description": desc,
-          }, ensure_ascii=False))
-          PYEOF
-
             rm -rf "$INST_DIR"
-            echo "::endgroup::"
-          done
+            echo "=== [DONE] $SLUG ==="
+          }
+          export -f build_one
+          export HUB_DIST WORK_ROOT
+
+          find overnight-lab/blueprints -maxdepth 1 -name '*.blueprint.json' | sort | xargs -I{} -P 2 bash -c 'build_one "$@"' _ {}
 
           echo "::group::Build scaffold-templates (base PC + H5)"
           NEXT_PUBLIC_BASE_PATH="/scaffold-templates" npm --prefix apps/pc-admin run build
           VITE_BASE_PATH="/scaffold-templates/h5/" npm --prefix apps/h5-mobile run build
-          test -d apps/pc-admin/out
-          test -d apps/h5-mobile/dist
+          test -f apps/pc-admin/out/index.html
+          test -f apps/h5-mobile/dist/index.html
           mkdir -p "$HUB_DIST/scaffold-templates/h5"
           cp -a apps/pc-admin/out/. "$HUB_DIST/scaffold-templates/"
           cp -a apps/h5-mobile/dist/. "$HUB_DIST/scaffold-templates/h5/"
           echo "::endgroup::"
 
-          cat <<'EOF' > "$HUB_DIST/robots.txt"
-          User-agent: *
-          Disallow: /
-          EOF
+          node scripts/build-overnight-hub.mjs "$HUB_DIST"
 
-          cat <<'EOF' > "$HUB_DIST/_headers"
-          /*
-            X-Robots-Tag: noindex, nofollow
-          EOF
-
-          python3 - "$HUB_DIST" "$MANIFEST_JSON" <<'PYEOF'
-          import html, json, pathlib, re, sys
-
-          hub_dist = pathlib.Path(sys.argv[1])
-          manifest_path = pathlib.Path(sys.argv[2])
-          items = [json.loads(line) for line in manifest_path.read_text(encoding="utf-8").splitlines() if line.strip()]
-
-          meta_tag = '<meta name="robots" content="noindex, nofollow">'
-          html_targets = [pathlib.Path("scaffold-templates") / "index.html", pathlib.Path("scaffold-templates") / "h5" / "index.html"]
-          for item in items:
-              slug = item["slug"]
-              html_targets.extend([pathlib.Path(slug) / "index.html", pathlib.Path(slug) / "h5" / "index.html"])
-          for rel in html_targets:
-              p = hub_dist / rel
-              if not p.exists():
-                  continue
-              text = p.read_text(encoding="utf-8")
-              if re.search(r'<meta[^>]+name=["\']robots["\'][^>]+noindex', text, re.I):
-                  continue
-              if re.search(r"<head[^>]*>", text, re.I):
-                  text = re.sub(r"(<head[^>]*>)", lambda m: m.group(1) + meta_tag, text, count=1, flags=re.I)
-              else:
-                  text = meta_tag + "\n" + text
-              p.write_text(text, encoding="utf-8")
-
-          cards = []
-          for item in items:
-              slug = html.escape(item["slug"])
-              name = html.escape(item["name"])
-              industry = html.escape(item["industry"])
-              desc = html.escape(item["description"])
-              badge = f'<span class="tag">{industry}</span>' if industry else ""
-              desc_html = f'<p>{desc}</p>' if desc else ""
-              cards.append(f"""
-                <article class="card">
-                  <div class="card-top">
-                    {badge}
-                  </div>
-                  <h2>{name}</h2>
-                  {desc_html}
-                  <div class="actions">
-                    <a class="btn primary" href="/{slug}/" target="_blank" rel="noopener noreferrer">PC 管理端</a>
-                    <a class="btn" href="/{slug}/h5/" target="_blank" rel="noopener noreferrer">H5 移动端</a>
-                  </div>
-                </article>""")
-
-          page = f"""<!doctype html>
-          <html lang="zh-CN">
-            <head>
-              <meta charset="UTF-8" />
-              <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-              <meta name="robots" content="noindex, nofollow" />
-              <title>Demo Factory · Blind-Test Preview Hub</title>
-              <style>
-                :root {{
-                  color-scheme: light;
-                  --bg: #f5f7fa;
-                  --card: #ffffff;
-                  --border: #e5e7eb;
-                  --text: #111827;
-                  --muted: #4b5563;
-                  --accent: #1677ff;
-                }}
-                * {{ box-sizing: border-box; }}
-                body {{
-                  margin: 0;
-                  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-                  background: var(--bg);
-                  color: var(--text);
-                }}
-                .wrap {{ max-width: 1120px; margin: 0 auto; padding: 36px 20px 56px; }}
-                header {{ margin-bottom: 24px; }}
-                h1 {{ margin: 0 0 6px; font-size: 24px; font-weight: 700; }}
-                .sub {{ margin: 0; color: var(--muted); font-size: 14px; }}
-                .pinned {{ margin-bottom: 20px; }}
-                .pinned-card {{ border-color: #bfdbfe; background: #f8fbff; }}
-                .section-label {{ margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--muted); }}
-                .grid {{
-                  display: grid;
-                  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-                  gap: 16px;
-                }}
-                .card {{
-                  background: var(--card);
-                  border: 1px solid var(--border);
-                  border-radius: 12px;
-                  padding: 16px;
-                  display: flex;
-                  flex-direction: column;
-                  gap: 10px;
-                }}
-                .card-top {{ display: flex; justify-content: space-between; align-items: center; gap: 8px; }}
-                .tag {{
-                  font-size: 11px;
-                  color: var(--accent);
-                  background: #eff6ff;
-                  border: 1px solid #bfdbfe;
-                  padding: 2px 8px;
-                  border-radius: 999px;
-                }}
-                .card h2 {{ margin: 0; font-size: 16px; line-height: 1.4; }}
-                .card p {{ margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; flex: 1; }}
-                .actions {{ display: flex; gap: 8px; margin-top: 4px; }}
-                .btn {{
-                  display: inline-flex;
-                  align-items: center;
-                  justify-content: center;
-                  padding: 6px 12px;
-                  border-radius: 8px;
-                  font-size: 13px;
-                  font-weight: 500;
-                  text-decoration: none;
-                  border: 1px solid var(--border);
-                  color: var(--text);
-                  background: #fff;
-                }}
-                .btn.primary {{
-                  background: var(--accent);
-                  border-color: var(--accent);
-                  color: #fff;
-                }}
-              </style>
-            </head>
-            <body>
-              <main class="wrap">
-                <header>
-                  <h1>Demo Factory · 盲测预览总控台</h1>
-                  <p class="sub">共 {len(items)} 个全新业务实例</p>
-                </header>
-                <section class="pinned" aria-label="脚手架模板库">
-                  <article class="card pinned-card">
-                    <div class="card-top">
-                      <span class="tag">永久保留 · 全量参考</span>
-                    </div>
-                    <h2>脚手架页面模板库（PC + 手机端）</h2>
-                    <p>集中浏览内置标准 PC 页面模板、系统管理页与手机端示例，不随盲测实例轮换下线。</p>
-                    <div class="actions">
-                      <a class="btn primary" href="./scaffold-templates/" target="_blank" rel="noopener noreferrer">打开模板库</a>
-                      <a class="btn" href="./scaffold-templates/h5/" target="_blank" rel="noopener noreferrer">打开手机端示例</a>
-                    </div>
-                  </article>
-                </section>
-                <p class="section-label">本轮盲测业务实例（共 {len(items)} 个）</p>
-                <section class="grid">
-                  {"".join(cards)}
-                </section>
-              </main>
-            </body>
-          </html>
-          """
-          (hub_dist / "index.html").write_text(page, encoding="utf-8")
-          print(f"Generated hub index.html with {len(items)} instances.")
-          PYEOF
+          FILE_COUNT="$(find "$HUB_DIST" -type f | wc -l)"
+          echo "Assembled hub total files: $FILE_COUNT"
+          test -f "$HUB_DIST/index.html"
+          test -f "$HUB_DIST/evidence.html"
+          test -f "$HUB_DIST/robots.txt"
+          test -f "$HUB_DIST/_headers"
+          if [ "$FILE_COUNT" -ge 20000 ]; then
+            echo "::error::Cloudflare Pages file limit exceeded ($FILE_COUNT >= 20000)"
+            exit 1
+          fi
 
           rm -rf "$WORK_ROOT"
 

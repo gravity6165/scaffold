@@ -1,0 +1,1729 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "scenic-park-crowd-ops",
+  "name": "文旅景区票务演艺与客流应急调度平台",
+  "systemType": "OMS/BI预警/OA",
+  "industry": "文旅景区票务演艺与客流应急调度",
+  "complexity": "极复杂",
+  "domain": {
+    "id": "scenic-park-crowd-ops",
+    "key": "scenic-park-crowd-ops",
+    "name": "文旅景区票务演艺与客流应急调度平台",
+    "requiresLedger": false,
+    "description": "面向5A级大型文旅景区门票套餐、实景演艺加场、大型游乐设施日检放行与节假日大客流应急调度场景的极复杂压测平台，覆盖景区片区分级树、门票演艺目录、客流承载与高温预警规则、大客流拥堵应急看板、演艺加场限流审批单、游乐设施日检放行向导与异常退票客诉赔付全闭环管理。",
+    "roles": [
+      {
+        "id": "park_command_director",
+        "label": "景区总指挥",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "ticketing_ops_lead",
+        "label": "票务运营主管",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "safety_patrol_officer",
+        "label": "安全巡逻主管",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "shuttle_dispatch_clerk",
+        "label": "接驳调度专员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "workshops": [
+      "北大门游客集散检票广场",
+      "云端索道上站观景平台",
+      "山水实景演艺大剧场",
+      "星际奇幻大型游乐片区",
+      "古镇水街夜游游船码头",
+      "东门生态接驳车总站"
+    ],
+    "materials": [
+      "景区全通联票含往返索道",
+      "大型实景演出VIP中区席",
+      "亲子家庭两日畅玩套票",
+      "古镇夜游画舫船票联票",
+      "智慧语音导览租赁手环",
+      "节假日快速通道优享卡"
+    ],
+    "sensorZones": [
+      "索道下站排队通道热力点",
+      "演艺剧场A区疏散闸机口",
+      "古镇石桥窄道客流密度点",
+      "户外广场体感高温测温点",
+      "游乐区过山车候车棚点位",
+      "接驳车换乘大厅候车区"
+    ],
+    "deviationEvents": [
+      "云端索道下站瞬时承载率突破90%橙色预警",
+      "山水剧场晚间首场遇雷阵雨需紧急延迟",
+      "古镇石桥窄道客流对冲触发单向通行管控",
+      "星际过山车制动传感器自检告警暂停载客",
+      "北大门团体闸机扫码核验网络波动积压",
+      "东门接驳大巴返程高峰运力缺口需增派"
+    ],
+    "capaActions": [
+      "启动索道分时预约限流并开启备用观光车线",
+      "发布演艺延场公告并开通免手续费一键改签",
+      "增派巡逻队员拉设铁马实施石桥单向分流",
+      "封闭游乐设施入口并联动机电维保现场复检",
+      "切换离线手持核验终端并加开人工检票通道",
+      "调拨应急接驳大巴10台加密5分钟发车频次"
+    ],
+    "testItems": [
+      "过山车安全压杠液压锁紧",
+      "索道钢丝绳张力与防风测",
+      "剧场消防通道畅通与照明",
+      "游船救生器材与定位核验",
+      "闸机应急断电全开联动测",
+      "广播大屏应急指令播报测"
+    ],
+    "qaDirectors": [
+      "邵国栋",
+      "孟志强",
+      "郝建华"
+    ],
+    "mfgLeads": [
+      "尹明远",
+      "黎海涛",
+      "武文博"
+    ],
+    "qcAnalysts": [
+      "汤雨桐",
+      "贺思琪",
+      "龚雅雯"
+    ],
+    "coldchainOps": [
+      "赖晓东",
+      "文志伟",
+      "常国强"
+    ]
+  },
+  "entities": [
+    {
+      "id": "scenic_zone_tree",
+      "name": "景区片区与景点分级树",
+      "shortName": "景区片区",
+      "createButtonLabel": "新增片区",
+      "entityKind": "master",
+      "topology": "tree",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "treeConfig": {
+        "parentField": "parentNodeId",
+        "pathField": "nodePath",
+        "levelField": "nodeLevel"
+      },
+      "fields": [
+        {
+          "name": "nodeCode",
+          "label": "片区景点编码",
+          "type": "string"
+        },
+        {
+          "name": "nodeName",
+          "label": "景区片区名称",
+          "type": "string"
+        },
+        {
+          "name": "parentNodeId",
+          "label": "上级片区节点",
+          "type": "string"
+        },
+        {
+          "name": "nodePath",
+          "label": "片区层级路径",
+          "type": "string"
+        },
+        {
+          "name": "nodeLevel",
+          "label": "片区层级深度",
+          "type": "integer"
+        },
+        {
+          "name": "zoneGrade",
+          "label": "安全管控等级",
+          "type": "enum",
+          "values": [
+            "一级核心密集区",
+            "二级演艺游乐区",
+            "三级交通接驳区",
+            "外围生态缓冲区"
+          ]
+        },
+        {
+          "name": "versionNo",
+          "label": "导览图版本号",
+          "type": "string"
+        },
+        {
+          "name": "managerName",
+          "label": "片区负责主管",
+          "type": "string"
+        },
+        {
+          "name": "validatedDate",
+          "label": "承载核定日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "片区开放状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "preparing",
+            "frozen",
+            "obsolete"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ticket_show_catalog",
+      "name": "门票套餐与演艺目录",
+      "shortName": "门票演艺",
+      "createButtonLabel": "新增票品",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "ticketCode",
+          "label": "票品演艺编码",
+          "type": "string"
+        },
+        {
+          "name": "ticketName",
+          "label": "票品演艺名称",
+          "type": "string"
+        },
+        {
+          "name": "ticketCategory",
+          "label": "票品业务大类",
+          "type": "enum",
+          "values": [
+            "大门票联票",
+            "实景演艺席",
+            "游乐优享卡",
+            "水上夜游票"
+          ]
+        },
+        {
+          "name": "verifyMode",
+          "label": "核验入园方式",
+          "type": "enum",
+          "values": [
+            "身份证刷脸入园",
+            "动态二维码核验",
+            "实名分时预约码",
+            "实体手环核销"
+          ]
+        },
+        {
+          "name": "validDays",
+          "label": "有效使用天数",
+          "type": "integer"
+        },
+        {
+          "name": "retailPriceYuan",
+          "label": "门市挂牌票价",
+          "type": "number"
+        },
+        {
+          "name": "unitLabel",
+          "label": "票品售卖单位",
+          "type": "enum",
+          "values": [
+            "张",
+            "套",
+            "席",
+            "人次"
+          ]
+        },
+        {
+          "name": "specVersion",
+          "label": "票价策略版本",
+          "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "票务维护专员",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "策略生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "票品售卖状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "probation",
+            "warning",
+            "deprecated"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "crowd_threshold_rule",
+      "name": "景点承载与高温预警规则",
+      "shortName": "客流规则",
+      "createButtonLabel": "新增规则",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "ruleCode",
+          "label": "预警规则编码",
+          "type": "string"
+        },
+        {
+          "name": "ruleName",
+          "label": "客流高温规则",
+          "type": "string"
+        },
+        {
+          "name": "sensorZone",
+          "label": "绑定监测点位",
+          "type": "string"
+        },
+        {
+          "name": "minOutdoorTempC",
+          "label": "下限舒适温度",
+          "type": "number"
+        },
+        {
+          "name": "maxOutdoorTempC",
+          "label": "上限高温警戒",
+          "type": "number"
+        },
+        {
+          "name": "crowdLoadPct",
+          "label": "承载率阈值",
+          "type": "number"
+        },
+        {
+          "name": "alertLevel",
+          "label": "应急响应等级",
+          "type": "enum",
+          "values": [
+            "一级红色限流",
+            "二级橙色分流",
+            "三级黄色提示"
+          ]
+        },
+        {
+          "name": "ownerName",
+          "label": "规则运维专员",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "规则生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "规则运行状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "paused",
+            "inactive"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "crowd_incident_board",
+      "name": "大客流拥堵应急看板",
+      "shortName": "应急看板",
+      "createButtonLabel": "新建应急",
+      "entityKind": "document",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "attachments": [
+        {
+          "id": "crowd_scene_photos",
+          "name": "现场客流热力抓拍与分流图",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "incidentNo",
+          "label": "应急事件单号",
+          "type": "string"
+        },
+        {
+          "name": "incidentTitle",
+          "label": "客流应急主题",
+          "type": "string"
+        },
+        {
+          "name": "scenicZoneName",
+          "label": "发生景区片区",
+          "type": "string"
+        },
+        {
+          "name": "gateBatchNo",
+          "label": "关联闸机批次",
+          "type": "string"
+        },
+        {
+          "name": "riskLevel",
+          "label": "拥堵风险等级",
+          "type": "enum",
+          "values": [
+            "一级红色拥堵",
+            "二级橙色积压",
+            "三级黄色缓行"
+          ]
+        },
+        {
+          "name": "strandedVisitors",
+          "label": "滞留游客人数",
+          "type": "integer"
+        },
+        {
+          "name": "foundDate",
+          "label": "事件上报日期",
+          "type": "string"
+        },
+        {
+          "name": "patrolName",
+          "label": "现场巡逻主管",
+          "type": "string"
+        },
+        {
+          "name": "ticketLeadName",
+          "label": "联动票务主管",
+          "type": "string"
+        },
+        {
+          "name": "directorName",
+          "label": "裁决景区指挥",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "应急处置状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "analyzing",
+            "pending_qa_review",
+            "closed",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "analyzing",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "incidentTitle",
+          "scenicZoneName",
+          "gateBatchNo",
+          "riskLevel",
+          "crowd_scene_photos"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-CROWD-TITLE",
+          "when": "incidentTitle == ''",
+          "then": {
+            "blockSubmit": true,
+            "message": "请填写客流应急主题并上传热力抓拍图"
+          }
+        }
+      ]
+    },
+    {
+      "id": "show_schedule_order",
+      "name": "演艺加场与限流审批单",
+      "shortName": "加场审批",
+      "createButtonLabel": "新建加场",
+      "entityKind": "document",
+      "topology": "1:N",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "attachments": [
+        {
+          "id": "show_plan_files",
+          "name": "演艺加场排班与安全预案",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "scheduleNo",
+          "label": "加场申请单号",
+          "type": "string"
+        },
+        {
+          "name": "scheduleTitle",
+          "label": "加场限流主题",
+          "type": "string"
+        },
+        {
+          "name": "incidentTitle",
+          "label": "关联客流说明",
+          "type": "string"
+        },
+        {
+          "name": "scenicZoneName",
+          "label": "演出所属剧场",
+          "type": "string"
+        },
+        {
+          "name": "adjustType",
+          "label": "演艺调控类型",
+          "type": "enum",
+          "values": [
+            "高峰增开加场",
+            "恶劣天气延场",
+            "片区限流熔断",
+            "夜游延时闭园"
+          ]
+        },
+        {
+          "name": "extraCostYuan",
+          "label": "加场调度预算",
+          "type": "number"
+        },
+        {
+          "name": "targetDueDate",
+          "label": "计划执行日期",
+          "type": "string"
+        },
+        {
+          "name": "ticketLeadName",
+          "label": "申报票务主管",
+          "type": "string"
+        },
+        {
+          "name": "patrolName",
+          "label": "复核安全主管",
+          "type": "string"
+        },
+        {
+          "name": "directorName",
+          "label": "批准景区指挥",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "调控审批状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_qc_verify",
+            "pending_qp_signoff",
+            "approved",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "pending_qc_verify",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "scheduleTitle",
+          "scenicZoneName",
+          "adjustType",
+          "extraCostYuan",
+          "show_plan_files"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-SHOW-COST",
+          "when": "extraCostYuan <= 0",
+          "then": {
+            "blockSubmit": true,
+            "message": "加场调度预算必须大于0方可提交安全复核"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ride_safety_release",
+      "name": "大型游乐设施日检放行单",
+      "shortName": "游乐日检",
+      "createButtonLabel": "新建日检",
+      "entityKind": "document",
+      "topology": "batch-aggregation",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "ride_check_items",
+          "name": "游乐设施开园安全日检明细",
+          "fields": [
+            {
+              "name": "itemCode",
+              "label": "日检项编码",
+              "type": "string"
+            },
+            {
+              "name": "testItemName",
+              "label": "游乐日检项目",
+              "type": "string"
+            },
+            {
+              "name": "specLimit",
+              "label": "特检安全标准",
+              "type": "string"
+            },
+            {
+              "name": "actualResult",
+              "label": "空载试车结果",
+              "type": "string"
+            },
+            {
+              "name": "sampleQty",
+              "label": "试运行次/点",
+              "type": "number"
+            },
+            {
+              "name": "conclusion",
+              "label": "单项判定结论",
+              "type": "enum",
+              "values": [
+                "合格载客",
+                "停机复检",
+                "待复核"
+              ]
+            }
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "checkCode",
+          "label": "日检放行编号",
+          "type": "string"
+        },
+        {
+          "name": "releaseTitle",
+          "label": "开园日检主题",
+          "type": "string"
+        },
+        {
+          "name": "batchNo",
+          "label": "开园日检批号",
+          "type": "string"
+        },
+        {
+          "name": "scenicZoneName",
+          "label": "所属游乐片区",
+          "type": "string"
+        },
+        {
+          "name": "plannedQty",
+          "label": "应检设备项数",
+          "type": "integer"
+        },
+        {
+          "name": "goodQty",
+          "label": "合格通过项数",
+          "type": "integer"
+        },
+        {
+          "name": "yieldRatePct",
+          "label": "设备完好率",
+          "type": "number"
+        },
+        {
+          "name": "patrolName",
+          "label": "提报安全主管",
+          "type": "string"
+        },
+        {
+          "name": "ticketLeadName",
+          "label": "核验运营主管",
+          "type": "string"
+        },
+        {
+          "name": "directorName",
+          "label": "批准开园指挥",
+          "type": "string"
+        },
+        {
+          "name": "releaseDate",
+          "label": "计划开园日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "日检放行状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_qc_audit",
+            "pending_qp_release",
+            "released",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "pending_qc_audit",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "releaseTitle",
+          "batchNo",
+          "scenicZoneName",
+          "plannedQty",
+          "goodQty"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-RIDE-QTY",
+          "when": "goodQty > plannedQty",
+          "then": {
+            "blockSubmit": true,
+            "message": "合格通过项数不得大于应检设备项数"
+          }
+        }
+      ]
+    },
+    {
+      "id": "visitor_refund_claim",
+      "name": "异常退票与客诉赔付单",
+      "shortName": "退票赔付",
+      "createButtonLabel": "登记赔付",
+      "entityKind": "document",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "attachments": [
+        {
+          "id": "refund_proof_files",
+          "name": "游客订单凭证与停演证明",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "claimNo",
+          "label": "客诉赔付单号",
+          "type": "string"
+        },
+        {
+          "name": "claimTitle",
+          "label": "退票客诉主题",
+          "type": "string"
+        },
+        {
+          "name": "sensorZone",
+          "label": "事发景点点位",
+          "type": "string"
+        },
+        {
+          "name": "peakTempC",
+          "label": "事发体感温度",
+          "type": "number"
+        },
+        {
+          "name": "refundAmountYuan",
+          "label": "退赔金额元",
+          "type": "number"
+        },
+        {
+          "name": "refundReason",
+          "label": "退票赔付原因",
+          "type": "enum",
+          "values": [
+            "恶劣天气停演",
+            "设施故障停运",
+            "高峰排队超时",
+            "重单误购退费"
+          ]
+        },
+        {
+          "name": "occurredDate",
+          "label": "客诉受理日期",
+          "type": "string"
+        },
+        {
+          "name": "dispatchName",
+          "label": "受理调度专员",
+          "type": "string"
+        },
+        {
+          "name": "ticketLeadName",
+          "label": "复核票务主管",
+          "type": "string"
+        },
+        {
+          "name": "directorName",
+          "label": "核准景区指挥",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "退赔处理状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_assess",
+            "approved",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "pending_assess",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "claimTitle",
+          "sensorZone",
+          "refundAmountYuan",
+          "refund_proof_files"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-REFUND-AMT",
+          "when": "refundAmountYuan <= 0",
+          "then": {
+            "blockSubmit": true,
+            "message": "退赔金额必须大于0方可提交核准"
+          }
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "crowd_incident_board",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "应急草稿"
+        },
+        {
+          "id": "analyzing",
+          "category": "active",
+          "label": "现场分流中"
+        },
+        {
+          "id": "pending_qa_review",
+          "category": "active",
+          "label": "待指挥解除"
+        },
+        {
+          "id": "closed",
+          "category": "terminal",
+          "label": "已解除预警"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已误报撤销"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "analyzing",
+          "action": "submit_incident",
+          "allowedRoles": [
+            "safety_patrol_officer",
+            "shuttle_dispatch_clerk"
+          ]
+        },
+        {
+          "from": "analyzing",
+          "to": "pending_qa_review",
+          "action": "escalate_incident",
+          "allowedRoles": [
+            "safety_patrol_officer"
+          ]
+        },
+        {
+          "from": "pending_qa_review",
+          "to": "closed",
+          "action": "close_incident",
+          "allowedRoles": [
+            "park_command_director"
+          ]
+        },
+        {
+          "from": "pending_qa_review",
+          "to": "rejected",
+          "action": "reject_incident",
+          "allowedRoles": [
+            "park_command_director"
+          ]
+        },
+        {
+          "from": "analyzing",
+          "to": "rejected",
+          "action": "dismiss_incident",
+          "allowedRoles": [
+            "park_command_director",
+            "safety_patrol_officer"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "show_schedule_order",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "调控草稿"
+        },
+        {
+          "id": "pending_qc_verify",
+          "category": "active",
+          "label": "待安全复核"
+        },
+        {
+          "id": "pending_qp_signoff",
+          "category": "active",
+          "label": "待指挥签发"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已生效执行"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回调控"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_qc_verify",
+          "action": "submit_schedule",
+          "allowedRoles": [
+            "ticketing_ops_lead",
+            "safety_patrol_officer"
+          ]
+        },
+        {
+          "from": "pending_qc_verify",
+          "to": "pending_qp_signoff",
+          "action": "verify_schedule",
+          "allowedRoles": [
+            "safety_patrol_officer"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "approved",
+          "action": "approve_schedule",
+          "allowedRoles": [
+            "park_command_director"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "rejected",
+          "action": "reject_schedule",
+          "allowedRoles": [
+            "park_command_director"
+          ]
+        },
+        {
+          "from": "pending_qc_verify",
+          "to": "rejected",
+          "action": "return_schedule",
+          "allowedRoles": [
+            "safety_patrol_officer",
+            "park_command_director"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "ride_safety_release",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "日检草稿"
+        },
+        {
+          "id": "pending_qc_audit",
+          "category": "active",
+          "label": "待运营复核"
+        },
+        {
+          "id": "pending_qp_release",
+          "category": "active",
+          "label": "待指挥开园"
+        },
+        {
+          "id": "released",
+          "category": "terminal",
+          "label": "已放行载客"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已停机整改"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_qc_audit",
+          "action": "submit_ride",
+          "allowedRoles": [
+            "safety_patrol_officer",
+            "ticketing_ops_lead"
+          ]
+        },
+        {
+          "from": "pending_qc_audit",
+          "to": "pending_qp_release",
+          "action": "audit_ride",
+          "allowedRoles": [
+            "ticketing_ops_lead"
+          ]
+        },
+        {
+          "from": "pending_qp_release",
+          "to": "released",
+          "action": "release_ride",
+          "allowedRoles": [
+            "park_command_director"
+          ]
+        },
+        {
+          "from": "pending_qp_release",
+          "to": "rejected",
+          "action": "reject_ride",
+          "allowedRoles": [
+            "park_command_director"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "visitor_refund_claim",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "退赔草稿"
+        },
+        {
+          "id": "pending_assess",
+          "category": "active",
+          "label": "待票务核定"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已核准退赔"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回申诉"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_assess",
+          "action": "submit_refund",
+          "allowedRoles": [
+            "shuttle_dispatch_clerk",
+            "ticketing_ops_lead"
+          ]
+        },
+        {
+          "from": "pending_assess",
+          "to": "approved",
+          "action": "approve_refund",
+          "allowedRoles": [
+            "park_command_director"
+          ]
+        },
+        {
+          "from": "pending_assess",
+          "to": "rejected",
+          "action": "reject_refund",
+          "allowedRoles": [
+            "park_command_director",
+            "ticketing_ops_lead"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": [
+    {
+      "role": "park_command_director",
+      "entities": [
+        "*"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "edit",
+        "delete",
+        "approve",
+        "export"
+      ]
+    },
+    {
+      "role": "ticketing_ops_lead",
+      "entities": [
+        "scenic_zone_tree",
+        "ticket_show_catalog",
+        "crowd_threshold_rule",
+        "crowd_incident_board",
+        "show_schedule_order",
+        "ride_safety_release",
+        "visitor_refund_claim"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "edit",
+        "approve"
+      ]
+    },
+    {
+      "role": "safety_patrol_officer",
+      "entities": [
+        "scenic_zone_tree",
+        "ticket_show_catalog",
+        "crowd_incident_board",
+        "show_schedule_order",
+        "ride_safety_release"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "edit",
+        "approve"
+      ]
+    },
+    {
+      "role": "shuttle_dispatch_clerk",
+      "entities": [
+        "scenic_zone_tree",
+        "ticket_show_catalog",
+        "crowd_threshold_rule",
+        "visitor_refund_claim"
+      ],
+      "actions": [
+        "view",
+        "create"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "wf-crowd-incident",
+      "name": "大客流拥堵应急分流流程",
+      "entity": "crowd_incident_board",
+      "steps": [
+        "draft",
+        "analyzing",
+        "pending_qa_review",
+        "closed"
+      ]
+    },
+    {
+      "id": "wf-show-schedule",
+      "name": "演艺加场与限流审批流程",
+      "entity": "show_schedule_order",
+      "steps": [
+        "draft",
+        "pending_qc_verify",
+        "pending_qp_signoff",
+        "approved"
+      ]
+    },
+    {
+      "id": "wf-ride-safety",
+      "name": "大型游乐设施日检放行流程",
+      "entity": "ride_safety_release",
+      "steps": [
+        "draft",
+        "pending_qc_audit",
+        "pending_qp_release",
+        "released"
+      ]
+    },
+    {
+      "id": "wf-visitor-refund",
+      "name": "异常退票与客诉赔付流程",
+      "entity": "visitor_refund_claim",
+      "steps": [
+        "draft",
+        "pending_assess",
+        "approved"
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "景区调度总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "park_command_director",
+        "ticketing_ops_lead",
+        "safety_patrol_officer",
+        "shuttle_dispatch_clerk"
+      ],
+      "entities": [
+        "scenic_zone_tree",
+        "ticket_show_catalog",
+        "crowd_threshold_rule",
+        "crowd_incident_board",
+        "show_schedule_order",
+        "ride_safety_release",
+        "visitor_refund_claim"
+      ]
+    },
+    {
+      "moduleId": "approval-center",
+      "moduleName": "审批中心",
+      "route": "/approvals",
+      "floorplan": "worklist",
+      "primaryEntity": "*",
+      "mutationScope": "approve_only",
+      "templateCapability": "agent-approvals",
+      "roles": [
+        "park_command_director",
+        "ticketing_ops_lead",
+        "safety_patrol_officer"
+      ],
+      "entities": [
+        "crowd_incident_board",
+        "show_schedule_order",
+        "ride_safety_release",
+        "visitor_refund_claim"
+      ]
+    },
+    {
+      "moduleId": "master-scenic-zone-tree",
+      "moduleName": "景区片区树",
+      "route": "/master/scenic-zone-trees",
+      "floorplan": "list_report",
+      "primaryEntity": "scenic_zone_tree",
+      "mutationScope": "manage_document",
+      "templateCapability": "tree-table",
+      "roles": [
+        "park_command_director",
+        "ticketing_ops_lead",
+        "safety_patrol_officer",
+        "shuttle_dispatch_clerk"
+      ],
+      "entities": [
+        "scenic_zone_tree"
+      ]
+    },
+    {
+      "moduleId": "master-ticket-show-catalog",
+      "moduleName": "门票演艺目录",
+      "route": "/master/ticket-show-catalogs",
+      "floorplan": "list_report",
+      "primaryEntity": "ticket_show_catalog",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-card-grid",
+      "roles": [
+        "park_command_director",
+        "ticketing_ops_lead",
+        "safety_patrol_officer",
+        "shuttle_dispatch_clerk"
+      ],
+      "entities": [
+        "ticket_show_catalog"
+      ]
+    },
+    {
+      "moduleId": "master-crowd-threshold-rule",
+      "moduleName": "客流高温规则",
+      "route": "/master/crowd-threshold-rules",
+      "floorplan": "list_report",
+      "primaryEntity": "crowd_threshold_rule",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-crud",
+      "roles": [
+        "park_command_director",
+        "ticketing_ops_lead",
+        "safety_patrol_officer",
+        "shuttle_dispatch_clerk"
+      ],
+      "entities": [
+        "crowd_threshold_rule"
+      ]
+    },
+    {
+      "moduleId": "doc-crowd-incident-board",
+      "moduleName": "大客流应急板",
+      "route": "/crowd-incident-boards",
+      "floorplan": "list_report",
+      "primaryEntity": "crowd_incident_board",
+      "mutationScope": "manage_document",
+      "templateCapability": "scenario-kanban",
+      "roles": [
+        "park_command_director",
+        "ticketing_ops_lead",
+        "safety_patrol_officer"
+      ],
+      "entities": [
+        "crowd_incident_board",
+        "scenic_zone_tree"
+      ]
+    },
+    {
+      "moduleId": "doc-show-schedule-order",
+      "moduleName": "演艺加场审批",
+      "route": "/show-schedule-orders",
+      "floorplan": "list_report",
+      "primaryEntity": "show_schedule_order",
+      "mutationScope": "manage_document",
+      "templateCapability": "advanced-detail",
+      "roles": [
+        "park_command_director",
+        "ticketing_ops_lead",
+        "safety_patrol_officer"
+      ],
+      "entities": [
+        "show_schedule_order",
+        "crowd_incident_board",
+        "scenic_zone_tree"
+      ]
+    },
+    {
+      "moduleId": "doc-ride-safety-release",
+      "moduleName": "游乐设施日检",
+      "route": "/ride-safety-releases",
+      "floorplan": "list_report",
+      "primaryEntity": "ride_safety_release",
+      "mutationScope": "manage_document",
+      "templateCapability": "step-wizard",
+      "roles": [
+        "park_command_director",
+        "ticketing_ops_lead",
+        "safety_patrol_officer"
+      ],
+      "entities": [
+        "ride_safety_release",
+        "ticket_show_catalog"
+      ]
+    },
+    {
+      "moduleId": "doc-visitor-refund-claim",
+      "moduleName": "异常退票赔付",
+      "route": "/visitor-refund-claims",
+      "floorplan": "list_report",
+      "primaryEntity": "visitor_refund_claim",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-crud",
+      "roles": [
+        "park_command_director",
+        "ticketing_ops_lead",
+        "shuttle_dispatch_clerk"
+      ],
+      "entities": [
+        "visitor_refund_claim",
+        "crowd_threshold_rule"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "景区工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "park_command_director",
+        "ticketing_ops_lead",
+        "safety_patrol_officer",
+        "shuttle_dispatch_clerk"
+      ],
+      "entities": [
+        "crowd_incident_board",
+        "show_schedule_order",
+        "ride_safety_release",
+        "visitor_refund_claim"
+      ]
+    },
+    {
+      "moduleId": "m-inbox",
+      "moduleName": "调度待办",
+      "scenario": "todo-inbox",
+      "route": "/inbox",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "park_command_director",
+        "ticketing_ops_lead",
+        "safety_patrol_officer"
+      ],
+      "entities": [
+        "crowd_incident_board",
+        "show_schedule_order",
+        "ride_safety_release",
+        "visitor_refund_claim"
+      ]
+    },
+    {
+      "moduleId": "m-notifications",
+      "moduleName": "客流消息",
+      "scenario": "notifications",
+      "route": "/notifications",
+      "templateCapability": "notification-center",
+      "roles": [
+        "park_command_director",
+        "ticketing_ops_lead",
+        "safety_patrol_officer",
+        "shuttle_dispatch_clerk"
+      ],
+      "entities": [
+        "crowd_incident_board",
+        "show_schedule_order",
+        "ride_safety_release",
+        "visitor_refund_claim"
+      ]
+    },
+    {
+      "moduleId": "m-profile",
+      "moduleName": "个人中心",
+      "scenario": "profile",
+      "route": "/profile",
+      "templateCapability": "profile-center",
+      "roles": [
+        "park_command_director",
+        "ticketing_ops_lead",
+        "safety_patrol_officer",
+        "shuttle_dispatch_clerk"
+      ],
+      "entities": [
+        "scenic_zone_tree"
+      ]
+    },
+    {
+      "moduleId": "m-crowd-evidence",
+      "moduleName": "客流拥堵拍照上报",
+      "scenario": "upload-crowd-evidence",
+      "route": "/crowd-incident-boards/evidence",
+      "templateCapability": "photo-evidence",
+      "roles": [
+        "safety_patrol_officer",
+        "ticketing_ops_lead"
+      ],
+      "entities": [
+        "crowd_incident_board",
+        "scenic_zone_tree"
+      ]
+    },
+    {
+      "moduleId": "m-show-proof",
+      "moduleName": "加场排班预案上传",
+      "scenario": "upload-show-plan",
+      "route": "/show-schedule-orders/evidence",
+      "templateCapability": "photo-evidence",
+      "roles": [
+        "ticketing_ops_lead",
+        "safety_patrol_officer"
+      ],
+      "entities": [
+        "show_schedule_order",
+        "crowd_incident_board"
+      ]
+    },
+    {
+      "moduleId": "m-ride-new",
+      "moduleName": "游乐设施日检填报",
+      "scenario": "create-ride-check",
+      "route": "/ride-safety-releases/new",
+      "templateCapability": "line-item-subtable-form",
+      "roles": [
+        "safety_patrol_officer",
+        "ticketing_ops_lead"
+      ],
+      "entities": [
+        "ride_safety_release",
+        "ticket_show_catalog"
+      ]
+    },
+    {
+      "moduleId": "m-refund-scan",
+      "moduleName": "异常门票扫码核验",
+      "scenario": "scan-ticket-refund",
+      "route": "/visitor-refund-claims/scan",
+      "templateCapability": "device-scan",
+      "roles": [
+        "shuttle_dispatch_clerk",
+        "ticketing_ops_lead",
+        "park_command_director"
+      ],
+      "entities": [
+        "visitor_refund_claim",
+        "crowd_threshold_rule"
+      ]
+    },
+    {
+      "moduleId": "m-approval-decision",
+      "moduleName": "景区调度指令签批",
+      "scenario": "approve-scenic-doc",
+      "route": "/approvals/action",
+      "templateCapability": "approval-decision",
+      "roles": [
+        "park_command_director",
+        "ticketing_ops_lead"
+      ],
+      "entities": [
+        "crowd_incident_board",
+        "show_schedule_order",
+        "ride_safety_release",
+        "visitor_refund_claim"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-crowd-photo",
+      "label": "拥堵上报",
+      "group": "客流应急",
+      "roles": [
+        "safety_patrol_officer",
+        "ticketing_ops_lead"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/crowd-incident-boards/evidence",
+      "targetEntity": "crowd_incident_board"
+    },
+    {
+      "tileId": "tile-show-plan",
+      "label": "演艺加场",
+      "group": "演艺调控",
+      "roles": [
+        "ticketing_ops_lead",
+        "safety_patrol_officer"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/show-schedule-orders/evidence",
+      "targetEntity": "show_schedule_order"
+    },
+    {
+      "tileId": "tile-ride-check",
+      "label": "游乐日检",
+      "group": "设施安全",
+      "roles": [
+        "safety_patrol_officer",
+        "ticketing_ops_lead"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/ride-safety-releases/new",
+      "targetEntity": "ride_safety_release"
+    },
+    {
+      "tileId": "tile-ticket-scan",
+      "label": "退票扫码",
+      "group": "票务客服",
+      "roles": [
+        "shuttle_dispatch_clerk",
+        "ticketing_ops_lead",
+        "park_command_director"
+      ],
+      "dutyType": "scan_execute",
+      "targetRoute": "/visitor-refund-claims/scan",
+      "targetEntity": "visitor_refund_claim"
+    },
+    {
+      "tileId": "tile-approval-center",
+      "label": "指令签批",
+      "group": "指挥中心",
+      "roles": [
+        "park_command_director",
+        "ticketing_ops_lead"
+      ],
+      "dutyType": "approve",
+      "targetRoute": "/approvals/action",
+      "targetEntity": "ride_safety_release"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "crowd_incident_board",
+      "to": "scenic_zone_tree",
+      "type": "many_to_one"
+    },
+    {
+      "from": "show_schedule_order",
+      "to": "crowd_incident_board",
+      "type": "many_to_one"
+    },
+    {
+      "from": "ride_safety_release",
+      "to": "ticket_show_catalog",
+      "type": "many_to_one"
+    },
+    {
+      "from": "visitor_refund_claim",
+      "to": "crowd_threshold_rule",
+      "type": "many_to_one"
+    }
+  ],
+  "orchestrations": [
+    {
+      "id": "orch-crowd-to-show",
+      "trigger": "crowd_incident_board.analyzing",
+      "action": "trigger_show_adjust",
+      "description": "大客流橙色拥堵触发后联动发起演艺加场或限流调控单",
+      "sourceEntity": "crowd_incident_board",
+      "targetEntity": "scenic_zone_tree",
+      "mode": "sync_status"
+    },
+    {
+      "id": "orch-refund-to-finance",
+      "trigger": "visitor_refund_claim.approved",
+      "action": "sync_refund_channel",
+      "description": "异常退票赔付核准后自动推送原支付通道原路退回",
+      "sourceEntity": "visitor_refund_claim",
+      "targetEntity": "scenic_zone_tree",
+      "mode": "sync_status"
+    }
+  ],
+  "demoScripts": [
+    {
+      "id": "demo-1",
+      "title": "索道大客流预警到景区总指挥解除闭环",
+      "steps": [
+        "巡逻主管抓拍索道排队热力上报",
+        "票务主管联动启动限流加场预案",
+        "景区总指挥在审批中心一键解除预警"
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "acc-1",
+      "title": "接驳调度专员RBAC权限隔离",
+      "expected": "shuttle_dispatch_clerk 不可访问 /approvals 与演艺加场审批模块"
+    },
+    {
+      "id": "acc-2",
+      "title": "文旅行业标题与温控退赔单位验收",
+      "expected": "0通用办公套话回退，温度带 ℃、退赔金额带 元"
+    }
+  ],
+  "businessRules": [
+    {
+      "id": "BR-01",
+      "description": "大型游乐设施日检合格通过项数不得大于应检设备项数"
+    },
+    {
+      "id": "BR-02",
+      "description": "演艺加场调度预算与异常退票赔付金额必须大于0"
+    }
+  ],
+  "terminology": {
+    "瞬时承载率": "片区当前在园游客人数与核定最大瞬时承载量的比值",
+    "空载试车": "大型游乐设施每日正式载客前的法定空载安全测试"
+  },
+  "forbiddenTerms": [
+    "产后",
+    "月子",
+    "药膳",
+    "航线工程师",
+    "孔探",
+    "药典",
+    "100双/盒",
+    "M8×30mm"
+  ]
+}

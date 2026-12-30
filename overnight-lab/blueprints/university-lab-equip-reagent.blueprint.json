@@ -1,0 +1,1731 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "university-lab-equip-reagent",
+  "name": "高校大型科研仪器共享与危化试剂管理平台",
+  "systemType": "EAM/WMS/OA",
+  "industry": "高校大型科研仪器共享与危化试剂管控",
+  "complexity": "极复杂",
+  "domain": {
+    "id": "university-lab-equip-reagent",
+    "key": "university-lab-equip-reagent",
+    "name": "高校大型科研仪器共享与危化试剂管理平台",
+    "requiresLedger": false,
+    "description": "面向研究型高校大型分析测试中心仪器共享机时结算、年度计量校准、易制毒易制爆危化试剂双人双锁领用与实验室安全隐患整改场景的极复杂压测平台，覆盖高校实验楼分级树、大型仪器与管制试剂目录、超低温液氮与试剂库温控规则、实验室安全隐患看板、管制危化试剂申领单、仪器校准放行向导与机时计费申诉全闭环管理。",
+    "roles": [
+      {
+        "id": "lab_center_director",
+        "label": "实验中心主任",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "pi_faculty_lead",
+        "label": "课题组PI导师",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "equip_engineer",
+        "label": "仪器主管工程师",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "reagent_keeper",
+        "label": "危化试剂管理员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "workshops": [
+      "理科综合实验楼A座电镜室",
+      "化学与分子工程学院合成室",
+      "生命科学中心超低温样本库",
+      "材料表征X射线衍射测试间",
+      "微纳加工百级洁净光刻间",
+      "全校易制毒试剂双锁总库"
+    ],
+    "materials": [
+      "球差校正透射电子显微镜",
+      "600兆超导核磁共振波谱仪",
+      "高分辨液质联用色谱质谱仪",
+      "分析纯无水乙醚管制试剂",
+      "色谱级乙腈有机溶剂耗材",
+      "高纯液氮杜瓦瓶补充气源"
+    ],
+    "sensorZones": [
+      "超导核磁液氦液位温控点",
+      "生物样本零下80度冰箱组",
+      "危化品防爆试剂柜排风口",
+      "电镜室恒温恒湿防震台面",
+      "气瓶间可燃有毒气体探头",
+      "废液暂存间挥发气体监测点"
+    ],
+    "deviationEvents": [
+      "600兆核磁超导磁体液氮液位跌破警戒线",
+      "化学楼B302防爆柜通风橱面风速不足告警",
+      "易制毒试剂领用双人指纹核验记录缺漏",
+      "透射电镜冷却循环水机温升异常触发保护",
+      "生命科学超低温冰箱夜间断电备电切换预警",
+      "有机废液桶超量暂存未按期预约清运拦截"
+    ],
+    "capaActions": [
+      "立即安排液氮槽车补液并复测超导磁体温度",
+      "停用故障通风橱并检修屋顶防爆排风变频器",
+      "冻结试剂柜门禁并由课题组PI补签双锁台账",
+      "切换备用冷水机组并清洗循环水滤芯复测",
+      "启动应急发电机供电并将高值样本转入备柜",
+      "派发校内危废专车清运并更新电子联单台账"
+    ],
+    "testItems": [
+      "电镜分辨率标样校准",
+      "核磁磁场均匀度匀场测",
+      "质谱质量轴精度标定",
+      "通风橱面风速与压差测",
+      "双锁试剂柜门禁联动测",
+      "防静电接地与漏电保护测"
+    ],
+    "qaDirectors": [
+      "钟建国",
+      "任志强",
+      "钱明远"
+    ],
+    "mfgLeads": [
+      "蔡海涛",
+      "田文博",
+      "方立新"
+    ],
+    "qcAnalysts": [
+      "熊雨桐",
+      "陆思琪",
+      "白雅雯"
+    ],
+    "coldchainOps": [
+      "郝晓东",
+      "孔志伟",
+      "严国强"
+    ]
+  },
+  "entities": [
+    {
+      "id": "campus_lab_zone_tree",
+      "name": "高校实验楼与课题组分级树",
+      "shortName": "实验楼宇",
+      "createButtonLabel": "新增房间",
+      "entityKind": "master",
+      "topology": "tree",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "treeConfig": {
+        "parentField": "parentNodeId",
+        "pathField": "nodePath",
+        "levelField": "nodeLevel"
+      },
+      "fields": [
+        {
+          "name": "nodeCode",
+          "label": "实验房间编码",
+          "type": "string"
+        },
+        {
+          "name": "nodeName",
+          "label": "实验室名称",
+          "type": "string"
+        },
+        {
+          "name": "parentNodeId",
+          "label": "上级学院楼宇",
+          "type": "string"
+        },
+        {
+          "name": "nodePath",
+          "label": "楼宇房间路径",
+          "type": "string"
+        },
+        {
+          "name": "nodeLevel",
+          "label": "空间层级深度",
+          "type": "integer"
+        },
+        {
+          "name": "safetyClass",
+          "label": "安全风险分级",
+          "type": "enum",
+          "values": [
+            "一级高危化学室",
+            "二级生物安全室",
+            "三级大型仪器间",
+            "四级常规教学室"
+          ]
+        },
+        {
+          "name": "versionNo",
+          "label": "安全平面版本",
+          "type": "string"
+        },
+        {
+          "name": "managerName",
+          "label": "房间安全责任人",
+          "type": "string"
+        },
+        {
+          "name": "validatedDate",
+          "label": "安检核验日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "房间开放状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "preparing",
+            "frozen",
+            "obsolete"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "instrument_reagent_catalog",
+      "name": "大型仪器与管制试剂目录",
+      "shortName": "仪器试剂",
+      "createButtonLabel": "新增资产",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "assetCode",
+          "label": "仪器试剂编码",
+          "type": "string"
+        },
+        {
+          "name": "assetName",
+          "label": "仪器试剂名称",
+          "type": "string"
+        },
+        {
+          "name": "assetCategory",
+          "label": "科研资源大类",
+          "type": "enum",
+          "values": [
+            "大型表征仪器",
+            "易制毒管制剂",
+            "易制爆危化品",
+            "高纯特种气源"
+          ]
+        },
+        {
+          "name": "controlMode",
+          "label": "准入管控方式",
+          "type": "enum",
+          "values": [
+            "考核授权上机",
+            "双人双锁领用",
+            "专员代测服务",
+            "常规预约使用"
+          ]
+        },
+        {
+          "name": "calibMonths",
+          "label": "计量周期月数",
+          "type": "integer"
+        },
+        {
+          "name": "hourlyRateYuan",
+          "label": "校内共享机时费",
+          "type": "number"
+        },
+        {
+          "name": "unitLabel",
+          "label": "计费领用单位",
+          "type": "enum",
+          "values": [
+            "小时",
+            "瓶",
+            "升",
+            "次"
+          ]
+        },
+        {
+          "name": "specVersion",
+          "label": "规程标准版本",
+          "type": "string"
+        },
+        {
+          "name": "ownerName",
+          "label": "资产维护工程师",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "目录生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "资源共享状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "probation",
+            "warning",
+            "deprecated"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cryo_storage_rule",
+      "name": "超低温液氮与试剂库规则",
+      "shortName": "温控规则",
+      "createButtonLabel": "新增规则",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "ruleCode",
+          "label": "温控规则编码",
+          "type": "string"
+        },
+        {
+          "name": "ruleName",
+          "label": "实验室温控规则",
+          "type": "string"
+        },
+        {
+          "name": "sensorZone",
+          "label": "绑定监测点位",
+          "type": "string"
+        },
+        {
+          "name": "minCryoTempC",
+          "label": "下限安全温度",
+          "type": "number"
+        },
+        {
+          "name": "maxCryoTempC",
+          "label": "上限警戒温度",
+          "type": "number"
+        },
+        {
+          "name": "vacuumLevelPct",
+          "label": "排风效率阈值",
+          "type": "number"
+        },
+        {
+          "name": "alertLevel",
+          "label": "告警联锁等级",
+          "type": "enum",
+          "values": [
+            "一级断气锁门",
+            "二级短信急呼",
+            "三级巡检提示"
+          ]
+        },
+        {
+          "name": "ownerName",
+          "label": "规则运维专员",
+          "type": "string"
+        },
+        {
+          "name": "effectiveDate",
+          "label": "规则生效日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "规则运行状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "paused",
+            "inactive"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lab_safety_hazard_board",
+      "name": "实验室安全隐患整改看板",
+      "shortName": "安全看板",
+      "createButtonLabel": "新建隐患",
+      "entityKind": "document",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "attachments": [
+        {
+          "id": "lab_hazard_photos",
+          "name": "实验室安全巡检现场照与整改单",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "hazardNo",
+          "label": "安全隐患单号",
+          "type": "string"
+        },
+        {
+          "name": "hazardTitle",
+          "label": "安全隐患主题",
+          "type": "string"
+        },
+        {
+          "name": "labZoneName",
+          "label": "发生实验房间",
+          "type": "string"
+        },
+        {
+          "name": "equipTagNo",
+          "label": "关联仪器编号",
+          "type": "string"
+        },
+        {
+          "name": "riskLevel",
+          "label": "隐患风险等级",
+          "type": "enum",
+          "values": [
+            "一级停室整改",
+            "二级限期整改",
+            "三级提示优化"
+          ]
+        },
+        {
+          "name": "affectedBenches",
+          "label": "涉及实验台数",
+          "type": "integer"
+        },
+        {
+          "name": "foundDate",
+          "label": "隐患发现日期",
+          "type": "string"
+        },
+        {
+          "name": "engineerName",
+          "label": "巡检仪器工程师",
+          "type": "string"
+        },
+        {
+          "name": "piLeadName",
+          "label": "整改课题组PI",
+          "type": "string"
+        },
+        {
+          "name": "directorName",
+          "label": "销号中心主任",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "隐患整改状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "analyzing",
+            "pending_qa_review",
+            "closed",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "analyzing",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "hazardTitle",
+          "labZoneName",
+          "equipTagNo",
+          "riskLevel",
+          "lab_hazard_photos"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-LAB-HAZARD",
+          "when": "hazardTitle == ''",
+          "then": {
+            "blockSubmit": true,
+            "message": "请填写安全隐患主题并上传巡检现场照"
+          }
+        }
+      ]
+    },
+    {
+      "id": "reagent_requisition_order",
+      "name": "管制危化试剂申领审批单",
+      "shortName": "试剂申领",
+      "createButtonLabel": "新建申领",
+      "entityKind": "document",
+      "topology": "1:N",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "attachments": [
+        {
+          "id": "reagent_msds_files",
+          "name": "实验方案与危化安全承诺书",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "reqNo",
+          "label": "试剂申领单号",
+          "type": "string"
+        },
+        {
+          "name": "reqTitle",
+          "label": "试剂申领主题",
+          "type": "string"
+        },
+        {
+          "name": "hazardTitle",
+          "label": "关联安全说明",
+          "type": "string"
+        },
+        {
+          "name": "labZoneName",
+          "label": "使用实验房间",
+          "type": "string"
+        },
+        {
+          "name": "reagentClass",
+          "label": "管制试剂类别",
+          "type": "enum",
+          "values": [
+            "易制毒化学品",
+            "易制爆化学品",
+            "剧毒管制试剂",
+            "常规有机溶剂"
+          ]
+        },
+        {
+          "name": "fundBudgetYuan",
+          "label": "科研经费扣款",
+          "type": "number"
+        },
+        {
+          "name": "targetDueDate",
+          "label": "计划领用日期",
+          "type": "string"
+        },
+        {
+          "name": "piLeadName",
+          "label": "申领课题组PI",
+          "type": "string"
+        },
+        {
+          "name": "keeperName",
+          "label": "复核试剂专员",
+          "type": "string"
+        },
+        {
+          "name": "directorName",
+          "label": "批准中心主任",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "申领审批状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_qc_verify",
+            "pending_qp_signoff",
+            "approved",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "pending_qc_verify",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "reqTitle",
+          "labZoneName",
+          "reagentClass",
+          "fundBudgetYuan",
+          "reagent_msds_files"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-REAGENT-FUND",
+          "when": "fundBudgetYuan <= 0",
+          "then": {
+            "blockSubmit": true,
+            "message": "科研经费扣款必须大于0方可提交库管复核"
+          }
+        }
+      ]
+    },
+    {
+      "id": "instrument_calib_release",
+      "name": "大型仪器年度校准放行单",
+      "shortName": "仪器校准",
+      "createButtonLabel": "新建校准",
+      "entityKind": "document",
+      "topology": "batch-aggregation",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "subTables": [
+        {
+          "id": "calib_check_items",
+          "name": "大型仪器计量标样校准明细",
+          "fields": [
+            {
+              "name": "itemCode",
+              "label": "校准项编码",
+              "type": "string"
+            },
+            {
+              "name": "testItemName",
+              "label": "计量校准项目",
+              "type": "string"
+            },
+            {
+              "name": "specLimit",
+              "label": "CMA计量限度",
+              "type": "string"
+            },
+            {
+              "name": "actualResult",
+              "label": "标样实测结果",
+              "type": "string"
+            },
+            {
+              "name": "sampleQty",
+              "label": "标样复测次数",
+              "type": "number"
+            },
+            {
+              "name": "conclusion",
+              "label": "单项判定结论",
+              "type": "enum",
+              "values": [
+                "合格开放",
+                "调校复测",
+                "停机报修"
+              ]
+            }
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "calibCode",
+          "label": "校准放行编号",
+          "type": "string"
+        },
+        {
+          "name": "releaseTitle",
+          "label": "年度校准主题",
+          "type": "string"
+        },
+        {
+          "name": "batchNo",
+          "label": "计量证书批号",
+          "type": "string"
+        },
+        {
+          "name": "labZoneName",
+          "label": "所属测试中心",
+          "type": "string"
+        },
+        {
+          "name": "plannedQty",
+          "label": "应校指标项数",
+          "type": "integer"
+        },
+        {
+          "name": "goodQty",
+          "label": "达标通过项数",
+          "type": "integer"
+        },
+        {
+          "name": "yieldRatePct",
+          "label": "指标达标率",
+          "type": "number"
+        },
+        {
+          "name": "engineerName",
+          "label": "主责仪器工程师",
+          "type": "string"
+        },
+        {
+          "name": "piLeadName",
+          "label": "复核专家导师",
+          "type": "string"
+        },
+        {
+          "name": "directorName",
+          "label": "批准开放主任",
+          "type": "string"
+        },
+        {
+          "name": "releaseDate",
+          "label": "计划开放日期",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "校准放行状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_qc_audit",
+            "pending_qp_release",
+            "released",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "pending_qc_audit",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "releaseTitle",
+          "batchNo",
+          "labZoneName",
+          "plannedQty",
+          "goodQty"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-CALIB-QTY",
+          "when": "goodQty > plannedQty",
+          "then": {
+            "blockSubmit": true,
+            "message": "达标通过项数不得大于应校指标项数"
+          }
+        }
+      ]
+    },
+    {
+      "id": "equip_billing_dispute",
+      "name": "仪器机时计费异常申诉单",
+      "shortName": "机时申诉",
+      "createButtonLabel": "登记申诉",
+      "entityKind": "document",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "attachments": [
+        {
+          "id": "billing_log_files",
+          "name": "刷卡上机日志与故障截图",
+          "required": true,
+          "minCount": 1,
+          "acceptedTypes": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "disputeNo",
+          "label": "机时申诉单号",
+          "type": "string"
+        },
+        {
+          "name": "disputeTitle",
+          "label": "机时申诉主题",
+          "type": "string"
+        },
+        {
+          "name": "sensorZone",
+          "label": "故障仪器点位",
+          "type": "string"
+        },
+        {
+          "name": "peakTempC",
+          "label": "冷却水温峰值",
+          "type": "number"
+        },
+        {
+          "name": "disputeFeeYuan",
+          "label": "申诉减免金额",
+          "type": "number"
+        },
+        {
+          "name": "disputeReason",
+          "label": "异常申诉原因",
+          "type": "enum",
+          "values": [
+            "仪器中途宕机",
+            "刷卡签退延迟",
+            "校内经费误扣",
+            "停电中断测试"
+          ]
+        },
+        {
+          "name": "occurredDate",
+          "label": "异常发生日期",
+          "type": "string"
+        },
+        {
+          "name": "piLeadName",
+          "label": "申诉课题组PI",
+          "type": "string"
+        },
+        {
+          "name": "engineerName",
+          "label": "核查仪器工程师",
+          "type": "string"
+        },
+        {
+          "name": "directorName",
+          "label": "核准中心主任",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "申诉处理状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_assess",
+            "approved",
+            "rejected"
+          ]
+        }
+      ],
+      "docLifecycle": {
+        "draftState": "draft",
+        "submittedState": "pending_assess",
+        "cancelledState": "rejected",
+        "amendable": false,
+        "lockedFieldsOnSubmit": [
+          "disputeTitle",
+          "sensorZone",
+          "disputeFeeYuan",
+          "billing_log_files"
+        ]
+      },
+      "conditionalRules": [
+        {
+          "id": "CR-DISPUTE-FEE",
+          "when": "disputeFeeYuan <= 0",
+          "then": {
+            "blockSubmit": true,
+            "message": "申诉减免金额必须大于0方可提交核查"
+          }
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "lab_safety_hazard_board",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "隐患草稿"
+        },
+        {
+          "id": "analyzing",
+          "category": "active",
+          "label": "停室整改中"
+        },
+        {
+          "id": "pending_qa_review",
+          "category": "active",
+          "label": "待主任销号"
+        },
+        {
+          "id": "closed",
+          "category": "terminal",
+          "label": "已闭环销号"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已误报撤销"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "analyzing",
+          "action": "submit_lab_hazard",
+          "allowedRoles": [
+            "equip_engineer",
+            "reagent_keeper"
+          ]
+        },
+        {
+          "from": "analyzing",
+          "to": "pending_qa_review",
+          "action": "escalate_lab_hazard",
+          "allowedRoles": [
+            "pi_faculty_lead",
+            "equip_engineer"
+          ]
+        },
+        {
+          "from": "pending_qa_review",
+          "to": "closed",
+          "action": "close_lab_hazard",
+          "allowedRoles": [
+            "lab_center_director"
+          ]
+        },
+        {
+          "from": "pending_qa_review",
+          "to": "rejected",
+          "action": "reject_lab_hazard",
+          "allowedRoles": [
+            "lab_center_director"
+          ]
+        },
+        {
+          "from": "analyzing",
+          "to": "rejected",
+          "action": "dismiss_lab_hazard",
+          "allowedRoles": [
+            "lab_center_director",
+            "equip_engineer"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "reagent_requisition_order",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "申领草稿"
+        },
+        {
+          "id": "pending_qc_verify",
+          "category": "active",
+          "label": "待库管核验"
+        },
+        {
+          "id": "pending_qp_signoff",
+          "category": "active",
+          "label": "待主任审批"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已核准出库"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回申领"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_qc_verify",
+          "action": "submit_req",
+          "allowedRoles": [
+            "pi_faculty_lead",
+            "equip_engineer"
+          ]
+        },
+        {
+          "from": "pending_qc_verify",
+          "to": "pending_qp_signoff",
+          "action": "verify_req",
+          "allowedRoles": [
+            "reagent_keeper",
+            "equip_engineer"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "approved",
+          "action": "approve_req",
+          "allowedRoles": [
+            "lab_center_director"
+          ]
+        },
+        {
+          "from": "pending_qp_signoff",
+          "to": "rejected",
+          "action": "reject_req",
+          "allowedRoles": [
+            "lab_center_director"
+          ]
+        },
+        {
+          "from": "pending_qc_verify",
+          "to": "rejected",
+          "action": "return_req",
+          "allowedRoles": [
+            "reagent_keeper",
+            "lab_center_director"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "instrument_calib_release",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "校准草稿"
+        },
+        {
+          "id": "pending_qc_audit",
+          "category": "active",
+          "label": "待专家复核"
+        },
+        {
+          "id": "pending_qp_release",
+          "category": "active",
+          "label": "待主任开放"
+        },
+        {
+          "id": "released",
+          "category": "terminal",
+          "label": "已开放预约"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已退回调校"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_qc_audit",
+          "action": "submit_calib",
+          "allowedRoles": [
+            "equip_engineer"
+          ]
+        },
+        {
+          "from": "pending_qc_audit",
+          "to": "pending_qp_release",
+          "action": "audit_calib",
+          "allowedRoles": [
+            "pi_faculty_lead"
+          ]
+        },
+        {
+          "from": "pending_qp_release",
+          "to": "released",
+          "action": "release_calib",
+          "allowedRoles": [
+            "lab_center_director"
+          ]
+        },
+        {
+          "from": "pending_qp_release",
+          "to": "rejected",
+          "action": "reject_calib",
+          "allowedRoles": [
+            "lab_center_director"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "equip_billing_dispute",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "申诉草稿"
+        },
+        {
+          "id": "pending_assess",
+          "category": "active",
+          "label": "待机时核查"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已核准退费"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回申诉"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "pending_assess",
+          "action": "submit_dispute",
+          "allowedRoles": [
+            "pi_faculty_lead",
+            "equip_engineer"
+          ]
+        },
+        {
+          "from": "pending_assess",
+          "to": "approved",
+          "action": "approve_dispute",
+          "allowedRoles": [
+            "lab_center_director"
+          ]
+        },
+        {
+          "from": "pending_assess",
+          "to": "rejected",
+          "action": "reject_dispute",
+          "allowedRoles": [
+            "lab_center_director",
+            "equip_engineer"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": [
+    {
+      "role": "lab_center_director",
+      "entities": [
+        "*"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "edit",
+        "delete",
+        "approve",
+        "export"
+      ]
+    },
+    {
+      "role": "pi_faculty_lead",
+      "entities": [
+        "campus_lab_zone_tree",
+        "instrument_reagent_catalog",
+        "cryo_storage_rule",
+        "lab_safety_hazard_board",
+        "reagent_requisition_order",
+        "instrument_calib_release",
+        "equip_billing_dispute"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "edit",
+        "approve"
+      ]
+    },
+    {
+      "role": "equip_engineer",
+      "entities": [
+        "campus_lab_zone_tree",
+        "instrument_reagent_catalog",
+        "cryo_storage_rule",
+        "lab_safety_hazard_board",
+        "instrument_calib_release",
+        "equip_billing_dispute"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "edit",
+        "approve"
+      ]
+    },
+    {
+      "role": "reagent_keeper",
+      "entities": [
+        "campus_lab_zone_tree",
+        "instrument_reagent_catalog",
+        "cryo_storage_rule",
+        "reagent_requisition_order"
+      ],
+      "actions": [
+        "view",
+        "create"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "wf-lab-hazard",
+      "name": "实验室安全隐患整改流程",
+      "entity": "lab_safety_hazard_board",
+      "steps": [
+        "draft",
+        "analyzing",
+        "pending_qa_review",
+        "closed"
+      ]
+    },
+    {
+      "id": "wf-reagent-req",
+      "name": "管制危化试剂申领审批流程",
+      "entity": "reagent_requisition_order",
+      "steps": [
+        "draft",
+        "pending_qc_verify",
+        "pending_qp_signoff",
+        "approved"
+      ]
+    },
+    {
+      "id": "wf-instrument-calib",
+      "name": "大型仪器年度校准放行流程",
+      "entity": "instrument_calib_release",
+      "steps": [
+        "draft",
+        "pending_qc_audit",
+        "pending_qp_release",
+        "released"
+      ]
+    },
+    {
+      "id": "wf-billing-dispute",
+      "name": "仪器机时计费异常申诉流程",
+      "entity": "equip_billing_dispute",
+      "steps": [
+        "draft",
+        "pending_assess",
+        "approved"
+      ]
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "overview-dashboard",
+      "moduleName": "科研平台总览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "lab_center_director",
+        "pi_faculty_lead",
+        "equip_engineer",
+        "reagent_keeper"
+      ],
+      "entities": [
+        "campus_lab_zone_tree",
+        "instrument_reagent_catalog",
+        "cryo_storage_rule",
+        "lab_safety_hazard_board",
+        "reagent_requisition_order",
+        "instrument_calib_release",
+        "equip_billing_dispute"
+      ]
+    },
+    {
+      "moduleId": "approval-center",
+      "moduleName": "审批中心",
+      "route": "/approvals",
+      "floorplan": "worklist",
+      "primaryEntity": "*",
+      "mutationScope": "approve_only",
+      "templateCapability": "agent-approvals",
+      "roles": [
+        "lab_center_director",
+        "pi_faculty_lead",
+        "equip_engineer"
+      ],
+      "entities": [
+        "lab_safety_hazard_board",
+        "reagent_requisition_order",
+        "instrument_calib_release",
+        "equip_billing_dispute"
+      ]
+    },
+    {
+      "moduleId": "master-campus-lab-zone-tree",
+      "moduleName": "实验楼宇树",
+      "route": "/master/campus-lab-zone-trees",
+      "floorplan": "list_report",
+      "primaryEntity": "campus_lab_zone_tree",
+      "mutationScope": "manage_document",
+      "templateCapability": "tree-table",
+      "roles": [
+        "lab_center_director",
+        "pi_faculty_lead",
+        "equip_engineer",
+        "reagent_keeper"
+      ],
+      "entities": [
+        "campus_lab_zone_tree"
+      ]
+    },
+    {
+      "moduleId": "master-instrument-reagent-catalog",
+      "moduleName": "仪器试剂目录",
+      "route": "/master/instrument-reagent-catalogs",
+      "floorplan": "list_report",
+      "primaryEntity": "instrument_reagent_catalog",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-card-grid",
+      "roles": [
+        "lab_center_director",
+        "pi_faculty_lead",
+        "equip_engineer",
+        "reagent_keeper"
+      ],
+      "entities": [
+        "instrument_reagent_catalog"
+      ]
+    },
+    {
+      "moduleId": "master-cryo-storage-rule",
+      "moduleName": "温控监测规则",
+      "route": "/master/cryo-storage-rules",
+      "floorplan": "list_report",
+      "primaryEntity": "cryo_storage_rule",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-crud",
+      "roles": [
+        "lab_center_director",
+        "pi_faculty_lead",
+        "equip_engineer",
+        "reagent_keeper"
+      ],
+      "entities": [
+        "cryo_storage_rule"
+      ]
+    },
+    {
+      "moduleId": "doc-lab-safety-hazard-board",
+      "moduleName": "安全隐患看板",
+      "route": "/lab-safety-hazard-boards",
+      "floorplan": "list_report",
+      "primaryEntity": "lab_safety_hazard_board",
+      "mutationScope": "manage_document",
+      "templateCapability": "scenario-kanban",
+      "roles": [
+        "lab_center_director",
+        "pi_faculty_lead",
+        "equip_engineer"
+      ],
+      "entities": [
+        "lab_safety_hazard_board",
+        "campus_lab_zone_tree"
+      ]
+    },
+    {
+      "moduleId": "doc-reagent-requisition-order",
+      "moduleName": "危化试剂申领",
+      "route": "/reagent-requisition-orders",
+      "floorplan": "list_report",
+      "primaryEntity": "reagent_requisition_order",
+      "mutationScope": "manage_document",
+      "templateCapability": "advanced-detail",
+      "roles": [
+        "lab_center_director",
+        "pi_faculty_lead",
+        "reagent_keeper"
+      ],
+      "entities": [
+        "reagent_requisition_order",
+        "lab_safety_hazard_board",
+        "campus_lab_zone_tree"
+      ]
+    },
+    {
+      "moduleId": "doc-instrument-calib-release",
+      "moduleName": "仪器年度校准",
+      "route": "/instrument-calib-releases",
+      "floorplan": "list_report",
+      "primaryEntity": "instrument_calib_release",
+      "mutationScope": "manage_document",
+      "templateCapability": "step-wizard",
+      "roles": [
+        "lab_center_director",
+        "pi_faculty_lead",
+        "equip_engineer"
+      ],
+      "entities": [
+        "instrument_calib_release",
+        "instrument_reagent_catalog"
+      ]
+    },
+    {
+      "moduleId": "doc-equip-billing-dispute",
+      "moduleName": "机时计费申诉",
+      "route": "/equip-billing-disputes",
+      "floorplan": "list_report",
+      "primaryEntity": "equip_billing_dispute",
+      "mutationScope": "manage_document",
+      "templateCapability": "list-crud",
+      "roles": [
+        "lab_center_director",
+        "pi_faculty_lead",
+        "equip_engineer"
+      ],
+      "entities": [
+        "equip_billing_dispute",
+        "cryo_storage_rule"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-workbench",
+      "moduleName": "科研工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "lab_center_director",
+        "pi_faculty_lead",
+        "equip_engineer",
+        "reagent_keeper"
+      ],
+      "entities": [
+        "lab_safety_hazard_board",
+        "reagent_requisition_order",
+        "instrument_calib_release",
+        "equip_billing_dispute"
+      ]
+    },
+    {
+      "moduleId": "m-inbox",
+      "moduleName": "科研待办",
+      "scenario": "todo-inbox",
+      "route": "/inbox",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "lab_center_director",
+        "pi_faculty_lead",
+        "equip_engineer"
+      ],
+      "entities": [
+        "lab_safety_hazard_board",
+        "reagent_requisition_order",
+        "instrument_calib_release",
+        "equip_billing_dispute"
+      ]
+    },
+    {
+      "moduleId": "m-notifications",
+      "moduleName": "实验消息",
+      "scenario": "notifications",
+      "route": "/notifications",
+      "templateCapability": "notification-center",
+      "roles": [
+        "lab_center_director",
+        "pi_faculty_lead",
+        "equip_engineer",
+        "reagent_keeper"
+      ],
+      "entities": [
+        "lab_safety_hazard_board",
+        "reagent_requisition_order",
+        "instrument_calib_release",
+        "equip_billing_dispute"
+      ]
+    },
+    {
+      "moduleId": "m-profile",
+      "moduleName": "个人中心",
+      "scenario": "profile",
+      "route": "/profile",
+      "templateCapability": "profile-center",
+      "roles": [
+        "lab_center_director",
+        "pi_faculty_lead",
+        "equip_engineer",
+        "reagent_keeper"
+      ],
+      "entities": [
+        "campus_lab_zone_tree"
+      ]
+    },
+    {
+      "moduleId": "m-hazard-evidence",
+      "moduleName": "安全巡检拍照上报",
+      "scenario": "upload-lab-hazard",
+      "route": "/lab-safety-hazard-boards/evidence",
+      "templateCapability": "photo-evidence",
+      "roles": [
+        "equip_engineer",
+        "pi_faculty_lead"
+      ],
+      "entities": [
+        "lab_safety_hazard_board",
+        "campus_lab_zone_tree"
+      ]
+    },
+    {
+      "moduleId": "m-reagent-proof",
+      "moduleName": "危化安全承诺书上传",
+      "scenario": "upload-reagent-msds",
+      "route": "/reagent-requisition-orders/evidence",
+      "templateCapability": "photo-evidence",
+      "roles": [
+        "pi_faculty_lead",
+        "reagent_keeper"
+      ],
+      "entities": [
+        "reagent_requisition_order",
+        "lab_safety_hazard_board"
+      ]
+    },
+    {
+      "moduleId": "m-calib-new",
+      "moduleName": "大型仪器校准填报",
+      "scenario": "create-calib-release",
+      "route": "/instrument-calib-releases/new",
+      "templateCapability": "line-item-subtable-form",
+      "roles": [
+        "equip_engineer",
+        "pi_faculty_lead"
+      ],
+      "entities": [
+        "instrument_calib_release",
+        "instrument_reagent_catalog"
+      ]
+    },
+    {
+      "moduleId": "m-reagent-scan",
+      "moduleName": "双锁试剂扫码核销",
+      "scenario": "scan-reagent-bottle",
+      "route": "/equip-billing-disputes/scan",
+      "templateCapability": "device-scan",
+      "roles": [
+        "reagent_keeper",
+        "equip_engineer",
+        "lab_center_director"
+      ],
+      "entities": [
+        "equip_billing_dispute",
+        "cryo_storage_rule"
+      ]
+    },
+    {
+      "moduleId": "m-approval-decision",
+      "moduleName": "科研资产放行签批",
+      "scenario": "approve-lab-doc",
+      "route": "/approvals/action",
+      "templateCapability": "approval-decision",
+      "roles": [
+        "lab_center_director",
+        "pi_faculty_lead"
+      ],
+      "entities": [
+        "lab_safety_hazard_board",
+        "reagent_requisition_order",
+        "instrument_calib_release",
+        "equip_billing_dispute"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-hazard-photo",
+      "label": "安全巡检",
+      "group": "实验安全",
+      "roles": [
+        "equip_engineer",
+        "pi_faculty_lead"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/lab-safety-hazard-boards/evidence",
+      "targetEntity": "lab_safety_hazard_board"
+    },
+    {
+      "tileId": "tile-reagent-req",
+      "label": "试剂申领",
+      "group": "危化管控",
+      "roles": [
+        "pi_faculty_lead",
+        "reagent_keeper"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/reagent-requisition-orders/evidence",
+      "targetEntity": "reagent_requisition_order"
+    },
+    {
+      "tileId": "tile-calib-new",
+      "label": "仪器校准",
+      "group": "共享仪器",
+      "roles": [
+        "equip_engineer",
+        "pi_faculty_lead"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/instrument-calib-releases/new",
+      "targetEntity": "instrument_calib_release"
+    },
+    {
+      "tileId": "tile-reagent-scan",
+      "label": "双锁扫码",
+      "group": "危化管控",
+      "roles": [
+        "reagent_keeper",
+        "equip_engineer",
+        "lab_center_director"
+      ],
+      "dutyType": "scan_execute",
+      "targetRoute": "/equip-billing-disputes/scan",
+      "targetEntity": "equip_billing_dispute"
+    },
+    {
+      "tileId": "tile-approval-center",
+      "label": "中心签批",
+      "group": "主任审批",
+      "roles": [
+        "lab_center_director",
+        "pi_faculty_lead"
+      ],
+      "dutyType": "approve",
+      "targetRoute": "/approvals/action",
+      "targetEntity": "instrument_calib_release"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "lab_safety_hazard_board",
+      "to": "campus_lab_zone_tree",
+      "type": "many_to_one"
+    },
+    {
+      "from": "reagent_requisition_order",
+      "to": "lab_safety_hazard_board",
+      "type": "many_to_one"
+    },
+    {
+      "from": "instrument_calib_release",
+      "to": "instrument_reagent_catalog",
+      "type": "many_to_one"
+    },
+    {
+      "from": "equip_billing_dispute",
+      "to": "cryo_storage_rule",
+      "type": "many_to_one"
+    }
+  ],
+  "orchestrations": [
+    {
+      "id": "orch-hazard-to-reagent",
+      "trigger": "lab_safety_hazard_board.analyzing",
+      "action": "pause_reagent_issue",
+      "description": "实验室触发一级停室整改时自动暂停该房间危化试剂出库",
+      "sourceEntity": "lab_safety_hazard_board",
+      "targetEntity": "campus_lab_zone_tree",
+      "mode": "spawn_followup_record"
+    },
+    {
+      "id": "orch-dispute-to-finance",
+      "trigger": "equip_billing_dispute.approved",
+      "action": "refund_research_fund",
+      "description": "仪器机时申诉核准后自动退回课题组校内科研经费账户",
+      "sourceEntity": "equip_billing_dispute",
+      "targetEntity": "campus_lab_zone_tree",
+      "mode": "sync_status"
+    }
+  ],
+  "demoScripts": [
+    {
+      "id": "demo-1",
+      "title": "核磁液氮告警到中心主任销号闭环",
+      "steps": [
+        "仪器工程师上报600兆核磁液氮液位告警",
+        "课题组PI核验补液整改",
+        "实验中心主任在审批中心一键销号"
+      ]
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "acc-1",
+      "title": "危化试剂管理员RBAC权限隔离",
+      "expected": "reagent_keeper 不可访问 /approvals 与仪器年度校准模块"
+    },
+    {
+      "id": "acc-2",
+      "title": "高校科研标题与温控减免金额单位验收",
+      "expected": "0通用办公套话回退，温度带 ℃、减免金额带 元"
+    }
+  ],
+  "businessRules": [
+    {
+      "id": "BR-01",
+      "description": "大型仪器年度校准达标通过项数不得大于应校指标项数"
+    },
+    {
+      "id": "BR-02",
+      "description": "危化试剂科研经费扣款与机时申诉减免金额必须大于0"
+    }
+  ],
+  "terminology": {
+    "双人双锁": "公安与高校规定的管制危化品需两人同时解锁领用的制度",
+    "CMA计量": "中国计量认证体系下的大型仪器周期校准规范"
+  },
+  "forbiddenTerms": [
+    "产后",
+    "月子",
+    "药膳",
+    "航线工程师",
+    "孔探",
+    "药典",
+    "100双/盒",
+    "M8×30mm"
+  ]
+}

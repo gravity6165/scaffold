@@ -132,17 +132,70 @@
         "levelField": "binLevel"
       },
       "fields": [
-        { "name": "binCode", "label": "库位编码", "type": "string" },
-        { "name": "binName", "label": "库位节点名称", "type": "string" },
-        { "name": "parentBinId", "label": "上级库位节点", "type": "string" },
-        { "name": "binPath", "label": "库位层级路径", "type": "string" },
-        { "name": "binLevel", "label": "库位层级深度", "type": "integer" },
-        { "name": "warehouseName", "label": "所属智能仓库", "type": "string" },
-        { "name": "tempZone", "label": "温区类型", "type": "enum", "values": ["常温分拣区", "冷藏恒温区", "冷冻深冷区", "阴凉缓冲带"] },
-        { "name": "aisleNo", "label": "所在巷道编号", "type": "string" },
-        { "name": "maxWeightKg", "label": "最大承重千克", "type": "number" },
-        { "name": "status", "label": "库位启用状态", "type": "enum", "values": ["active", "locked", "maintenance", "inactive"] }
-      ]
+        {
+          "name": "binCode",
+          "label": "库位编码",
+          "type": "string"
+        },
+        {
+          "name": "binName",
+          "label": "库位节点名称",
+          "type": "string"
+        },
+        {
+          "name": "parentBinId",
+          "label": "上级库位节点",
+          "type": "string"
+        },
+        {
+          "name": "binPath",
+          "label": "库位层级路径",
+          "type": "string"
+        },
+        {
+          "name": "binLevel",
+          "label": "库位层级深度",
+          "type": "integer"
+        },
+        {
+          "name": "warehouseName",
+          "label": "所属智能仓库",
+          "type": "string"
+        },
+        {
+          "name": "tempZone",
+          "label": "温区类型",
+          "type": "enum",
+          "values": [
+            "常温分拣区",
+            "冷藏恒温区",
+            "冷冻深冷区",
+            "阴凉缓冲带"
+          ]
+        },
+        {
+          "name": "aisleNo",
+          "label": "所在巷道编号",
+          "type": "string"
+        },
+        {
+          "name": "maxWeightKg",
+          "label": "最大承重千克",
+          "type": "number"
+        },
+        {
+          "name": "status",
+          "label": "库位启用状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "locked",
+            "maintenance",
+            "inactive"
+          ]
+        }
+      ],
+      "shortName": "库位层级树"
     },
     {
       "id": "sku_inventory_lot",
@@ -153,18 +206,75 @@
       "aggregateRoot": true,
       "hasLineItems": false,
       "fields": [
-        { "name": "lotNo", "label": "库存批次号", "type": "string" },
-        { "name": "skuCode", "label": "商品编码", "type": "string" },
-        { "name": "skuName", "label": "商品名称", "type": "string" },
-        { "name": "warehouseName", "label": "存放仓库", "type": "string" },
-        { "name": "binCode", "label": "当前库位编码", "type": "string" },
-        { "name": "onHandQty", "label": "现有库存数量", "type": "number" },
-        { "name": "allocatedQty", "label": "波次占用数量", "type": "number" },
-        { "name": "availableQty", "label": "可用拣货数量", "type": "number" },
-        { "name": "expiryDate", "label": "保质期截止日", "type": "string" },
-        { "name": "tempRequirement", "label": "温层存储要求", "type": "enum", "values": ["常温", "冷藏", "冷冻", "阴凉"] },
-        { "name": "status", "label": "批次库存状态", "type": "enum", "values": ["available", "frozen", "near_expiry", "discontinued"] }
-      ]
+        {
+          "name": "lotNo",
+          "label": "库存批次号",
+          "type": "string"
+        },
+        {
+          "name": "skuCode",
+          "label": "商品编码",
+          "type": "string"
+        },
+        {
+          "name": "skuName",
+          "label": "商品名称",
+          "type": "string"
+        },
+        {
+          "name": "warehouseName",
+          "label": "存放仓库",
+          "type": "string"
+        },
+        {
+          "name": "binCode",
+          "label": "当前库位编码",
+          "type": "string"
+        },
+        {
+          "name": "onHandQty",
+          "label": "现有库存数量",
+          "type": "number"
+        },
+        {
+          "name": "allocatedQty",
+          "label": "波次占用数量",
+          "type": "number"
+        },
+        {
+          "name": "availableQty",
+          "label": "可用拣货数量",
+          "type": "number"
+        },
+        {
+          "name": "expiryDate",
+          "label": "保质期截止日",
+          "type": "string"
+        },
+        {
+          "name": "tempRequirement",
+          "label": "温层存储要求",
+          "type": "enum",
+          "values": [
+            "常温",
+            "冷藏",
+            "冷冻",
+            "阴凉"
+          ]
+        },
+        {
+          "name": "status",
+          "label": "批次库存状态",
+          "type": "enum",
+          "values": [
+            "available",
+            "frozen",
+            "near_expiry",
+            "discontinued"
+          ]
+        }
+      ],
+      "shortName": "批次库存"
     },
     {
       "id": "picking_wave",
@@ -179,29 +289,125 @@
           "id": "wave_pick_lines",
           "name": "波次拣货明细",
           "fields": [
-            { "name": "lineSkuCode", "label": "明细商品编码", "type": "string" },
-            { "name": "lineSkuName", "label": "明细商品名称", "type": "string" },
-            { "name": "sourceBinCode", "label": "拣货库位编码", "type": "string" },
-            { "name": "lotNo", "label": "指定批次号", "type": "string" },
-            { "name": "plannedQty", "label": "计划拣货数量", "type": "number" },
-            { "name": "pickedQty", "label": "实拣确认数量", "type": "number" },
-            { "name": "shortQty", "label": "短拣差异数量", "type": "number" }
+            {
+              "name": "lineSkuCode",
+              "label": "明细商品编码",
+              "type": "string"
+            },
+            {
+              "name": "lineSkuName",
+              "label": "明细商品名称",
+              "type": "string"
+            },
+            {
+              "name": "sourceBinCode",
+              "label": "拣货库位编码",
+              "type": "string"
+            },
+            {
+              "name": "lotNo",
+              "label": "指定批次号",
+              "type": "string"
+            },
+            {
+              "name": "plannedQty",
+              "label": "计划拣货数量",
+              "type": "number"
+            },
+            {
+              "name": "pickedQty",
+              "label": "实拣确认数量",
+              "type": "number"
+            },
+            {
+              "name": "shortQty",
+              "label": "短拣差异数量",
+              "type": "number"
+            }
           ]
         }
       ],
       "fields": [
-        { "name": "waveNo", "label": "波次单号", "type": "string" },
-        { "name": "warehouseName", "label": "执行仓库名称", "type": "string" },
-        { "name": "tempZone", "label": "作业温区", "type": "enum", "values": ["常温分拣区", "冷藏恒温区", "冷冻深冷区", "阴凉缓冲带"] },
-        { "name": "waveStrategy", "label": "波次聚合策略", "type": "enum", "values": ["按订单截单聚合", "按冷链温层聚合", "按干线承运商聚合", "按爆品单品聚合"] },
-        { "name": "orderCount", "label": "聚合订单总数", "type": "integer" },
-        { "name": "totalPlannedQty", "label": "计划拣货总数", "type": "number" },
-        { "name": "totalPickedQty", "label": "实际已拣总数", "type": "number" },
-        { "name": "cutoffTime", "label": "波次截单时间", "type": "string" },
-        { "name": "assignedPickerId", "label": "指派拣货员", "type": "string" },
-        { "name": "supervisorId", "label": "波次下发主管", "type": "string" },
-        { "name": "waveRemark", "label": "波次作业备注", "type": "string" },
-        { "name": "status", "label": "波次执行状态", "type": "enum", "values": ["draft", "pending_release", "picking", "short_pick_review", "completed", "cancelled"] }
+        {
+          "name": "waveNo",
+          "label": "波次单号",
+          "type": "string"
+        },
+        {
+          "name": "warehouseName",
+          "label": "执行仓库名称",
+          "type": "string"
+        },
+        {
+          "name": "tempZone",
+          "label": "作业温区",
+          "type": "enum",
+          "values": [
+            "常温分拣区",
+            "冷藏恒温区",
+            "冷冻深冷区",
+            "阴凉缓冲带"
+          ]
+        },
+        {
+          "name": "waveStrategy",
+          "label": "波次聚合策略",
+          "type": "enum",
+          "values": [
+            "按订单截单聚合",
+            "按冷链温层聚合",
+            "按干线承运商聚合",
+            "按爆品单品聚合"
+          ]
+        },
+        {
+          "name": "orderCount",
+          "label": "聚合订单总数",
+          "type": "integer"
+        },
+        {
+          "name": "totalPlannedQty",
+          "label": "计划拣货总数",
+          "type": "number"
+        },
+        {
+          "name": "totalPickedQty",
+          "label": "实际已拣总数",
+          "type": "number"
+        },
+        {
+          "name": "cutoffTime",
+          "label": "波次截单时间",
+          "type": "string"
+        },
+        {
+          "name": "assignedPickerId",
+          "label": "指派拣货员",
+          "type": "string"
+        },
+        {
+          "name": "supervisorId",
+          "label": "波次下发主管",
+          "type": "string"
+        },
+        {
+          "name": "waveRemark",
+          "label": "波次作业备注",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "波次执行状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_release",
+            "picking",
+            "short_pick_review",
+            "completed",
+            "cancelled"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -232,7 +438,8 @@
             "message": "聚合订单总数必须大于0方可生成拣货波次。"
           }
         }
-      ]
+      ],
+      "shortName": "波次拣货单"
     },
     {
       "id": "short_pick_exception",
@@ -243,17 +450,74 @@
       "aggregateRoot": true,
       "hasLineItems": false,
       "fields": [
-        { "name": "exceptionNo", "label": "短拣异常单号", "type": "string" },
-        { "name": "pickingWaveId", "label": "关联波次单号", "type": "string" },
-        { "name": "binCode", "label": "异常库位编码", "type": "string" },
-        { "name": "skuCode", "label": "缺货商品编码", "type": "string" },
-        { "name": "skuName", "label": "缺货商品名称", "type": "string" },
-        { "name": "shortageQty", "label": "短拣缺口数量", "type": "number" },
-        { "name": "reasonType", "label": "短拣原因分类", "type": "enum", "values": ["实物库存不足", "包装破损报废", "效期临近冻结", "条码标签脱落"] },
-        { "name": "reporterId", "label": "报缺拣货员", "type": "string" },
-        { "name": "auditorId", "label": "复核盘点员", "type": "string" },
-        { "name": "resolutionNote", "label": "补货处置说明", "type": "string" },
-        { "name": "status", "label": "异常处理状态", "type": "enum", "values": ["draft", "pending_audit", "replenishing", "resolved", "rejected"] }
+        {
+          "name": "exceptionNo",
+          "label": "短拣异常单号",
+          "type": "string"
+        },
+        {
+          "name": "pickingWaveId",
+          "label": "关联波次单号",
+          "type": "string"
+        },
+        {
+          "name": "binCode",
+          "label": "异常库位编码",
+          "type": "string"
+        },
+        {
+          "name": "skuCode",
+          "label": "缺货商品编码",
+          "type": "string"
+        },
+        {
+          "name": "skuName",
+          "label": "缺货商品名称",
+          "type": "string"
+        },
+        {
+          "name": "shortageQty",
+          "label": "短拣缺口数量",
+          "type": "number"
+        },
+        {
+          "name": "reasonType",
+          "label": "短拣原因分类",
+          "type": "enum",
+          "values": [
+            "实物库存不足",
+            "包装破损报废",
+            "效期临近冻结",
+            "条码标签脱落"
+          ]
+        },
+        {
+          "name": "reporterId",
+          "label": "报缺拣货员",
+          "type": "string"
+        },
+        {
+          "name": "auditorId",
+          "label": "复核盘点员",
+          "type": "string"
+        },
+        {
+          "name": "resolutionNote",
+          "label": "补货处置说明",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "异常处理状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "pending_audit",
+            "replenishing",
+            "resolved",
+            "rejected"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -276,7 +540,8 @@
             "message": "短拣缺口数量必须大于0方可提交异常复核。"
           }
         }
-      ]
+      ],
+      "shortName": "短拣异常单"
     },
     {
       "id": "cycle_count_order",
@@ -291,12 +556,36 @@
           "id": "count_variance_lines",
           "name": "盘点差异明细",
           "fields": [
-            { "name": "lineBinCode", "label": "盘点库位编码", "type": "string" },
-            { "name": "lineSkuCode", "label": "盘点商品编码", "type": "string" },
-            { "name": "lineSkuName", "label": "盘点商品名称", "type": "string" },
-            { "name": "systemQty", "label": "系统账面数量", "type": "number" },
-            { "name": "countedQty", "label": "实盘清点数量", "type": "number" },
-            { "name": "varianceQty", "label": "盈亏差异数量", "type": "number" }
+            {
+              "name": "lineBinCode",
+              "label": "盘点库位编码",
+              "type": "string"
+            },
+            {
+              "name": "lineSkuCode",
+              "label": "盘点商品编码",
+              "type": "string"
+            },
+            {
+              "name": "lineSkuName",
+              "label": "盘点商品名称",
+              "type": "string"
+            },
+            {
+              "name": "systemQty",
+              "label": "系统账面数量",
+              "type": "number"
+            },
+            {
+              "name": "countedQty",
+              "label": "实盘清点数量",
+              "type": "number"
+            },
+            {
+              "name": "varianceQty",
+              "label": "盈亏差异数量",
+              "type": "number"
+            }
           ]
         }
       ],
@@ -312,17 +601,80 @@
         }
       ],
       "fields": [
-        { "name": "countOrderNo", "label": "盘点单号", "type": "string" },
-        { "name": "warehouseName", "label": "盘点所属仓库", "type": "string" },
-        { "name": "countMode", "label": "盘点作业模式", "type": "enum", "values": ["动销盲盘", "高值抽盘", "临期复盘", "全区动盘"] },
-        { "name": "tempZone", "label": "目标盘点温区", "type": "enum", "values": ["常温分拣区", "冷藏恒温区", "冷冻深冷区", "阴凉缓冲带"] },
-        { "name": "totalBinsCount", "label": "覆盖库位总数", "type": "integer" },
-        { "name": "totalVarianceQty", "label": "净差异总件数", "type": "number" },
-        { "name": "varianceAmountCny", "label": "差异估算金额", "type": "number" },
-        { "name": "auditorId", "label": "主责盘点员", "type": "string" },
-        { "name": "approverId", "label": "终审仓配主管", "type": "string" },
-        { "name": "auditComment", "label": "差异复核意见", "type": "string" },
-        { "name": "status", "label": "盘点审批状态", "type": "enum", "values": ["draft", "counting", "pending_variance_approval", "adjusted", "rejected"] }
+        {
+          "name": "countOrderNo",
+          "label": "盘点单号",
+          "type": "string"
+        },
+        {
+          "name": "warehouseName",
+          "label": "盘点所属仓库",
+          "type": "string"
+        },
+        {
+          "name": "countMode",
+          "label": "盘点作业模式",
+          "type": "enum",
+          "values": [
+            "动销盲盘",
+            "高值抽盘",
+            "临期复盘",
+            "全区动盘"
+          ]
+        },
+        {
+          "name": "tempZone",
+          "label": "目标盘点温区",
+          "type": "enum",
+          "values": [
+            "常温分拣区",
+            "冷藏恒温区",
+            "冷冻深冷区",
+            "阴凉缓冲带"
+          ]
+        },
+        {
+          "name": "totalBinsCount",
+          "label": "覆盖库位总数",
+          "type": "integer"
+        },
+        {
+          "name": "totalVarianceQty",
+          "label": "净差异总件数",
+          "type": "number"
+        },
+        {
+          "name": "varianceAmountCny",
+          "label": "差异估算金额",
+          "type": "number"
+        },
+        {
+          "name": "auditorId",
+          "label": "主责盘点员",
+          "type": "string"
+        },
+        {
+          "name": "approverId",
+          "label": "终审仓配主管",
+          "type": "string"
+        },
+        {
+          "name": "auditComment",
+          "label": "差异复核意见",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "盘点审批状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "counting",
+            "pending_variance_approval",
+            "adjusted",
+            "rejected"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -334,7 +686,8 @@
           "countMode",
           "count_evidence_photos"
         ]
-      }
+      },
+      "shortName": "循环盘点单"
     },
     {
       "id": "outbound_shipment",
@@ -345,17 +698,69 @@
       "aggregateRoot": true,
       "hasLineItems": false,
       "fields": [
-        { "name": "shipmentNo", "label": "发运装车单号", "type": "string" },
-        { "name": "pickingWaveId", "label": "关联拣货波次", "type": "string" },
-        { "name": "carrierManifestId", "label": "承运商干线", "type": "string" },
-        { "name": "vehiclePlate", "label": "冷链车牌号码", "type": "string" },
-        { "name": "routeName", "label": "干线运输线路", "type": "string" },
-        { "name": "totalPackages", "label": "集包总件数", "type": "integer" },
-        { "name": "totalWeightKg", "label": "复核总重千克", "type": "number" },
-        { "name": "targetTempCelsius", "label": "车厢控温目标", "type": "number" },
-        { "name": "plannedDepartTime", "label": "计划发车时间", "type": "string" },
-        { "name": "coordinatorId", "label": "发运调度专员", "type": "string" },
-        { "name": "status", "label": "干线发运状态", "type": "enum", "values": ["draft", "loading", "pending_dispatch_approval", "in_transit", "delivered", "cancelled"] }
+        {
+          "name": "shipmentNo",
+          "label": "发运装车单号",
+          "type": "string"
+        },
+        {
+          "name": "pickingWaveId",
+          "label": "关联拣货波次",
+          "type": "string"
+        },
+        {
+          "name": "carrierManifestId",
+          "label": "承运商干线",
+          "type": "string"
+        },
+        {
+          "name": "vehiclePlate",
+          "label": "冷链车牌号码",
+          "type": "string"
+        },
+        {
+          "name": "routeName",
+          "label": "干线运输线路",
+          "type": "string"
+        },
+        {
+          "name": "totalPackages",
+          "label": "集包总件数",
+          "type": "integer"
+        },
+        {
+          "name": "totalWeightKg",
+          "label": "复核总重千克",
+          "type": "number"
+        },
+        {
+          "name": "targetTempCelsius",
+          "label": "车厢控温目标",
+          "type": "number"
+        },
+        {
+          "name": "plannedDepartTime",
+          "label": "计划发车时间",
+          "type": "string"
+        },
+        {
+          "name": "coordinatorId",
+          "label": "发运调度专员",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "干线发运状态",
+          "type": "enum",
+          "values": [
+            "draft",
+            "loading",
+            "pending_dispatch_approval",
+            "in_transit",
+            "delivered",
+            "cancelled"
+          ]
+        }
       ],
       "docLifecycle": {
         "draftState": "draft",
@@ -378,7 +783,8 @@
             "message": "复核总重必须大于0方可提交装车发运。"
           }
         }
-      ]
+      ],
+      "shortName": "干线发运单"
     },
     {
       "id": "carrier_manifest",
@@ -389,16 +795,69 @@
       "aggregateRoot": true,
       "hasLineItems": false,
       "fields": [
-        { "name": "carrierCode", "label": "承运商编码", "type": "string" },
-        { "name": "carrierName", "label": "承运商名称", "type": "string" },
-        { "name": "serviceType", "label": "运力服务类型", "type": "enum", "values": ["干线冷链整车", "城际快运零担", "同城冷链共配", "加急航空转运"] },
-        { "name": "primaryRoute", "label": "主营干线线路", "type": "string" },
-        { "name": "coldChainCertified", "label": "冷链资质认证", "type": "enum", "values": ["已认证", "审核中", "不适用"] },
-        { "name": "activeVehicleCount", "label": "在册可用车数", "type": "integer" },
-        { "name": "contactName", "label": "调度对接人", "type": "string" },
-        { "name": "contactPhone", "label": "调度联系电话", "type": "string" },
-        { "name": "status", "label": "承运合作状态", "type": "enum", "values": ["active", "suspended", "inactive"] }
-      ]
+        {
+          "name": "carrierCode",
+          "label": "承运商编码",
+          "type": "string"
+        },
+        {
+          "name": "carrierName",
+          "label": "承运商名称",
+          "type": "string"
+        },
+        {
+          "name": "serviceType",
+          "label": "运力服务类型",
+          "type": "enum",
+          "values": [
+            "干线冷链整车",
+            "城际快运零担",
+            "同城冷链共配",
+            "加急航空转运"
+          ]
+        },
+        {
+          "name": "primaryRoute",
+          "label": "主营干线线路",
+          "type": "string"
+        },
+        {
+          "name": "coldChainCertified",
+          "label": "冷链资质认证",
+          "type": "enum",
+          "values": [
+            "已认证",
+            "审核中",
+            "不适用"
+          ]
+        },
+        {
+          "name": "activeVehicleCount",
+          "label": "在册可用车数",
+          "type": "integer"
+        },
+        {
+          "name": "contactName",
+          "label": "调度对接人",
+          "type": "string"
+        },
+        {
+          "name": "contactPhone",
+          "label": "调度联系电话",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "承运合作状态",
+          "type": "enum",
+          "values": [
+            "active",
+            "suspended",
+            "inactive"
+          ]
+        }
+      ],
+      "shortName": "承运商"
     }
   ],
   "stateMachines": [
@@ -406,75 +865,321 @@
       "entity": "picking_wave",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "波次草稿" },
-        { "id": "pending_release", "category": "active", "label": "待主管下发" },
-        { "id": "picking", "category": "active", "label": "波次拣货中" },
-        { "id": "short_pick_review", "category": "active", "label": "短拣待复核" },
-        { "id": "completed", "category": "terminal", "label": "已完成拣货" },
-        { "id": "cancelled", "category": "terminal", "label": "已取消波次" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "波次草稿"
+        },
+        {
+          "id": "pending_release",
+          "category": "active",
+          "label": "待主管下发"
+        },
+        {
+          "id": "picking",
+          "category": "active",
+          "label": "波次拣货中"
+        },
+        {
+          "id": "short_pick_review",
+          "category": "active",
+          "label": "短拣待复核"
+        },
+        {
+          "id": "completed",
+          "category": "terminal",
+          "label": "已完成拣货"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已取消波次"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_release", "action": "submit_wave", "allowedRoles": ["warehouse_supervisor", "dispatch_coordinator"] },
-        { "from": "pending_release", "to": "picking", "action": "release_wave", "allowedRoles": ["warehouse_supervisor"] },
-        { "from": "picking", "to": "short_pick_review", "action": "flag_short_pick", "allowedRoles": ["wave_picker"] },
-        { "from": "picking", "to": "completed", "action": "complete_wave", "allowedRoles": ["wave_picker", "warehouse_supervisor"] },
-        { "from": "short_pick_review", "to": "completed", "action": "approve_short_pick_wave", "allowedRoles": ["warehouse_supervisor", "inventory_auditor"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel_wave", "allowedRoles": ["warehouse_supervisor"] },
-        { "from": "pending_release", "to": "cancelled", "action": "reject_wave", "allowedRoles": ["warehouse_supervisor"] }
+        {
+          "from": "draft",
+          "to": "pending_release",
+          "action": "submit_wave",
+          "allowedRoles": [
+            "warehouse_supervisor",
+            "dispatch_coordinator"
+          ]
+        },
+        {
+          "from": "pending_release",
+          "to": "picking",
+          "action": "release_wave",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "picking",
+          "to": "short_pick_review",
+          "action": "flag_short_pick",
+          "allowedRoles": [
+            "wave_picker"
+          ]
+        },
+        {
+          "from": "picking",
+          "to": "completed",
+          "action": "complete_wave",
+          "allowedRoles": [
+            "wave_picker",
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "short_pick_review",
+          "to": "completed",
+          "action": "approve_short_pick_wave",
+          "allowedRoles": [
+            "warehouse_supervisor",
+            "inventory_auditor"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel_wave",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "pending_release",
+          "to": "cancelled",
+          "action": "reject_wave",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        }
       ]
     },
     {
       "entity": "short_pick_exception",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "异常草稿" },
-        { "id": "pending_audit", "category": "active", "label": "待盘点复核" },
-        { "id": "replenishing", "category": "active", "label": "补货调拨中" },
-        { "id": "resolved", "category": "terminal", "label": "已闭环解决" },
-        { "id": "rejected", "category": "terminal", "label": "已驳回关闭" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "异常草稿"
+        },
+        {
+          "id": "pending_audit",
+          "category": "active",
+          "label": "待盘点复核"
+        },
+        {
+          "id": "replenishing",
+          "category": "active",
+          "label": "补货调拨中"
+        },
+        {
+          "id": "resolved",
+          "category": "terminal",
+          "label": "已闭环解决"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回关闭"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "pending_audit", "action": "submit_exception", "allowedRoles": ["wave_picker"] },
-        { "from": "pending_audit", "to": "replenishing", "action": "approve_replenish", "allowedRoles": ["inventory_auditor", "warehouse_supervisor"] },
-        { "from": "pending_audit", "to": "rejected", "action": "reject_exception", "allowedRoles": ["inventory_auditor", "warehouse_supervisor"] },
-        { "from": "replenishing", "to": "resolved", "action": "confirm_resolved", "allowedRoles": ["wave_picker", "inventory_auditor", "warehouse_supervisor"] }
+        {
+          "from": "draft",
+          "to": "pending_audit",
+          "action": "submit_exception",
+          "allowedRoles": [
+            "wave_picker"
+          ]
+        },
+        {
+          "from": "pending_audit",
+          "to": "replenishing",
+          "action": "approve_replenish",
+          "allowedRoles": [
+            "inventory_auditor",
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "pending_audit",
+          "to": "rejected",
+          "action": "reject_exception",
+          "allowedRoles": [
+            "inventory_auditor",
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "replenishing",
+          "to": "resolved",
+          "action": "confirm_resolved",
+          "allowedRoles": [
+            "wave_picker",
+            "inventory_auditor",
+            "warehouse_supervisor"
+          ]
+        }
       ]
     },
     {
       "entity": "cycle_count_order",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "盘点草稿" },
-        { "id": "counting", "category": "active", "label": "现场盲盘中" },
-        { "id": "pending_variance_approval", "category": "active", "label": "待损益终审" },
-        { "id": "adjusted", "category": "terminal", "label": "已调账生效" },
-        { "id": "rejected", "category": "terminal", "label": "已驳回重盘" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "盘点草稿"
+        },
+        {
+          "id": "counting",
+          "category": "active",
+          "label": "现场盲盘中"
+        },
+        {
+          "id": "pending_variance_approval",
+          "category": "active",
+          "label": "待损益终审"
+        },
+        {
+          "id": "adjusted",
+          "category": "terminal",
+          "label": "已调账生效"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已驳回重盘"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "counting", "action": "start_counting", "allowedRoles": ["inventory_auditor", "warehouse_supervisor"] },
-        { "from": "counting", "to": "pending_variance_approval", "action": "submit_variance", "allowedRoles": ["inventory_auditor"] },
-        { "from": "pending_variance_approval", "to": "adjusted", "action": "approve_variance_adjust", "allowedRoles": ["warehouse_supervisor"] },
-        { "from": "pending_variance_approval", "to": "rejected", "action": "reject_variance_adjust", "allowedRoles": ["warehouse_supervisor"] }
+        {
+          "from": "draft",
+          "to": "counting",
+          "action": "start_counting",
+          "allowedRoles": [
+            "inventory_auditor",
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "counting",
+          "to": "pending_variance_approval",
+          "action": "submit_variance",
+          "allowedRoles": [
+            "inventory_auditor"
+          ]
+        },
+        {
+          "from": "pending_variance_approval",
+          "to": "adjusted",
+          "action": "approve_variance_adjust",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "pending_variance_approval",
+          "to": "rejected",
+          "action": "reject_variance_adjust",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        }
       ]
     },
     {
       "entity": "outbound_shipment",
       "initialState": "draft",
       "states": [
-        { "id": "draft", "category": "initial", "label": "发运草稿" },
-        { "id": "loading", "category": "active", "label": "集包装车中" },
-        { "id": "pending_dispatch_approval", "category": "active", "label": "待放行审批" },
-        { "id": "in_transit", "category": "active", "label": "干线在途" },
-        { "id": "delivered", "category": "terminal", "label": "已签收送达" },
-        { "id": "cancelled", "category": "terminal", "label": "已拦截取消" }
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "发运草稿"
+        },
+        {
+          "id": "loading",
+          "category": "active",
+          "label": "集包装车中"
+        },
+        {
+          "id": "pending_dispatch_approval",
+          "category": "active",
+          "label": "待放行审批"
+        },
+        {
+          "id": "in_transit",
+          "category": "active",
+          "label": "干线在途"
+        },
+        {
+          "id": "delivered",
+          "category": "terminal",
+          "label": "已签收送达"
+        },
+        {
+          "id": "cancelled",
+          "category": "terminal",
+          "label": "已拦截取消"
+        }
       ],
       "transitions": [
-        { "from": "draft", "to": "loading", "action": "start_loading", "allowedRoles": ["dispatch_coordinator"] },
-        { "from": "loading", "to": "pending_dispatch_approval", "action": "submit_dispatch_approval", "allowedRoles": ["dispatch_coordinator"] },
-        { "from": "pending_dispatch_approval", "to": "in_transit", "action": "approve_dispatch_release", "allowedRoles": ["warehouse_supervisor"] },
-        { "from": "pending_dispatch_approval", "to": "cancelled", "action": "intercept_shipment", "allowedRoles": ["warehouse_supervisor", "dispatch_coordinator"] },
-        { "from": "in_transit", "to": "delivered", "action": "confirm_delivered", "allowedRoles": ["dispatch_coordinator", "warehouse_supervisor"] },
-        { "from": "draft", "to": "cancelled", "action": "cancel_shipment", "allowedRoles": ["dispatch_coordinator", "warehouse_supervisor"] }
+        {
+          "from": "draft",
+          "to": "loading",
+          "action": "start_loading",
+          "allowedRoles": [
+            "dispatch_coordinator"
+          ]
+        },
+        {
+          "from": "loading",
+          "to": "pending_dispatch_approval",
+          "action": "submit_dispatch_approval",
+          "allowedRoles": [
+            "dispatch_coordinator"
+          ]
+        },
+        {
+          "from": "pending_dispatch_approval",
+          "to": "in_transit",
+          "action": "approve_dispatch_release",
+          "allowedRoles": [
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "pending_dispatch_approval",
+          "to": "cancelled",
+          "action": "intercept_shipment",
+          "allowedRoles": [
+            "warehouse_supervisor",
+            "dispatch_coordinator"
+          ]
+        },
+        {
+          "from": "in_transit",
+          "to": "delivered",
+          "action": "confirm_delivered",
+          "allowedRoles": [
+            "dispatch_coordinator",
+            "warehouse_supervisor"
+          ]
+        },
+        {
+          "from": "draft",
+          "to": "cancelled",
+          "action": "cancel_shipment",
+          "allowedRoles": [
+            "dispatch_coordinator",
+            "warehouse_supervisor"
+          ]
+        }
       ]
     }
   ],
@@ -482,49 +1187,242 @@
     {
       "role": "warehouse_supervisor",
       "permissions": [
-        { "entity": "warehouse_bin", "actions": ["create", "read", "update"] },
-        { "entity": "sku_inventory_lot", "actions": ["create", "read", "update"] },
-        { "entity": "picking_wave", "actions": ["create", "read", "update", "submit_wave", "release_wave", "complete_wave", "approve_short_pick_wave", "cancel_wave", "reject_wave"] },
-        { "entity": "short_pick_exception", "actions": ["read", "approve_replenish", "reject_exception", "confirm_resolved"] },
-        { "entity": "cycle_count_order", "actions": ["create", "read", "update", "start_counting", "approve_variance_adjust", "reject_variance_adjust"] },
-        { "entity": "outbound_shipment", "actions": ["read", "approve_dispatch_release", "intercept_shipment", "confirm_delivered", "cancel_shipment"] },
-        { "entity": "carrier_manifest", "actions": ["create", "read", "update"] }
+        {
+          "entity": "warehouse_bin",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "sku_inventory_lot",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "picking_wave",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_wave",
+            "release_wave",
+            "complete_wave",
+            "approve_short_pick_wave",
+            "cancel_wave",
+            "reject_wave"
+          ]
+        },
+        {
+          "entity": "short_pick_exception",
+          "actions": [
+            "read",
+            "approve_replenish",
+            "reject_exception",
+            "confirm_resolved"
+          ]
+        },
+        {
+          "entity": "cycle_count_order",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "start_counting",
+            "approve_variance_adjust",
+            "reject_variance_adjust"
+          ]
+        },
+        {
+          "entity": "outbound_shipment",
+          "actions": [
+            "read",
+            "approve_dispatch_release",
+            "intercept_shipment",
+            "confirm_delivered",
+            "cancel_shipment"
+          ]
+        },
+        {
+          "entity": "carrier_manifest",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        }
       ]
     },
     {
       "role": "wave_picker",
       "permissions": [
-        { "entity": "warehouse_bin", "actions": ["read"] },
-        { "entity": "sku_inventory_lot", "actions": ["read"] },
-        { "entity": "picking_wave", "actions": ["read", "flag_short_pick", "complete_wave"] },
-        { "entity": "short_pick_exception", "actions": ["create", "read", "update", "submit_exception", "confirm_resolved"] },
-        { "entity": "cycle_count_order", "actions": ["read"] },
-        { "entity": "outbound_shipment", "actions": ["read"] },
-        { "entity": "carrier_manifest", "actions": ["read"] }
+        {
+          "entity": "warehouse_bin",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "sku_inventory_lot",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "picking_wave",
+          "actions": [
+            "read",
+            "flag_short_pick",
+            "complete_wave"
+          ]
+        },
+        {
+          "entity": "short_pick_exception",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "submit_exception",
+            "confirm_resolved"
+          ]
+        },
+        {
+          "entity": "cycle_count_order",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "outbound_shipment",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "carrier_manifest",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     },
     {
       "role": "inventory_auditor",
       "permissions": [
-        { "entity": "warehouse_bin", "actions": ["read", "update"] },
-        { "entity": "sku_inventory_lot", "actions": ["read", "update"] },
-        { "entity": "picking_wave", "actions": ["read", "approve_short_pick_wave"] },
-        { "entity": "short_pick_exception", "actions": ["read", "approve_replenish", "reject_exception", "confirm_resolved"] },
-        { "entity": "cycle_count_order", "actions": ["create", "read", "update", "start_counting", "submit_variance"] },
-        { "entity": "outbound_shipment", "actions": ["read"] },
-        { "entity": "carrier_manifest", "actions": ["read"] }
+        {
+          "entity": "warehouse_bin",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "sku_inventory_lot",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "picking_wave",
+          "actions": [
+            "read",
+            "approve_short_pick_wave"
+          ]
+        },
+        {
+          "entity": "short_pick_exception",
+          "actions": [
+            "read",
+            "approve_replenish",
+            "reject_exception",
+            "confirm_resolved"
+          ]
+        },
+        {
+          "entity": "cycle_count_order",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "start_counting",
+            "submit_variance"
+          ]
+        },
+        {
+          "entity": "outbound_shipment",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "carrier_manifest",
+          "actions": [
+            "read"
+          ]
+        }
       ]
     },
     {
       "role": "dispatch_coordinator",
       "permissions": [
-        { "entity": "warehouse_bin", "actions": ["read"] },
-        { "entity": "sku_inventory_lot", "actions": ["read"] },
-        { "entity": "picking_wave", "actions": ["create", "read", "submit_wave"] },
-        { "entity": "short_pick_exception", "actions": ["read"] },
-        { "entity": "cycle_count_order", "actions": ["read"] },
-        { "entity": "outbound_shipment", "actions": ["create", "read", "update", "start_loading", "submit_dispatch_approval", "intercept_shipment", "confirm_delivered", "cancel_shipment"] },
-        { "entity": "carrier_manifest", "actions": ["create", "read", "update"] }
+        {
+          "entity": "warehouse_bin",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "sku_inventory_lot",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "picking_wave",
+          "actions": [
+            "create",
+            "read",
+            "submit_wave"
+          ]
+        },
+        {
+          "entity": "short_pick_exception",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "cycle_count_order",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "outbound_shipment",
+          "actions": [
+            "create",
+            "read",
+            "update",
+            "start_loading",
+            "submit_dispatch_approval",
+            "intercept_shipment",
+            "confirm_delivered",
+            "cancel_shipment"
+          ]
+        },
+        {
+          "entity": "carrier_manifest",
+          "actions": [
+            "create",
+            "read",
+            "update"
+          ]
+        }
       ]
     }
   ],
@@ -532,8 +1430,16 @@
     {
       "id": "WF-WMS-01",
       "name": "波次聚合生成审核与拣货下发",
-      "actors": ["dispatch_coordinator", "warehouse_supervisor", "wave_picker"],
-      "entities": ["warehouse_bin", "sku_inventory_lot", "picking_wave"],
+      "actors": [
+        "dispatch_coordinator",
+        "warehouse_supervisor",
+        "wave_picker"
+      ],
+      "entities": [
+        "warehouse_bin",
+        "sku_inventory_lot",
+        "picking_wave"
+      ],
       "sourceState": "pending_release",
       "targetState": "picking",
       "transitionAction": "release_wave"
@@ -541,8 +1447,15 @@
     {
       "id": "WF-WMS-02",
       "name": "移动端短拣报缺登记与补货闭环",
-      "actors": ["wave_picker", "inventory_auditor", "warehouse_supervisor"],
-      "entities": ["picking_wave", "short_pick_exception"],
+      "actors": [
+        "wave_picker",
+        "inventory_auditor",
+        "warehouse_supervisor"
+      ],
+      "entities": [
+        "picking_wave",
+        "short_pick_exception"
+      ],
       "sourceState": "pending_audit",
       "targetState": "replenishing",
       "transitionAction": "approve_replenish"
@@ -550,8 +1463,14 @@
     {
       "id": "WF-WMS-03",
       "name": "动态盲盘取证复核与损益终审调账",
-      "actors": ["inventory_auditor", "warehouse_supervisor"],
-      "entities": ["sku_inventory_lot", "cycle_count_order"],
+      "actors": [
+        "inventory_auditor",
+        "warehouse_supervisor"
+      ],
+      "entities": [
+        "sku_inventory_lot",
+        "cycle_count_order"
+      ],
       "sourceState": "pending_variance_approval",
       "targetState": "adjusted",
       "transitionAction": "approve_variance_adjust"
@@ -559,8 +1478,14 @@
     {
       "id": "WF-WMS-04",
       "name": "集包复核称重排车与干线发运放行",
-      "actors": ["dispatch_coordinator", "warehouse_supervisor"],
-      "entities": ["carrier_manifest", "outbound_shipment"],
+      "actors": [
+        "dispatch_coordinator",
+        "warehouse_supervisor"
+      ],
+      "entities": [
+        "carrier_manifest",
+        "outbound_shipment"
+      ],
       "sourceState": "pending_dispatch_approval",
       "targetState": "in_transit",
       "transitionAction": "approve_dispatch_release"
@@ -575,8 +1500,20 @@
       "primaryEntity": "*",
       "mutationScope": "none",
       "templateCapability": "dashboard-analytics",
-      "roles": ["warehouse_supervisor", "wave_picker", "inventory_auditor", "dispatch_coordinator"],
-      "entities": ["warehouse_bin", "sku_inventory_lot", "picking_wave", "short_pick_exception", "cycle_count_order", "outbound_shipment"]
+      "roles": [
+        "warehouse_supervisor",
+        "wave_picker",
+        "inventory_auditor",
+        "dispatch_coordinator"
+      ],
+      "entities": [
+        "warehouse_bin",
+        "sku_inventory_lot",
+        "picking_wave",
+        "short_pick_exception",
+        "cycle_count_order",
+        "outbound_shipment"
+      ]
     },
     {
       "moduleId": "approval-center",
@@ -586,8 +1523,16 @@
       "primaryEntity": "*",
       "mutationScope": "approve_only",
       "templateCapability": "agent-approvals",
-      "roles": ["warehouse_supervisor", "inventory_auditor"],
-      "entities": ["picking_wave", "short_pick_exception", "cycle_count_order", "outbound_shipment"]
+      "roles": [
+        "warehouse_supervisor",
+        "inventory_auditor"
+      ],
+      "entities": [
+        "picking_wave",
+        "short_pick_exception",
+        "cycle_count_order",
+        "outbound_shipment"
+      ]
     },
     {
       "moduleId": "master-warehouse-bin",
@@ -597,8 +1542,15 @@
       "primaryEntity": "warehouse_bin",
       "mutationScope": "manage_document",
       "templateCapability": "tree-table",
-      "roles": ["warehouse_supervisor", "wave_picker", "inventory_auditor", "dispatch_coordinator"],
-      "entities": ["warehouse_bin"]
+      "roles": [
+        "warehouse_supervisor",
+        "wave_picker",
+        "inventory_auditor",
+        "dispatch_coordinator"
+      ],
+      "entities": [
+        "warehouse_bin"
+      ]
     },
     {
       "moduleId": "master-sku-inventory-lot",
@@ -608,8 +1560,16 @@
       "primaryEntity": "sku_inventory_lot",
       "mutationScope": "manage_document",
       "templateCapability": "list-card-grid",
-      "roles": ["warehouse_supervisor", "wave_picker", "inventory_auditor", "dispatch_coordinator"],
-      "entities": ["sku_inventory_lot", "warehouse_bin"]
+      "roles": [
+        "warehouse_supervisor",
+        "wave_picker",
+        "inventory_auditor",
+        "dispatch_coordinator"
+      ],
+      "entities": [
+        "sku_inventory_lot",
+        "warehouse_bin"
+      ]
     },
     {
       "moduleId": "master-carrier-manifest",
@@ -619,8 +1579,13 @@
       "primaryEntity": "carrier_manifest",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["warehouse_supervisor", "dispatch_coordinator"],
-      "entities": ["carrier_manifest"]
+      "roles": [
+        "warehouse_supervisor",
+        "dispatch_coordinator"
+      ],
+      "entities": [
+        "carrier_manifest"
+      ]
     },
     {
       "moduleId": "doc-picking-wave",
@@ -630,8 +1595,17 @@
       "primaryEntity": "picking_wave",
       "mutationScope": "manage_document",
       "templateCapability": "step-wizard",
-      "roles": ["warehouse_supervisor", "wave_picker", "inventory_auditor", "dispatch_coordinator"],
-      "entities": ["picking_wave", "sku_inventory_lot", "warehouse_bin"]
+      "roles": [
+        "warehouse_supervisor",
+        "wave_picker",
+        "inventory_auditor",
+        "dispatch_coordinator"
+      ],
+      "entities": [
+        "picking_wave",
+        "sku_inventory_lot",
+        "warehouse_bin"
+      ]
     },
     {
       "moduleId": "doc-short-pick-exception",
@@ -641,8 +1615,16 @@
       "primaryEntity": "short_pick_exception",
       "mutationScope": "manage_document",
       "templateCapability": "scenario-kanban",
-      "roles": ["warehouse_supervisor", "wave_picker", "inventory_auditor"],
-      "entities": ["short_pick_exception", "picking_wave", "warehouse_bin"]
+      "roles": [
+        "warehouse_supervisor",
+        "wave_picker",
+        "inventory_auditor"
+      ],
+      "entities": [
+        "short_pick_exception",
+        "picking_wave",
+        "warehouse_bin"
+      ]
     },
     {
       "moduleId": "doc-cycle-count-order",
@@ -652,8 +1634,15 @@
       "primaryEntity": "cycle_count_order",
       "mutationScope": "manage_document",
       "templateCapability": "advanced-detail",
-      "roles": ["warehouse_supervisor", "inventory_auditor"],
-      "entities": ["cycle_count_order", "sku_inventory_lot", "warehouse_bin"]
+      "roles": [
+        "warehouse_supervisor",
+        "inventory_auditor"
+      ],
+      "entities": [
+        "cycle_count_order",
+        "sku_inventory_lot",
+        "warehouse_bin"
+      ]
     },
     {
       "moduleId": "doc-outbound-shipment",
@@ -663,15 +1652,38 @@
       "primaryEntity": "outbound_shipment",
       "mutationScope": "manage_document",
       "templateCapability": "list-crud",
-      "roles": ["warehouse_supervisor", "dispatch_coordinator"],
-      "entities": ["outbound_shipment", "picking_wave", "carrier_manifest"]
+      "roles": [
+        "warehouse_supervisor",
+        "dispatch_coordinator"
+      ],
+      "entities": [
+        "outbound_shipment",
+        "picking_wave",
+        "carrier_manifest"
+      ]
     }
   ],
   "mobileBottomTabs": [
-    { "id": "tab-workbench", "label": "工作台", "route": "/" },
-    { "id": "tab-inbox", "label": "待办", "route": "/inbox" },
-    { "id": "tab-notifications", "label": "消息", "route": "/notifications" },
-    { "id": "tab-profile", "label": "我的", "route": "/profile" }
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
   ],
   "mobileBindings": [
     {
@@ -680,8 +1692,18 @@
       "scenario": "workbench",
       "route": "/",
       "templateCapability": "app-launcher",
-      "roles": ["warehouse_supervisor", "wave_picker", "inventory_auditor", "dispatch_coordinator"],
-      "entities": ["picking_wave", "short_pick_exception", "cycle_count_order", "outbound_shipment"]
+      "roles": [
+        "warehouse_supervisor",
+        "wave_picker",
+        "inventory_auditor",
+        "dispatch_coordinator"
+      ],
+      "entities": [
+        "picking_wave",
+        "short_pick_exception",
+        "cycle_count_order",
+        "outbound_shipment"
+      ]
     },
     {
       "moduleId": "m-inbox",
@@ -689,8 +1711,16 @@
       "scenario": "todo-inbox",
       "route": "/inbox",
       "templateCapability": "todo-task-list",
-      "roles": ["warehouse_supervisor", "inventory_auditor"],
-      "entities": ["picking_wave", "short_pick_exception", "cycle_count_order", "outbound_shipment"]
+      "roles": [
+        "warehouse_supervisor",
+        "inventory_auditor"
+      ],
+      "entities": [
+        "picking_wave",
+        "short_pick_exception",
+        "cycle_count_order",
+        "outbound_shipment"
+      ]
     },
     {
       "moduleId": "m-notifications",
@@ -698,8 +1728,17 @@
       "scenario": "notifications",
       "route": "/notifications",
       "templateCapability": "notification-center",
-      "roles": ["warehouse_supervisor", "wave_picker", "inventory_auditor", "dispatch_coordinator"],
-      "entities": ["picking_wave", "short_pick_exception", "outbound_shipment"]
+      "roles": [
+        "warehouse_supervisor",
+        "wave_picker",
+        "inventory_auditor",
+        "dispatch_coordinator"
+      ],
+      "entities": [
+        "picking_wave",
+        "short_pick_exception",
+        "outbound_shipment"
+      ]
     },
     {
       "moduleId": "m-profile",
@@ -707,8 +1746,15 @@
       "scenario": "profile",
       "route": "/profile",
       "templateCapability": "profile-center",
-      "roles": ["warehouse_supervisor", "wave_picker", "inventory_auditor", "dispatch_coordinator"],
-      "entities": ["warehouse_bin"]
+      "roles": [
+        "warehouse_supervisor",
+        "wave_picker",
+        "inventory_auditor",
+        "dispatch_coordinator"
+      ],
+      "entities": [
+        "warehouse_bin"
+      ]
     },
     {
       "moduleId": "m-picking-wave-new",
@@ -716,8 +1762,15 @@
       "scenario": "create-picking-wave",
       "route": "/picking-waves/new",
       "templateCapability": "line-item-subtable-form",
-      "roles": ["warehouse_supervisor", "dispatch_coordinator"],
-      "entities": ["picking_wave", "sku_inventory_lot", "warehouse_bin"]
+      "roles": [
+        "warehouse_supervisor",
+        "dispatch_coordinator"
+      ],
+      "entities": [
+        "picking_wave",
+        "sku_inventory_lot",
+        "warehouse_bin"
+      ]
     },
     {
       "moduleId": "m-short-pick-report",
@@ -725,8 +1778,14 @@
       "scenario": "report-short-pick",
       "route": "/short-pick-exceptions/new",
       "templateCapability": "photo-evidence",
-      "roles": ["wave_picker", "inventory_auditor"],
-      "entities": ["short_pick_exception", "picking_wave"]
+      "roles": [
+        "wave_picker",
+        "inventory_auditor"
+      ],
+      "entities": [
+        "short_pick_exception",
+        "picking_wave"
+      ]
     },
     {
       "moduleId": "m-cycle-count-upload",
@@ -734,8 +1793,14 @@
       "scenario": "upload-count-evidence",
       "route": "/cycle-count-orders/new",
       "templateCapability": "photo-evidence",
-      "roles": ["inventory_auditor", "warehouse_supervisor"],
-      "entities": ["cycle_count_order", "sku_inventory_lot"]
+      "roles": [
+        "inventory_auditor",
+        "warehouse_supervisor"
+      ],
+      "entities": [
+        "cycle_count_order",
+        "sku_inventory_lot"
+      ]
     },
     {
       "moduleId": "m-scan-verify",
@@ -743,8 +1808,15 @@
       "scenario": "scan-bin-verify",
       "route": "/outbound-shipments",
       "templateCapability": "device-scan",
-      "roles": ["wave_picker", "dispatch_coordinator", "warehouse_supervisor"],
-      "entities": ["warehouse_bin", "outbound_shipment"]
+      "roles": [
+        "wave_picker",
+        "dispatch_coordinator",
+        "warehouse_supervisor"
+      ],
+      "entities": [
+        "warehouse_bin",
+        "outbound_shipment"
+      ]
     },
     {
       "moduleId": "m-approval-decision",
@@ -752,26 +1824,131 @@
       "scenario": "approve-wms-document",
       "route": "/approvals/action",
       "templateCapability": "approval-decision",
-      "roles": ["warehouse_supervisor", "inventory_auditor"],
-      "entities": ["picking_wave", "short_pick_exception", "cycle_count_order", "outbound_shipment"]
+      "roles": [
+        "warehouse_supervisor",
+        "inventory_auditor"
+      ],
+      "entities": [
+        "picking_wave",
+        "short_pick_exception",
+        "cycle_count_order",
+        "outbound_shipment"
+      ]
     }
   ],
   "mobileWorkbenchTiles": [
-    { "tileId": "tile-picking-wave", "label": "波次拣货", "group": "库内作业", "roles": ["warehouse_supervisor", "wave_picker", "dispatch_coordinator"], "dutyType": "scan_execute", "targetRoute": "/picking-waves/new", "targetEntity": "picking_wave" },
-    { "tileId": "tile-short-pick", "label": "短拣报缺", "group": "库内作业", "roles": ["wave_picker", "inventory_auditor", "warehouse_supervisor"], "dutyType": "create_document", "targetRoute": "/short-pick-exceptions/new", "targetEntity": "short_pick_exception" },
-    { "tileId": "tile-cycle-count", "label": "循环盘点", "group": "库存盘点", "roles": ["inventory_auditor", "warehouse_supervisor"], "dutyType": "create_document", "targetRoute": "/cycle-count-orders/new", "targetEntity": "cycle_count_order" },
-    { "tileId": "tile-scan-verify", "label": "扫码核验", "group": "发运调度", "roles": ["wave_picker", "dispatch_coordinator", "warehouse_supervisor"], "dutyType": "scan_execute", "targetRoute": "/outbound-shipments", "targetEntity": "outbound_shipment" },
-    { "tileId": "tile-outbound", "label": "干线发运", "group": "发运调度", "roles": ["dispatch_coordinator", "warehouse_supervisor"], "dutyType": "query_insight", "targetRoute": "/outbound-shipments", "targetEntity": "outbound_shipment" },
-    { "tileId": "tile-approval-center", "label": "审批中心", "group": "库存盘点", "roles": ["warehouse_supervisor", "inventory_auditor"], "dutyType": "approve", "targetRoute": "/approvals/action", "targetEntity": "cycle_count_order" }
+    {
+      "tileId": "tile-picking-wave",
+      "label": "波次拣货",
+      "group": "库内作业",
+      "roles": [
+        "warehouse_supervisor",
+        "wave_picker",
+        "dispatch_coordinator"
+      ],
+      "dutyType": "scan_execute",
+      "targetRoute": "/picking-waves/new",
+      "targetEntity": "picking_wave"
+    },
+    {
+      "tileId": "tile-short-pick",
+      "label": "短拣报缺",
+      "group": "库内作业",
+      "roles": [
+        "wave_picker",
+        "inventory_auditor",
+        "warehouse_supervisor"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/short-pick-exceptions/new",
+      "targetEntity": "short_pick_exception"
+    },
+    {
+      "tileId": "tile-cycle-count",
+      "label": "循环盘点",
+      "group": "库存盘点",
+      "roles": [
+        "inventory_auditor",
+        "warehouse_supervisor"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/cycle-count-orders/new",
+      "targetEntity": "cycle_count_order"
+    },
+    {
+      "tileId": "tile-scan-verify",
+      "label": "扫码核验",
+      "group": "发运调度",
+      "roles": [
+        "wave_picker",
+        "dispatch_coordinator",
+        "warehouse_supervisor"
+      ],
+      "dutyType": "scan_execute",
+      "targetRoute": "/outbound-shipments",
+      "targetEntity": "outbound_shipment"
+    },
+    {
+      "tileId": "tile-outbound",
+      "label": "干线发运",
+      "group": "发运调度",
+      "roles": [
+        "dispatch_coordinator",
+        "warehouse_supervisor"
+      ],
+      "dutyType": "query_insight",
+      "targetRoute": "/outbound-shipments",
+      "targetEntity": "outbound_shipment"
+    },
+    {
+      "tileId": "tile-approval-center",
+      "label": "审批中心",
+      "group": "库存盘点",
+      "roles": [
+        "warehouse_supervisor",
+        "inventory_auditor"
+      ],
+      "dutyType": "approve",
+      "targetRoute": "/approvals/action",
+      "targetEntity": "cycle_count_order"
+    }
   ],
   "mockRelations": [
-    { "from": "warehouse_bin", "to": "warehouse_bin", "type": "tree" },
-    { "from": "warehouse_bin", "to": "sku_inventory_lot", "type": "1:N" },
-    { "from": "sku_inventory_lot", "to": "picking_wave", "type": "1:N" },
-    { "from": "picking_wave", "to": "short_pick_exception", "type": "1:N" },
-    { "from": "picking_wave", "to": "outbound_shipment", "type": "1:1" },
-    { "from": "carrier_manifest", "to": "outbound_shipment", "type": "1:N" },
-    { "from": "sku_inventory_lot", "to": "cycle_count_order", "type": "1:N" }
+    {
+      "from": "warehouse_bin",
+      "to": "warehouse_bin",
+      "type": "tree"
+    },
+    {
+      "from": "warehouse_bin",
+      "to": "sku_inventory_lot",
+      "type": "1:N"
+    },
+    {
+      "from": "sku_inventory_lot",
+      "to": "picking_wave",
+      "type": "1:N"
+    },
+    {
+      "from": "picking_wave",
+      "to": "short_pick_exception",
+      "type": "1:N"
+    },
+    {
+      "from": "picking_wave",
+      "to": "outbound_shipment",
+      "type": "1:1"
+    },
+    {
+      "from": "carrier_manifest",
+      "to": "outbound_shipment",
+      "type": "1:N"
+    },
+    {
+      "from": "sku_inventory_lot",
+      "to": "cycle_count_order",
+      "type": "1:N"
+    }
   ],
   "orchestrations": [
     {
@@ -804,20 +1981,68 @@
       "id": "DS-WMS-01",
       "name": "冷链仓波次下发扫码拣货与短拣补货闭环",
       "steps": [
-        { "stepId": "DS01-S1", "role": "dispatch_coordinator", "surface": "PC", "action": "潘志远在上海青浦冷链仓按温层聚合创建波次拣货单并提交下发", "statePreset": "picking_wave.status = pending_release" },
-        { "stepId": "DS01-S2", "role": "warehouse_supervisor", "surface": "PC", "action": "周明辉在审批中心复核库位库存并批准下发波次", "statePreset": "picking_wave.status = picking" },
-        { "stepId": "DS01-S3", "role": "wave_picker", "surface": "H5", "action": "陆佳宁扫码拣货发现短拣并登记短拣异常单", "statePreset": "short_pick_exception.status = pending_audit" },
-        { "stepId": "DS01-S4", "role": "inventory_auditor", "surface": "PC", "action": "顾晓燕在短拣看板推进补货调拨并完成闭环确认", "statePreset": "short_pick_exception.status = resolved" }
+        {
+          "stepId": "DS01-S1",
+          "role": "dispatch_coordinator",
+          "surface": "PC",
+          "action": "潘志远在上海青浦冷链仓按温层聚合创建波次拣货单并提交下发",
+          "statePreset": "picking_wave.status = pending_release"
+        },
+        {
+          "stepId": "DS01-S2",
+          "role": "warehouse_supervisor",
+          "surface": "PC",
+          "action": "周明辉在审批中心复核库位库存并批准下发波次",
+          "statePreset": "picking_wave.status = picking"
+        },
+        {
+          "stepId": "DS01-S3",
+          "role": "wave_picker",
+          "surface": "H5",
+          "action": "陆佳宁扫码拣货发现短拣并登记短拣异常单",
+          "statePreset": "short_pick_exception.status = pending_audit"
+        },
+        {
+          "stepId": "DS01-S4",
+          "role": "inventory_auditor",
+          "surface": "PC",
+          "action": "顾晓燕在短拣看板推进补货调拨并完成闭环确认",
+          "statePreset": "short_pick_exception.status = resolved"
+        }
       ]
     },
     {
       "id": "DS-WMS-02",
       "name": "动销盲盘拍照取证损益终审与干线发运放行",
       "steps": [
-        { "stepId": "DS02-S1", "role": "inventory_auditor", "surface": "H5", "action": "何梦洁上传现场盲盘取证照片并提交盘点差异", "statePreset": "cycle_count_order.status = pending_variance_approval" },
-        { "stepId": "DS02-S2", "role": "warehouse_supervisor", "surface": "PC", "action": "沈国强在高级详情页审阅差异明细并终审调账", "statePreset": "cycle_count_order.status = adjusted" },
-        { "stepId": "DS02-S3", "role": "dispatch_coordinator", "surface": "PC", "action": "丁文涛绑定顺丰干线冷链车辆创建干线发运单并提交放行", "statePreset": "outbound_shipment.status = pending_dispatch_approval" },
-        { "stepId": "DS02-S4", "role": "warehouse_supervisor", "surface": "PC", "action": "周明辉审批放行发运单进入干线在途状态", "statePreset": "outbound_shipment.status = in_transit" }
+        {
+          "stepId": "DS02-S1",
+          "role": "inventory_auditor",
+          "surface": "H5",
+          "action": "何梦洁上传现场盲盘取证照片并提交盘点差异",
+          "statePreset": "cycle_count_order.status = pending_variance_approval"
+        },
+        {
+          "stepId": "DS02-S2",
+          "role": "warehouse_supervisor",
+          "surface": "PC",
+          "action": "沈国强在高级详情页审阅差异明细并终审调账",
+          "statePreset": "cycle_count_order.status = adjusted"
+        },
+        {
+          "stepId": "DS02-S3",
+          "role": "dispatch_coordinator",
+          "surface": "PC",
+          "action": "丁文涛绑定顺丰干线冷链车辆创建干线发运单并提交放行",
+          "statePreset": "outbound_shipment.status = pending_dispatch_approval"
+        },
+        {
+          "stepId": "DS02-S4",
+          "role": "warehouse_supervisor",
+          "surface": "PC",
+          "action": "周明辉审批放行发运单进入干线在途状态",
+          "statePreset": "outbound_shipment.status = in_transit"
+        }
       ]
     }
   ],
@@ -825,33 +2050,56 @@
     {
       "id": "AC-WMS-01",
       "summary": "拣货员仅可执行扫码拣货与短拣报缺，无权批准波次下发与盘点调账",
-      "roles": ["wave_picker"],
+      "roles": [
+        "wave_picker"
+      ],
       "expected": "picking_wave 仅允许执行 flag_short_pick 与 complete_wave，不可执行 release_wave"
     },
     {
       "id": "AC-WMS-02",
       "summary": "波次拣货单明细支持库位编码批次号及实拣短拣数量联动",
-      "roles": ["warehouse_supervisor", "wave_picker"],
+      "roles": [
+        "warehouse_supervisor",
+        "wave_picker"
+      ],
       "expected": "wave_pick_lines 包含 sourceBinCode、lotNo、plannedQty、pickedQty、shortQty"
     },
     {
       "id": "AC-WMS-03",
       "summary": "循环盘点单提交前必须上传至少1张现场盲盘取证照片",
-      "roles": ["inventory_auditor", "warehouse_supervisor"],
+      "roles": [
+        "inventory_auditor",
+        "warehouse_supervisor"
+      ],
       "expected": "count_evidence_photos 为必填图片附件"
     },
     {
       "id": "AC-WMS-04",
       "summary": "库位层级树支持仓库温区巷道库位父子层级折叠筛选",
-      "roles": ["warehouse_supervisor", "inventory_auditor"],
+      "roles": [
+        "warehouse_supervisor",
+        "inventory_auditor"
+      ],
       "expected": "warehouse_bin 使用 tree 拓扑与 parentBinId 父级指针"
     }
   ],
   "businessRules": [
-    { "id": "BR-WMS-01", "rule": "本系统为电商仓配与冷链履约仓储物流域，严禁出现无关行业术语或无效占位文案。" },
-    { "id": "BR-WMS-02", "rule": "波次拣货单计划拣货总数与聚合订单总数必须大于0方可下发。" },
-    { "id": "BR-WMS-03", "rule": "循环盘点单提交损益终审前必须附带至少1张现场盲盘取证照片。" },
-    { "id": "BR-WMS-04", "rule": "盘点损益终审调账与干线发运放行仅限仓配主管角色执行。" }
+    {
+      "id": "BR-WMS-01",
+      "rule": "本系统为电商仓配与冷链履约仓储物流域，严禁出现无关行业术语或无效占位文案。"
+    },
+    {
+      "id": "BR-WMS-02",
+      "rule": "波次拣货单计划拣货总数与聚合订单总数必须大于0方可下发。"
+    },
+    {
+      "id": "BR-WMS-03",
+      "rule": "循环盘点单提交损益终审前必须附带至少1张现场盲盘取证照片。"
+    },
+    {
+      "id": "BR-WMS-04",
+      "rule": "盘点损益终审调账与干线发运放行仅限仓配主管角色执行。"
+    }
   ],
   "terminology": {
     "warehouse_bin": "库位层级树",
