@@ -115,7 +115,7 @@ export function verifyTemplateReuse({ rootDir, compiledDir }) {
 }
 
 function discoverV2Blueprints(root) {
-  const dir = path.join(root, 'blueprints');
+  const dir = path.join(root, 'tests', 'fixtures', 'blueprints');
   if (!fs.existsSync(dir)) {
     return [];
   }

@@ -17,32 +17,32 @@ import {
 
 const WAREHOUSE_OPTIONS: PickerEntityItem[] = [
   {
-    id: 'wh-east',
-    code: 'WH-HD-01',
-    name: '华东中心仓',
-    category: '中心仓库',
-    spec: '主力周转总仓',
-    unit: '仓',
+    id: 'unit-east',
+    code: 'NODE-HD-01',
+    name: '华东运营节点',
+    category: '中心节点',
+    spec: '主力协同中心',
+    unit: '项',
     stock: 999,
     unitPrice: 0
   },
   {
-    id: 'wh-jingan',
-    code: 'WH-JA-02',
-    name: '静安门店仓',
-    category: '门店前置仓',
-    spec: '市区快速补货',
-    unit: '仓',
+    id: 'unit-jingan',
+    code: 'NODE-JA-02',
+    name: '华东一号站点',
+    category: '区域站点',
+    spec: '市区快速响应',
+    unit: '项',
     stock: 420,
     unitPrice: 0
   },
   {
-    id: 'wh-xihu',
-    code: 'WH-XH-03',
-    name: '西湖分仓',
-    category: '区域分仓',
-    spec: '华南浙北调拨',
-    unit: '仓',
+    id: 'unit-xihu',
+    code: 'NODE-XH-03',
+    name: '华东二号站点',
+    category: '区域站点',
+    spec: '跨区协同调度',
+    unit: '项',
     stock: 610,
     unitPrice: 0
   }

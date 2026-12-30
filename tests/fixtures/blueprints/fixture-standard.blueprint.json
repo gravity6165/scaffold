@@ -1,0 +1,458 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "fixture-standard",
+  "name": "通用协同作业标准测试夹具",
+  "shortName": "标准夹具",
+  "domain": {
+    "id": "fixture-standard",
+    "key": "fixture-standard",
+    "name": "通用协同作业标准测试夹具",
+    "requiresLedger": false,
+    "description": "无具体行业语义的纯抽象双端测试夹具，用于验证基础档案、条件分支登记单、1:N 主从单据与审批中心闭环。",
+    "roles": [
+      {
+        "id": "ops_coordinator",
+        "label": "协同专员",
+        "surfaces": ["PC", "H5"]
+      },
+      {
+        "id": "field_operator",
+        "label": "现场执行员",
+        "surfaces": ["PC", "H5"]
+      },
+      {
+        "id": "review_manager",
+        "label": "审核主管",
+        "surfaces": ["PC", "H5"]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": ["示例分部一", "示例分部二", "中心调度组"],
+    "people": ["陈明远", "林致远", "苏晴", "周景深"],
+    "titles": [
+      "示例业务单据标准流转测试",
+      "分部二期任务协同核验记录",
+      "常规事项变更审核申请单",
+      "周期性执行巡检核对记录"
+    ]
+  },
+  "entities": [
+    {
+      "id": "base_item",
+      "name": "基础对象档案",
+      "shortName": "对象档案",
+      "entityKind": "master",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        { "name": "itemCode", "label": "对象编码", "type": "string" },
+        { "name": "itemName", "label": "对象名称", "type": "string" },
+        { "name": "categoryName", "label": "分类名称", "type": "string" },
+        { "name": "ownerName", "label": "负责人", "type": "string" },
+        { "name": "status", "label": "状态", "type": "string" }
+      ]
+    },
+    {
+      "id": "intake_record",
+      "name": "前置登记单",
+      "shortName": "前置登记",
+      "entityKind": "document",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "hasConditionalBranch": true,
+      "fields": [
+        { "name": "recordNo", "label": "登记编号", "type": "string" },
+        { "name": "itemCode", "label": "对象编码", "type": "string" },
+        { "name": "branchType", "label": "分流类型", "type": "string" },
+        { "name": "priorityLevel", "label": "优先级", "type": "string" },
+        { "name": "coordinatorName", "label": "经办人", "type": "string" },
+        { "name": "status", "label": "状态", "type": "string" }
+      ]
+    },
+    {
+      "id": "execution_sheet",
+      "name": "主从执行单",
+      "shortName": "执行单",
+      "entityKind": "document",
+      "topology": "1:N",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "fields": [
+        { "name": "sheetNo", "label": "单据编号", "type": "string" },
+        { "name": "itemCode", "label": "对象编码", "type": "string" },
+        { "name": "operatorName", "label": "执行人", "type": "string" },
+        { "name": "totalAmount", "label": "合计金额", "type": "number" },
+        { "name": "status", "label": "状态", "type": "string" }
+      ],
+      "lineItems": {
+        "entity": "execution_sheet_line",
+        "fields": [
+          { "name": "lineCode", "label": "明细编码", "type": "string" },
+          { "name": "lineTitle", "label": "明细名称", "type": "string" },
+          { "name": "quantity", "label": "数量", "type": "number" },
+          { "name": "unitPrice", "label": "单价", "type": "number" },
+          { "name": "lineTotal", "label": "小计", "type": "number" }
+        ]
+      }
+    },
+    {
+      "id": "adjustment_request",
+      "name": "变更审核单",
+      "shortName": "变更审核",
+      "entityKind": "document",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        { "name": "requestNo", "label": "申请编号", "type": "string" },
+        { "name": "sheetNo", "label": "关联单号", "type": "string" },
+        { "name": "reasonText", "label": "变更说明", "type": "string" },
+        { "name": "adjustAmount", "label": "调整金额", "type": "number" },
+        { "name": "status", "label": "状态", "type": "string" }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "intake_record",
+      "initialState": "draft",
+      "states": [
+        { "id": "draft", "category": "initial", "label": "待确认" },
+        { "id": "confirmed", "category": "terminal", "label": "已确认" }
+      ],
+      "transitions": [
+        { "from": "draft", "to": "confirmed", "action": "confirm", "allowedRoles": ["ops_coordinator"] }
+      ]
+    },
+    {
+      "entity": "execution_sheet",
+      "initialState": "queued",
+      "states": [
+        { "id": "queued", "category": "initial", "label": "待执行" },
+        { "id": "in_progress", "category": "active", "label": "执行中" },
+        { "id": "completed", "category": "terminal", "label": "已完成" }
+      ],
+      "transitions": [
+        { "from": "queued", "to": "in_progress", "action": "start", "allowedRoles": ["ops_coordinator", "field_operator"] },
+        { "from": "in_progress", "to": "completed", "action": "complete", "allowedRoles": ["field_operator"] }
+      ]
+    },
+    {
+      "entity": "adjustment_request",
+      "initialState": "pending_approval",
+      "states": [
+        { "id": "pending_approval", "category": "initial", "label": "待审核" },
+        { "id": "approved", "category": "terminal", "label": "已通过" },
+        { "id": "rejected", "category": "terminal", "label": "已驳回" }
+      ],
+      "transitions": [
+        { "from": "pending_approval", "to": "approved", "action": "approve", "allowedRoles": ["review_manager"] },
+        { "from": "pending_approval", "to": "rejected", "action": "reject", "allowedRoles": ["review_manager"] }
+      ]
+    }
+  ],
+  "rolesPermissions": [
+    {
+      "role": "ops_coordinator",
+      "permissions": [
+        { "entity": "base_item", "actions": ["read", "create", "update"] },
+        { "entity": "intake_record", "actions": ["read", "create", "update"] },
+        { "entity": "execution_sheet", "actions": ["read", "create", "update"] },
+        { "entity": "adjustment_request", "actions": ["read", "create"] }
+      ]
+    },
+    {
+      "role": "field_operator",
+      "permissions": [
+        { "entity": "base_item", "actions": ["read"] },
+        { "entity": "execution_sheet", "actions": ["read", "update"] }
+      ]
+    },
+    {
+      "role": "review_manager",
+      "permissions": [
+        { "entity": "base_item", "actions": ["read"] },
+        { "entity": "execution_sheet", "actions": ["read"] },
+        { "entity": "adjustment_request", "actions": ["read", "approve", "reject"] }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "WF-STD-01",
+      "name": "前置登记确认流转",
+      "actors": ["ops_coordinator"],
+      "entities": ["intake_record", "execution_sheet"],
+      "sourceState": "draft",
+      "targetState": "confirmed",
+      "transitionAction": "confirm"
+    },
+    {
+      "id": "WF-STD-02",
+      "name": "主管审核变更申请",
+      "actors": ["review_manager"],
+      "entities": ["adjustment_request"],
+      "sourceState": "pending_approval",
+      "targetState": "approved",
+      "transitionAction": "approve"
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "std-dashboard",
+      "moduleName": "运行概览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": ["ops_coordinator", "field_operator", "review_manager"],
+      "entities": ["intake_record", "execution_sheet", "adjustment_request"]
+    },
+    {
+      "moduleId": "std-approvals",
+      "moduleName": "审批中心",
+      "route": "/approvals",
+      "floorplan": "worklist",
+      "primaryEntity": "*",
+      "mutationScope": "approve",
+      "templateCapability": "agent-approvals",
+      "roles": ["review_manager"],
+      "entities": ["adjustment_request"]
+    },
+    {
+      "moduleId": "std-intake",
+      "moduleName": "前置登记",
+      "route": "/ops/intake",
+      "floorplan": "list_report",
+      "primaryEntity": "intake_record",
+      "mutationScope": "create",
+      "templateCapability": "list-crud",
+      "roles": ["ops_coordinator", "review_manager"],
+      "entities": ["intake_record"]
+    },
+    {
+      "moduleId": "std-execution",
+      "moduleName": "执行单据",
+      "route": "/ops/execution",
+      "floorplan": "list_report",
+      "primaryEntity": "execution_sheet",
+      "mutationScope": "create",
+      "templateCapability": "form-master-detail",
+      "roles": ["ops_coordinator", "field_operator", "review_manager"],
+      "entities": ["execution_sheet"]
+    },
+    {
+      "moduleId": "std-adjustment",
+      "moduleName": "变更申请",
+      "route": "/ops/adjustment",
+      "floorplan": "list_report",
+      "primaryEntity": "adjustment_request",
+      "mutationScope": "create",
+      "templateCapability": "list-crud",
+      "roles": ["ops_coordinator", "review_manager"],
+      "entities": ["adjustment_request"]
+    },
+    {
+      "moduleId": "std-base-items",
+      "moduleName": "基础档案",
+      "route": "/master/items",
+      "floorplan": "list_report",
+      "primaryEntity": "base_item",
+      "mutationScope": "create",
+      "templateCapability": "list-crud",
+      "roles": ["ops_coordinator", "field_operator", "review_manager"],
+      "entities": ["base_item"]
+    }
+  ],
+  "mobileBottomTabs": [
+    { "id": "tab-workbench", "label": "工作台", "route": "/" },
+    { "id": "tab-inbox", "label": "待办", "route": "/inbox" },
+    { "id": "tab-notifications", "label": "消息", "route": "/notifications" },
+    { "id": "tab-profile", "label": "我的", "route": "/profile" }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-std-workbench",
+      "moduleName": "移动工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": ["ops_coordinator", "field_operator", "review_manager"],
+      "entities": ["intake_record", "execution_sheet", "adjustment_request"]
+    },
+    {
+      "moduleId": "m-std-inbox",
+      "moduleName": "待办任务",
+      "scenario": "todo-inbox",
+      "route": "/inbox",
+      "templateCapability": "todo-task-list",
+      "roles": ["ops_coordinator", "field_operator", "review_manager"],
+      "entities": ["execution_sheet", "adjustment_request"]
+    },
+    {
+      "moduleId": "m-std-notifications",
+      "moduleName": "消息中心",
+      "scenario": "notifications",
+      "route": "/notifications",
+      "templateCapability": "notification-center",
+      "roles": ["ops_coordinator", "field_operator", "review_manager"],
+      "entities": ["execution_sheet"]
+    },
+    {
+      "moduleId": "m-std-profile",
+      "moduleName": "个人中心",
+      "scenario": "profile",
+      "route": "/profile",
+      "templateCapability": "profile-center",
+      "roles": ["ops_coordinator", "field_operator", "review_manager"],
+      "entities": ["base_item"]
+    },
+    {
+      "moduleId": "m-std-approval",
+      "moduleName": "变更审核",
+      "scenario": "approval-action",
+      "route": "/approvals/action",
+      "templateCapability": "approval-decision",
+      "roles": ["review_manager"],
+      "entities": ["adjustment_request"]
+    },
+    {
+      "moduleId": "m-std-intake",
+      "moduleName": "前置登记",
+      "scenario": "intake-wizard",
+      "route": "/ops/intake/new",
+      "templateCapability": "step-wizard",
+      "roles": ["ops_coordinator"],
+      "entities": ["intake_record"]
+    },
+    {
+      "moduleId": "m-std-execution",
+      "moduleName": "执行明细",
+      "scenario": "sheet-edit",
+      "route": "/ops/execution/edit",
+      "templateCapability": "line-item-subtable-form",
+      "roles": ["ops_coordinator", "field_operator"],
+      "entities": ["execution_sheet"]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-std-intake",
+      "label": "前置登记",
+      "group": "日常作业",
+      "roles": ["ops_coordinator"],
+      "dutyType": "create_document",
+      "targetRoute": "/ops/intake/new",
+      "targetEntity": "intake_record"
+    },
+    {
+      "tileId": "tile-std-exec",
+      "label": "执行录入",
+      "group": "日常作业",
+      "roles": ["ops_coordinator", "field_operator"],
+      "dutyType": "create_document",
+      "targetRoute": "/ops/execution/edit",
+      "targetEntity": "execution_sheet"
+    },
+    {
+      "tileId": "tile-std-approve",
+      "label": "变更审核",
+      "group": "主管审批",
+      "roles": ["review_manager"],
+      "dutyType": "approve_document",
+      "targetRoute": "/approvals/action",
+      "targetEntity": "adjustment_request"
+    }
+  ],
+  "mockRelations": [
+    { "from": "base_item", "to": "intake_record", "foreignKey": "itemCode", "type": "1:N" },
+    { "from": "base_item", "to": "execution_sheet", "foreignKey": "itemCode", "type": "1:N" }
+  ],
+  "orchestrations": [
+    {
+      "id": "ORC-STD-01",
+      "name": "登记确认后生成执行单",
+      "sourceEntity": "intake_record",
+      "targetEntity": "execution_sheet",
+      "trigger": "on_confirm",
+      "mode": "create_draft"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "AC-STD-01",
+      "title": "条件分支前置登记流转",
+      "kind": "normal",
+      "roles": ["ops_coordinator"]
+    },
+    {
+      "id": "AC-STD-02",
+      "title": "1:N 主从执行单明细汇总与完工",
+      "kind": "normal",
+      "roles": ["ops_coordinator", "field_operator"]
+    },
+    {
+      "id": "AC-STD-03",
+      "title": "审批中心处理变更审核单",
+      "kind": "normal",
+      "roles": ["review_manager"]
+    },
+    {
+      "id": "AC-STD-04",
+      "title": "异常变更申请驳回与越权拦截",
+      "kind": "exception",
+      "roles": ["review_manager"]
+    }
+  ],
+  "demoScripts": [
+    {
+      "id": "DS-STD-01",
+      "name": "标准夹具登记、执行与审核全流程",
+      "steps": [
+        {
+          "stepId": "S1",
+          "role": "ops_coordinator",
+          "surface": "H5",
+          "action": "完成前置登记并确认流转",
+          "statePreset": "intake_record.status = confirmed"
+        },
+        {
+          "stepId": "S2",
+          "role": "field_operator",
+          "surface": "PC",
+          "action": "在主从执行单录入明细并完工",
+          "statePreset": "execution_sheet.status = completed"
+        },
+        {
+          "stepId": "S3",
+          "role": "review_manager",
+          "surface": "PC",
+          "action": "在审批中心审批通过变更申请",
+          "statePreset": "adjustment_request.status = approved"
+        }
+      ]
+    }
+  ],
+  "businessRules": [
+    "前置登记确认后流转执行单",
+    "所有审批操作统一收口审批中心"
+  ],
+  "terminology": {
+    "intake": "前置登记",
+    "sheet": "执行单",
+    "adjustment": "变更审核"
+  },
+  "forbiddenTerms": [
+    "月子中心",
+    "母婴",
+    "产康",
+    "理赔",
+    "保单",
+    "宠物",
+    "充电桩"
+  ]
+}

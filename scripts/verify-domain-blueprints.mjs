@@ -1412,25 +1412,26 @@ if (isMainModule) {
 
   const root = process.cwd();
   const { archetypeIds, capabilityIds, mobileCapabilityIndex, pcCapabilityIndex } = loadRegistries(root);
+  const fixturesDir = path.join(root, 'tests', 'fixtures', 'blueprints');
   const blueprintsDir = path.join(root, 'blueprints');
 
-  if (!fs.existsSync(blueprintsDir)) {
-    console.error('BLUEPRINT VIOLATION [B1] blueprints directory not found');
+  if (!fs.existsSync(fixturesDir)) {
+    console.error('BLUEPRINT VIOLATION [B1] tests/fixtures/blueprints directory not found');
     process.exit(1);
   }
 
   const blueprintFiles = fs
-    .readdirSync(blueprintsDir)
+    .readdirSync(fixturesDir)
     .filter((name) => name.endsWith('.blueprint.json'))
     .sort();
 
   const violations = [];
   if (blueprintFiles.length === 0) {
-    violations.push({ gate: 'B1', target: 'blueprints/', message: 'no *.blueprint.json files found' });
+    violations.push({ gate: 'B1', target: 'tests/fixtures/blueprints/', message: 'no *.blueprint.json files found' });
   }
 
   for (const file of blueprintFiles) {
-    const fullPath = path.join(blueprintsDir, file);
+    const fullPath = path.join(fixturesDir, file);
     const data = JSON.parse(fs.readFileSync(fullPath, 'utf8'));
     violations.push(
       ...validateBlueprint(data, file, archetypeIds, capabilityIds, {

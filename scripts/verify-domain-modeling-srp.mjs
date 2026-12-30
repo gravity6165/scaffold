@@ -1662,7 +1662,7 @@ function runCli() {
   if (explicitBp) {
     bpFiles.push(path.resolve(root, explicitBp));
   } else {
-    const bpDir = path.join(root, 'blueprints');
+    const bpDir = path.join(root, 'tests', 'fixtures', 'blueprints');
     if (fs.existsSync(bpDir)) {
       for (const entry of fs.readdirSync(bpDir)) {
         if (entry.endsWith('.blueprint.json')) {

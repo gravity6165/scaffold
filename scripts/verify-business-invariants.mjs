@@ -567,7 +567,7 @@ if (isMainModule) {
   const { blueprintArg, dirArg } = parseCliArgs(process.argv.slice(2));
   const blueprintFiles = blueprintArg
     ? [path.resolve(root, blueprintArg)]
-    : discoverBlueprintFiles(path.resolve(root, dirArg || 'blueprints'));
+    : discoverBlueprintFiles(path.resolve(root, dirArg || 'tests/fixtures/blueprints'));
 
   if (blueprintFiles.length === 0) {
     console.error('INVARIANT ERROR: no *.blueprint.json files found');

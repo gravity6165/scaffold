@@ -1,7 +1,7 @@
 {
-  "schemaVersion": "1.1",
-  "updatedAt": "2026-12-30T11:40:00Z",
-  "description": "Lightweight registry of retired blind-test domain slugs and historical exclusive entity/term fingerprints used to prevent slug reuse and cross-industry contamination after physical cleanup of old instances.",
+  "schemaVersion": "1.2",
+  "updatedAt": "2026-12-30T14:25:00Z",
+  "description": "Lightweight registry of retired domain slugs and historical exclusive entity/term fingerprints maintained in contracts/retired-domains.json to prevent slug reuse and cross-industry contamination after full scaffold de-businessing.",
   "domains": [
     {
       "slug": "agri-supply-trace",
@@ -212,6 +212,62 @@
       "exclusiveTerms": [
         "医药企业 B2B 客户分级与合规拜访",
         "院内学术推广合规审批"
+      ]
+    },
+    {
+      "slug": "ev-charging-cpo",
+      "name": "新能源充电桩运营与场站巡检平台",
+      "industry": "新能源汽车补能运营",
+      "retiredAt": "2026-12-30",
+      "exclusiveEntityIds": [
+        "charger_pile",
+        "charge_session"
+      ],
+      "exclusiveTerms": [
+        "新能源充电桩运营与场站巡检平台",
+        "480kW液冷超充桩夜间峰谷调度",
+        "直流枪头温升告警抢修工单"
+      ]
+    },
+    {
+      "slug": "auto-service-shop",
+      "name": "汽车快修与美容养护门店系统",
+      "industry": "汽车后市场快修洗美",
+      "retiredAt": "2026-12-30",
+      "exclusiveEntityIds": [
+        "vehicle_intake",
+        "repair_work_order",
+        "discount_rework_req"
+      ],
+      "exclusiveTerms": [
+        "汽车快修与美容养护门店系统",
+        "接车预检单"
+      ]
+    },
+    {
+      "slug": "home-care-dispatch",
+      "name": "居家养老护理派单与服务履约平台",
+      "industry": "居家照护与上门服务",
+      "retiredAt": "2026-12-30",
+      "exclusiveEntityIds": [
+        "care_visit_dispatch",
+        "caregiver_checkin_log"
+      ],
+      "exclusiveTerms": [
+        "居家养老护理派单与服务履约"
+      ]
+    },
+    {
+      "slug": "pet-clinic-boarding",
+      "name": "宠物诊疗与寄养门店管理系统",
+      "industry": "宠物医疗与寄养服务",
+      "retiredAt": "2026-12-30",
+      "exclusiveEntityIds": [
+        "pet_boarding_order",
+        "pet_clinic_visit"
+      ],
+      "exclusiveTerms": [
+        "宠物诊疗与寄养门店管理"
       ]
     }
   ],

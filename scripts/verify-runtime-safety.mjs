@@ -178,7 +178,7 @@ export function auditStateMachineGuards(blueprint) {
 }
 
 function runGeneratedProbeCheck() {
-  const baseBp = JSON.parse(fs.readFileSync(path.join(ROOT, 'blueprints', 'insurance-claims.blueprint.json'), 'utf8'));
+  const baseBp = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'blueprints', 'fixture-standard.blueprint.json'), 'utf8'));
   const probeRaw = buildProbeBlueprint();
   const probe = {
     ...baseBp,

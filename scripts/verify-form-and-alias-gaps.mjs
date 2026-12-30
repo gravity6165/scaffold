@@ -100,7 +100,7 @@ function loadLiveData() {
   const h5ModesByCapability = extractH5Modes(path.join(root, 'apps/h5-mobile/src/views/runtime/templateDispatch.ts'));
   const rulesFiles = [
     ...collectRulesFiles(path.join(root, 'blueprints')),
-    ...collectRulesFiles(path.join(root, 'overnight-lab'))
+    ...collectRulesFiles(path.join(root, 'tests', 'fixtures', 'blueprints'))
   ];
   const composePath = path.join(root, 'scripts/compose-from-blueprint.mjs');
   const composeSrc = fs.existsSync(composePath) ? fs.readFileSync(composePath, 'utf8') : '';

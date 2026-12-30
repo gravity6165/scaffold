@@ -529,7 +529,7 @@ function runBenchmark() {
 
 async function runBaselineAudit() {
   const staticCards = [];
-  for (const relDir of ['blueprints', 'overnight-lab/blind-tests']) {
+  for (const relDir of ['tests/fixtures/blueprints']) {
     const absDir = path.join(root, relDir);
     if (!fs.existsSync(absDir)) continue;
     for (const f of fs.readdirSync(absDir).filter((x) => x.endsWith('.blueprint.json')).sort()) {

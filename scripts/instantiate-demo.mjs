@@ -532,6 +532,15 @@ function emitPcPages(pcAdminDir, routeEntries) {
   return count;
 }
 
+function isPathInsideDir(targetPath, parentDir) {
+  const normTarget = path.resolve(targetPath);
+  const normParent = path.resolve(parentDir);
+  const cmpTarget = process.platform === 'win32' ? normTarget.toLowerCase() : normTarget;
+  const cmpParent = process.platform === 'win32' ? normParent.toLowerCase() : normParent;
+  const rel = path.relative(cmpParent, cmpTarget);
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+
 function main() {
   const startedAt = Date.now();
   const { blueprintArg, outArg, workspaceRootArg, purgeStale, allowRetired } = parseArgs(process.argv.slice(2));
@@ -542,6 +551,12 @@ function main() {
 
   const blueprintPath = path.isAbsolute(blueprintArg) ? blueprintArg : path.resolve(process.cwd(), blueprintArg);
   const targetDir = path.isAbsolute(outArg) ? outArg : path.resolve(process.cwd(), outArg);
+  if (isPathInsideDir(targetDir, SCAFFOLD_ROOT)) {
+    console.error(
+      `FAIL instantiate-demo: OUT_DIR_INSIDE_SCAFFOLD_FORBIDDEN target "${targetDir}" must be outside scaffold root "${SCAFFOLD_ROOT}"`
+    );
+    process.exit(1);
+  }
   if (!fs.existsSync(blueprintPath)) {
     console.error(`Blueprint file not found: ${blueprintPath}`);
     process.exit(1);
@@ -553,7 +568,7 @@ function main() {
   const retiredSet = new Set(retiredSlugs.map((s) => s.toLowerCase()));
   if (!allowRetired && retiredSet.has(blueprintId.toLowerCase())) {
     console.error(
-      `FAIL instantiate-demo: RETIRED_SLUG_BLOCKED "${blueprintId}" is locked in overnight-lab/used-domains.json; rotate in a fresh domain slug`
+      `FAIL instantiate-demo: RETIRED_SLUG_BLOCKED "${blueprintId}" is locked in contracts/retired-domains.json; rotate in a fresh domain slug`
     );
     process.exit(1);
   }
