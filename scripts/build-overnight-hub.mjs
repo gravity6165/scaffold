@@ -881,11 +881,19 @@ export function buildOvernightHub(outDir, rootDir = DEFAULT_ROOT) {
   const evidencePath = path.join(outDir, 'evidence.html');
   const robotsPath = path.join(outDir, 'robots.txt');
   const headersPath = path.join(outDir, '_headers');
+  const buildMetaPath = path.join(outDir, 'build-meta.json');
 
   fs.writeFileSync(indexPath, renderHubHtml(dataset, stats), 'utf8');
   fs.writeFileSync(evidencePath, renderEvidenceHtml(dataset, stats), 'utf8');
   fs.writeFileSync(robotsPath, 'User-agent: *\nDisallow: /\n', 'utf8');
   fs.writeFileSync(headersPath, '/*\n  X-Robots-Tag: noindex, nofollow\n', 'utf8');
+  const buildMeta = {
+    buildSha: process.env.GITHUB_SHA || process.env.BUILD_SHA || 'local',
+    builtAt: new Date().toISOString(),
+    blueprintCount: dataset.rounds.length,
+    slugs: dataset.rounds.map((r) => r.slug)
+  };
+  fs.writeFileSync(buildMetaPath, JSON.stringify(buildMeta, null, 2), 'utf8');
 
   const htmlTargets = [
     path.join(outDir, 'scaffold-templates', 'index.html'),
@@ -904,7 +912,8 @@ export function buildOvernightHub(outDir, rootDir = DEFAULT_ROOT) {
     roundsCount: dataset.rounds.length,
     reviewsCount: dataset.reviews.length,
     indexPath,
-    evidencePath
+    evidencePath,
+    buildMetaPath
   };
 }
 
