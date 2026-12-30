@@ -1379,6 +1379,32 @@ function reconcileSeedRecordInvariants(record, fields, rowIdx) {
     }
   }
 
+  const qtyKeys = keysToCheck.filter((k) => /(?:Qty|Quantity|Count|Num)$/i.test(k));
+  const plannedQtyKeys = qtyKeys.filter((k) => /(?:planned|target|plan|order|scheduled|allocated|required)(?:Qty|Quantity|Count|Num)$/i.test(k) && !/(?:picked|actual|completed|good|qualified|pass|ok|shortage|variance|diff|remaining)/i.test(k));
+  const actualQtyKeys = qtyKeys.filter((k) => /(?:picked|actual|completed|fulfilled|packed|sorted|shipped|delivered|issued)(?:Qty|Quantity|Count|Num)$/i.test(k));
+  const primaryPlannedKey = plannedQtyKeys.find((k) => /^total/i.test(k)) || plannedQtyKeys[0] || null;
+  if (primaryPlannedKey) {
+    for (const pk of plannedQtyKeys) {
+      const pv = Number(record[pk]);
+      if (!Number.isFinite(pv) || pv < 1) {
+        record[pk] = 10 + ((rowIdx % 8) * 5);
+      }
+    }
+    for (const ak of actualQtyKeys) {
+      const targetPlannedKey = /^total/i.test(ak)
+        ? (plannedQtyKeys.find((pk) => /^total/i.test(pk)) || primaryPlannedKey)
+        : (plannedQtyKeys.find((pk) => !/^total/i.test(pk)) || primaryPlannedKey);
+      const pVal = Math.max(1, Number(record[targetPlannedKey]));
+      record[targetPlannedKey] = pVal;
+      const aVal = Number(record[ak]);
+      if (!Number.isFinite(aVal) || aVal < 0) {
+        record[ak] = 0;
+      } else if (aVal > pVal) {
+        record[ak] = pVal;
+      }
+    }
+  }
+
   const lowerKeyMap = new Map(keysToCheck.map((k) => [k.toLowerCase(), k]));
   for (const key of keysToCheck) {
     let maxKey = null;
