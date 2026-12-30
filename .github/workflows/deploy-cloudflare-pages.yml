@@ -146,7 +146,7 @@ jobs:
           export -f build_one
           export HUB_DIST WORK_ROOT
 
-          find overnight-lab/blueprints -maxdepth 1 -name '*.blueprint.json' | sort | xargs -I{} -P 2 bash -c 'build_one "$@"' _ {}
+          find overnight-lab/blueprints -maxdepth 1 -name '*.blueprint.json' | sort | xargs -I{} -P "$(nproc)" bash -c 'build_one "$@"' _ {}
 
           echo "::group::Build scaffold-templates (base PC + H5)"
           NEXT_PUBLIC_BASE_PATH="/scaffold-templates" npm --prefix apps/pc-admin run build
