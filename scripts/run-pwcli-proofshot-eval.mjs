@@ -4,6 +4,12 @@ import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
+  detectRuntimeCrashMarkers,
+  evaluateCreateFormOpen,
+  evaluateDetailViewOpen
+} from './lib/live-smoke-oracle.mjs';
+export { detectRuntimeCrashMarkers, evaluateCreateFormOpen, evaluateDetailViewOpen };
+import {
   H5_STANDARD_ADMIN_ROUTES,
   checkCalendarDistribution,
   checkPendingApprovalCount,
@@ -91,48 +97,6 @@ function findExecutable(candidates) {
 
 function findChromeExecutable() {
   return findExecutable(['/usr/bin/chromium', '/usr/bin/google-chrome', '/usr/bin/chromium-browser', 'chromium', 'google-chrome']);
-}
-
-const RUNTIME_CRASH_PATTERNS = [
-  { id: 'error_boundary_cn', re: /页面加载异常/ },
-  { id: 'error_boundary_reload', re: /请尝试重新加载当前页面/ },
-  { id: 'react_minified_error', re: /Minified React error/i },
-  { id: 'next_app_error', re: /Application error:\s*a client-side exception/i },
-  { id: 'unhandled_runtime_error', re: /Unhandled Runtime Error/i },
-];
-
-export function detectRuntimeCrashMarkers(yamlOrText) {
-  const text = String(yamlOrText || '');
-  const markers = [];
-  for (const p of RUNTIME_CRASH_PATTERNS) {
-    if (p.re.test(text)) markers.push(p.id);
-  }
-  return { crashed: markers.length > 0, markers };
-}
-
-export function evaluateCreateFormOpen({ yaml, textboxesCount = 0, buttonsCount = 0, hasSubmitOrNext = false }) {
-  const crash = detectRuntimeCrashMarkers(yaml);
-  if (crash.crashed) {
-    return { ok: false, reason: 'error_boundary_crash', markers: crash.markers };
-  }
-  if (textboxesCount === 0 && !hasSubmitOrNext) {
-    return { ok: false, reason: 'empty_form_no_controls', markers: [] };
-  }
-  if (buttonsCount === 0 && textboxesCount === 0) {
-    return { ok: false, reason: 'empty_form_no_controls', markers: [] };
-  }
-  return { ok: true, reason: 'ok', markers: [] };
-}
-
-export function evaluateDetailViewOpen({ yaml }) {
-  const crash = detectRuntimeCrashMarkers(yaml);
-  if (crash.crashed) {
-    return { ok: false, reason: 'error_boundary_crash', markers: crash.markers };
-  }
-  if (!yaml || String(yaml).trim().length < 40) {
-    return { ok: false, reason: 'empty_detail_snapshot', markers: [] };
-  }
-  return { ok: true, reason: 'ok', markers: [] };
 }
 
 export function probeTooling(preferredPwcli = '') {

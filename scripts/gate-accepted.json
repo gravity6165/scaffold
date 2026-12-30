@@ -36,6 +36,13 @@
       "status": "accepted",
       "reason": "Parameterized PR body evidence gate requiring PR_BODY or --body-file; runs on pull_request CI and via npm run ci:local (--self-test).",
       "linkedCheck": "node scripts/verify-pr-evidence.mjs --self-test"
+    },
+    {
+      "script": "scripts/verify-live-smoke.mjs",
+      "status": "accepted",
+      "tier": "tier2-post-deploy",
+      "reason": "Tier 2 post-deploy live smoke gate against deployed Cloudflare Pages hub; runs in deploy-cloudflare-pages.yml and via --self-test.",
+      "linkedCheck": "node scripts/verify-live-smoke.mjs --self-test"
     }
   ]
 }

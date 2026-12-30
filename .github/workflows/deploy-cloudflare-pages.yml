@@ -46,6 +46,9 @@ jobs:
   deploy-hub:
     name: Build All 27 Overnight Instances & Deploy Hub
     runs-on: ubuntu-latest
+    outputs:
+      should_deploy: ${{ steps.guard.outputs.should_deploy }}
+      project_name: ${{ steps.guard.outputs.project_name }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -163,6 +166,7 @@ jobs:
           test -f "$HUB_DIST/evidence.html"
           test -f "$HUB_DIST/robots.txt"
           test -f "$HUB_DIST/_headers"
+          test -f "$HUB_DIST/build-meta.json"
           if [ "$FILE_COUNT" -ge 20000 ]; then
             echo "::error::Cloudflare Pages file limit exceeded ($FILE_COUNT >= 20000)"
             exit 1
@@ -177,3 +181,64 @@ jobs:
           --project-name=${{ steps.guard.outputs.project_name }}
           --branch=${{ steps.guard.outputs.cf_branch }}
           --commit-dirty=true
+
+  post-deploy-live-smoke:
+    name: Post-Deploy Live Smoke & Auto-Rollback (Option A)
+    needs: deploy-hub
+    if: needs.deploy-hub.outputs.should_deploy == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CF_PROJECT_NAME: ${{ needs.deploy-hub.outputs.project_name }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-
+
+      - name: Install Chromium for live smoke
+        run: |
+          npx playwright-core install chromium
+          npx playwright-core install-deps chromium
+
+      - name: Run Tier 2 post-deploy live smoke (1 retry after 20s)
+        id: smoke
+        run: >-
+          node scripts/verify-live-smoke.mjs
+          --url "https://${{ needs.deploy-hub.outputs.project_name }}.pages.dev"
+          --expected-sha "${{ github.sha }}"
+          --wait-sec 90
+          --retries 1
+          --retry-delay-sec 20
+
+      - name: Option A Auto-Rollback Cloudflare Pages & Open Revert PR (30m / same-SHA circuit breaker)
+        if: failure() && steps.smoke.outcome == 'failure'
+        shell: bash
+        run: |
+          set -euo pipefail
+          LAST_JSON="$(gh pr list --repo "${GITHUB_REPOSITORY}" --search "revert: auto-rollback" --state all --limit 1 --json headRefName,createdAt 2>/dev/null || echo '[]')"
+          export LAST_ROLLBACK_SHA="$(node -e 'const a=JSON.parse(process.argv[1]||"[]"); const m=(a[0]?.headRefName||"").match(/revert/auto-smoke-([0-9a-f]+)/); console.log(m?m[1]:"")' "$LAST_JSON")"
+          export LAST_ROLLBACK_ISO="$(node -e 'const a=JSON.parse(process.argv[1]||"[]"); console.log(a[0]?.createdAt||"")' "$LAST_JSON")"
+          node scripts/cf-pages-rollback.mjs
