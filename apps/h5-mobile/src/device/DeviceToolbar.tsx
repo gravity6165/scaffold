@@ -79,20 +79,20 @@ export function DeviceToolbar({
   };
 
   return (
-    <div className="flex shrink-0 items-center justify-center px-4 pt-3 pb-1">
+    <div className="flex w-full max-w-full min-w-0 shrink-0 items-center justify-center px-3 pt-3 pb-1">
       <div
         data-testid="device-toolbar"
-        className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-m-border bg-m-chrome px-2.5 py-1 text-m-primary shadow-sm backdrop-blur-md"
+        className="inline-flex max-w-full min-w-0 flex-wrap items-center justify-center gap-2 rounded-2xl border border-m-border bg-m-chrome px-2.5 py-1.5 text-m-primary shadow-sm backdrop-blur-md"
       >
-        <div className="inline-flex items-center gap-0.5">
+        <div className="inline-flex min-w-0 items-center gap-0.5">
           {renderModeBtn('device-slab', 'device-switch-slab', '直板机', <Smartphone className="h-3.5 w-3.5" />)}
           {renderModeBtn('device-fold', 'device-switch-fold', '折叠屏', <Tablet className="h-3.5 w-3.5" />)}
         </div>
 
         {showCascadingCatalog && onSelectPage ? (
-          <div className="inline-flex items-center gap-1.5 border-l border-m-border pl-2">
+          <div className="inline-flex min-w-0 flex-wrap items-center justify-center gap-1.5 sm:border-l sm:border-m-border sm:pl-2">
             <Select value={currentCategory.id} onValueChange={handleCategoryChange}>
-              <SelectTrigger data-testid="h5-catalog-category-select" aria-label="页面分类" className="min-w-[100px]">
+              <SelectTrigger data-testid="h5-catalog-category-select" aria-label="页面分类" className="min-w-[88px] max-w-full">
                 <SelectValue placeholder="页面分类" />
               </SelectTrigger>
               <SelectContent>
@@ -104,7 +104,7 @@ export function DeviceToolbar({
               </SelectContent>
             </Select>
             <Select value={activePageId} onValueChange={(v) => onSelectPage(v as CatalogPageId)}>
-              <SelectTrigger data-testid="h5-catalog-page-select" aria-label="典型页面" className="min-w-[122px]">
+              <SelectTrigger data-testid="h5-catalog-page-select" aria-label="典型页面" className="min-w-[88px] max-w-full">
                 <SelectValue placeholder="选择页面" />
               </SelectTrigger>
               <SelectContent>
@@ -118,12 +118,12 @@ export function DeviceToolbar({
           </div>
         ) : null}
 
-        <div className="inline-flex items-center border-l border-m-border pl-2">
+        <div className="inline-flex min-w-0 items-center sm:border-l sm:border-m-border sm:pl-2">
           <Select value={brand} onValueChange={(v) => onChangeBrand(v as BrandKey)}>
             <SelectTrigger
               data-testid="h5-brand-select"
               aria-label="主题色"
-              className="min-w-[104px]"
+              className="min-w-[88px] max-w-full"
             >
               <SelectValue placeholder="主题色" />
             </SelectTrigger>
@@ -148,7 +148,7 @@ export function DeviceToolbar({
           </Select>
         </div>
 
-        <div className="inline-flex items-center gap-0.5 border-l border-m-border pl-2">
+        <div className="inline-flex min-w-0 items-center gap-0.5 sm:border-l sm:border-m-border sm:pl-2">
           <Button
             type="button"
             variant="ghost"
@@ -187,7 +187,7 @@ export function DeviceToolbar({
           </Button>
         </div>
 
-        <div className="border-l border-m-border pl-2">
+        <div className="min-w-0 sm:border-l sm:border-m-border sm:pl-2">
           <Button
             type="button"
             variant="destructive"
