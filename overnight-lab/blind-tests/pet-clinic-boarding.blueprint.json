@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "pet-clinic-boarding",
-  "name": "宠物医院诊疗与寄养管理系统",
-  "shortName": "宠医寄养",
+  "name": "宠物医院系统",
+  "shortName": "宠物医院",
   "domain": {
     "id": "pet-clinic-boarding",
     "key": "pet-clinic-boarding",
@@ -929,5 +929,6 @@
     "产康",
     "理赔",
     "保单"
-  ]
+  ],
+  "mobileName": "宠物医院"
 }

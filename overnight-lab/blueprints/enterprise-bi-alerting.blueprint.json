@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "enterprise-bi-alerting",
-  "name": "集团多业态经营指标监控与预警平台",
-  "shortName": "集团BI预警",
+  "name": "经营预警平台",
+  "shortName": "经营预警",
   "systemType": "BI预警",
   "industry": "大型综合商业集团多业态经营分析",
   "complexity": "复杂",
@@ -2052,5 +2052,7 @@
     "SLA",
     "核销码",
     "核销链接"
-  ]
+  ],
+  "description": "集团多业态经营指标监控与预警平台",
+  "mobileName": "经营预警"
 }

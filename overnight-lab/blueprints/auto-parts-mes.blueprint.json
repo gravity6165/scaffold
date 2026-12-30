@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "auto-parts-mes",
-  "name": "汽车零部件离散制造MES报工与节拍异常处置系统",
-  "shortName": "汽配制造MES",
+  "name": "汽配生产系统",
+  "shortName": "汽配报工",
   "systemType": "MES/QMS",
   "industry": "汽车零部件离散制造",
   "complexity": "复杂",
@@ -2185,5 +2185,7 @@
     "借贷平衡",
     "会计期间月结",
     "三单匹配"
-  ]
+  ],
+  "description": "汽车零部件离散制造MES报工与节拍异常处置系统",
+  "mobileName": "汽配报工"
 }

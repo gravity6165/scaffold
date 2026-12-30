@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "insurance-helpdesk",
-  "name": "保险客服工单协同系统",
-  "shortName": "保险客服工单",
+  "name": "保险客服系统",
+  "shortName": "保险客服系统",
   "domain": {
     "id": "insurance-helpdesk",
     "key": "insurance-helpdesk",
@@ -1537,5 +1537,6 @@
     "payable_ledger_entry",
     "会计分录",
     "盘点单"
-  ]
+  ],
+  "mobileName": "客服工单"
 }

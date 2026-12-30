@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "biopharma-gmp-release",
-  "name": "生物医药GMP批次放行与冷链追溯平台",
-  "shortName": "医药GMP放行",
+  "name": "生物医药平台",
+  "shortName": "医药放行",
   "systemType": "QMS/GMP/冷链深度压测",
   "industry": "生物医药与无菌制剂GMP生产",
   "complexity": "极复杂",
@@ -1995,5 +1995,7 @@
     "核销链接",
     "产后",
     "月子"
-  ]
+  ],
+  "description": "生物医药GMP批次放行与冷链追溯平台",
+  "mobileName": "医药放行"
 }

@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "aviation-mro-fleet",
-  "name": "航空机务定检维修与航材适航平台",
-  "shortName": "航空机务MRO",
+  "name": "航空机务平台",
+  "shortName": "航空机务",
   "systemType": "QMS/CAAC/发推深度压测",
   "industry": "民航机务维修与航材适航管理",
   "complexity": "极复杂",
@@ -1990,5 +1990,7 @@
     "核销链接",
     "产后",
     "月子"
-  ]
+  ],
+  "description": "航空机务定检维修与航材适航平台",
+  "mobileName": "航空机务"
 }

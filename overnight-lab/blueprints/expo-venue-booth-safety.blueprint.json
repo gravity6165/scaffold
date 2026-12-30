@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "expo-venue-booth-safety",
-  "name": "大型国际会展场馆搭建与特装安全审批平台",
-  "shortName": "会展搭建安全",
+  "name": "会展安全平台",
+  "shortName": "会展搭建",
   "systemType": "PMS/OA/EAM",
   "industry": "大型国际会展场馆搭建与特装安全",
   "complexity": "极复杂",
@@ -1731,5 +1731,7 @@
     "核磁",
     "溢洪道",
     "中登网"
-  ]
+  ],
+  "description": "大型国际会展场馆搭建与特装安全审批平台",
+  "mobileName": "会展搭建"
 }

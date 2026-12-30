@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "semiconductor-fab-yield",
-  "name": "半导体晶圆良率与特气预警平台",
-  "shortName": "晶圆良率平台",
+  "name": "晶圆良率平台",
+  "shortName": "晶圆良率",
   "systemType": "QMS/SEMI/特气深度压测",
   "industry": "半导体晶圆制造与特种气体管理",
   "complexity": "极复杂",
@@ -1990,5 +1990,7 @@
     "核销链接",
     "产后",
     "月子"
-  ]
+  ],
+  "description": "半导体晶圆良率与特气预警平台",
+  "mobileName": "晶圆良率"
 }

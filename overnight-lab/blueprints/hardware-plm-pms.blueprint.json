@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "hardware-plm-pms",
-  "name": "智能硬件研发立项与变更管理系统",
-  "shortName": "硬件研发PLM",
+  "name": "硬件研发系统",
+  "shortName": "硬件研发",
   "systemType": "PMS/PLM",
   "industry": "消费电子与智能硬件研发制造",
   "complexity": "复杂",
@@ -2112,5 +2112,7 @@
     "SLA",
     "核销码",
     "核销链接"
-  ]
+  ],
+  "description": "智能硬件研发立项与变更管理系统",
+  "mobileName": "硬件研发"
 }

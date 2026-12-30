@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "scenic-park-crowd-ops",
-  "name": "文旅景区票务演艺与客流应急调度平台",
-  "shortName": "景区客流调度",
+  "name": "景区调度平台",
+  "shortName": "景区调度",
   "systemType": "OMS/BI预警/OA",
   "industry": "文旅景区票务演艺与客流应急调度",
   "complexity": "极复杂",
@@ -1726,5 +1726,7 @@
     "药典",
     "100双/盒",
     "M8×30mm"
-  ]
+  ],
+  "description": "文旅景区票务演艺与客流应急调度平台",
+  "mobileName": "景区调度"
 }

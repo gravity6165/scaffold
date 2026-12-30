@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2.1.0",
   "id": "postpartum-dietary",
-  "name": "月子中心膳食管理系统",
+  "name": "月子膳食系统",
   "domain": {
     "id": "postpartum-dietary",
     "key": "postpartum-dietary",
@@ -3394,5 +3394,6 @@
       "rule": "收盘反馈评分 <= 2 分时必须上传异常或剩余餐盘照片；口味反馈反写产妇动态偏好画像时遵循 mutualExclusionGroup 互斥替换。"
     }
   ],
-  "shortName": "月子膳食系统"
+  "shortName": "月子膳食系统",
+  "mobileName": "月子膳食"
 }

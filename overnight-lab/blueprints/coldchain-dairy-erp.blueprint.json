@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "coldchain-dairy-erp",
-  "name": "乳制品牧场原奶溯源与全链品控ERP平台",
-  "shortName": "冷链乳业ERP",
+  "name": "乳品冷链平台",
+  "shortName": "乳品品控",
   "systemType": "ERP/QMS/WMS",
   "industry": "乳制品全产业链与冷链品控",
   "complexity": "极复杂",
@@ -1990,5 +1990,7 @@
     "核销链接",
     "产后",
     "月子"
-  ]
+  ],
+  "description": "乳制品牧场原奶溯源与全链品控ERP平台",
+  "mobileName": "乳品品控"
 }

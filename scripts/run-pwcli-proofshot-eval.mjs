@@ -1209,10 +1209,11 @@ export function validateH5PreAudit(snapshot) {
   const detailText = String(snapshot?.detailText || '');
   const l2TabBarVisible = Boolean(snapshot?.l2TabBarVisible);
 
-  if (!headerTitle) {
-    issues.push('missing_header_title');
-  } else if (headerTitle.length > 10 && (headerOverflow || headerWrapped)) {
-    issues.push(`header_title_overflow:${headerTitle.length}`);
+  if (!headerTitle) issues.push('missing_header_title');
+  else {
+    const n = [...headerTitle].length;
+    if (n !== 4) issues.push(`h5_header_title_not_4_chars:${n}`);
+    if (headerOverflow || headerWrapped) issues.push(`header_title_overflow:${n}`);
   }
   if (/当前暂无操作记录/.test(workbenchText)) {
     issues.push('empty_recent_activity_placeholder');
@@ -1357,16 +1358,16 @@ function runSelfTest(args) {
     { name: 'GREEN overlay validator accepts 1-column modal over live list', ok: validateOverlayLayout({ found: true, formArchetype: 'modal', liveListBehind: true, backdropTranslucent: true, columnCount: 1 }).ok === true },
     { name: 'extractSnapshotYaml reads inline fenced yaml', ok: extractSnapshotYaml('### Snapshot\n```yaml\n- link "工作台" [ref=e1]:\n  - /url: /dashboard/\n```', '/tmp').yaml.includes('/dashboard/') },
     { name: 'extractSnapshotYaml reads raw accessibility yaml', ok: extractSnapshotYaml('- link "首页" [ref=e1]:\n  - /url: /home/', '/tmp').yaml.includes('/home/') },
-    { name: 'RED h5 pre-audit catches empty activity and raw camel keys', ok: validateH5PreAudit({ headerTitle: '汽车线束离散制造有限产能排产与急单插单系统', headerOverflow: true, workbenchText: '动态数 0 当前暂无操作记录', approvalText: '发起人：系统用户 receiptNo callOrderNo waveNo 常规业务流转审批申请', l2TabBarVisible: true }).ok === false },
-    { name: 'GREEN h5 pre-audit passes clean shortName workbench and Chinese approval', ok: validateH5PreAudit({ headerTitle: '线束APS排产', headerOverflow: false, workbenchText: '待审批 4 总记录 24', approvalText: '签收单号 RC-01 叫料单号 CO-01 波次号 WV-01 审批决策 同意 驳回', l2TabBarVisible: false }).ok === true },
-    { name: 'RED h5 pre-audit catches raw camel keys and fallback values on detail screen', ok: (() => { const r = validateH5PreAudit({ headerTitle: '线束APS排产', headerOverflow: false, workbenchText: '待审批 0 总记录 120', detailText: '产线与设备主档详情 dailyCapacityMinutes 300 equipmentState equipmentState-01', l2TabBarVisible: false }); return !r.ok && r.issues.some((i) => i.startsWith('detail_raw_camel_keys:')) && r.issues.some((i) => i.startsWith('detail_raw_fallback_values:')); })() },
+    { name: 'RED h5 pre-audit catches empty activity, non-4-char title and raw camel keys', ok: (() => { const r = validateH5PreAudit({ headerTitle: '线束APS排产', headerOverflow: true, workbenchText: '动态数 0 当前暂无操作记录', approvalText: '发起人：系统用户 receiptNo callOrderNo waveNo 常规业务流转审批申请', l2TabBarVisible: true }); return !r.ok && r.issues.includes('h5_header_title_not_4_chars:7'); })() },
+    { name: 'GREEN h5 pre-audit passes 4-char mobileName workbench and Chinese approval', ok: validateH5PreAudit({ headerTitle: '线束排产', headerOverflow: false, workbenchText: '待审批 4 总记录 24', approvalText: '签收单号 RC-01 叫料单号 CO-01 波次号 WV-01 审批决策 同意 驳回', l2TabBarVisible: false }).ok === true },
+    { name: 'RED h5 pre-audit catches raw camel keys and fallback values on detail screen', ok: (() => { const r = validateH5PreAudit({ headerTitle: '线束排产', headerOverflow: false, workbenchText: '待审批 0 总记录 120', detailText: '产线与设备主档详情 dailyCapacityMinutes 300 equipmentState equipmentState-01', l2TabBarVisible: false }); return !r.ok && r.issues.some((i) => i.startsWith('detail_raw_camel_keys:')) && r.issues.some((i) => i.startsWith('detail_raw_fallback_values:')); })() },
     { name: 'RED cli.eval validator rejects IIFE and bare expressions', ok: validateCliEvalCalls(["cli", ".eval('(() => 1)()'); ", "cli", ".eval('JSON.stringify({})')"].join('')).ok === false },
     { name: 'GREEN cli.eval validator accepts all cli.eval calls in this script', ok: validateCliEvalCalls(fs.readFileSync(SCRIPT_PATH, 'utf8')).ok === true },
     {
       name: 'RED h5 pre-audit catches >4-char wrapped tile, non-6 foldable cols, pixel toolbar, right-panel reset/date, duplicate reset, missing dual-tab',
       ok: (() => {
         const r = validateH5PreAudit({
-          headerTitle: '线束APS排产',
+          headerTitle: '线束排产',
           tileMetrics: [{ text: '产线与设备主档', wrapped: true }],
           foldableGridCols: 4,
           toolbarText: '直板机 折叠屏 740 × 844 重置数据',
@@ -1389,7 +1390,7 @@ function runSelfTest(args) {
     {
       name: 'GREEN h5 pre-audit passes <=4-char single-line tiles, 6-col foldable, pixel-free toolbar, role-only right panel, single reset, dual-tab L2',
       ok: validateH5PreAudit({
-        headerTitle: '线束APS排产',
+        headerTitle: '线束排产',
         tileMetrics: [{ text: '产线设备', wrapped: false }, { text: '急单插单', wrapped: false }],
         foldableGridCols: 6,
         toolbarText: '直板机 折叠屏 重置数据',
@@ -1403,7 +1404,7 @@ function runSelfTest(args) {
       name: 'RED Issue #80 detector catches raw camelCase and -01/-02 fake enums on workbench and detail text',
       ok: (() => {
         const wb = validateH5PreAudit({
-          headerTitle: '线束APS排产',
+          headerTitle: '线束排产',
           workbenchText: '待审批 4 dailyCapacityMinutes equipmentState-01',
           detailText: '产线详情 lineStatus-02 maxLoadRate 85%',
           l2TabBarVisible: false,
@@ -1422,7 +1423,7 @@ function runSelfTest(args) {
       name: 'GREEN Issue #80 detector passes clean Chinese workbench and detail text',
       ok: (() => {
         const r = validateH5PreAudit({
-          headerTitle: '线束APS排产',
+          headerTitle: '线束排产',
           workbenchText: '待审批 4 总记录 24 今日排产正常',
           detailText: '产线与设备主档详情 日产能 300 分钟 设备状态 正常运行',
           l2TabBarVisible: false,

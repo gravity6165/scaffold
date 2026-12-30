@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { validateHumanNaming } from './verify-human-naming.mjs';
 
 const root = process.cwd();
 const selfTest = process.argv.includes('--self-test');
@@ -102,7 +103,7 @@ export function checkRbacInvariant(bp, label) {
 }
 
 export function checkEntityDepth(bp, label) {
-  const errors = [];
+  const errors = [...validateHumanNaming(bp, label)];
   const bpShortName = typeof bp.shortName === 'string' ? bp.shortName.trim() : '';
   if (!bpShortName) {
     errors.push(`${label}: blueprint missing shortName (must be non-empty, <=6 CJK chars and <=8 total chars)`);

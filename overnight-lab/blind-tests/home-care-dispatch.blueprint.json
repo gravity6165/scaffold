@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2.1.0",
   "id": "home-care-dispatch",
-  "name": "社区家政保洁与居家照护派单系统",
+  "name": "家政照护系统",
   "shortName": "家政照护",
   "domain": {
     "id": "home-care-dispatch",
@@ -780,5 +780,6 @@
     "保单",
     "汽修",
     "宠物"
-  ]
+  ],
+  "mobileName": "家政照护"
 }

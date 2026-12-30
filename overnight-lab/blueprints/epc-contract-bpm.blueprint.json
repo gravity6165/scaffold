@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "epc-contract-bpm",
-  "name": "工程总包进度款审批与合同变更协同系统",
-  "shortName": "工程总包BPM",
+  "name": "工程合同系统",
+  "shortName": "工程合同",
   "systemType": "OA/BPM",
   "industry": "工程总包与建筑施工",
   "complexity": "复杂",
@@ -2035,5 +2035,7 @@
     "payable_ledger_entry",
     "会计期间月结",
     "三单匹配"
-  ]
+  ],
+  "description": "工程总包进度款审批与合同变更协同系统",
+  "mobileName": "工程合同"
 }

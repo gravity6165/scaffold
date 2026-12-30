@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "cross-border-erp",
-  "name": "跨境贸易多币种订单与库存锁定系统",
-  "shortName": "跨境贸易ERP",
+  "name": "跨境贸易系统",
+  "shortName": "跨境订单",
   "systemType": "ERP",
   "industry": "跨境贸易与供应链分销",
   "complexity": "复杂",
@@ -2063,5 +2063,7 @@
     "SLA",
     "核销码",
     "核销链接"
-  ]
+  ],
+  "description": "跨境贸易多币种订单与库存锁定系统",
+  "mobileName": "跨境订单"
 }

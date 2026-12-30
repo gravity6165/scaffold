@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadRegistries, validateBlueprint } from './verify-domain-blueprints.mjs';
+import { validateHumanNaming } from './verify-human-naming.mjs';
 
 export const GENERATOR_VERSION = '2.0.0';
 
@@ -910,7 +911,7 @@ function listFilesRecursive(dir, baseDir = dir) {
 }
 
 export function validateEntityDepth(blueprint, label = 'blueprint') {
-  const errors = [];
+  const errors = [...validateHumanNaming(blueprint, label)];
   const bpShortName = typeof blueprint.shortName === 'string' ? blueprint.shortName.trim() : '';
   if (!bpShortName) {
     errors.push(`${label}: clarify required — blueprint missing shortName (non-empty, <=6 CJK chars and <=8 total chars)`);

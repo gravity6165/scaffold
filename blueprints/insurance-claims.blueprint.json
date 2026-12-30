@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2.1.0",
   "id": "insurance-claims",
-  "name": "健康与车险理赔作业系统",
+  "name": "理赔作业系统",
   "domain": {
     "id": "insurance-claims",
     "key": "insurance-claims",
@@ -1754,5 +1754,6 @@
     "会计分录",
     "盘点单"
   ],
-  "shortName": "理赔管理中心"
+  "shortName": "理赔作业系统",
+  "mobileName": "保险理赔"
 }

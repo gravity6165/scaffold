@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "maritime-port-tms",
-  "name": "智慧港口集装箱调度与危品查验平台",
-  "shortName": "港口集卡TMS",
+  "name": "港口调度平台",
+  "shortName": "港口调度",
   "systemType": "QMS/IMDG/冷箱深度压测",
   "industry": "海运港口与集装箱多式联运",
   "complexity": "极复杂",
@@ -1990,5 +1990,7 @@
     "核销链接",
     "产后",
     "月子"
-  ]
+  ],
+  "description": "智慧港口集装箱调度与危品查验平台",
+  "mobileName": "港口调度"
 }

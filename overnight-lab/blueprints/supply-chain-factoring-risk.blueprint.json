@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "supply-chain-factoring-risk",
-  "name": "供应链金融保理与动产质押风控审批平台",
-  "shortName": "供应链保理",
+  "name": "保理风控平台",
+  "shortName": "保理风控",
   "systemType": "ERP/OA/BI预警",
   "industry": "供应链金融保理与动产质押风控",
   "complexity": "极复杂",
@@ -1730,5 +1730,7 @@
     "M8×30mm",
     "核磁",
     "溢洪道"
-  ]
+  ],
+  "description": "供应链金融保理与动产质押风控审批平台",
+  "mobileName": "保理风控"
 }

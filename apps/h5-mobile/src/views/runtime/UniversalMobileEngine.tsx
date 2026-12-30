@@ -1027,6 +1027,9 @@ function resolveFieldLabel(
 }
 
 function getWorkspaceTitle(bundle: ActiveBlueprintBundleInput): string {
+  if (bundle.manifest && typeof bundle.manifest.mobileName === 'string' && bundle.manifest.mobileName.trim()) {
+    return bundle.manifest.mobileName.trim();
+  }
   if (bundle.manifest && typeof bundle.manifest.shortName === 'string' && bundle.manifest.shortName.trim()) {
     return bundle.manifest.shortName.trim();
   }

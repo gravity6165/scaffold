@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "mining-smart-safety-mes",
-  "name": "智慧矿山井下安全监测与开采调度平台",
-  "shortName": "矿山安全MES",
+  "name": "矿山安全平台",
+  "shortName": "矿山安全",
   "systemType": "MES/EAM/BI预警",
   "industry": "智慧矿山开采与井下安全监测",
   "complexity": "极复杂",
@@ -1990,5 +1990,7 @@
     "核销链接",
     "产后",
     "月子"
-  ]
+  ],
+  "description": "智慧矿山井下安全监测与开采调度平台",
+  "mobileName": "矿山安全"
 }

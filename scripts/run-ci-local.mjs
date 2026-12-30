@@ -23,6 +23,7 @@ export const CI_LOCAL_STEPS = [
   { name: 'batch3-h5', phase: 'fast', bin: process.execPath, args: ['scripts/verify-batch3-h5.mjs'], label: 'node scripts/verify-batch3-h5.mjs' },
   { name: 'seed-domain-purity-self-test', phase: 'fast', bin: process.execPath, args: ['scripts/verify-seed-domain-purity.mjs', '--self-test'], label: 'node scripts/verify-seed-domain-purity.mjs --self-test' },
   { name: 'react-hooks-order-self-test', phase: 'fast', bin: process.execPath, args: ['scripts/verify-react-hooks-order.mjs', '--self-test'], label: 'node scripts/verify-react-hooks-order.mjs --self-test' },
+  { name: 'human-naming-self-test', phase: 'fast', bin: process.execPath, args: ['scripts/verify-human-naming.mjs', '--self-test'], label: 'node scripts/verify-human-naming.mjs --self-test' },
   { name: 'eval-e2e-self-test', phase: 'fast', bin: NPM_BIN, args: ['run', 'eval:e2e:self-test'], label: 'npm run eval:e2e:self-test' },
   { name: 'blind-tests-compile', phase: 'heavy', bin: process.execPath, args: ['scripts/verify-blind-tests-compile.mjs'], label: 'node scripts/verify-blind-tests-compile.mjs' },
   { name: 'tsc-pc', phase: 'tsc', bin: NPX_BIN, args: ['--workspace=apps/pc-admin', 'tsc', '--noEmit'], label: 'npx --workspace=apps/pc-admin tsc --noEmit' },

@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2.1.0",
   "id": "auto-service-shop",
-  "name": "汽车快修与美容养护门店系统",
+  "name": "汽修养护系统",
   "shortName": "汽修养护",
   "domain": {
     "id": "auto-service-shop",
@@ -777,5 +777,6 @@
     "理赔",
     "保单",
     "宠物"
-  ]
+  ],
+  "mobileName": "汽修养护"
 }

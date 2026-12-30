@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "rail-transit-ops-cmms",
-  "name": "城市轨道交通车辆段维保与行车调度平台",
-  "shortName": "轨交维保调度",
+  "name": "轨交维保平台",
+  "shortName": "轨交维保",
   "systemType": "EAM/CMMS/OA",
   "industry": "城市轨道交通与地铁车辆段运维",
   "complexity": "极复杂",
@@ -1990,5 +1990,7 @@
     "核销链接",
     "产后",
     "月子"
-  ]
+  ],
+  "description": "城市轨道交通车辆段维保与行车调度平台",
+  "mobileName": "轨交维保"
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2.0.0",
   "id": "inventory-erp",
-  "name": "企业进销存全链路双端系统",
+  "name": "企业进销存系统",
   "domain": {
     "key": "inventory-erp",
     "name": "企业进销存全链路管理",
@@ -5327,5 +5327,6 @@
     "核销码",
     "核销链接"
   ],
-  "shortName": "进销存ERP"
+  "shortName": "进销存系统",
+  "mobileName": "进销管理"
 }

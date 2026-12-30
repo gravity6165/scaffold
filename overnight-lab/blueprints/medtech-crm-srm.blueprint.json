@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "medtech-crm-srm",
-  "name": "医疗器械渠道授权返利与临床招投标系统",
-  "shortName": "医械渠道SRM",
+  "name": "医械渠道系统",
+  "shortName": "医械渠道",
   "systemType": "CRM/SRM/OMS",
   "industry": "医疗器械B2B渠道与临床招投标",
   "complexity": "复杂",
@@ -2078,5 +2078,7 @@
     "SLA",
     "核销码",
     "核销链接"
-  ]
+  ],
+  "description": "医疗器械渠道授权返利与临床招投标系统",
+  "mobileName": "医械渠道"
 }

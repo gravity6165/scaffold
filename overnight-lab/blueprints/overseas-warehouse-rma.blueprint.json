@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "overseas-warehouse-rma",
-  "name": "跨境电商海外仓关务与退货RMA平台",
-  "shortName": "海外仓RMA",
+  "name": "海外仓退货平台",
+  "shortName": "海外退货",
   "systemType": "WMS/OMS/TMS",
   "industry": "跨境电商海外仓与逆向物流RMA",
   "complexity": "极复杂",
@@ -1729,5 +1729,7 @@
     "药典",
     "100双/盒",
     "M8×30mm"
-  ]
+  ],
+  "description": "跨境电商海外仓关务与退货RMA平台",
+  "mobileName": "海外退货"
 }

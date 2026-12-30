@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "university-lab-equip-reagent",
-  "name": "高校大型科研仪器共享与危化试剂管理平台",
-  "shortName": "高校仪试管理",
+  "name": "高校实验平台",
+  "shortName": "高校实验",
   "systemType": "EAM/WMS/OA",
   "industry": "高校大型科研仪器共享与危化试剂管控",
   "complexity": "极复杂",
@@ -1728,5 +1728,7 @@
     "药典",
     "100双/盒",
     "M8×30mm"
-  ]
+  ],
+  "description": "高校大型科研仪器共享与危化试剂管理平台",
+  "mobileName": "高校实验"
 }

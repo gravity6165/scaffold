@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2.1.0",
   "id": "wms-wave-picking",
-  "name": "电商仓配波次拣货与动态库存盘点系统",
-  "shortName": "仓配拣货WMS",
+  "name": "仓储拣货系统",
+  "shortName": "仓储拣货",
   "systemType": "WMS/TMS",
   "industry": "电商仓配与冷链履约",
   "complexity": "复杂",
@@ -2116,5 +2116,7 @@
     "SLA",
     "核销码",
     "核销链接"
-  ]
+  ],
+  "description": "电商仓配波次拣货与动态库存盘点系统",
+  "mobileName": "仓储拣货"
 }

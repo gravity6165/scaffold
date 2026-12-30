@@ -167,8 +167,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const normalizedPath = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
   const brandTitle = blueprintBundle
-    ? (blueprintBundle.manifest as { shortName?: string }).shortName ||
-      blueprintBundle.manifest.name ||
+    ? blueprintBundle.manifest.name ||
+      (blueprintBundle.manifest as { shortName?: string }).shortName ||
       blueprintBundle.manifest.title ||
       blueprintBundle.blueprintId
     : seedContract.project.brandName;
