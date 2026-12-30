@@ -2,6 +2,7 @@
   "schemaVersion": "2.1.0",
   "id": "hospital-medical-spd-eam",
   "name": "三甲医院医疗设备质控与高值耗材SPD平台",
+  "shortName": "医院SPD平台",
   "systemType": "WMS/EAM/QMS",
   "industry": "三甲医院医疗设备维保与高值耗材SPD",
   "complexity": "极复杂",

@@ -2,6 +2,7 @@
   "schemaVersion": "2.1.0",
   "id": "central-kitchen-food-safety",
   "name": "连锁餐饮中央厨房食安与冷链配送平台",
+  "shortName": "央厨食安配送",
   "systemType": "OMS/QMS/WMS",
   "industry": "连锁餐饮中央厨房与食材冷链溯源",
   "complexity": "极复杂",

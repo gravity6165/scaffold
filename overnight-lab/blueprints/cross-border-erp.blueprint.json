@@ -2,6 +2,7 @@
   "schemaVersion": "2.1.0",
   "id": "cross-border-erp",
   "name": "跨境贸易多币种订单与库存锁定系统",
+  "shortName": "跨境贸易ERP",
   "systemType": "ERP",
   "industry": "跨境贸易与供应链分销",
   "complexity": "复杂",

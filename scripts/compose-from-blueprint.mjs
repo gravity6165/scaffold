@@ -911,6 +911,18 @@ function listFilesRecursive(dir, baseDir = dir) {
 
 export function validateEntityDepth(blueprint, label = 'blueprint') {
   const errors = [];
+  const bpShortName = typeof blueprint.shortName === 'string' ? blueprint.shortName.trim() : '';
+  if (!bpShortName) {
+    errors.push(`${label}: clarify required — blueprint missing shortName (non-empty, <=6 CJK chars and <=8 total chars)`);
+  } else {
+    const cjkCount = (bpShortName.match(/[\u4e00-\u9fff]/g) || []).length;
+    if (cjkCount > 6) {
+      errors.push(`${label}: clarify required — blueprint shortName "${blueprint.shortName}" exceeds 6 CJK chars (${cjkCount})`);
+    }
+    if ([...bpShortName].length > 8) {
+      errors.push(`${label}: clarify required — blueprint shortName "${blueprint.shortName}" exceeds 8 chars (${[...bpShortName].length})`);
+    }
+  }
   for (const entity of Array.isArray(blueprint.entities) ? blueprint.entities : []) {
     const eid = getEntityId(entity) || 'unknown';
     const fields = Array.isArray(entity.fields) ? entity.fields : [];

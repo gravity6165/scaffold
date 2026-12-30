@@ -2,6 +2,7 @@
   "schemaVersion": "2.1.0",
   "id": "smart-aquaculture-traceability",
   "name": "农牧渔业智慧养殖与屠宰冷链溯源平台",
+  "shortName": "智慧养殖溯源",
   "systemType": "MES/QMS/WMS",
   "industry": "农牧渔业智慧养殖与屠宰冷链溯源",
   "complexity": "极复杂",

@@ -2,6 +2,7 @@
   "schemaVersion": "2.1.0",
   "id": "hydro-dam-flood-dispatch",
   "name": "水利枢纽大坝安全监测与闸门防汛调度平台",
+  "shortName": "水利防汛调度",
   "systemType": "EAM/BI预警/WMS",
   "industry": "水利枢纽大坝安全监测与闸门防汛调度",
   "complexity": "极复杂",

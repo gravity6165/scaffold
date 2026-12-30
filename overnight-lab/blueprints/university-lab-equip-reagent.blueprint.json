@@ -2,6 +2,7 @@
   "schemaVersion": "2.1.0",
   "id": "university-lab-equip-reagent",
   "name": "高校大型科研仪器共享与危化试剂管理平台",
+  "shortName": "高校仪试管理",
   "systemType": "EAM/WMS/OA",
   "industry": "高校大型科研仪器共享与危化试剂管控",
   "complexity": "极复杂",
