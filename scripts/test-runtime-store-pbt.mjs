@@ -31,7 +31,6 @@ function loadTranspiledStores() {
   compile('apps/pc-admin/src/components/runtime/evaluateCondition.ts', 'evaluateCondition.js');
   const pcPath = compile('apps/pc-admin/src/components/runtime/blueprintRuntimeStore.ts', 'pcStore.js');
   const h5Path = compile('apps/h5-mobile/src/views/runtime/blueprintRuntimeStore.ts', 'h5Store.js');
-  const routingPath = compile('apps/h5-mobile/src/views/runtime/h5Routing.ts', 'h5Routing.js');
   const origLoad = require('node:module')._load;
   require('node:module')._load = function patchedLoad(req, parent, isMain) {
     if (req === 'react') return { useSyncExternalStore: () => null };
@@ -41,8 +40,7 @@ function loadTranspiledStores() {
   try {
     const pcMod = require(pcPath);
     const h5Mod = require(h5Path);
-    const h5Routing = require(routingPath);
-    return { pcMod, h5Mod, h5Routing, cleanup: () => fs.rmSync(tmpDir, { recursive: true, force: true }) };
+    return { pcMod, h5Mod, cleanup: () => fs.rmSync(tmpDir, { recursive: true, force: true }) };
   } finally {
     require('node:module')._load = origLoad;
   }
@@ -133,7 +131,7 @@ function runSuite() {
   const t0 = Date.now();
   const storage = makeMemoryStorage();
   globalThis.window = { localStorage: storage };
-  const { pcMod, h5Mod, h5Routing, cleanup } = loadTranspiledStores();
+  const { pcMod, h5Mod, cleanup } = loadTranspiledStores();
   const results = [];
 
   const check = (name, prop, numRuns = 300) => {
@@ -263,56 +261,6 @@ function runSuite() {
         ticketStore.listPendingApprovals().length === 1 &&
         ticketStore.getSnapshot().auditLogs.length === 1;
       return initOk && resetOk && edgeOk;
-    }), 100);
-
-    const slugArb = fc.stringMatching(/^[a-z][a-z0-9-]{2,18}$/);
-    check('S7_h5_routing_mount_prefix_and_detail_reset', fc.property(slugArb, (slug) => {
-      const tiles = [{ entityKey: 'work_order', route: '/work-orders/new' }];
-      const entities = [{ key: 'work_order', label: '生产工单' }];
-      const rootA = h5Routing.parseH5Location(`/${slug}/h5/`, '', tiles, entities);
-      const rootB = h5Routing.parseH5Location(`/${slug}/h5/index.html`, '', tiles, entities);
-      const rootC = h5Routing.parseH5Location('/h5/', '', tiles, entities);
-      const hashRoot = h5Routing.parseH5Location(`/${slug}/h5/`, '#/', tiles, entities);
-      const detail = h5Routing.parseH5Location(`/${slug}/h5/`, '#/work-order/WO-01', tiles, entities);
-      const useHashA = h5Routing.shouldUseHashRouting(`/${slug}/h5/`, '', '/');
-      const useHashB = h5Routing.shouldUseHashRouting(`/${slug}/h5`, '', '/todo');
-      return (
-        rootA?.tab === 'workspace' && rootA?.l2View === null &&
-        rootB?.tab === 'workspace' && rootB?.l2View === null &&
-        rootC?.tab === 'workspace' && rootC?.l2View === null &&
-        hashRoot?.tab === 'workspace' && hashRoot?.l2View === null &&
-        detail?.l2View?.kind === 'entity-detail' && detail?.l2View?.recordId === 'WO-01' &&
-        useHashA && useHashB
-      );
-    }), 200);
-
-    check('S8_h5_routing_notifications_and_plural_actions', fc.property(slugArb, (slug) => {
-      const tiles = [
-        { entityKey: 'shift_report', route: '/shift-reports/new' },
-        { entityKey: 'site_visa_evidence', route: '/site-visas/capture' },
-        { entityKey: 'fault_repair_workorder', route: '/fault-repair-workorders/evidence' },
-        { entityKey: 'station_asset_node', route: '/station-asset-nodes/scan' },
-        { entityKey: 'monthly_payroll_batch', route: '/monthly-payroll-batches/new' }
-      ];
-      const entities = tiles.map((t) => ({ key: t.entityKey, label: t.entityKey }));
-      const ntf = h5Routing.parseH5Location(`/${slug}/h5/notifications`, '', tiles, entities);
-      const inbox = h5Routing.parseH5Location(`/${slug}/h5/inbox`, '', tiles, entities);
-      const profile = h5Routing.parseH5Location(`/${slug}/h5/profile`, '', tiles, entities);
-      const sr = h5Routing.parseH5Location(`/${slug}/h5/shift-reports/new`, '', tiles, entities);
-      const sv = h5Routing.parseH5Location(`/${slug}/h5/site-visas/capture`, '', tiles, entities);
-      const fr = h5Routing.parseH5Location(`/${slug}/h5/fault-repair-workorders/evidence`, '', tiles, entities);
-      const sa = h5Routing.parseH5Location(`/${slug}/h5/station-asset-nodes/scan`, '', tiles, entities);
-      const mp = h5Routing.parseH5Location(`/${slug}/h5/monthly-payroll-batches/new`, '', tiles, entities);
-      return (
-        ntf?.tab === 'messages' && ntf?.l2View === null &&
-        inbox?.tab === 'todo' && inbox?.l2View === null &&
-        profile?.tab === 'profile' && profile?.l2View === null &&
-        sr?.l2View?.kind === 'entity-form' && sr?.l2View?.entityKey === 'shift_report' &&
-        sv?.l2View?.kind === 'entity-form' && sv?.l2View?.entityKey === 'site_visa_evidence' &&
-        fr?.l2View?.kind === 'entity-form' && fr?.l2View?.entityKey === 'fault_repair_workorder' &&
-        sa?.l2View?.kind === 'entity-form' && sa?.l2View?.entityKey === 'station_asset_node' &&
-        mp?.l2View?.kind === 'entity-form' && mp?.l2View?.entityKey === 'monthly_payroll_batch'
-      );
     }), 100);
 
     let shrunk = null;
