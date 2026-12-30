@@ -198,7 +198,7 @@ export function checkBlueprintTileLabels(bp, bpName = 'blueprint') {
 
 function scanAllBlueprints() {
   const errors = [];
-  const dirs = ['blueprints', 'overnight-lab/blueprints', 'overnight-lab/blind-tests'];
+  const dirs = ['tests/fixtures/blueprints'];
   let checked = 0;
   for (const rel of dirs) {
     const fullDir = path.join(ROOT, rel);

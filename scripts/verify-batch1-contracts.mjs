@@ -344,8 +344,7 @@ const errors = [
 
 const bpDirs = [
   path.join(root, 'blueprints'),
-  path.join(root, 'overnight-lab/blind-tests'),
-  path.join(root, 'overnight-lab/blueprints')
+  path.join(root, 'tests/fixtures/blueprints')
 ];
 let bpChecked = 0;
 for (const dir of bpDirs) {

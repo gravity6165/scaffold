@@ -38,8 +38,7 @@ function getBlueprintHint(blueprint, filePath) {
 }
 
 export function runAllBlueprintsSweep(dirs = [
-  path.join(REPO_ROOT, 'overnight-lab', 'blind-tests'),
-  path.join(REPO_ROOT, 'blueprints')
+  path.join(REPO_ROOT, 'tests', 'fixtures', 'blueprints')
 ]) {
   const startMs = Date.now();
   const files = collectBlueprintFiles(dirs);

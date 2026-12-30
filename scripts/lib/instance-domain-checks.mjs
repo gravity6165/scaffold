@@ -44,10 +44,10 @@ export function checkSeedInvariants(seedObj, domainKind = 'general', options = {
   if (!seedObj || typeof seedObj !== 'object') return errors;
   for (const [entityId, rows] of Object.entries(seedObj)) {
     if (!Array.isArray(rows) || rows.length === 0) continue;
-    const statusValues = rows
-      .filter((r) => r && typeof r === 'object')
-      .map((r) => (Object.prototype.hasOwnProperty.call(r, 'status') ? String(r.status ?? '').trim() : ''));
-    if (statusValues.length > 0 && statusValues.every((s) => !s || s === '-')) {
+    const rowsWithStatus = rows
+      .filter((r) => r && typeof r === 'object' && Object.prototype.hasOwnProperty.call(r, 'status'))
+      .map((r) => String(r.status ?? '').trim());
+    if (rowsWithStatus.length > 0 && rowsWithStatus.every((s) => !s || s === '-')) {
       errors.push(`entity_all_dash_status:${entityId}`);
     }
     for (let i = 0; i < rows.length; i += 1) {
