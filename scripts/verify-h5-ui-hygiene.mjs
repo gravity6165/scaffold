@@ -1542,7 +1542,9 @@ if (isMain) {
       text: fs.readFileSync(p, 'utf8')
     }));
 
-  const styleTargetEntries = nonUiTsxEntries.filter((e) => e.name !== 'apps/h5-mobile/src/device/DevicePreview.tsx');
+  const styleTargetEntries = nonUiTsxEntries.filter(
+    (e) => e.name.replace(/\\/g, '/') !== 'apps/h5-mobile/src/device/DevicePreview.tsx'
+  );
 
   const overlayContainmentEntries = [
     ...collectSourceFiles(viewsDir),

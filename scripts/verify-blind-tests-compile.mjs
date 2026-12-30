@@ -22,9 +22,12 @@ export function listBlindTestBlueprints(rootDir = ROOT) {
 
 function resolveTscBin(rootDir, instDir, appRel) {
   const candidates = [
-    path.join(instDir, appRel, 'node_modules', '.bin', 'tsc'),
-    path.join(rootDir, appRel, 'node_modules', '.bin', 'tsc'),
-    path.join(rootDir, 'node_modules', '.bin', 'tsc')
+    path.join(instDir, appRel, 'node_modules', 'typescript', 'bin', 'tsc'),
+    path.join(rootDir, appRel, 'node_modules', 'typescript', 'bin', 'tsc'),
+    path.join(rootDir, 'node_modules', 'typescript', 'bin', 'tsc'),
+    path.join(instDir, appRel, 'node_modules', '.bin', process.platform === 'win32' ? 'tsc.cmd' : 'tsc'),
+    path.join(rootDir, appRel, 'node_modules', '.bin', process.platform === 'win32' ? 'tsc.cmd' : 'tsc'),
+    path.join(rootDir, 'node_modules', '.bin', process.platform === 'win32' ? 'tsc.cmd' : 'tsc')
   ];
   return candidates.find((p) => fs.existsSync(p)) || null;
 }
@@ -54,9 +57,18 @@ async function checkBlueprintInstantiateAsync(blueprintPath, outDir) {
 }
 
 async function runAppTypecheckAsync(tscBin, appDir) {
+  if (tscBin.endsWith(path.join('typescript', 'bin', 'tsc'))) {
+    await execFileAsync(process.execPath, [tscBin, '--noEmit'], {
+      cwd: appDir,
+      env: process.env,
+      maxBuffer: 10 * 1024 * 1024
+    });
+    return;
+  }
   await execFileAsync(tscBin, ['--noEmit'], {
     cwd: appDir,
     env: process.env,
+    shell: process.platform === 'win32' && tscBin.endsWith('.cmd'),
     maxBuffer: 10 * 1024 * 1024
   });
 }
