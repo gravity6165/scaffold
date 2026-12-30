@@ -15,6 +15,8 @@ export interface InboxViewProps {
   onRequestReject: (item: ApprovalItem) => void;
   onOpenAlertSheet?: (alert: AlertItem) => void;
   initialSegment?: InboxSegment;
+  items?: ApprovalItem[];
+  activeActorName?: string;
 }
 
 export const AGENT_TAG_TEXT: Record<AgentTier, string> = {
