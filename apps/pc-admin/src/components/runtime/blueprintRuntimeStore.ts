@@ -336,7 +336,7 @@ const STORE_STATUS_LABEL_MAP: Record<string, string> = {
 const PENDING_APPROVAL_STATUS_RE = /(?:pending|submitted|review|audit|verify|待审批|待审核|待复核|待核验|待造价|待财务|待总监)/i;
 const APPROVAL_TO_RE = /(?:approv|verif|pass|agree|accept|clear|lock|confirm|pending_finance|pending_director)/i;
 const APPROVAL_LABEL_RE = /(?:同意|批准|通过|核实|复核|审定|放行|锁库|确认)/i;
-const APPROVE_DECISION_RE = /(?:approv|verif|pass|agree|accept|clear|lock|confirm|active|effective|published|pending_finance|pending_director|同意|批准|通过|核实|复核|审定|放行|锁库|确认)/i;
+const APPROVE_DECISION_RE = /(?:(?<!pending_)approv|verif|pass|agree|accept|clear|lock|confirm|active|effective|published|pending_finance|pending_director|同意|批准|通过|核实|复核|审定|放行|锁库|确认)/i;
 const REJECT_DECISION_RE = /(?:reject|rejected|disput|returned|cancelled|draft|驳回|退回|争议)/i;
 
 const DEFAULT_CLOCK = '2026-07-01T09:00:00Z';
@@ -664,10 +664,12 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
     }
   }
 
+  const frozenSeed = cloneDeep(bundle.seed);
+
   function buildFreshSnapshot(): BlueprintRuntimeSnapshot {
     return {
       revision: 1,
-      records: normalizeSeedRecords(bundle.seed),
+      records: normalizeSeedRecords(frozenSeed),
       activeRole: initialRole,
       activeDept: initialDept,
       simulatedClock: initialClock,
@@ -967,7 +969,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
 
   function listRecords(entityKey: string): BlueprintRecord[] {
     const rows = snapshot.records[entityKey];
-    return Array.isArray(rows) ? rows : [];
+    return Array.isArray(rows) ? [...rows] : [];
   }
 
   function getRecord(entityKey: string, id: string): BlueprintRecord | undefined {
@@ -986,6 +988,9 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
       typeof draft.id === 'string' && draft.id.trim().length > 0
         ? draft.id.trim()
         : generateRecordId(entityKey, entity, existing);
+    if (existing.some((row) => String(row.id) === id)) {
+      return { ok: false, error: '记录编号已存在', blockedBy: 'duplicate_id' };
+    }
     const initialStatus =
       typeof draft.status === 'string' && draft.status.trim().length > 0
         ? draft.status.trim()
@@ -1414,8 +1419,11 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
   }
 
   function isRoleAllowedForRule(allowedRoles: readonly string[] | undefined, activeRole: string): boolean {
-    if (!activeRole || !Array.isArray(allowedRoles) || allowedRoles.length === 0) {
+    if (!Array.isArray(allowedRoles) || allowedRoles.length === 0) {
       return true;
+    }
+    if (!activeRole || !activeRole.trim()) {
+      return false;
     }
     if (isSuperAdminRoleId(activeRole)) {
       return true;
