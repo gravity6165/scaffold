@@ -788,7 +788,7 @@ async function runEvaluation(args) {
                   }
                 }
               }
-              await clickButtonFresh(cli, /取消|关闭|返回/, 'form_cancel').catch(() => {});
+              const closeRe = isOverlay ? /取消|关闭/ : /取消|关闭|返回/; const pickLast = (bs) => { const m = bs.filter((b) => closeRe.test(String(b.label || '').trim())); return m.length ? m[m.length - 1] : null; }; const cancelRes = await clickButtonFresh(cli, null, 'form_cancel', pickLast).catch(() => ({ clicked: false })); if (!cancelRes.clicked) { await cli.goto(target); } else if (isOverlay) { const still = parseEvalJson(await cli.eval(buildOverlayProbeExpression()).catch(() => '')); if (still && still.found) await cli.goto(target); }
               const afterBackSnap = await cli.snapshot();
               const backCrash = detectRuntimeCrashMarkers(afterBackSnap.yaml);
               record(`dynamic_form_roundtrip_no_crash:${item.cleanUrl}`, !backCrash.crashed, backCrash.crashed ? `markers=${backCrash.markers.join(',')}` : 'clean');
@@ -821,7 +821,7 @@ async function runEvaluation(args) {
                     const editSnap = await cli.snapshot();
                     const editCrash = detectRuntimeCrashMarkers(editSnap.yaml);
                     record(`dynamic_detail_edit_no_crash:${item.cleanUrl}`, !editCrash.crashed, editCrash.crashed ? `markers=${editCrash.markers.join(',')}` : 'clean');
-                    await clickButtonFresh(cli, /取消|关闭|返回/, 'detail_edit_cancel').catch(() => {});
+                    await clickButtonFresh(cli, null, 'detail_edit_cancel', (bs) => { const m = bs.filter((b) => /取消|关闭|返回/.test(String(b.label || '').trim())); return m.length ? m[m.length - 1] : null; }).catch(() => {});
                   }
                 }
                 const postEditDetailSnap = await cli.snapshot();
