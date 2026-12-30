@@ -122,6 +122,25 @@ export function checkArchetypeRuntimeParity({
   errors.push(...formErrors);
   const h5FormErrors = checkH5FormConditionParity(h5EngineSrc);
   errors.push(...h5FormErrors);
+  const detailErrors = checkDetailTemplateParity(pcEngineSrc, h5EngineSrc);
+  errors.push(...detailErrors);
+  return errors;
+}
+
+export function checkDetailTemplateParity(pcEngineSrc, h5EngineSrc) {
+  const errors = [];
+  if (/meta=\{\{\s*id:\s*['"]advanced-detail['"]/.test(pcEngineSrc)) {
+    errors.push("UniversalSurfaceEngine.tsx must not hardcode meta={{ id: 'advanced-detail' }} on detail views; resolve via lookupPcArchetypeDispatch()");
+  }
+  if (/key:\s*['"]__basic_detail['"]/.test(pcEngineSrc)) {
+    errors.push("UniversalSurfaceEngine.tsx must not render duplicate '__basic_detail' tab that repeats headerMeta");
+  }
+  if (!/data-template-id=\{detailTemplateId\}/.test(h5EngineSrc)) {
+    errors.push("UniversalMobileEngine.tsx BlueprintDetailScreen must attach data-template-id={detailTemplateId} resolved via lookupH5TemplateDispatch()");
+  }
+  if (!/resolveH5DetailTemplateId\s*\(/.test(h5EngineSrc)) {
+    errors.push("UniversalMobileEngine.tsx must define and use resolveH5DetailTemplateId() for TPL-13/TPL-15/TPL-43 detail dispatch");
+  }
   return errors;
 }
 
@@ -349,6 +368,21 @@ function runSelfTest() {
   );
   if (!missingEvalH5Errs.some((e) => e.includes('runtime value')) || !missingEvalH5Errs.some((e) => e.includes('step-wizard'))) {
     failures.push('Type-only evaluateCondition / missing wizard H5 negative fixture was NOT caught');
+  }
+
+  const detailRedErrs = checkDetailTemplateParity(
+    "return <AdvancedDetailShell meta={{ id: 'advanced-detail', entity: 'x', surface: 'page' }} />; tabs.unshift({ key: '__basic_detail' });",
+    "<div data-testid='blueprint-detail-screen' />"
+  );
+  if (detailRedErrs.length < 4) {
+    failures.push(`Detail template parity negative fixture was NOT caught (got ${detailRedErrs.length}/4 errors)`);
+  }
+  const detailGreenErrs = checkDetailTemplateParity(
+    "return <AdvancedDetailShell meta={{ id: detailArchetypeId, entity: 'x', surface: 'page' }} />;",
+    "const id = resolveH5DetailTemplateId(entity); return <div data-testid='blueprint-detail-screen' data-template-id={detailTemplateId} />;"
+  );
+  if (detailGreenErrs.length > 0) {
+    failures.push(`Detail template parity positive fixture failed: ${detailGreenErrs.join('; ')}`);
   }
 
   if (failures.length > 0) {

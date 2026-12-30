@@ -2973,6 +2973,23 @@ function BlueprintApprovalScreen({
   );
 }
 
+function resolveH5DetailTemplateId(
+  entity: BlueprintEntitySchema,
+  hasWorkflow: boolean
+): 'TPL-13' | 'TPL-15' | 'TPL-43' {
+  const entityToken = `${String(entity.key ?? entity.id ?? '')} ${String(entity.label ?? '')}`.toLowerCase();
+  if (/voucher|coupon|ticket|pass|凭证|卡券|券/.test(entityToken)) {
+    return 'TPL-43';
+  }
+  if (entity.templateId === 'TPL-43' || entity.templateId === 'TPL-15' || entity.templateId === 'TPL-13') {
+    return entity.templateId;
+  }
+  if (!hasWorkflow && (!entity.topology || entity.topology === '1:1' || entity.topology === 'tree')) {
+    return 'TPL-15';
+  }
+  return 'TPL-13';
+}
+
 function BlueprintDetailScreen({
   store,
   entity,
@@ -3014,8 +3031,16 @@ function BlueprintDetailScreen({
     return true;
   });
 
+  const detailTemplateId = resolveH5DetailTemplateId(entity, isPending || Boolean(readRecordStatus(record)));
+  const detailDispatch = lookupH5TemplateDispatch(detailTemplateId);
+
   return (
-    <div data-testid="blueprint-detail-screen" className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
+    <div
+      data-testid="blueprint-detail-screen"
+      data-template-id={detailTemplateId}
+      data-template-capability={detailDispatch?.capability ?? 'document-flow-detail'}
+      className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]"
+    >
       <MobileNavBar title={`${entity.label ?? entityKey}详情`} onBack={onBack} className="shrink-0" />
 
       <main className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-3 py-3">
