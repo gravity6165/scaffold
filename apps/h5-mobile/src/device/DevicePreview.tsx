@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import {
   MobileCatalogRail,
@@ -83,9 +83,17 @@ export function DevicePreview({
   const isNarrow = useIsMobile(1024);
   const [overlayRoot, setOverlayRoot] = useState<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const [stageSize, setStageSize] = useState<{ width: number; height: number }>({ width: 1200, height: 860 });
+  const [stageSize, setStageSize] = useState<{ width: number; height: number }>(() => {
+    if (typeof window === 'undefined') {
+      return { width: 960, height: 800 };
+    }
+    return {
+      width: Math.max(320, window.innerWidth - 280),
+      height: Math.max(480, window.innerHeight - 96)
+    };
+  });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isNative || !stageRef.current || typeof ResizeObserver === 'undefined') {
       return undefined;
     }
@@ -93,7 +101,11 @@ export function DevicePreview({
     const measure = () => {
       const rect = el.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
-        setStageSize({ width: rect.width, height: rect.height });
+        setStageSize((prev) =>
+          prev.width === rect.width && prev.height === rect.height
+            ? prev
+            : { width: rect.width, height: rect.height }
+        );
       }
     };
     measure();
@@ -140,9 +152,12 @@ export function DevicePreview({
   );
   const footprintW = outerW + Math.max(8, maxButtonProtrusion * 2 + 2);
   const scale = Math.max(
-    0.45,
-    Math.min(1, (stageSize.width - 32) / footprintW, (stageSize.height - 24) / outerH)
+    0.25,
+    Math.min(1, (stageSize.width - 24) / footprintW, (stageSize.height - 24) / outerH)
   );
+  const scaledW = Math.round(footprintW * scale * 100) / 100;
+  const scaledH = Math.round(outerH * scale * 100) / 100;
+  const buttonOffset = Math.max(0, (footprintW - outerW) / 2);
 
   const isImmersiveDarkPage =
     activePageId === 'single-scan' ||
@@ -162,53 +177,59 @@ export function DevicePreview({
   return (
     <OverlayProvider root={overlayRoot}>
       <div
-        className="desktop-preview relative flex h-dvh w-full flex-col overflow-hidden"
+        className="desktop-preview relative flex h-dvh w-full overflow-hidden"
         style={{
           backgroundColor: isDark ? '#101216' : '#E8ECF2',
           color: isDark ? '#e8eaed' : '#1f2329'
         }}
       >
-        <DeviceToolbar
-          mode={desktopMode}
-          onChangeMode={onChangeDesktopMode}
-          brand={brand}
-          onChangeBrand={onChangeBrand}
-          theme={theme}
-          onChangeTheme={onChangeTheme}
-          onResetDemoData={onResetDemoData}
-          activePageId={activePageId}
-          onSelectPage={onSelectPage}
-          showCascadingCatalog={hideGalleryChrome ? false : isNarrow}
-        />
+        {hideGalleryChrome || isNarrow ? null : (
+          <MobileCatalogRail
+            activePageId={activePageId}
+            onSelectPage={onSelectPage}
+          />
+        )}
 
-        <div className="relative flex min-h-0 flex-1 overflow-hidden">
-          {hideGalleryChrome || isNarrow ? null : (
-            <MobileCatalogRail
-              activePageId={activePageId}
-              onSelectPage={onSelectPage}
-            />
-          )}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <DeviceToolbar
+            mode={desktopMode}
+            onChangeMode={onChangeDesktopMode}
+            brand={brand}
+            onChangeBrand={onChangeBrand}
+            theme={theme}
+            onChangeTheme={onChangeTheme}
+            onResetDemoData={onResetDemoData}
+            activePageId={activePageId}
+            onSelectPage={onSelectPage}
+            showCascadingCatalog={hideGalleryChrome ? false : isNarrow}
+          />
 
-          <div
-            ref={stageRef}
-            className="preview-stage relative min-h-0 min-w-0 flex-1 overflow-hidden"
-          >
+          <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
             <div
-              data-testid="device-frame"
-              data-device-mode={mode}
-              className="device-frame absolute left-1/2 top-1/2 shrink-0 select-none"
-              style={{
-                width: outerW,
-                height: outerH,
-                padding: preset.bezelWidth,
-                borderRadius: preset.outerRadius,
-                border: `1px solid ${frameBorderColor}`,
-                backgroundColor: frameBgColor,
-                boxShadow: frameShadow,
-                transform: `translate(-50%, -50%) scale(${scale})`,
-                transformOrigin: 'center center'
-              }}
+              ref={stageRef}
+              className="preview-stage flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-auto p-3"
             >
+              <div
+                className="relative shrink-0"
+                style={{ width: scaledW, height: scaledH }}
+              >
+                <div
+                  data-testid="device-frame"
+                  data-device-mode={mode}
+                  className="device-frame relative shrink-0 select-none"
+                  style={{
+                    width: outerW,
+                    height: outerH,
+                    padding: preset.bezelWidth,
+                    borderRadius: preset.outerRadius,
+                    border: `1px solid ${frameBorderColor}`,
+                    backgroundColor: frameBgColor,
+                    boxShadow: frameShadow,
+                    marginLeft: buttonOffset * scale,
+                    transform: scale === 1 ? 'none' : `scale(${scale})`,
+                    transformOrigin: 'top left'
+                  }}
+                >
               <div
                 aria-hidden="true"
                 data-testid="device-side-buttons"
@@ -291,16 +312,18 @@ export function DevicePreview({
                   />
                 </div>
               </div>
+              </div>
+              </div>
             </div>
 
             {hideGalleryChrome ? (
               rightPanel ? (
-                <div className="absolute right-6 top-6 z-20 hidden w-[240px] xl:block">
-                  {rightPanel}
+                <div className="hidden shrink-0 xl:flex xl:flex-col xl:items-end xl:justify-start xl:pr-6 xl:pt-6">
+                  <div className="w-[240px]">{rightPanel}</div>
                 </div>
               ) : null
             ) : (
-              <div className="absolute right-6 top-6 z-20 hidden xl:block">
+              <div className="hidden shrink-0 xl:flex xl:flex-col xl:items-end xl:justify-start xl:pr-6 xl:pt-6">
                 <DirectorConsole onOpenLogin={onOpenLogin} onOpenSettings={onOpenSettings} />
               </div>
             )}
