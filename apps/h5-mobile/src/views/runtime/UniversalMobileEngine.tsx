@@ -38,6 +38,14 @@ import { useH5Store, type ApprovalItem } from '../../store/h5Store';
 import { evaluateCondition, type ConditionExpr } from './evaluateCondition';
 import { formatH5FieldValue, resolveH5FieldLabel } from './fieldDisplayHelpers';
 import {
+  buildH5Path,
+  parseH5Location,
+  shouldUseHashRouting,
+  type H5AdminSectionKey,
+  type H5L1TabKey,
+  type H5L2ViewState
+} from './h5Routing';
+import {
   createBlueprintRuntimeStore,
   useBlueprintStore,
   type BlueprintBundleInput,
@@ -174,17 +182,9 @@ export type UniversalMobileEngineProps =
       onTransition?: (transition: UniversalTransitionSchema, values: Record<string, unknown>) => void;
     };
 
-type L1TabKey = 'workspace' | 'messages' | 'todo' | 'profile';
-
-type AdminSectionKey = 'audit' | 'menus' | 'roles' | 'org' | 'users';
-
-type L2ViewState =
-  | null
-  | { kind: 'entity-list'; entityKey: string; initialTab?: L2DualTabKey }
-  | { kind: 'entity-form'; entityKey: string }
-  | { kind: 'entity-detail'; entityKey: string; recordId: string }
-  | { kind: 'approval'; entityKey: string; recordId: string }
-  | { kind: 'admin-section'; section: AdminSectionKey };
+type L1TabKey = H5L1TabKey;
+type AdminSectionKey = H5AdminSectionKey;
+type L2ViewState = H5L2ViewState;
 
 interface NormalizedRole {
   id: string;
@@ -2788,7 +2788,7 @@ function BlueprintApprovalScreen({
   };
 
   return (
-    <div data-testid="blueprint-approval-screen" className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
+    <div data-testid="blueprint-approval-screen" data-template-id="TPL-14" data-template-mode="approval" className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
       <MobileNavBar title="审批签批" onBack={onBack} className="shrink-0" />
 
       <main className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-3 py-3">
@@ -3015,7 +3015,7 @@ function BlueprintDetailScreen({
   });
 
   return (
-    <div data-testid="blueprint-detail-screen" className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
+    <div data-testid="blueprint-detail-screen" data-template-id="TPL-13" data-template-mode="detail" className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
       <MobileNavBar title={`${entity.label ?? entityKey}详情`} onBack={onBack} className="shrink-0" />
 
       <main className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-3 py-3">
@@ -3108,105 +3108,7 @@ function BlueprintDetailScreen({
   );
 }
 
-function toKebabSlug(value: string): string {
-  return value
-    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-    .replace(/[\s_]+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '')
-    .toLowerCase();
-}
 
-function normalizeSlugKey(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/^#/, '')
-    .replace(/^\/+|\/+$/g, '')
-    .replace(/[^a-z0-9]+/g, '');
-}
-
-function matchEntityKeyFromSegment(
-  segment: string,
-  tiles: readonly NormalizedTile[],
-  entities: readonly BlueprintEntitySchema[]
-): string | null {
-  const norm = normalizeSlugKey(segment);
-  if (!norm) return null;
-  for (const tile of tiles) {
-    if (normalizeSlugKey(tile.entityKey) === norm || normalizeSlugKey(tile.route || '') === norm) {
-      return tile.entityKey;
-    }
-  }
-  for (const entity of entities) {
-    if (entity.key && normalizeSlugKey(entity.key) === norm) {
-      return entity.key;
-    }
-  }
-  return null;
-}
-
-function parseH5Location(
-  pathname: string,
-  hash: string,
-  tiles: readonly NormalizedTile[],
-  entities: readonly BlueprintEntitySchema[]
-): { tab: L1TabKey; l2View: L2ViewState } | null {
-  const rawHash = hash.startsWith('#') ? hash.slice(1) : hash;
-  const rawTarget = rawHash && rawHash.startsWith('/') ? rawHash : pathname;
-  const cleanPath = rawTarget.split('?')[0].replace(/^\/+|\/+$/g, '');
-  if (!cleanPath) {
-    return { tab: 'workspace', l2View: null };
-  }
-  const segments = cleanPath.split('/').filter(Boolean);
-  const first = segments[0]?.toLowerCase() || '';
-  if (first === 'todo' || first === 'approvals' || first === 'inbox') {
-    return { tab: 'todo', l2View: null };
-  }
-  if (first === 'messages' || first === 'im' || first === 'im-list') {
-    return { tab: 'messages', l2View: null };
-  }
-  if (first === 'profile' || first === 'me') {
-    return { tab: 'profile', l2View: null };
-  }
-  if (first === 'workspace' || first === 'home') {
-    return { tab: 'workspace', l2View: null };
-  }
-  if (first === 'audit' || first === 'menus' || first === 'roles' || first === 'org' || first === 'users') {
-    return { tab: 'profile', l2View: { kind: 'admin-section', section: first } };
-  }
-  const matchedKey = matchEntityKeyFromSegment(segments[0], tiles, entities);
-  if (!matchedKey) {
-    return null;
-  }
-  const second = segments[1];
-  if (second === 'new' || second === 'create') {
-    return { tab: 'workspace', l2View: { kind: 'entity-form', entityKey: matchedKey } };
-  }
-  if (second) {
-    return {
-      tab: 'workspace',
-      l2View: { kind: 'entity-detail', entityKey: matchedKey, recordId: decodeURIComponent(second) }
-    };
-  }
-  return { tab: 'workspace', l2View: { kind: 'entity-list', entityKey: matchedKey } };
-}
-
-function buildH5Path(tab: L1TabKey, l2View: L2ViewState): string {
-  if (l2View) {
-    if (l2View.kind === 'admin-section') {
-      return `/${l2View.section}`;
-    }
-    const slug = toKebabSlug(l2View.entityKey);
-    if (l2View.kind === 'entity-list') return `/${slug}`;
-    if (l2View.kind === 'entity-form') return `/${slug}/new`;
-    return `/${slug}/${encodeURIComponent(l2View.recordId)}`;
-  }
-  if (tab === 'todo') return '/todo';
-  if (tab === 'messages') return '/messages';
-  if (tab === 'profile') return '/profile';
-  return '/';
-}
 
 function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }) {
   const { state, desktopMode, setBrand, setTheme, setDesktopMode, resetAllData } = useH5Store();
@@ -3236,8 +3138,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
   const syncBrowserUrl = useCallback((nextTab: L1TabKey, nextL2: L2ViewState) => {
     if (typeof window === 'undefined') return;
     const nextPath = buildH5Path(nextTab, nextL2);
-    const nextSegments = nextPath.split('/').filter(Boolean);
-    const useHash = nextSegments.length >= 2 || window.location.pathname.includes('/h5/') || window.location.hash.startsWith('#/');
+    const useHash = shouldUseHashRouting(window.location.pathname, window.location.hash, nextPath);
     try {
       if (useHash) {
         const nextHash = `#${nextPath}`;
@@ -3361,12 +3262,14 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
   const tabs: BottomTabItem[] = [
     {
       id: 'workspace',
+      testId: 'h5-tab-workspace',
       label: '工作台',
       icon: <LayoutGrid className="h-5 w-5" strokeWidth={1.75} />,
       activeIcon: <LayoutGrid className="h-5 w-5" strokeWidth={2.3} />
     },
     {
       id: 'messages',
+      testId: 'h5-tab-im-list',
       label: '消息',
       icon: <MessageSquare className="h-5 w-5" strokeWidth={1.75} />,
       activeIcon: <MessageSquare className="h-5 w-5" strokeWidth={2.3} />,
@@ -3374,6 +3277,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
     },
     {
       id: 'todo',
+      testId: 'h5-tab-inbox',
       label: '待办',
       icon: <CheckSquare className="h-5 w-5" strokeWidth={1.75} />,
       activeIcon: <CheckSquare className="h-5 w-5" strokeWidth={2.3} />,
@@ -3381,6 +3285,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
     },
     {
       id: 'profile',
+      testId: 'h5-tab-profile',
       label: '我的',
       icon: <UserCircle className="h-5 w-5" strokeWidth={1.75} />,
       activeIcon: <UserCircle className="h-5 w-5" strokeWidth={2.3} />
@@ -3762,7 +3667,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
       return (
         <div data-testid="blueprint-messages-tab" data-template-id={l1TemplateId} data-template-mode={l1Mode} className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
           <MobileNavBar title="消息" className="shrink-0" />
-          <main className="scrollbar-none min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-3">
+          <main data-testid="notifications-view" className="scrollbar-none min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-3">
             {logs.length === 0 ? (
               <div className="flex min-h-full flex-col items-center justify-center pb-14">
                 <MobileEmpty
@@ -3821,9 +3726,9 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
 
     if (l1Mode === 'todo') {
       return (
-        <div data-testid="blueprint-todo-tab" className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
+        <div data-testid="h5-inbox-workspace" data-template-id={l1TemplateId} data-template-mode={l1Mode} className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
           <MobileNavBar title="待办" className="shrink-0" />
-          <main className="scrollbar-none min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-3">
+          <main data-testid="h5-inbox-list" className="scrollbar-none min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-3">
             {pendingApprovals.length === 0 ? (
               <div className="flex min-h-full flex-col items-center justify-center pb-14">
                 <MobileEmpty
@@ -3917,7 +3822,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
 
     if (l1Mode === 'profile') {
       return (
-        <div data-testid="blueprint-profile-tab" className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
+        <div data-testid="blueprint-profile-tab" data-template-id={l1TemplateId} data-template-mode={l1Mode} className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
           <MobileNavBar title="我的" className="shrink-0" />
           <main className="scrollbar-none min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
             <section className="flex items-center gap-3 rounded-lg border border-[var(--m-border-subtle)] bg-[var(--m-surface)] p-4">
@@ -3969,7 +3874,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
     }
 
     return (
-      <div data-testid="blueprint-workspace-tab" className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
+      <div data-testid="blueprint-workspace-tab" data-template-id={l1TemplateId} data-template-mode={l1Mode} className="flex h-full min-h-0 flex-col bg-[var(--m-canvas)]">
         <MobileNavBar title={workspaceTitle} subtitle={activeRoleObj.label} className="shrink-0" />
         <main className="scrollbar-none min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
           <section
@@ -4185,7 +4090,6 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
       }}
       activePageId={activeTab === 'messages' ? 'im-list' : activeTab === 'todo' ? 'inbox' : activeTab === 'profile' ? 'profile' : 'workspace'}
       onSelectPage={(pageId) => {
-        setL2View(null);
         if (pageId === 'im-list') {
           setActiveTab('messages');
         } else if (pageId === 'inbox') {
@@ -4211,7 +4115,6 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
           tabs={tabs}
           activeTab={activeTab}
           onTabChange={(id) => {
-            setL2View(null);
             setActiveTab(id as L1TabKey);
           }}
         >
