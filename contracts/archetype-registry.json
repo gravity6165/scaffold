@@ -1361,6 +1361,48 @@
         "hasTabbedKeyAndWebhookTables": true,
         "rule": "managesApiKeysOrWebhooks === true"
       }
+    },
+    {
+      "id": "map-site-finder",
+      "name": "地图找点视图",
+      "shellComponent": "MapSiteFinderPage",
+      "containerRule": "独立全页，左侧顶部片区筛选条加全幅地图与右侧抽屉详情，支持高德与离线SVG双模式",
+      "maxDrawerFields": 8,
+      "requiresFullPage": true,
+      "blueprintRoute": "/templates/map-site-finder",
+      "h5ParityMode": "TPL-48 地图找点 / TPL-49 点位列表",
+      "requiredDataSlots": [
+        "district-clusters",
+        "site-markers",
+        "spatial-query",
+        "site-drawer"
+      ],
+      "matchKeywords": [
+        "地图找点",
+        "地图",
+        "片区",
+        "聚合",
+        "点位分布",
+        "画圈",
+        "沿线",
+        "空间查点",
+        "选址"
+      ],
+      "bestFor": "按地理片区聚合分布、空间圈选与单点状态巡检的通用地图找点工作台",
+      "templateCapability": "map-site-finder",
+      "whenToUse": [
+        "Entities have geographic coordinates or regional grids requiring cluster-to-marker drill-down and spatial filtering.",
+        "Operators inspect regional distribution, abnormal density, circle/corridor queries, and open site details in a side drawer."
+      ],
+      "whenNotToUse": [
+        "Pure tabular ledgers without spatial or regional map coordinates (use list-crud instead)."
+      ],
+      "selectionCriteria": {
+        "hasGeoCoordinates": true,
+        "supportsClusterDrilldown": true,
+        "supportsSpatialQuery": true,
+        "rule": "hasGeoCoordinates && (isMapDistribution || isSpatialFinder)"
+      }
     }
   ],
   "capabilityIndex": {
@@ -1520,6 +1562,12 @@
       "mobileTemplateId": "TPL-12",
       "replacesFallback": "document-flow-detail",
       "issueRef": "#69"
+    },
+    "map-site-finder": {
+      "archetypeId": "map-site-finder",
+      "name": "地图找点视图",
+      "mobileCapability": "map-site-finder",
+      "mobileTemplateId": "TPL-48"
     }
   },
   "globalDisplayPolicies": {
