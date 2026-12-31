@@ -1544,7 +1544,7 @@ function writeReviewPack(exportDir, blueprint, rules, report) {
 }
 
 function discoverBlueprints(root) {
-  const dir = path.join(root, 'blueprints');
+  const dir = path.join(root, 'tests', 'fixtures', 'blueprints');
   if (!fs.existsSync(dir)) {
     return [];
   }

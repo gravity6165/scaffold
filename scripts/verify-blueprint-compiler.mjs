@@ -453,7 +453,7 @@ export function verifyCompiledBlueprint({ root, blueprintPath, outDir }) {
 }
 
 function discoverV2Blueprints(root) {
-  const dir = path.join(root, 'blueprints');
+  const dir = path.join(root, 'tests', 'fixtures', 'blueprints');
   if (!fs.existsSync(dir)) {
     return [];
   }
@@ -546,7 +546,7 @@ function runNormalMode(root) {
 }
 
 function runSelfTest(root) {
-  const bpPath = path.join(root, 'blueprints', 'inventory-erp.blueprint.json');
+  const bpPath = path.join(root, 'tests', 'fixtures', 'blueprints', 'fixture-standard.blueprint.json');
   const tmpDir = path.join(os.tmpdir(), `verify-bp-compiler-selftest-${process.pid}`);
 
   try {

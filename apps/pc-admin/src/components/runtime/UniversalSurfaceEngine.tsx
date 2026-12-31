@@ -32,6 +32,7 @@ import {
 import { lookupPcArchetypeDispatch, PC_ARCHETYPE_DISPATCH } from './archetypeDispatch';
 import { CHART_SELECTION_GUIDE, selectChartTypeFromGuide } from '@/components/charts/registry';
 import formContainerThresholds from '@contracts/form-container-thresholds.json';
+import { MapSiteFinderWorkspace } from '@/components/map/MapSiteFinderWorkspace';
 
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -1435,6 +1436,9 @@ export function BlueprintEntityPage({
   }
   if (isDashboardRoute(routeEntry, currentRoute)) {
     return <BlueprintOverviewPage />;
+  }
+  if (lookupPcArchetypeDispatch(routeEntry?.archetypeId)?.kind === 'map') {
+    return <MapSiteFinderWorkspace />;
   }
 
   return (

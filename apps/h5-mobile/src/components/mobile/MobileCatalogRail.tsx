@@ -88,7 +88,9 @@ export type CatalogPageId =
   | 'cashier-checkout'
   | 'plan-entitlements'
   | 'digital-pass'
-  | 'av-meeting';
+  | 'av-meeting'
+  | 'map-site-finder'
+  | 'map-site-list';
 
 export interface CatalogPageItem {
   id: CatalogPageId;
@@ -156,7 +158,9 @@ export const MOBILE_CATALOG_CATEGORIES: CatalogCategory[] = [
     label: '搜索与发现',
     items: [
       { id: 'search-guide', label: '搜索引导历史', track: 'internal', templateId: 'TPL-11', wave: 'P0' },
-      { id: 'search', label: '全局搜索结果', track: 'internal', templateId: 'TPL-12', wave: 'P0' }
+      { id: 'search', label: '全局搜索结果', track: 'internal', templateId: 'TPL-12', wave: 'P0' },
+      { id: 'map-site-finder', label: '地图找点', track: 'internal', templateId: 'TPL-48', wave: 'P1' },
+      { id: 'map-site-list', label: '点位列表', track: 'internal', templateId: 'TPL-49', wave: 'P1' }
     ]
   },
   {
@@ -397,7 +401,7 @@ export function MobileCatalogRail({ activePageId, onSelectPage }: MobileCatalogR
       <div className="flex h-11 shrink-0 items-center justify-between border-b border-[var(--m-divider)] px-3">
         <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--m-text-primary)]">
           <Layers className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
-          <span>母版目录 44</span>
+          <span>母版目录 46</span>
         </span>
         <Button
           type="button"

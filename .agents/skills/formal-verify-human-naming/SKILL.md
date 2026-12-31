@@ -21,7 +21,7 @@ Every demo, PC Admin screen, and H5 Mobile screen is built **for human readers a
 
 ## Formal Invariant & Harm Prevented
 
-- **Invariant 1 (PC / Project Name)**: For every active blueprint under `blueprints/*.blueprint.json` and `overnight-lab/blind-tests/*.blueprint.json`, `blueprint.name` is non-empty, contains zero whitespace or slug punctuation (`-`, `_`, `/`), ends with `系统` or `平台`, has a stem of `1..6` Unicode characters (`>= 1` CJK char), and has total length `3..8` characters.
+- **Invariant 1 (PC / Project Name)**: For every active fixture blueprint under `tests/fixtures/blueprints/*.blueprint.json` (and any external business blueprint compiled via `scripts/compose-from-blueprint.mjs`), `blueprint.name` is non-empty, contains zero whitespace or slug punctuation (`-`, `_`, `/`), ends with `系统` or `平台`, has a stem of `1..6` Unicode characters (`>= 1` CJK char), and has total length `3..8` characters.
 - **Invariant 2 (H5 Mobile Name)**: `blueprint.mobileName` is non-empty, contains zero whitespace or slug punctuation, has **exact length `4`** Unicode characters, and contains `>= 2` CJK characters.
 - **Invariant 3 (Dual-End Runtime & Compiler Wiring)**:
   - `apps/pc-admin/src/components/AdminShell.tsx` resolves `brandTitle` from `blueprintBundle.manifest.name` before `shortName`.
@@ -45,25 +45,23 @@ Also executed automatically inside `npm run verify:kernel`, `npm run ci:local`, 
 
 ## Real Counterexample (RED -> GREEN Proof)
 
-- **RED (base commit `54d761a`)**: Running `node scripts/verify-human-naming.mjs` before fixing the codebase failed with **25 real violations**:
-  - 4 wiring gaps (`AdminShell.tsx` preferred `shortName` over `name`, `UniversalMobileEngine.tsx` did not read `mobileName`, `instantiate-demo.mjs` did not forward `mobileName`, `compose-from-blueprint.mjs` did not enforce `validateHumanNaming`).
-  - All 7 active blueprints had 10–15 character PC names (`健康与车险理赔作业系统`, `保险客服工单协同系统`, `企业进销存全链路双端系统`, `月子中心膳食管理系统`, `汽车快修与美容养护门店系统`, `社区家政保洁与居家照护派单系统`, `宠物医院诊疗与寄养管理系统`) and lacked `mobileName`.
-- **GREEN**: Updating runtime wiring, compiler enforcement, and all 34 active blueprints (`blueprints/`, `overnight-lab/blind-tests/`, `overnight-lab/blueprints/`) yields `PASS verify-human-naming (34 blueprints + dual-end runtime wiring verified)` and `9/9` self-test fixtures passing.
+- **RED**: Before syncing with PR #126 de-business isolation and updating fixture blueprints, `node scripts/verify-human-naming.mjs` failed on:
+  - Missing `mobileName` and 12-character names (`通用协同作业标准测试夹具`, `通用多维结构复合测试夹具`) in `tests/fixtures/blueprints/*.blueprint.json`.
+  - 4 runtime/compiler wiring gaps (`AdminShell.tsx`, `UniversalMobileEngine.tsx`, `instantiate-demo.mjs`, `compose-from-blueprint.mjs`).
+- **GREEN**: Updating runtime wiring, compiler enforcement, and active fixture blueprints (`tests/fixtures/blueprints/*.blueprint.json`) yields `PASS verify-human-naming (2 blueprints + dual-end runtime wiring verified)` and `9/9` self-test fixtures passing.
 
 ## Coverage Record & Sync Commit
 
 - **Covered paths**:
-  - `blueprints/*.blueprint.json`
-  - `overnight-lab/blind-tests/*.blueprint.json`
-  - `overnight-lab/blueprints/*.blueprint.json`
+  - `tests/fixtures/blueprints/*.blueprint.json`
   - `apps/pc-admin/src/components/AdminShell.tsx`
   - `apps/h5-mobile/src/views/runtime/UniversalMobileEngine.tsx`
   - `scripts/instantiate-demo.mjs`
   - `scripts/compose-from-blueprint.mjs`
   - `scripts/verify-formal-invariants.mjs`
   - `scripts/run-pwcli-proofshot-eval.mjs` (`validateH5PreAudit` strict 4-char runtime DOM assertion)
-- **Last verified base commit**: `54d761a` + `feat/human-naming-gates-and-skills`.
-- **When to update**: If a new blueprint directory or new runtime shell is added, add its path to `collectBlueprintFiles` / `verifyHumanNamingSources` in `scripts/verify-human-naming.mjs`, prove a scratch violation fails (RED), revert the scratch violation (GREEN), and bump this sync commit.
+- **Last verified base commit**: `ec248bf` + `feat/human-naming-gates-and-skills`.
+- **When to update**: If a new active fixture blueprint directory or new runtime shell is added, add its path to `collectBlueprintFiles` / `verifyHumanNamingSources` in `scripts/verify-human-naming.mjs`, prove a scratch violation fails (RED), revert the scratch violation (GREEN), and bump this sync commit.
 
 ## Honest Scope Bounds
 

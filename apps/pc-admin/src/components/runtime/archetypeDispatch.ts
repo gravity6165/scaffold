@@ -13,7 +13,8 @@ export type PcRuntimeKind =
   | 'modal'
   | 'drawer'
   | 'standard'
-  | 'detail';
+  | 'detail'
+  | 'map';
 
 export interface PcArchetypeDispatchEntry {
   kind: PcRuntimeKind;
@@ -58,7 +59,8 @@ export const PC_ARCHETYPE_DISPATCH: Record<string, PcArchetypeDispatchEntry> = {
   'helpdesk-inbox': { kind: 'approvals', tier: 'alias', renderer: 'BlueprintOverviewPage' },
   'entity-profile': { kind: 'detail', tier: 'alias', renderer: 'AdvancedDetailShell' },
   'billing-center': { kind: 'table', tier: 'alias', renderer: 'DataTable' },
-  'developer-keys': { kind: 'settings', tier: 'alias', renderer: 'FormPageShell' }
+  'developer-keys': { kind: 'settings', tier: 'alias', renderer: 'FormPageShell' },
+  'map-site-finder': { kind: 'map', tier: 'canonical', renderer: 'MapSiteFinderPage' }
 };
 
 export function lookupPcArchetypeDispatch(archetypeId: string | undefined): PcArchetypeDispatchEntry | null {

@@ -11,7 +11,7 @@ Drives a freshly instantiated dual-end demo (`apps/pc-admin` + `apps/h5-mobile`)
 
 1. Instantiate a target blueprint into an isolated temp directory:
    ```bash
-   node scripts/instantiate-demo.mjs --blueprint overnight-lab/blind-tests/<slug>.blueprint.json --out /tmp/e2e-inst-probe
+   node scripts/instantiate-demo.mjs --blueprint tests/fixtures/blueprints/fixture-standard.blueprint.json --out /tmp/e2e-inst-probe
    ```
 2. Build both static outputs:
    ```bash

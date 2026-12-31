@@ -273,7 +273,7 @@ export function checkSpecRuntimeDeadRoutes(repoRoot) {
 
 function loadBlueprints() {
   const items = [];
-  for (const relDir of ['blueprints', 'overnight-lab/blind-tests', 'overnight-lab/blueprints']) {
+  for (const relDir of ['tests/fixtures/blueprints']) {
     const absDir = path.join(root, relDir);
     if (!fs.existsSync(absDir)) continue;
     for (const f of fs.readdirSync(absDir).filter((x) => x.endsWith('.blueprint.json')).sort()) {

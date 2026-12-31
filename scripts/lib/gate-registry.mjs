@@ -1,8 +1,8 @@
 export const KERNEL_GATES = [
   { id: 'no-comments', script: 'scripts/verify-no-comments.mjs', tier: 'kernel', surface: 'both', watchDirs: ['apps', 'scripts'] },
-  { id: 'domain-invariants', script: 'scripts/verify-domain-invariants.mjs', tier: 'kernel', surface: 'both', watchDirs: ['blueprints', 'contracts'] },
+  { id: 'domain-invariants', script: 'scripts/verify-domain-invariants.mjs', tier: 'kernel', surface: 'both', watchDirs: ['tests/fixtures/blueprints', 'contracts'] },
   { id: 'template-freeze', script: 'scripts/verify-template-freeze.mjs', tier: 'kernel', surface: 'both', watchDirs: ['apps/pc-admin/src/app/(admin)/templates', 'apps/h5-mobile/src/views/runtime', 'contracts'] },
-  { id: 'seed-domain-purity', script: 'scripts/verify-seed-domain-purity.mjs', tier: 'kernel', surface: 'both', watchDirs: ['blueprints', 'overnight-lab/blind-tests', 'scripts/lib'] },
+  { id: 'seed-domain-purity', script: 'scripts/verify-seed-domain-purity.mjs', tier: 'kernel', surface: 'both', watchDirs: ['tests/fixtures/blueprints', 'scripts/lib'] },
   { id: 'qa-hud-parity', script: 'scripts/verify-qa-hud-parity.mjs', tier: 'kernel', surface: 'both', watchDirs: ['apps/pc-admin', 'apps/h5-mobile'] },
   { id: 'gate-integrity', script: 'scripts/verify-gate-integrity.mjs', tier: 'kernel', surface: 'both', watchDirs: ['scripts'] },
   { id: 'monolith-boundaries', script: 'scripts/verify-monolith-boundaries.mjs', tier: 'kernel', surface: 'both', watchDirs: ['scripts/compose', 'scripts/compose-from-blueprint.mjs', 'apps/pc-admin/src/components/runtime'] },
@@ -34,8 +34,8 @@ export const PLUGIN_PACKS = {
     { id: 'formal-invariants', script: 'scripts/verify-formal-invariants.mjs', tier: 'modeling-process', surface: 'both', watchDirs: ['contracts', 'scripts'] },
     { id: 'runtime-safety', script: 'scripts/verify-runtime-safety.mjs', tier: 'modeling-process', surface: 'both', watchDirs: ['apps'] },
     { id: 'seed-hygiene', script: 'scripts/verify-seed-hygiene.mjs --self-test', tier: 'modeling-process', surface: 'both', watchDirs: ['scripts/lib'] },
-    { id: 'retired-slug-guard', script: 'scripts/verify-retired-slug-guard.mjs', tier: 'modeling-process', surface: 'both', watchDirs: ['scripts', 'blueprints', 'overnight-lab', '.github'] },
-    { id: 'blind-tests-compile', script: 'scripts/verify-blind-tests-compile.mjs', tier: 'modeling-process', surface: 'both', watchDirs: ['overnight-lab/blind-tests', 'scripts'] },
+    { id: 'retired-slug-guard', script: 'scripts/verify-retired-slug-guard.mjs', tier: 'modeling-process', surface: 'both', watchDirs: ['scripts', 'blueprints', 'tests/fixtures/blueprints', 'contracts', '.github'] },
+    { id: 'blind-tests-compile', script: 'scripts/verify-blind-tests-compile.mjs', tier: 'modeling-process', surface: 'both', watchDirs: ['tests/fixtures/blueprints', 'scripts'] },
     { id: 'core-mutations', script: 'scripts/verify-core-mutations.mjs', tier: 'modeling-process', surface: 'both', watchDirs: ['scripts/lib'] }
   ],
   'legacy-batches': [

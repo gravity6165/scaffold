@@ -12,7 +12,7 @@ const ROOT = path.resolve(__dirname, '..');
 const INSTANTIATE_SCRIPT = path.join(ROOT, 'scripts', 'instantiate-demo.mjs');
 
 export function listBlindTestBlueprints(rootDir = ROOT) {
-  const dir = path.join(rootDir, 'overnight-lab', 'blind-tests');
+  const dir = path.join(rootDir, 'tests', 'fixtures', 'blueprints');
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir)
     .filter((f) => f.endsWith('.blueprint.json'))
@@ -106,7 +106,11 @@ async function checkOneBlueprint(bp, { rootDir, requireTsc, skipTsc }) {
   } catch (err) {
     error = `${slug}: ${err.message}`;
   } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch {
+      void 0;
+    }
   }
   return { entry, error };
 }
@@ -118,7 +122,7 @@ export async function runAllBlindTestsCheck(options = {}) {
   const concurrency = Math.max(1, Number(options.concurrency) || Math.max(1, Math.floor(os.cpus().length / 2)));
   const blueprints = listBlindTestBlueprints(rootDir);
   if (blueprints.length === 0) {
-    return { ok: false, results: [], errors: ['No blueprints found in overnight-lab/blind-tests/'] };
+    return { ok: false, results: [], errors: ['No synthetic fixture blueprints found in tests/fixtures/blueprints/'] };
   }
   const results = new Array(blueprints.length);
   const errors = [];

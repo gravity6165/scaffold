@@ -49,7 +49,7 @@ function normalizeStringList(raw) {
 }
 
 export function loadRetiredSlugs(rootDir = ROOT) {
-  const usedPath = path.join(rootDir, 'overnight-lab', 'used-domains.json');
+  const usedPath = path.join(rootDir, 'contracts', 'retired-domains.json');
   if (!fs.existsSync(usedPath)) {
     return [];
   }
@@ -61,7 +61,7 @@ export function loadRetiredSlugs(rootDir = ROOT) {
 }
 
 export function loadRetiredFingerprints(rootDir = ROOT) {
-  const usedPath = path.join(rootDir, 'overnight-lab', 'used-domains.json');
+  const usedPath = path.join(rootDir, 'contracts', 'retired-domains.json');
   if (!fs.existsSync(usedPath)) {
     return [];
   }
@@ -359,8 +359,8 @@ export function scanContentForRetiredBlueprintPaths(content, retiredSlugs) {
 
 export function checkPrCiDynamicProbe(workflowContent) {
   const text = String(workflowContent || '');
-  const globRe = new RegExp('overnight-lab/blind-tests/' + '\\*' + '\\.blueprint\\.json');
-  const hardcodedRe = new RegExp('--blueprint\\s+["\x27]?(?:blueprints|overnight-lab/blind-tests)/[a-z0-9-]+\\.blueprint\\.json["\x27]?', 'i');
+  const globRe = new RegExp('tests/fixtures/blueprints/' + '\\*' + '\\.blueprint\\.json');
+  const hardcodedRe = new RegExp('--blueprint\\s+["\x27]?(?:blueprints|overnight-lab/blind-tests|tests/fixtures/blueprints)/[a-z0-9-]+\\.blueprint\\.json["\x27]?', 'i');
   const hasDynamicGlob = globRe.test(text);
   const hasProbeSelection = /PROBE_BP=/.test(text) && /--blueprint\s+"\$PROBE_BP"/.test(text);
   const hasHardcodedBlueprintArg = hardcodedRe.test(text);
@@ -370,6 +370,36 @@ export function checkPrCiDynamicProbe(workflowContent) {
     hasProbeSelection,
     hasHardcodedBlueprintArg
   };
+}
+
+export function checkScaffoldBlueprintWhitelist(rootDir) {
+  const errors = [];
+  const skipDirs = new Set(['.git', 'node_modules', '.next', 'out', 'dist']);
+  const allowedPrefix = 'tests/fixtures/blueprints/';
+  if (fs.existsSync(path.join(rootDir, 'overnight-lab'))) {
+    errors.push('FORBIDDEN_OVERNIGHT_LAB: overnight-lab/ must not exist inside demo-factory-scaffold');
+  }
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.isDirectory()) {
+        if (skipDirs.has(entry.name)) continue;
+        walk(path.join(dir, entry.name));
+      } else if (entry.isFile() && entry.name.endsWith('.blueprint.json')) {
+        const rel = toPosix(path.relative(rootDir, path.join(dir, entry.name)));
+        if (!rel.startsWith(allowedPrefix) || rel.slice(allowedPrefix.length).includes('/')) {
+          errors.push(`BLUEPRINT_OUTSIDE_WHITELIST: "${rel}" is forbidden inside scaffold; only tests/fixtures/blueprints/*.blueprint.json is allowed`);
+        }
+      }
+    }
+  };
+  walk(rootDir);
+  return errors;
 }
 
 function collectTargetFiles(rootDir) {
@@ -396,7 +426,7 @@ function collectTargetFiles(rootDir) {
 
 export function checkActiveBlindTestsAgainstRetired(rootDir, retiredSlugs) {
   const retiredSet = new Set((retiredSlugs || []).map((s) => String(s || '').trim().toLowerCase()).filter(Boolean));
-  const btDir = path.join(rootDir, 'overnight-lab', 'blind-tests');
+  const btDir = path.join(rootDir, 'tests', 'fixtures', 'blueprints');
   if (!fs.existsSync(btDir) || retiredSet.size === 0) {
     return [];
   }
@@ -406,7 +436,7 @@ export function checkActiveBlindTestsAgainstRetired(rootDir, retiredSlugs) {
     const fileSlug = entry.replace(/\.blueprint\.json$/i, '').toLowerCase();
     if (retiredSet.has(fileSlug)) {
       errors.push(
-        `overnight-lab/blind-tests/${entry} uses retired slug "${fileSlug}" from overnight-lab/used-domains.json — delete the old blueprint and rotate in a fresh domain`
+        `tests/fixtures/blueprints/${entry} uses retired slug "${fileSlug}" from contracts/retired-domains.json — keep fixtures domain-neutral`
       );
       continue;
     }
@@ -415,7 +445,7 @@ export function checkActiveBlindTestsAgainstRetired(rootDir, retiredSlugs) {
       const bpId = String(parsed?.id || '').trim().toLowerCase();
       if (bpId && retiredSet.has(bpId)) {
         errors.push(
-          `overnight-lab/blind-tests/${entry} declares retired id "${bpId}" from overnight-lab/used-domains.json — rotate in a fresh domain`
+          `tests/fixtures/blueprints/${entry} declares retired id "${bpId}" from contracts/retired-domains.json — keep fixtures domain-neutral`
         );
       }
     } catch {
@@ -425,13 +455,13 @@ export function checkActiveBlindTestsAgainstRetired(rootDir, retiredSlugs) {
 }
 
 export function checkActiveBlindTestsForContamination(rootDir, fingerprints) {
-  const btDir = path.join(rootDir, 'overnight-lab', 'blind-tests');
+  const btDir = path.join(rootDir, 'tests', 'fixtures', 'blueprints');
   if (!fs.existsSync(btDir)) return [];
   const errors = [];
   for (const entry of fs.readdirSync(btDir).sort()) {
     if (!entry.endsWith('.blueprint.json')) continue;
     const absPath = path.join(btDir, entry);
-    const rel = `overnight-lab/blind-tests/${entry}`;
+    const rel = `tests/fixtures/blueprints/${entry}`;
     const content = fs.readFileSync(absPath, 'utf8');
     let currentSlug = entry.replace(/\.blueprint\.json$/i, '');
     try {
@@ -452,7 +482,7 @@ export function checkActiveBlindTestsForContamination(rootDir, fingerprints) {
 export function runRetiredSlugGuard(rootDir = ROOT) {
   const retiredSlugs = loadRetiredSlugs(rootDir);
   if (retiredSlugs.length === 0) {
-    return { ok: false, errors: ['No retired slugs loaded from overnight-lab/used-domains.json'], scannedCount: 0, retiredCount: 0 };
+    return { ok: false, errors: ['No retired slugs loaded from contracts/retired-domains.json'], scannedCount: 0, retiredCount: 0 };
   }
   const fingerprints = loadRetiredFingerprints(rootDir);
   const files = collectTargetFiles(rootDir);
@@ -465,6 +495,7 @@ export function runRetiredSlugGuard(rootDir = ROOT) {
       errors.push(`${rel}:${hit.line} hardcodes retired blueprint "${hit.slug}.blueprint.json"`);
     }
   }
+  errors.push(...checkScaffoldBlueprintWhitelist(rootDir));
   errors.push(...checkActiveBlindTestsAgainstRetired(rootDir, retiredSlugs));
   errors.push(...checkActiveBlindTestsForContamination(rootDir, fingerprints));
 
@@ -511,12 +542,14 @@ function runSelfTest() {
     'node scripts/instantiate-demo.mjs --blueprint blueprints/agri-supply-trace.blueprint.json --out /tmp/probe'
   );
   const greenCiProbe = checkPrCiDynamicProbe(
-    'BLUEPRINTS=(overnight-lab/blind-tests/*.blueprint.json)\nPROBE_BP="${BLUEPRINTS[0]}"\nnode scripts/instantiate-demo.mjs --blueprint "$PROBE_BP" --out /tmp/probe'
+    'BLUEPRINTS=(tests/fixtures/blueprints/*.blueprint.json)\nPROBE_BP="${BLUEPRINTS[0]}"\nnode scripts/instantiate-demo.mjs --blueprint "$PROBE_BP" --out /tmp/probe'
   );
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'retired-slug-st-'));
   let redActiveBlindOk = false;
   let greenActiveBlindOk = false;
+  let redWhitelistOk = false;
+  let greenWhitelistOk = false;
   let redStaleDirOk = false;
   let greenStalePurgedOk = false;
   let redContamIdOk = false;
@@ -524,7 +557,7 @@ function runSelfTest() {
   let greenContamCleanOk = false;
 
   try {
-    const btTmp = path.join(tmpDir, 'overnight-lab', 'blind-tests');
+    const btTmp = path.join(tmpDir, 'tests', 'fixtures', 'blueprints');
     fs.mkdirSync(btTmp, { recursive: true });
     fs.writeFileSync(path.join(btTmp, 'agri-supply-trace.blueprint.json'), '{"id":"agri-supply-trace"}');
     const redActive = checkActiveBlindTestsAgainstRetired(tmpDir, probeSlugs);
@@ -533,6 +566,12 @@ function runSelfTest() {
     fs.writeFileSync(path.join(btTmp, 'fresh-service.blueprint.json'), '{"id":"fresh-service"}');
     const greenActive = checkActiveBlindTestsAgainstRetired(tmpDir, probeSlugs);
     greenActiveBlindOk = greenActive.length === 0;
+    const leakDir = path.join(tmpDir, 'blueprints');
+    fs.mkdirSync(leakDir, { recursive: true });
+    fs.writeFileSync(path.join(leakDir, 'leaked.blueprint.json'), '{"id":"leaked"}');
+    redWhitelistOk = checkScaffoldBlueprintWhitelist(tmpDir).some((e) => e.includes('BLUEPRINT_OUTSIDE_WHITELIST'));
+    fs.rmSync(leakDir, { recursive: true, force: true });
+    greenWhitelistOk = checkScaffoldBlueprintWhitelist(tmpDir).length === 0;
 
     const staleInstDir = path.join(tmpDir, 'out', 'old-aviation-demo');
     fs.mkdirSync(staleInstDir, { recursive: true });
@@ -583,6 +622,8 @@ function runSelfTest() {
     greenCiProbe.ok === true &&
     redActiveBlindOk &&
     greenActiveBlindOk &&
+    redWhitelistOk &&
+    greenWhitelistOk &&
     redStaleDirOk &&
     greenStalePurgedOk &&
     redContamIdOk &&
@@ -590,7 +631,7 @@ function runSelfTest() {
     greenContamCleanOk &&
     liveResult.ok;
   console.log(
-    `${ok ? 'PASS' : 'FAIL'} verify-retired-slug-guard self-test (redSlug=${redRetiredOk} greenSlug=${greenRetiredOk} redCi=${!redCiProbe.ok} greenCi=${greenCiProbe.ok} redActiveBlind=${redActiveBlindOk} greenActiveBlind=${greenActiveBlindOk} redStaleDir=${redStaleDirOk} greenStalePurged=${greenStalePurgedOk} redContamId=${redContamIdOk} redContamTerm=${redContamTermOk} greenContamClean=${greenContamCleanOk} live=${liveResult.ok})`
+    `${ok ? 'PASS' : 'FAIL'} verify-retired-slug-guard self-test (redSlug=${redRetiredOk} greenSlug=${greenRetiredOk} redCi=${!redCiProbe.ok} greenCi=${greenCiProbe.ok} redActiveBlind=${redActiveBlindOk} greenActiveBlind=${greenActiveBlindOk} redWhitelist=${redWhitelistOk} greenWhitelist=${greenWhitelistOk} redStaleDir=${redStaleDirOk} greenStalePurged=${greenStalePurgedOk} redContamId=${redContamIdOk} redContamTerm=${redContamTermOk} greenContamClean=${greenContamCleanOk} live=${liveResult.ok})`
   );
   if (!liveResult.ok) {
     for (const err of liveResult.errors) {

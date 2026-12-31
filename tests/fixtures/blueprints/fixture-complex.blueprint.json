@@ -1,0 +1,790 @@
+{
+  "schemaVersion": "2.1.0",
+  "id": "fixture-complex",
+  "name": "复合调度平台",
+  "shortName": "复合调度",
+  "mobileName": "复合调度",
+  "domain": {
+    "id": "fixture-complex",
+    "key": "fixture-complex",
+    "name": "复合调度平台",
+    "requiresLedger": true,
+    "description": "无具体行业语义的纯抽象复合结构测试夹具，覆盖树形层级档案、生效期规则、1:N 调配单据、不可变台账与审批流。",
+    "roles": [
+      {
+        "id": "planner_admin",
+        "label": "计划管理员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "site_specialist",
+        "label": "站点专员",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      },
+      {
+        "id": "audit_director",
+        "label": "复核总监",
+        "surfaces": [
+          "PC",
+          "H5"
+        ]
+      }
+    ]
+  },
+  "seedDictionary": {
+    "orgUnits": [
+      "一区节点",
+      "二区节点",
+      "总部复核组"
+    ],
+    "people": [
+      "许嘉宁",
+      "赵承泽",
+      "顾知夏",
+      "沈亦安"
+    ],
+    "titles": [
+      "一区节点季度资源调配单",
+      "规则参数生效期版本核验",
+      "例外事项复核审批申请",
+      "不可变流水台账周期对账"
+    ]
+  },
+  "entities": [
+    {
+      "id": "node_hierarchy",
+      "name": "层级节点档案",
+      "shortName": "节点档案",
+      "entityKind": "master",
+      "topology": "tree",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "nodeCode",
+          "label": "节点编码",
+          "type": "string"
+        },
+        {
+          "name": "nodeName",
+          "label": "节点名称",
+          "type": "string"
+        },
+        {
+          "name": "parentCode",
+          "label": "上级节点",
+          "type": "string"
+        },
+        {
+          "name": "managerName",
+          "label": "负责人",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "policy_version",
+      "name": "规则版本配置",
+      "shortName": "规则版本",
+      "entityKind": "master",
+      "topology": "effective-dated",
+      "temporalMode": "effective-dated",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "policyCode",
+          "label": "规则编码",
+          "type": "string"
+        },
+        {
+          "name": "policyName",
+          "label": "规则名称",
+          "type": "string"
+        },
+        {
+          "name": "effectiveFrom",
+          "label": "生效日期",
+          "type": "datetime"
+        },
+        {
+          "name": "thresholdValue",
+          "label": "阈值上限",
+          "type": "number"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "allocation_order",
+      "name": "资源调配主从单",
+      "shortName": "调配单",
+      "entityKind": "document",
+      "topology": "1:N",
+      "aggregateRoot": true,
+      "hasLineItems": true,
+      "fields": [
+        {
+          "name": "orderNo",
+          "label": "调配单号",
+          "type": "string"
+        },
+        {
+          "name": "nodeCode",
+          "label": "目标节点",
+          "type": "string"
+        },
+        {
+          "name": "plannerName",
+          "label": "制单人",
+          "type": "string"
+        },
+        {
+          "name": "totalQty",
+          "label": "合计数量",
+          "type": "number"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "string"
+        }
+      ],
+      "lineItems": {
+        "entity": "allocation_order_line",
+        "fields": [
+          {
+            "name": "itemCode",
+            "label": "子项编码",
+            "type": "string"
+          },
+          {
+            "name": "itemTitle",
+            "label": "子项名称",
+            "type": "string"
+          },
+          {
+            "name": "quantity",
+            "label": "调配数量",
+            "type": "number"
+          },
+          {
+            "name": "unitPrice",
+            "label": "参考单价",
+            "type": "number"
+          },
+          {
+            "name": "lineTotal",
+            "label": "金额小计",
+            "type": "number"
+          }
+        ]
+      }
+    },
+    {
+      "id": "exception_review",
+      "name": "例外复核单",
+      "shortName": "例外复核",
+      "entityKind": "document",
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "reviewNo",
+          "label": "复核单号",
+          "type": "string"
+        },
+        {
+          "name": "orderNo",
+          "label": "关联调配单",
+          "type": "string"
+        },
+        {
+          "name": "exceptionNote",
+          "label": "例外说明",
+          "type": "string"
+        },
+        {
+          "name": "reviewerName",
+          "label": "复核人",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "posting_ledger",
+      "name": "归档流水台账",
+      "shortName": "归档台账",
+      "entityKind": "ledger",
+      "kind": "ledger",
+      "immutable": true,
+      "topology": "1:1",
+      "aggregateRoot": true,
+      "hasLineItems": false,
+      "fields": [
+        {
+          "name": "ledgerNo",
+          "label": "台账编号",
+          "type": "string"
+        },
+        {
+          "name": "orderNo",
+          "label": "来源单号",
+          "type": "string"
+        },
+        {
+          "name": "postingAmount",
+          "label": "记账金额",
+          "type": "number"
+        },
+        {
+          "name": "postedAt",
+          "label": "记账时间",
+          "type": "datetime"
+        },
+        {
+          "name": "remarkText",
+          "label": "归档备注",
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "entity": "allocation_order",
+      "initialState": "draft",
+      "states": [
+        {
+          "id": "draft",
+          "category": "initial",
+          "label": "草稿"
+        },
+        {
+          "id": "dispatched",
+          "category": "active",
+          "label": "已下发"
+        },
+        {
+          "id": "closed",
+          "category": "terminal",
+          "label": "已结案"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "draft",
+          "to": "dispatched",
+          "action": "dispatch",
+          "allowedRoles": [
+            "planner_admin"
+          ]
+        },
+        {
+          "from": "dispatched",
+          "to": "closed",
+          "action": "close",
+          "allowedRoles": [
+            "site_specialist"
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "exception_review",
+      "initialState": "pending_approval",
+      "states": [
+        {
+          "id": "pending_approval",
+          "category": "initial",
+          "label": "待复核"
+        },
+        {
+          "id": "approved",
+          "category": "terminal",
+          "label": "已批准"
+        },
+        {
+          "id": "rejected",
+          "category": "terminal",
+          "label": "已退回"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "pending_approval",
+          "to": "approved",
+          "action": "approve",
+          "allowedRoles": [
+            "audit_director"
+          ]
+        },
+        {
+          "from": "pending_approval",
+          "to": "rejected",
+          "action": "reject",
+          "allowedRoles": [
+            "audit_director"
+          ]
+        }
+      ]
+    }
+  ],
+  "rolesPermissions": [
+    {
+      "role": "planner_admin",
+      "permissions": [
+        {
+          "entity": "node_hierarchy",
+          "actions": [
+            "read",
+            "create",
+            "update"
+          ]
+        },
+        {
+          "entity": "policy_version",
+          "actions": [
+            "read",
+            "create",
+            "update"
+          ]
+        },
+        {
+          "entity": "allocation_order",
+          "actions": [
+            "read",
+            "create",
+            "update"
+          ]
+        },
+        {
+          "entity": "exception_review",
+          "actions": [
+            "read",
+            "create"
+          ]
+        },
+        {
+          "entity": "posting_ledger",
+          "actions": [
+            "read"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "site_specialist",
+      "permissions": [
+        {
+          "entity": "node_hierarchy",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "allocation_order",
+          "actions": [
+            "read",
+            "update"
+          ]
+        },
+        {
+          "entity": "posting_ledger",
+          "actions": [
+            "read"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "audit_director",
+      "permissions": [
+        {
+          "entity": "allocation_order",
+          "actions": [
+            "read"
+          ]
+        },
+        {
+          "entity": "exception_review",
+          "actions": [
+            "read",
+            "approve",
+            "reject"
+          ]
+        },
+        {
+          "entity": "posting_ledger",
+          "actions": [
+            "read"
+          ]
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "WF-CMP-01",
+      "name": "调配单下发执行",
+      "actors": [
+        "planner_admin"
+      ],
+      "entities": [
+        "allocation_order"
+      ],
+      "sourceState": "draft",
+      "targetState": "dispatched",
+      "transitionAction": "dispatch"
+    },
+    {
+      "id": "WF-CMP-02",
+      "name": "总监复核例外申请",
+      "actors": [
+        "audit_director"
+      ],
+      "entities": [
+        "exception_review"
+      ],
+      "sourceState": "pending_approval",
+      "targetState": "approved",
+      "transitionAction": "approve"
+    }
+  ],
+  "pcBindings": [
+    {
+      "moduleId": "cmp-dashboard",
+      "moduleName": "综合概览",
+      "route": "/dashboard",
+      "floorplan": "overview",
+      "primaryEntity": "*",
+      "mutationScope": "none",
+      "templateCapability": "dashboard-analytics",
+      "roles": [
+        "planner_admin",
+        "site_specialist",
+        "audit_director"
+      ],
+      "entities": [
+        "allocation_order",
+        "exception_review",
+        "posting_ledger"
+      ]
+    },
+    {
+      "moduleId": "cmp-approvals",
+      "moduleName": "审批中心",
+      "route": "/approvals",
+      "floorplan": "worklist",
+      "primaryEntity": "*",
+      "mutationScope": "approve",
+      "templateCapability": "agent-approvals",
+      "roles": [
+        "audit_director"
+      ],
+      "entities": [
+        "exception_review"
+      ]
+    },
+    {
+      "moduleId": "cmp-nodes",
+      "moduleName": "层级节点",
+      "route": "/master/nodes",
+      "floorplan": "list_report",
+      "primaryEntity": "node_hierarchy",
+      "mutationScope": "create",
+      "templateCapability": "list-crud",
+      "roles": [
+        "planner_admin",
+        "site_specialist"
+      ],
+      "entities": [
+        "node_hierarchy"
+      ]
+    },
+    {
+      "moduleId": "cmp-policies",
+      "moduleName": "规则版本",
+      "route": "/master/policies",
+      "floorplan": "list_report",
+      "primaryEntity": "policy_version",
+      "mutationScope": "create",
+      "templateCapability": "list-crud",
+      "roles": [
+        "planner_admin"
+      ],
+      "entities": [
+        "policy_version"
+      ]
+    },
+    {
+      "moduleId": "cmp-allocations",
+      "moduleName": "调配单据",
+      "route": "/ops/allocations",
+      "floorplan": "list_report",
+      "primaryEntity": "allocation_order",
+      "mutationScope": "create",
+      "templateCapability": "form-master-detail",
+      "roles": [
+        "planner_admin",
+        "site_specialist",
+        "audit_director"
+      ],
+      "entities": [
+        "allocation_order"
+      ]
+    },
+    {
+      "moduleId": "cmp-ledger",
+      "moduleName": "归档台账",
+      "route": "/ops/ledger",
+      "floorplan": "list_report",
+      "primaryEntity": "posting_ledger",
+      "mutationScope": "none",
+      "templateCapability": "list-crud",
+      "roles": [
+        "planner_admin",
+        "site_specialist",
+        "audit_director"
+      ],
+      "entities": [
+        "posting_ledger"
+      ]
+    }
+  ],
+  "mobileBottomTabs": [
+    {
+      "id": "tab-workbench",
+      "label": "工作台",
+      "route": "/"
+    },
+    {
+      "id": "tab-inbox",
+      "label": "待办",
+      "route": "/inbox"
+    },
+    {
+      "id": "tab-notifications",
+      "label": "消息",
+      "route": "/notifications"
+    },
+    {
+      "id": "tab-profile",
+      "label": "我的",
+      "route": "/profile"
+    }
+  ],
+  "mobileBindings": [
+    {
+      "moduleId": "m-cmp-workbench",
+      "moduleName": "复合工作台",
+      "scenario": "workbench",
+      "route": "/",
+      "templateCapability": "app-launcher",
+      "roles": [
+        "planner_admin",
+        "site_specialist",
+        "audit_director"
+      ],
+      "entities": [
+        "allocation_order",
+        "exception_review"
+      ]
+    },
+    {
+      "moduleId": "m-cmp-inbox",
+      "moduleName": "待办事项",
+      "scenario": "todo-inbox",
+      "route": "/inbox",
+      "templateCapability": "todo-task-list",
+      "roles": [
+        "planner_admin",
+        "site_specialist",
+        "audit_director"
+      ],
+      "entities": [
+        "allocation_order",
+        "exception_review"
+      ]
+    },
+    {
+      "moduleId": "m-cmp-notifications",
+      "moduleName": "通知消息",
+      "scenario": "notifications",
+      "route": "/notifications",
+      "templateCapability": "notification-center",
+      "roles": [
+        "planner_admin",
+        "site_specialist",
+        "audit_director"
+      ],
+      "entities": [
+        "allocation_order"
+      ]
+    },
+    {
+      "moduleId": "m-cmp-profile",
+      "moduleName": "个人中心",
+      "scenario": "profile",
+      "route": "/profile",
+      "templateCapability": "profile-center",
+      "roles": [
+        "planner_admin",
+        "site_specialist",
+        "audit_director"
+      ],
+      "entities": [
+        "node_hierarchy"
+      ]
+    },
+    {
+      "moduleId": "m-cmp-approval",
+      "moduleName": "例外复核",
+      "scenario": "approval-action",
+      "route": "/approvals/action",
+      "templateCapability": "approval-decision",
+      "roles": [
+        "audit_director"
+      ],
+      "entities": [
+        "exception_review"
+      ]
+    },
+    {
+      "moduleId": "m-cmp-allocation",
+      "moduleName": "调配填报",
+      "scenario": "allocation-edit",
+      "route": "/ops/allocations/edit",
+      "templateCapability": "line-item-subtable-form",
+      "roles": [
+        "planner_admin",
+        "site_specialist"
+      ],
+      "entities": [
+        "allocation_order"
+      ]
+    }
+  ],
+  "mobileWorkbenchTiles": [
+    {
+      "tileId": "tile-cmp-alloc",
+      "label": "调配填报",
+      "group": "作业管理",
+      "roles": [
+        "planner_admin",
+        "site_specialist"
+      ],
+      "dutyType": "create_document",
+      "targetRoute": "/ops/allocations/edit",
+      "targetEntity": "allocation_order"
+    },
+    {
+      "tileId": "tile-cmp-review",
+      "label": "例外复核",
+      "group": "复核审批",
+      "roles": [
+        "audit_director"
+      ],
+      "dutyType": "approve_document",
+      "targetRoute": "/approvals/action",
+      "targetEntity": "exception_review"
+    }
+  ],
+  "mockRelations": [
+    {
+      "from": "node_hierarchy",
+      "to": "allocation_order",
+      "foreignKey": "nodeCode",
+      "type": "1:N"
+    },
+    {
+      "from": "allocation_order",
+      "to": "posting_ledger",
+      "foreignKey": "orderNo",
+      "type": "1:N"
+    }
+  ],
+  "orchestrations": [
+    {
+      "id": "ORC-CMP-01",
+      "name": "调配结案自动记入归档台账",
+      "sourceEntity": "allocation_order",
+      "targetEntity": "posting_ledger",
+      "trigger": "on_close",
+      "mode": "append_ledger"
+    }
+  ],
+  "acceptanceScenarios": [
+    "树形层级节点维护与查询",
+    "1:N 调配单下发结案并自动追加不可变台账",
+    "例外复核单统一在审批中心流转"
+  ],
+  "demoScripts": [
+    {
+      "id": "DS-CMP-01",
+      "name": "复合夹具调配、台账归档与例外复核全流程",
+      "steps": [
+        {
+          "stepId": "C1",
+          "role": "planner_admin",
+          "surface": "PC",
+          "action": "创建多明细调配单并下发至目标节点",
+          "statePreset": "allocation_order.status = dispatched"
+        },
+        {
+          "stepId": "C2",
+          "role": "site_specialist",
+          "surface": "H5",
+          "action": "现场核验完成并结案",
+          "statePreset": "allocation_order.status = closed"
+        },
+        {
+          "stepId": "C3",
+          "role": "audit_director",
+          "surface": "PC",
+          "action": "在审批中心批准例外复核单",
+          "statePreset": "exception_review.status = approved"
+        }
+      ]
+    }
+  ],
+  "businessRules": [
+    "归档流水台账不可直接编辑或删除",
+    "审批操作统一收口审批中心"
+  ],
+  "terminology": {
+    "node": "层级节点",
+    "allocation": "调配单",
+    "ledger": "归档台账"
+  },
+  "forbiddenTerms": [
+    "月子中心",
+    "母婴",
+    "产康",
+    "理赔",
+    "保单",
+    "宠物",
+    "充电桩"
+  ]
+}

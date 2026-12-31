@@ -1,4 +1,4 @@
-name: Deploy Cloudflare Pages (27-Round Overnight Hub)
+name: Deploy Cloudflare Pages (Scaffold Templates Preview)
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ on:
         type: string
         default: main
       run_gates:
-        description: Run scaffold verification gates before building instances
+        description: Run scaffold verification gates before building templates
         required: false
         type: boolean
         default: false
@@ -22,13 +22,7 @@ on:
     branches:
       - main
     paths:
-      - "overnight-lab/blueprints/**"
-      - "overnight-lab/rounds/**"
-      - "overnight-lab/reviews/**"
-      - "overnight-lab/ledger.json"
-      - "overnight-lab/blind-tests/**"
       - "apps/**"
-      - "packages/**"
       - "contracts/**"
       - "scripts/**"
       - "package.json"
@@ -44,7 +38,7 @@ concurrency:
 
 jobs:
   deploy-hub:
-    name: Build All 27 Overnight Instances & Deploy Hub
+    name: Build Scaffold Templates Preview & Deploy
     runs-on: ubuntu-latest
     outputs:
       should_deploy: ${{ steps.guard.outputs.should_deploy }}
@@ -56,7 +50,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Guard secrets and blueprints
+      - name: Guard secrets
         id: guard
         shell: bash
         run: |
@@ -68,14 +62,6 @@ jobs:
               exit 1
             fi
             echo "::notice::Cloudflare secrets not configured; skipping deploy."
-            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          shopt -s nullglob
-          BLUEPRINTS=(overnight-lab/blueprints/*.blueprint.json)
-          if [ "${#BLUEPRINTS[@]}" -eq 0 ]; then
-            echo "::notice::No blueprints found in overnight-lab/blueprints/*.blueprint.json; skipping hub deploy."
             echo "should_deploy=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -93,8 +79,6 @@ jobs:
           echo "should_deploy=true" >> "$GITHUB_OUTPUT"
           echo "project_name=$PROJECT_NAME" >> "$GITHUB_OUTPUT"
           echo "cf_branch=$CF_BRANCH" >> "$GITHUB_OUTPUT"
-          echo "blueprint_count=${#BLUEPRINTS[@]}" >> "$GITHUB_OUTPUT"
-          echo "Found ${#BLUEPRINTS[@]} overnight blueprints to build."
 
       - name: Setup Node.js 22
         if: steps.guard.outputs.should_deploy == 'true'
@@ -111,134 +95,58 @@ jobs:
         if: steps.guard.outputs.should_deploy == 'true' && inputs.run_gates == true
         run: npm run ci:local
 
-      - name: Instantiate, build all 27 instances, and assemble hub + evidence page
+      - name: Build scaffold-templates (base PC + H5)
         if: steps.guard.outputs.should_deploy == 'true'
+        env:
+          NEXT_PUBLIC_AMAP_KEY: ${{ secrets.AMAP_KEY }}
+          NEXT_PUBLIC_AMAP_SECURITY_CODE: ${{ secrets.AMAP_SECURITY_CODE }}
+          VITE_AMAP_KEY: ${{ secrets.AMAP_KEY }}
+          VITE_AMAP_SECURITY_CODE: ${{ secrets.AMAP_SECURITY_CODE }}
         shell: bash
         run: |
           set -euo pipefail
 
           HUB_DIST=".cf-hub-dist"
-          WORK_ROOT=".cf-build-tmp"
-          rm -rf "$HUB_DIST" "$WORK_ROOT"
-          mkdir -p "$HUB_DIST" "$WORK_ROOT"
+          rm -rf "$HUB_DIST"
+          mkdir -p "$HUB_DIST/scaffold-templates/h5"
 
-          build_one() {
-            local BP="$1"
-            local FILE_BASE SLUG INST_DIR
-            FILE_BASE="$(basename "$BP")"
-            SLUG="${FILE_BASE%.blueprint.json}"
-            INST_DIR="$WORK_ROOT/$SLUG"
-
-            echo "=== [START] $SLUG ($BP) ==="
-            npm run instantiate -- --blueprint "$BP" --out "$INST_DIR" >/dev/null
-            NEXT_PUBLIC_BASE_PATH="/$SLUG" npm --prefix "$INST_DIR/apps/pc-admin" run build >/dev/null
-            VITE_BASE_PATH="/$SLUG/h5/" npm --prefix "$INST_DIR/apps/h5-mobile" run build >/dev/null
-
-            test -f "$INST_DIR/apps/pc-admin/out/index.html"
-            test -f "$INST_DIR/apps/h5-mobile/dist/index.html"
-
-            mkdir -p "$HUB_DIST/$SLUG/h5"
-            cp -a "$INST_DIR/apps/pc-admin/out/." "$HUB_DIST/$SLUG/"
-            cp -a "$INST_DIR/apps/h5-mobile/dist/." "$HUB_DIST/$SLUG/h5/"
-            rm -rf "$INST_DIR"
-            echo "=== [DONE] $SLUG ==="
-          }
-          export -f build_one
-          export HUB_DIST WORK_ROOT
-
-          find overnight-lab/blueprints -maxdepth 1 -name '*.blueprint.json' | sort | xargs -I{} -P "$(nproc)" bash -c 'build_one "$@"' _ {}
-
-          echo "::group::Build scaffold-templates (base PC + H5)"
           NEXT_PUBLIC_BASE_PATH="/scaffold-templates" npm --prefix apps/pc-admin run build
           VITE_BASE_PATH="/scaffold-templates/h5/" npm --prefix apps/h5-mobile run build
           test -f apps/pc-admin/out/index.html
           test -f apps/h5-mobile/dist/index.html
-          mkdir -p "$HUB_DIST/scaffold-templates/h5"
+
           cp -a apps/pc-admin/out/. "$HUB_DIST/scaffold-templates/"
           cp -a apps/h5-mobile/dist/. "$HUB_DIST/scaffold-templates/h5/"
-          echo "::endgroup::"
+          cp -f apps/h5-mobile/public/robots.txt "$HUB_DIST/robots.txt"
+          cp -f apps/h5-mobile/public/_headers "$HUB_DIST/_headers"
 
-          node scripts/build-overnight-hub.mjs "$HUB_DIST"
+          cat > "$HUB_DIST/index.html" << 'EOF'
+          <!doctype html>
+          <html lang="zh-CN">
+          <head>
+            <meta charset="utf-8" />
+            <meta http-equiv="refresh" content="0;url=/scaffold-templates/" />
+            <title>Demo Factory Scaffold Preview</title>
+          </head>
+          <body>
+            <p>Redirecting to <a href="/scaffold-templates/">Scaffold Templates Preview</a>...</p>
+          </body>
+          </html>
+          EOF
+
+          node -e 'const fs=require("fs"); fs.writeFileSync(".cf-hub-dist/build-meta.json", JSON.stringify({ sha: process.env.GITHUB_SHA || "local", builtAt: new Date().toISOString(), mode: "scaffold-templates-only" }, null, 2));'
 
           FILE_COUNT="$(find "$HUB_DIST" -type f | wc -l)"
-          echo "Assembled hub total files: $FILE_COUNT"
-          test -f "$HUB_DIST/index.html"
-          test -f "$HUB_DIST/evidence.html"
-          test -f "$HUB_DIST/robots.txt"
-          test -f "$HUB_DIST/_headers"
-          test -f "$HUB_DIST/build-meta.json"
+          echo "Assembled scaffold preview total files: $FILE_COUNT"
           if [ "$FILE_COUNT" -ge 20000 ]; then
             echo "::error::Cloudflare Pages file limit exceeded ($FILE_COUNT >= 20000)"
             exit 1
           fi
 
-          rm -rf "$WORK_ROOT"
-
-      - name: Deploy hub to Cloudflare Pages
+      - name: Deploy scaffold preview to Cloudflare Pages
         if: steps.guard.outputs.should_deploy == 'true'
         run: >-
           npx --yes wrangler@latest pages deploy .cf-hub-dist
           --project-name=${{ steps.guard.outputs.project_name }}
           --branch=${{ steps.guard.outputs.cf_branch }}
           --commit-dirty=true
-
-  post-deploy-live-smoke:
-    name: Post-Deploy Live Smoke & Auto-Rollback (Option A)
-    needs: deploy-hub
-    if: needs.deploy-hub.outputs.should_deploy == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CF_PROJECT_NAME: ${{ needs.deploy-hub.outputs.project_name }}
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-
-      - name: Install workspace dependencies
-        run: npm ci
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-
-
-      - name: Install Chromium for live smoke
-        run: |
-          npx playwright-core install chromium
-          npx playwright-core install-deps chromium
-
-      - name: Run Tier 2 post-deploy live smoke (1 retry after 20s)
-        id: smoke
-        run: >-
-          node scripts/verify-live-smoke.mjs
-          --url "https://${{ needs.deploy-hub.outputs.project_name }}.pages.dev"
-          --expected-sha "${{ github.sha }}"
-          --wait-sec 90
-          --retries 1
-          --retry-delay-sec 20
-
-      - name: Option A Auto-Rollback Cloudflare Pages & Open Revert PR (30m / same-SHA circuit breaker)
-        if: failure() && steps.smoke.outcome == 'failure'
-        shell: bash
-        run: |
-          set -euo pipefail
-          LAST_JSON="$(gh pr list --repo "${GITHUB_REPOSITORY}" --search "revert: auto-rollback" --state all --limit 1 --json headRefName,createdAt 2>/dev/null || echo '[]')"
-          export LAST_ROLLBACK_SHA="$(node -e 'const a=JSON.parse(process.argv[1]||"[]"); const m=(a[0]?.headRefName||"").match(/revert/auto-smoke-([0-9a-f]+)/); console.log(m?m[1]:"")' "$LAST_JSON")"
-          export LAST_ROLLBACK_ISO="$(node -e 'const a=JSON.parse(process.argv[1]||"[]"); console.log(a[0]?.createdAt||"")' "$LAST_JSON")"
-          node scripts/cf-pages-rollback.mjs

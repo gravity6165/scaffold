@@ -21,6 +21,7 @@ import {
   KeyRound,
   Layers,
   LayoutGrid,
+  MapPin,
   Package,
   Plus,
   Receipt,
@@ -391,6 +392,16 @@ const APP_CATALOG: AppItem[] = [
     icon: KeyRound,
     iconBg: 'bg-indigo-50',
     iconColor: 'text-indigo-600'
+  },
+  {
+    id: 'map-site-finder',
+    name: '地图找点',
+    category: '系统与工具',
+    href: '/templates/map-site-finder',
+    tag: '列表',
+    icon: MapPin,
+    iconBg: 'bg-blue-50',
+    iconColor: 'text-blue-600'
   }
 ];
 

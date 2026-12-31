@@ -130,9 +130,8 @@ export function verifyHumanNamingSources(rootDir = ROOT) {
 
 function collectBlueprintFiles(rootDir = ROOT) {
   const dirs = [
-    path.join(rootDir, 'blueprints'),
-    path.join(rootDir, 'overnight-lab', 'blind-tests'),
-    path.join(rootDir, 'overnight-lab', 'blueprints')
+    path.join(rootDir, 'tests', 'fixtures', 'blueprints'),
+    path.join(rootDir, 'blueprints')
   ];
   const files = [];
   for (const dir of dirs) {
@@ -150,7 +149,7 @@ export function verifyAllActiveBlueprints(rootDir = ROOT) {
   const errors = [];
   const files = collectBlueprintFiles(rootDir);
   if (files.length === 0) {
-    errors.push('No active *.blueprint.json files found under blueprints/ or overnight-lab/blind-tests/');
+    errors.push('No active *.blueprint.json files found under tests/fixtures/blueprints/ or blueprints/');
     return { errors, scannedCount: 0 };
   }
   for (const filePath of files) {

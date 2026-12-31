@@ -179,7 +179,7 @@ function main() {
     runSelfTest();
     return;
   }
-  const bpDir = path.join(REPO_ROOT, 'blueprints');
+  const bpDir = path.join(REPO_ROOT, 'tests', 'fixtures', 'blueprints');
   const files = fs.readdirSync(bpDir).filter((f) => f.endsWith('.blueprint.json')).sort();
   const allErrors = [];
   for (const f of files) {

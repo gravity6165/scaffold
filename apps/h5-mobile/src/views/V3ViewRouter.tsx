@@ -13,6 +13,8 @@ import { FileDriveView } from './v3/FileDriveView';
 import { FilePreviewView } from './v3/FilePreviewView';
 import { FrozenTableView } from './v3/FrozenTableView';
 import { ImListView } from './v3/ImListView';
+import { MapSiteFinderView } from './v3/MapSiteFinderView';
+import { MapSiteListView } from './v3/MapSiteListView';
 import { MasonryFeedView } from './v3/MasonryFeedView';
 import { MultiTabSubtableFormView } from './v3/MultiTabSubtableFormView';
 import { OpsPortalView } from './v3/OpsPortalView';
@@ -52,6 +54,8 @@ export type V3Route =
   | 'plan-entitlements'
   | 'digital-pass'
   | 'av-meeting'
+  | 'map-site-finder'
+  | 'map-site-list'
   | `universal:${string}`;
 
 export function isV3Route(route: string): route is V3Route {
@@ -83,7 +87,9 @@ export function isV3Route(route: string): route is V3Route {
     route === 'cashier-checkout' ||
     route === 'plan-entitlements' ||
     route === 'digital-pass' ||
-    route === 'av-meeting'
+    route === 'av-meeting' ||
+    route === 'map-site-finder' ||
+    route === 'map-site-list'
   );
 }
 
@@ -166,6 +172,12 @@ export function V3ViewRouter({ route, onBack, onOpenRoute, universalSchemas }: V
   }
   if (route === 'digital-pass') {
     return <DigitalPassView onBack={onBack} />;
+  }
+  if (route === 'map-site-finder') {
+    return <MapSiteFinderView onBack={onBack} />;
+  }
+  if (route === 'map-site-list') {
+    return <MapSiteListView onBack={onBack} />;
   }
   if (route.startsWith('universal:')) {
     const entityKey = route.slice('universal:'.length);

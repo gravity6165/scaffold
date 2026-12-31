@@ -84,12 +84,9 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          BLUEPRINTS=(overnight-lab/blind-tests/*.blueprint.json)
+          BLUEPRINTS=(tests/fixtures/blueprints/*.blueprint.json)
           if [ "${#BLUEPRINTS[@]}" -eq 0 ]; then
-            BLUEPRINTS=(blueprints/*.blueprint.json)
-          fi
-          if [ "${#BLUEPRINTS[@]}" -eq 0 ]; then
-            echo "::error::No blueprint found in overnight-lab/blind-tests/ or blueprints/."
+            echo "::error::No synthetic fixture blueprint found in tests/fixtures/blueprints/."
             exit 1
           fi
           IFS=$'\n' BLUEPRINTS=($(sort <<<"${BLUEPRINTS[*]}"))
