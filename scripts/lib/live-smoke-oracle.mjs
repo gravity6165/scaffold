@@ -47,6 +47,44 @@ export function detectRawEnglishKeyLeak(visibleText) {
   return { leaked: list.length > 0, keys: list };
 }
 
+const ENGLISH_STATUS_SNAKE_RE = /\b[a-z]{2,}(?:_[a-z]{2,})+\b/g;
+const ENGLISH_STATUS_WORD_RE = /\b(operating|commissioning|decommissioned|suspended|superseded|supersed|hidden)\b/g;
+const BENIGN_ENGLISH_TOKENS = new Set(['node_modules', 'scaffold_preview']);
+
+export function detectLeakedEnglishStatusTokens(text) {
+  const cleaned = String(text || '')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, ' ')
+    .replace(/(?:[A-Za-z0-9][A-Za-z0-9._/-]*\d[A-Za-z0-9._/-]*)/g, ' ');
+  const leaks = new Set();
+  for (const m of cleaned.match(ENGLISH_STATUS_SNAKE_RE) || []) {
+    if (!BENIGN_ENGLISH_TOKENS.has(m)) leaks.add(m);
+  }
+  for (const m of cleaned.match(ENGLISH_STATUS_WORD_RE) || []) {
+    leaks.add(m);
+  }
+  return Array.from(leaks).sort();
+}
+
+const H5_ALLOWED_CAMEL_KEYS = new Set(['localStorage', 'sessionStorage', 'dataUrl', 'appId', 'userId', 'kW', 'kWh', 'mV', 'Ah']);
+const H5_RAW_CAMEL_RE = /[a-z][a-z0-9]+[A-Z][a-zA-Z0-9]+/g;
+const H5_FAKE_ENUM_RE = /[a-zA-Z]+-0\d\b/g;
+
+export function detectH5Issue80Leaks(text) {
+  const src = String(text || '');
+  if (!src) return { rawCamelKeys: [], fakeEnumValues: [] };
+  const camelMatches = src.match(H5_RAW_CAMEL_RE) || [];
+  const rawCamelKeys = Array.from(new Set(camelMatches.filter((k) => !H5_ALLOWED_CAMEL_KEYS.has(k))));
+  const enumMatches = src.match(H5_FAKE_ENUM_RE) || [];
+  const fakeEnumValues = Array.from(new Set(enumMatches));
+  return { rawCamelKeys, fakeEnumValues };
+}
+
+export const ENGLISH_STATUS_LEAK_FIXTURES = [
+  { name: 'RED leaked English status tokens catch snake_case ids and standalone status words', text: 'under_maintenance suspended', expectTokens: ['under_maintenance', 'suspended'] },
+  { name: 'GREEN leaked English status tokens exempt codes, units, brands, shortcuts and CJK status', text: 'ST-SZ-001 40kW P0 SKU-MOD-40KW CRM ERP Ctrl K 正式运营 检修中 暂停营业', expectEmpty: true }
+];
+
 export function evaluateCreateFormOpen({ yaml, textboxesCount = 0, buttonsCount = 0, hasSubmitOrNext = false }) {
   const crash = detectRuntimeCrashMarkers(yaml);
   if (crash.crashed) {

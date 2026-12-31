@@ -140,9 +140,10 @@ export function adaptBlueprintRecordToDetailProps(params: {
   record: BlueprintRecord;
   resolveStatus?: (status: string) => string;
   entityFieldLabels?: Readonly<Record<string, string>>;
+  entityFieldValueLabels?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   activeRoleLabel: string;
 }): AdaptedBlueprintDetail {
-  const { store, entity, record, resolveStatus, entityFieldLabels, activeRoleLabel } = params;
+  const { store, entity, record, resolveStatus, entityFieldLabels, entityFieldValueLabels, activeRoleLabel } = params;
   const entityKey = String(entity.key ?? entity.id ?? '');
   const entityLabel = entity.label ?? entityKey;
   const subTablesMeta = Array.isArray(entity.subTables) ? entity.subTables : [];
@@ -174,7 +175,7 @@ export function adaptBlueprintRecordToDetailProps(params: {
     })
     .map(([key, val]) => ({
       label: resolveH5FieldLabel(key, entity, entityFieldLabels),
-      value: formatH5FieldValue(val, key, resolveStatus)
+      value: formatH5FieldValue(val, key, resolveStatus, entityFieldValueLabels)
     }));
 
   const subTables: H5DetailSubTableBlock[] = subTablesMeta.map((sub) => {
@@ -187,7 +188,7 @@ export function adaptBlueprintRecordToDetailProps(params: {
           .slice(0, 4)
           .map(([k, v]) => ({
             label: resolveH5FieldLabel(k, entity, entityFieldLabels, sub.fields),
-            value: formatH5FieldValue(v, k, resolveStatus)
+            value: formatH5FieldValue(v, k, resolveStatus, entityFieldValueLabels)
           }))
       )
     };

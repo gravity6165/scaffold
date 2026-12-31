@@ -91,7 +91,9 @@ export function compileDeclarativeOrchestrations(blueprint, options = {}) {
       targetField: typeof item.targetField === 'string' ? item.targetField.trim() : '',
       targetStatus: typeof item.targetStatus === 'string' ? item.targetStatus.trim() : '',
       targetValue: item.targetValue !== undefined ? item.targetValue : null,
-      fkField: typeof item.fkField === 'string' ? item.fkField.trim() : ''
+      fkField: typeof item.fkField === 'string' ? item.fkField.trim() : '',
+      copyFields: Array.isArray(item.copyFields) ? item.copyFields.map((f) => String(f || '').trim()).filter(Boolean) : [],
+      extraFields: item.extraFields && typeof item.extraFields === 'object' && !Array.isArray(item.extraFields) ? item.extraFields : {}
     });
   }
 

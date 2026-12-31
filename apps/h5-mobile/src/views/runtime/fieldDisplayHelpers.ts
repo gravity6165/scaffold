@@ -369,7 +369,8 @@ export function sanitizeFakeEnumValue(raw: string, fieldKey?: string): string {
 export function formatH5FieldValue(
   value: unknown,
   fieldKey?: string,
-  resolveStatus?: (status: string) => string
+  resolveStatus?: (status: string) => string,
+  entityFieldValueLabels?: Readonly<Record<string, Readonly<Record<string, string>>>>
 ): string {
   if (value === undefined || value === null || value === '') {
     return '-';
@@ -386,6 +387,9 @@ export function formatH5FieldValue(
   const raw = String(value).trim();
   if (!raw) {
     return '-';
+  }
+  if (fieldKey && entityFieldValueLabels?.[fieldKey]?.[raw]) {
+    return entityFieldValueLabels[fieldKey][raw];
   }
   if (fieldKey && STATUS_OR_STATE_KEY_RE.test(fieldKey) && resolveStatus) {
     const resolved = resolveStatus(raw);

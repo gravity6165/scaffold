@@ -4,11 +4,14 @@ import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
+  detectH5Issue80Leaks,
+  detectLeakedEnglishStatusTokens,
   detectRuntimeCrashMarkers,
+  ENGLISH_STATUS_LEAK_FIXTURES,
   evaluateCreateFormOpen,
   evaluateDetailViewOpen
 } from './lib/live-smoke-oracle.mjs';
-export { detectRuntimeCrashMarkers, evaluateCreateFormOpen, evaluateDetailViewOpen };
+export { detectH5Issue80Leaks, detectLeakedEnglishStatusTokens, detectRuntimeCrashMarkers, evaluateCreateFormOpen, evaluateDetailViewOpen };
 import {
   H5_STANDARD_ADMIN_ROUTES,
   buildViewportOverflowProbeExpression,
@@ -627,6 +630,8 @@ async function runEvaluation(args) {
         const fp = normalizeFingerprint(snap.yaml);
         const distinct = !routeCrash.crashed && checkRouteNotFallback(item.cleanUrl, homeText, fp);
         record(`pc_route_ok:${item.cleanUrl}`, distinct, `label="${item.label}" distinct=${distinct}`);
+        const pcLeaks = detectLeakedEnglishStatusTokens(snap.yaml);
+        record(`pc_route_no_english_status_leak:${item.cleanUrl}`, pcLeaks.length === 0, pcLeaks.join(','));
 
         if (!filterTabChecked && item.cleanUrl !== '/approvals' && snap.refs.tabs.length > 0) {
           const candidateTab = snap.refs.tabs.find((t) => !/^全部/.test(t.label));
@@ -1012,6 +1017,8 @@ async function runEvaluation(args) {
           const s = await cli.snapshot();
           const distinct = checkRouteNotFallback(hr, h5HomeText, normalizeFingerprint(s.yaml));
           record(`h5_route_ok:${hr}`, distinct, `distinct=${distinct}`);
+          const h5Leaks = detectLeakedEnglishStatusTokens(s.yaml);
+          record(`h5_route_no_english_status_leak:${hr}`, h5Leaks.length === 0, h5Leaks.join(','));
         }
       }
 
@@ -1074,22 +1081,9 @@ async function runEvaluation(args) {
   }
 }
 
-const H5_ALLOWED_CAMEL_KEYS = new Set(['localStorage', 'sessionStorage', 'dataUrl', 'appId', 'userId', 'kW', 'kWh', 'mV', 'Ah']);
-const H5_RAW_CAMEL_RE = /[a-z][a-z0-9]+[A-Z][a-zA-Z0-9]+/g;
-const H5_FAKE_ENUM_RE = /[a-zA-Z]+-0\d\b/g;
 const FORBIDDEN_TOUR_TERMS = ['话术', '讲解词', '卖点', '逼单', '痛点', 'demo脚本', '内部备注', '演示者'];
 const FORBIDDEN_TOUR_FIELDS = ['talkingPoint', 'talkingPoints', 'speakerNotes', 'pitch', 'internalNote', 'internalNotes', 'script'];
 const TOUR_PIXEL_DIM_RE = /\d{3,4}\s*[x×]\s*\d{3,4}/i;
-
-export function detectH5Issue80Leaks(text) {
-  const src = String(text || '');
-  if (!src) return { rawCamelKeys: [], fakeEnumValues: [] };
-  const camelMatches = src.match(H5_RAW_CAMEL_RE) || [];
-  const rawCamelKeys = Array.from(new Set(camelMatches.filter((k) => !H5_ALLOWED_CAMEL_KEYS.has(k))));
-  const enumMatches = src.match(H5_FAKE_ENUM_RE) || [];
-  const fakeEnumValues = Array.from(new Set(enumMatches));
-  return { rawCamelKeys, fakeEnumValues };
-}
 
 export function validateClientSafeTour(tourPayload) {
   const issues = [];
@@ -1656,6 +1650,10 @@ function runSelfTest(args) {
     name: 'GREEN runtime crash oracle accepts healthy create form and detail view snapshots',
     ok: formGoodCheck.ok && detailGoodCheck.ok,
   });
+  for (const fixture of ENGLISH_STATUS_LEAK_FIXTURES) {
+    const leaked = detectLeakedEnglishStatusTokens(fixture.text);
+    cases.push({ name: fixture.name, ok: fixture.expectEmpty ? leaked.length === 0 : fixture.expectTokens.every((t) => leaked.includes(t)) });
+  }
   const qtyBad = checkSeedInvariants({ wave: [{ status: '待拣货', totalPlannedQty: 1, totalPickedQty: 11 }, { status: '拣货中', plannedQty: 5, actualQty: 8 }] }, 'wms');
   const ovBad = checkViewportOverflow({ scrollWidth: 420, clientWidth: 390, innerWidth: 390, clippedElements: [{ selector: '[data-testid="h5-reset-demo-data"]', label: '重置数据', right: 418, innerWidth: 390 }] });
   cases.push(

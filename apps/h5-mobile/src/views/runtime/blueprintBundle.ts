@@ -5,6 +5,7 @@ export interface ActiveBlueprintBundle {
   readonly statusEnums?: Readonly<Record<string, readonly unknown[]>>;
   readonly entityLabels?: Readonly<Record<string, string>>;
   readonly entityFieldLabels?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly entityFieldValueLabels?: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>>;
   readonly initialSeed?: Readonly<Record<string, readonly Record<string, unknown>[]>>;
   readonly createInitialSeed?: () => Record<string, Record<string, unknown>[]>;
   readonly stateMachines?: readonly Record<string, unknown>[];

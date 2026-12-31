@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { resolveStatusEnumLabel, validateStatusEnumChineseLabels } from './lib/compose-field-labels.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -203,11 +204,107 @@ export function runSelfTest() {
     'RED fixture: ASCII-only mobileName must fail'
   );
 
+  const baseEnumBp = () => ({
+    stateMachines: [
+      {
+        entity: 'work_order',
+        states: [
+          { id: 'draft', label: '草稿' },
+          { id: 'closed', label: '已关闭' }
+        ]
+      }
+    ],
+    entities: [
+      {
+        id: 'site_asset',
+        fields: [
+          { name: 'grade', type: 'enum', values: ['S', 'A', 'B', 'C'] },
+          { name: 'priority', type: 'enum', values: ['P0', 'P1', 'P2', 'P3'] },
+          {
+            name: 'supplyMode',
+            type: 'enum',
+            values: ['direct', 'sub_metered'],
+            valueLabels: { direct: '直供', sub_metered: '转供' }
+          },
+          {
+            name: 'status',
+            type: 'enum',
+            values: ['building', 'operating', 'under_maintenance', 'suspended'],
+            valueLabels: {
+              building: '建设中',
+              operating: '正式运营',
+              under_maintenance: '检修中',
+              suspended: '暂停营业'
+            }
+          }
+        ]
+      }
+    ]
+  });
+
+  const m6 = validateStatusEnumChineseLabels(baseEnumBp(), 'm6-control');
+  assertTrue(m6.length === 0, 'M6 zero-mutation control must pass');
+
+  const m1Bp = baseEnumBp();
+  delete m1Bp.entities[0].fields[3].valueLabels;
+  const m1 = validateStatusEnumChineseLabels(m1Bp, 'm1-delete-labels');
+  assertTrue(
+    m1.length > 0 && m1.some((e) => e.includes('site_asset') && e.includes('building') && e.includes('valueLabels')),
+    'M1 deleting valueLabels must fail with entity, status code, and fix hint'
+  );
+
+  const m2Bp = baseEnumBp();
+  m2Bp.entities[0].fields[3].values.push('unmapped_state');
+  const m2 = validateStatusEnumChineseLabels(m2Bp, 'm2-unmapped');
+  assertTrue(
+    m2.length > 0 && m2.some((e) => e.includes('unmapped_state')),
+    'M2 adding unmapped English status must fail'
+  );
+
+  const m3Bp = baseEnumBp();
+  m3Bp.entities[0].fields[3].valueLabels.under_maintenance = 'under_maintenance';
+  const m3 = validateStatusEnumChineseLabels(m3Bp, 'm3-english-label');
+  assertTrue(
+    m3.length > 0 && m3.some((e) => e.includes('under_maintenance')),
+    'M3 English valueLabels entry must fail'
+  );
+
+  const m4Bp = baseEnumBp();
+  const m4Resolved = resolveStatusEnumLabel('suspended', m4Bp.entities[0].fields[3]);
+  assertTrue(
+    validateStatusEnumChineseLabels(m4Bp, 'm4-override').length === 0 && m4Resolved.label === '暂停营业',
+    'M4 entity valueLabels must override global MASTER_STATUS_LABELS for suspended'
+  );
+
+  const m5Bp = baseEnumBp();
+  m5Bp.stateMachines[0].states[0].label = 'pending_raw';
+  const m5 = validateStatusEnumChineseLabels(m5Bp, 'm5-sm-english');
+  assertTrue(
+    m5.length > 0 && m5.some((e) => e.includes('stateMachine') && e.includes('work_order') && e.includes('pending_raw')),
+    'M5 non-Chinese stateMachine state label must fail'
+  );
+
+  const m7Bp = baseEnumBp();
+  m7Bp.entities[0].fields[3].values.push({ id: 'demo_raw', label: 'demo_raw' });
+  const m7 = validateStatusEnumChineseLabels(m7Bp, 'm7-obj-english');
+  assertTrue(
+    m7.length > 0 && m7.some((e) => e.includes('demo_raw')),
+    'M7 object-form status with English label must fail'
+  );
+
+  const m8Bp = baseEnumBp();
+  delete m8Bp.entities[0].fields[2].valueLabels;
+  const m8 = validateStatusEnumChineseLabels(m8Bp, 'm8-non-status-enum');
+  assertTrue(
+    m8.length > 0 && m8.some((e) => e.includes('supplyMode') && e.includes('direct') && e.includes('valueLabels')),
+    'M8 non-status enum missing Chinese valueLabels must fail'
+  );
+
   if (failures.length > 0) {
     console.error(`verify-human-naming SELF-TEST FAILED:\n- ${failures.join('\n- ')}`);
     process.exit(1);
   }
-  console.log('verify-human-naming SELF-TEST OK (9/9 fixtures verified)');
+  console.log('verify-human-naming SELF-TEST OK (17/17 fixtures verified)');
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;

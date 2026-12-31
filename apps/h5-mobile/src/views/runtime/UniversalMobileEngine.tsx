@@ -160,6 +160,7 @@ export type ActiveBlueprintBundleInput = {
   readonly statusEnums?: Readonly<Record<string, unknown>>;
   readonly entityLabels?: Readonly<Record<string, string>>;
   readonly entityFieldLabels?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly entityFieldValueLabels?: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>>;
   readonly initialSeed?: Readonly<Record<string, readonly unknown[]>>;
   readonly createInitialSeed?: () => Record<string, unknown[]>;
   readonly stateMachines?: readonly unknown[];
@@ -1060,9 +1061,10 @@ function formatFieldValue(
   value: unknown,
   fieldKey?: string,
   statusEnums?: Readonly<Record<string, unknown>>,
-  entityKey?: string
+  entityKey?: string,
+  entityFieldValueLabels?: Readonly<Record<string, Readonly<Record<string, string>>>>
 ): string {
-  return formatH5FieldValue(value, fieldKey, (status) => resolveStatusLabel(status, statusEnums, entityKey));
+  return formatH5FieldValue(value, fieldKey, (status) => resolveStatusLabel(status, statusEnums, entityKey), entityFieldValueLabels);
 }
 
 function SchemaModeContent({
@@ -2715,6 +2717,7 @@ function BlueprintApprovalScreen({
   record,
   statusEnums,
   entityFieldLabels,
+  entityFieldValueLabels,
   onBack,
   onOpenDetail,
   onDone
@@ -2724,6 +2727,7 @@ function BlueprintApprovalScreen({
   record: BlueprintRecord;
   statusEnums?: Readonly<Record<string, unknown>>;
   entityFieldLabels?: Readonly<Record<string, string>>;
+  entityFieldValueLabels?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   onBack: () => void;
   onOpenDetail?: () => void;
   onDone: () => void;
@@ -2762,7 +2766,7 @@ function BlueprintApprovalScreen({
     .map(([k, v]) => ({
       key: k,
       label: resolveFieldLabel(k, entity, entityFieldLabels),
-      value: formatFieldValue(v, k, statusEnums, entityKey)
+      value: formatFieldValue(v, k, statusEnums, entityKey, entityFieldValueLabels)
     }))
     .filter((item) => /[\u4e00-\u9fff]/.test(item.label))
     .slice(0, 3);
@@ -3448,6 +3452,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
           record={target.record}
           statusEnums={bundle.statusEnums}
           entityFieldLabels={bundle.entityFieldLabels?.[target.entityKey]}
+          entityFieldValueLabels={bundle.entityFieldValueLabels?.[target.entityKey]}
           onBack={() => {
             setL2View(null);
             setActiveTab('todo');
@@ -3522,6 +3527,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
           record={record}
           statusEnums={bundle.statusEnums}
           entityFieldLabels={bundle.entityFieldLabels?.[l2View.entityKey]}
+          entityFieldValueLabels={bundle.entityFieldValueLabels?.[l2View.entityKey]}
           onBack={() => setL2View(null)}
           onOpenDetail={() =>
             setL2View({
@@ -3544,6 +3550,7 @@ function BlueprintEngineShell({ bundle }: { bundle: ActiveBlueprintBundleInput }
       record,
       resolveStatus: (st) => resolveStatusLabel(st, bundle.statusEnums, l2View.entityKey),
       entityFieldLabels: bundle.entityFieldLabels?.[l2View.entityKey],
+      entityFieldValueLabels: bundle.entityFieldValueLabels?.[l2View.entityKey],
       activeRoleLabel: activeRoleObj.label
     });
     return (

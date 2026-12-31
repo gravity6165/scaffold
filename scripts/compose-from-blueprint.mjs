@@ -1,7 +1,8 @@
 import { buildCreateButtonLabel, generatePcRoutesTs, generateH5RoutesTs, normalizeBottomTabs, normalizeWorkbenchTiles, generateMobileWorkbenchTilesTs } from './compose/routes-and-tiles.mjs';
 import { generateAcceptanceSpecMjs, generateExtensionStubTs, normalizeStateMachines } from './compose/acceptance-spec.mjs';
 import { collectEntityUniqueFields, collectAppendOnlyEntities, compileRowScopeRules, compileDeclarativeOrchestrations, normalizeStateMachinesWithGuards } from './compose/orchestration-compiler.mjs';
-import { CHINESE_FIELD_LABELS, FIELD_TOKEN_ZH_MAP, MASTER_STATUS_LABELS, getEntityId, getStateId, hasCjk, tokenizeAndTranslateFieldKey, resolveFieldLabel } from './lib/compose-field-labels.mjs';
+import { compileInvariantRules, emitStoreInvariantLines } from './compose/invariants-compiler.mjs';
+import { CHINESE_FIELD_LABELS, FIELD_TOKEN_ZH_MAP, MASTER_STATUS_LABELS, getEntityId, getStateId, hasCjk, resolveStatusEnumLabel, resolveEnumFieldValueLabel, validateStatusEnumChineseLabels, tokenizeAndTranslateFieldKey, resolveFieldLabel } from './lib/compose-field-labels.mjs';
 import { deterministicHash, inferFieldTypeFromName, normalizeFieldDef, buildUniqueEntityPrefixMap, shortEntityPrefix, formatBusinessCode, generateSeedData, generateMockSeedTs } from './lib/compose-seed-compiler.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -425,32 +426,44 @@ function generateEnumsTs(blueprint) {
     });
     if (statusField && typeof statusField === 'object' && Array.isArray(statusField.values) && statusField.values.length > 0) {
       statusEnums[entityId] = statusField.values
-        .filter((v) => typeof v === 'string' && v.trim())
-        .map((v) => {
-          const val = v.trim();
-          return {
-            id: val,
-            label: MASTER_STATUS_LABELS[val] || val,
-            category: val === 'active' ? 'active' : 'normal'
-          };
-        });
+        .map((v) => resolveStatusEnumLabel(v, statusField))
+        .filter((entry) => Boolean(entry.id))
+        .map(({ id: val, label }) => ({
+          id: val,
+          label,
+          category: val === 'active' ? 'active' : 'normal'
+        }));
     }
   }
 
   const entityLabels = {};
   const entityFieldLabels = {};
+  const entityFieldValueLabels = {};
   const pcBindings = Array.isArray(blueprint.pcBindings) ? blueprint.pcBindings : [];
   for (const entity of entities) {
     const entityId = getEntityId(entity);
     entityLabels[entityId] = getEntityLabel(entity, pcBindings);
 
     const fieldMap = {};
+    const fieldValueMap = {};
     const fields = entity && Array.isArray(entity.fields) ? entity.fields : [];
     for (const field of fields) {
       const norm = normalizeFieldDef(field);
       const key = norm.name;
       if (key) {
         fieldMap[key] = resolveFieldLabel(field, key);
+        if (key !== 'status' && field && typeof field === 'object' && Array.isArray(field.values)) {
+          const valMap = {};
+          for (const rawVal of field.values) {
+            const { id: vid, label: vlabel } = resolveEnumFieldValueLabel(rawVal, field);
+            if (vid && vlabel && vlabel !== vid) {
+              valMap[vid] = vlabel;
+            }
+          }
+          if (Object.keys(valMap).length > 0) {
+            fieldValueMap[key] = valMap;
+          }
+        }
       }
     }
     const subTables = resolveEntitySubTables(entity);
@@ -479,6 +492,9 @@ function generateEnumsTs(blueprint) {
       }
     }
     entityFieldLabels[entityId] = fieldMap;
+    if (Object.keys(fieldValueMap).length > 0) {
+      entityFieldValueLabels[entityId] = fieldValueMap;
+    }
   }
 
   const lines = [
@@ -489,6 +505,8 @@ function generateEnumsTs(blueprint) {
     `export const ENTITY_LABELS = ${JSON.stringify(entityLabels, null, 2)} as const;`,
     '',
     `export const ENTITY_FIELD_LABELS = ${JSON.stringify(entityFieldLabels, null, 2)} as const;`,
+    '',
+    `export const ENTITY_FIELD_VALUE_LABELS = ${JSON.stringify(entityFieldValueLabels, null, 2)} as const;`,
     ''
   ];
 
@@ -708,6 +726,7 @@ function generateStoreTs(blueprint) {
   const appendOnlyEntities = collectAppendOnlyEntities(blueprint);
   const compiledRowScopeRules = compileRowScopeRules(blueprint);
   const compiledOrchs = compileDeclarativeOrchestrations(blueprint);
+  const compiledInvariants = compileInvariantRules(blueprint);
   const lines = [
     `import { createInitialSeed } from './mockSeed.gen';`,
     `import { applyTransition, findStateMachine } from './stateMachine.gen';`,
@@ -718,8 +737,9 @@ function generateStoreTs(blueprint) {
     `export const APPEND_ONLY_ENTITIES: string[] = ${JSON.stringify(appendOnlyEntities, null, 2)};`,
     `export interface CompiledRowScopeRule { id: string; role: string; entity: string; scope: string; unrestricted: boolean; filterField: string; }`,
     `export const ROW_SCOPE_RULES: CompiledRowScopeRule[] = ${JSON.stringify(compiledRowScopeRules, null, 2)};`,
-    `export interface CompiledOrchestration { id: string; sourceEntity: string; triggerEvent: string; targetEntity: string; kind: 'deduct_field' | 'increase_field' | 'sync_status' | 'create_entity'; mode: string; sourceField: string; targetField: string; targetStatus: string; targetValue: unknown; fkField: string; }`,
+    `export interface CompiledOrchestration { id: string; sourceEntity: string; triggerEvent: string; targetEntity: string; kind: 'deduct_field' | 'increase_field' | 'sync_status' | 'create_entity'; mode: string; sourceField: string; targetField: string; targetStatus: string; targetValue: unknown; fkField: string; copyFields?: string[]; extraFields?: Record<string, unknown>; }`,
     `export const COMPILED_ORCHESTRATIONS: CompiledOrchestration[] = ${JSON.stringify(compiledOrchs, null, 2)};`,
+    ...emitStoreInvariantLines(compiledInvariants),
     `export interface StoreSnapshot { revision: number; entities: BlueprintSeedState; }`,
     `export interface CreateStoreOptions { storageKey?: string; persist?: boolean; }`,
     `export interface RowScopeContext { role?: RoleId | string; context?: Record<string, unknown>; }`,
@@ -848,8 +868,9 @@ function generateStoreTs(blueprint) {
     '        else if (Object.prototype.hasOwnProperty.call(target, "settledFlag") && action === "settle") target.settledFlag = true;',
     '        else target.status = orch.targetStatus || nextState;',
     '      } else if (orch.kind === "create_entity") {',
-    '        const draft: Record<string, unknown> = { status: orch.targetStatus || "draft", sourceId: sourceRecord.id, createdAt: new Date().toISOString() };',
+    '        const draft: Record<string, unknown> = { status: orch.targetStatus || "draft", sourceId: sourceRecord.id, createdAt: new Date().toISOString(), ...(orch.extraFields || {}) };',
     '        if (orch.fkField && sourceRecord[orch.fkField] !== undefined) draft[orch.fkField] = sourceRecord[orch.fkField];',
+    '        if (Array.isArray(orch.copyFields)) { for (const cf of orch.copyFields) { if (sourceRecord[cf] !== undefined) draft[cf] = sourceRecord[cf]; } }',
     '        try { createEntity(orch.targetEntity as EntityId, draft); } catch { return { ok: true }; }',
     '      }',
     '    }',
@@ -868,6 +889,27 @@ function generateStoreTs(blueprint) {
     '    const current = rows[idx];',
     '    const fromState = String(current.status || "");',
     '    const guardContext = payload ? { ...current, ...payload } : current;',
+    '    for (const rule of INVARIANT_RULES) {',
+    '      if (rule.type !== "prerequisite_line_cleared") continue;',
+    '      if (String(rule.sourceEntity || "") !== String(entity)) continue;',
+    '      const triggers = Array.isArray(rule.triggerActions) ? rule.triggerActions : [];',
+    '      if (triggers.length > 0 && !triggers.includes(String(action))) continue;',
+    '      const targetLineTypeField = String(rule.targetLineTypeField || "lineType");',
+    '      const targetLineTypeValue = String(rule.targetLineTypeValue || "");',
+    '      if (targetLineTypeValue && String(guardContext[targetLineTypeField] || "") !== targetLineTypeValue) continue;',
+    '      const parentKey = String(guardContext[String(rule.parentFkField || "")] || "");',
+    '      const siblingRows = (state.entities as unknown as Record<string, Record<string, unknown>[]>)[String(rule.siblingEntity || "")] || [];',
+    '      const siblingParentFk = String(rule.siblingParentFkField || rule.parentFkField || "");',
+    '      const siblingLineTypeField = String(rule.siblingLineTypeField || "lineType");',
+    '      const prereqVal = String(rule.prerequisiteLineTypeValue || "");',
+    '      const remField = String(rule.remainingAmountField || "unpaidAmount");',
+    '      const clearedStatus = String(rule.clearedStatus || "settled");',
+    '      const blocking = siblingRows.find((r) => String(r[siblingParentFk] || "") === parentKey && String(r[siblingLineTypeField] || "") === prereqVal && Number(r[remField] ?? 0) > 0 && String(r.status || "") !== clearedStatus);',
+    '      if (blocking) {',
+    '        lastError = `Prerequisite invariant blocked (${String(rule.id || "rule")}): ${prereqVal} still has ${String(blocking[remField])} unpaid`;',
+    '        return { ok: false, reason: lastError };',
+    '      }',
+    '    }',
     '    const result = applyTransition(entity, fromState, action, role, guardContext);',
     '    if (!result.ok) { lastError = result.reason; return result; }',
     '    const cleanPayload = payload ? { ...payload } : {};',
@@ -887,7 +929,7 @@ function generateStoreTs(blueprint) {
     '    state = { revision: 1, entities: createInitialSeed() };',
     '    return getState();',
     '  }',
-    '  return { storageKey, getLastError, getState, listEntities, createEntity, updateEntity, transitionEntity, resetData, matchesRowScope, filterRowsByScope };',
+    '  return { storageKey, getLastError, getState, listEntities, createEntity, updateEntity, transitionEntity, resetData, matchesRowScope, filterRowsByScope, applyLineLossAllocation, evaluateDeadlineExemption };',
     '}',
     ''
   ];
@@ -911,7 +953,7 @@ function listFilesRecursive(dir, baseDir = dir) {
 }
 
 export function validateEntityDepth(blueprint, label = 'blueprint') {
-  const errors = [...validateHumanNaming(blueprint, label)];
+  const errors = [...validateHumanNaming(blueprint, label), ...validateStatusEnumChineseLabels(blueprint, label)];
   const bpShortName = typeof blueprint.shortName === 'string' ? blueprint.shortName.trim() : '';
   if (!bpShortName) {
     errors.push(`${label}: clarify required — blueprint missing shortName (non-empty, <=6 CJK chars and <=8 total chars)`);
