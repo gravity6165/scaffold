@@ -100,8 +100,18 @@ function ensureSymlink(linkPath, targetPath, { fallbackTargetPath = null, label 
   if (fs.existsSync(linkPath) || fs.lstatSync(linkPath, { throwIfNoEntry: false })) {
     fs.rmSync(linkPath, { recursive: true, force: true });
   }
-  fs.symlinkSync(resolvedTarget, linkPath, process.platform === 'win32' ? 'junction' : 'dir');
-  return { ok: true, usedFallback: resolvedTarget !== targetPath, resolvedTarget };
+  try {
+    fs.symlinkSync(resolvedTarget, linkPath, process.platform === 'win32' ? 'junction' : 'dir');
+    return { ok: true, usedFallback: resolvedTarget !== targetPath, resolvedTarget };
+  } catch (err) {
+    if (err && (err.code === 'EPERM' || err.code === 'EACCES')) {
+      console.warn(
+        `WARN instantiate-demo: ${label || linkPath} symlink blocked (${err.code}); continuing without symlink (use NODE_PATH=${resolvedTarget} or run build from scaffold)`
+      );
+      return { ok: false, usedFallback: false, resolvedTarget, blockedCode: err.code };
+    }
+    throw err;
+  }
 }
 
 function copyCompanionBlueprints(blueprintPath, targetBlueprintsDir) {
@@ -193,7 +203,7 @@ function collectBlueprintRouteEntries(blueprint) {
 
 function buildBundleImports() {
   return [
-    `import { ROLE_ENUM, STATUS_ENUMS, ENTITY_LABELS, ENTITY_FIELD_LABELS } from '../../generated/enums.gen';`,
+    `import { ROLE_ENUM, STATUS_ENUMS, ENTITY_LABELS, ENTITY_FIELD_LABELS, ENTITY_FIELD_VALUE_LABELS } from '../../generated/enums.gen';`,
     `import { INITIAL_SEED, createInitialSeed } from '../../generated/mockSeed.gen';`,
     `import {`,
     `  STATE_MACHINES,`,
@@ -324,6 +334,7 @@ function buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle, blue
     '  statusEnums: STATUS_ENUMS,',
     '  entityLabels: ENTITY_LABELS,',
     '  entityFieldLabels: ENTITY_FIELD_LABELS,',
+    '  entityFieldValueLabels: ENTITY_FIELD_VALUE_LABELS,',
     '  initialSeed: INITIAL_SEED,',
     '  createInitialSeed,',
     '  stateMachines: STATE_MACHINES,',
@@ -405,6 +416,7 @@ function buildPcBundleBridgeSource(blueprintId, blueprintName, blueprintTitle, b
     '  readonly statusEnums: Readonly<Record<string, readonly BlueprintStatusEnumOption[]>>;',
     '  readonly entityLabels: Readonly<Record<string, string>>;',
     '  readonly entityFieldLabels?: Readonly<Record<string, Readonly<Record<string, string>>>>;',
+    '  readonly entityFieldValueLabels?: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>>;',
     '  readonly initialSeed: Readonly<Record<string, readonly BlueprintRecord[]>>;',
     '  readonly createInitialSeed: (...args: never[]) => Record<string, BlueprintRecord[]>;',
     '  readonly stateMachines: readonly BlueprintStateMachine[];',
@@ -440,6 +452,7 @@ function buildH5BundleBridgeSource(blueprintId, blueprintName, blueprintTitle, b
     '  readonly statusEnums?: Readonly<Record<string, readonly unknown[]>>;',
     '  readonly entityLabels?: Readonly<Record<string, string>>;',
     '  readonly entityFieldLabels?: Readonly<Record<string, Readonly<Record<string, string>>>>;',
+    '  readonly entityFieldValueLabels?: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>>;',
     '  readonly initialSeed?: Readonly<Record<string, readonly Record<string, unknown>[]>>;',
     '  readonly createInitialSeed?: () => Record<string, Record<string, unknown>[]>;',
     '  readonly stateMachines?: readonly Record<string, unknown>[];',

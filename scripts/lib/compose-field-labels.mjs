@@ -963,7 +963,9 @@ export const MASTER_STATUS_LABELS = {
   deprecated: '已弃用',
   released: '已放行',
   analyzing: '分析中',
-  verifying: '验证中'
+  verifying: '验证中',
+  superseded: '已替代',
+  under_repair: '维修中'
 };
 
 export function getEntityId(entity) {
@@ -976,6 +978,87 @@ export function getStateId(state) {
 
 export function hasCjk(value) {
   return /[\u4e00-\u9fff]/.test(String(value || ''));
+}
+
+const EXEMPT_SHORT_ENUM_CODE_RE = /^(?:[SABC]|P[0-3])$/;
+
+export function resolveStatusEnumLabel(rawValue, statusField) {
+  if (rawValue && typeof rawValue === 'object') {
+    const id = getStateId(rawValue);
+    const explicit = String(rawValue.label || rawValue.name || rawValue.title || '').trim();
+    if (explicit) return { id, label: explicit };
+    return { id, label: MASTER_STATUS_LABELS[id] || id };
+  }
+  const id = String(rawValue || '').trim();
+  const valueLabels =
+    statusField && typeof statusField === 'object' && statusField.valueLabels && typeof statusField.valueLabels === 'object'
+      ? statusField.valueLabels
+      : null;
+  const fromMap = valueLabels && typeof valueLabels[id] === 'string' ? valueLabels[id].trim() : '';
+  return { id, label: fromMap || MASTER_STATUS_LABELS[id] || id };
+}
+
+export function resolveEnumFieldValueLabel(rawValue, field) {
+  if (rawValue && typeof rawValue === 'object') {
+    const id = getStateId(rawValue);
+    const explicit = String(rawValue.label || rawValue.name || rawValue.title || '').trim();
+    return { id, label: explicit || id };
+  }
+  const id = String(rawValue || '').trim();
+  const valueLabels =
+    field && typeof field === 'object' && field.valueLabels && typeof field.valueLabels === 'object'
+      ? field.valueLabels
+      : null;
+  const fromMap = valueLabels && typeof valueLabels[id] === 'string' ? valueLabels[id].trim() : '';
+  return { id, label: fromMap || id };
+}
+
+export function validateStatusEnumChineseLabels(blueprint, label = 'blueprint') {
+  const errors = [];
+  const smEntities = new Set();
+  for (const sm of Array.isArray(blueprint && blueprint.stateMachines) ? blueprint.stateMachines : []) {
+    const eid = String((sm && sm.entity) || '').trim();
+    if (!eid) continue;
+    smEntities.add(eid);
+    for (const s of Array.isArray(sm.states) ? sm.states : []) {
+      const sid = getStateId(s);
+      if (!sid) continue;
+      const slabel = typeof s === 'string' ? (MASTER_STATUS_LABELS[sid] || sid) : String((s && (s.label || s.name || s.id)) || sid).trim();
+      if (!hasCjk(slabel)) {
+        errors.push(`${label}: stateMachine "${eid}" state "${sid}" has non-Chinese label "${slabel}" — declare a Chinese label in stateMachines`);
+      }
+    }
+  }
+  for (const entity of Array.isArray(blueprint && blueprint.entities) ? blueprint.entities : []) {
+    const eid = getEntityId(entity);
+    if (!eid) continue;
+    const fields = Array.isArray(entity.fields) ? entity.fields : [];
+    for (const f of fields) {
+      if (!f || typeof f !== 'object' || !Array.isArray(f.values)) continue;
+      const fieldName = String(f.name || f.id || f.key || '').trim();
+      if (!fieldName) continue;
+      if (fieldName === 'status') {
+        if (smEntities.has(eid)) continue;
+        for (const rawVal of f.values) {
+          const { id, label: resolved } = resolveStatusEnumLabel(rawVal, f);
+          if (!id) continue;
+          if (!hasCjk(resolved)) {
+            errors.push(`${label}: entity "${eid}" status "${id}" has non-Chinese label "${resolved}" — add Chinese valueLabels on the status field or declare a stateMachine`);
+          }
+        }
+        continue;
+      }
+      if (String(f.type || '').trim() !== 'enum') continue;
+      for (const rawVal of f.values) {
+        const { id, label: resolved } = resolveEnumFieldValueLabel(rawVal, f);
+        if (!id || EXEMPT_SHORT_ENUM_CODE_RE.test(id)) continue;
+        if (!hasCjk(resolved)) {
+          errors.push(`${label}: entity "${eid}" enum field "${fieldName}" value "${id}" has non-Chinese label "${resolved}" — add Chinese valueLabels on the field`);
+        }
+      }
+    }
+  }
+  return errors;
 }
 
 export function tokenizeAndTranslateFieldKey(fieldKey) {

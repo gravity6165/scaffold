@@ -1385,7 +1385,7 @@ export function createBlueprintRuntimeStore(bundle: BlueprintBundleInput): Bluep
                 : '';
           const resolvedUpdatedAt = rawUpdated
             ? formatTimestamp(rawUpdated)
-            : new Date().toISOString().slice(0, 16).replace('T', ' ');
+            : formatTimestamp(snapshot.simulatedClock);
 
           items.push({
             entityKey,

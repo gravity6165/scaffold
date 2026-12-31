@@ -2002,6 +2002,18 @@ export function generateSeedData(blueprint) {
     }
   }
 
+  if (blueprint && blueprint.goldenSeeds && typeof blueprint.goldenSeeds === 'object') {
+    for (const [entityId, goldenRows] of Object.entries(blueprint.goldenSeeds)) {
+      if (!Array.isArray(goldenRows) || goldenRows.length === 0) continue;
+      if (!Array.isArray(seed[entityId])) {
+        seed[entityId] = [];
+      }
+      const goldenIds = new Set(goldenRows.map((r) => (r && r.id ? String(r.id) : '')).filter(Boolean));
+      const kept = seed[entityId].filter((r) => !r || !goldenIds.has(String(r.id || '')));
+      seed[entityId] = [...goldenRows.map((r) => JSON.parse(JSON.stringify(r))), ...kept];
+    }
+  }
+
   return seed;
 }
 

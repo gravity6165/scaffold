@@ -1579,6 +1579,7 @@ function BlueprintEntityPageInner({
   }, [bundle, entityKey, rawRecords]);
 
   const entityFieldLabels = bundle.entityFieldLabels?.[entityKey];
+  const entityFieldValueLabels = bundle.entityFieldValueLabels?.[entityKey];
 
   const subTableSchemas = useMemo<UniversalSubTableSchema[]>(() => {
     const rawSubs = surfaceEntry?.subTables ?? [];
@@ -2008,10 +2009,10 @@ function BlueprintEntityPageInner({
         sortable: true,
         sortValue: (row) => {
           const v = row[key];
-          return typeof v === 'number' ? v : formatCellValue(v);
+          return typeof v === 'number' ? v : formatCellValue(v, entityFieldValueLabels?.[key]);
         },
         render: (row) => {
-          const val = formatCellValue(row[key]);
+          const val = formatCellValue(row[key], entityFieldValueLabels?.[key]);
           if (isTitleCol) {
             return <span className="block max-w-[180px] truncate font-medium text-[var(--text-primary)]">{val}</span>;
           }
@@ -2608,14 +2609,14 @@ function BlueprintEntityPageInner({
     const headerMeta: DetailMetaItem[] = entityFieldKeys
       .filter((k) => {
         if (k === 'status' || k === 'id') return false;
-        const val = formatCellValue(activeRecord[k]).trim();
+        const val = formatCellValue(activeRecord[k], entityFieldValueLabels?.[k]).trim();
         if (val && detailTitle && val === detailTitle.trim() && /title|name|subject|topic/i.test(k)) return false;
         if (isDuplicateRecordCodeField(k, val, detailCode, entityKey)) return false;
         return true;
       })
       .map((key) => ({
         label: getFieldLabel(key, entityFieldLabels),
-        value: formatCellValue(activeRecord[key])
+        value: formatCellValue(activeRecord[key], entityFieldValueLabels?.[key])
       }));
 
     if (activeRecord.updatedAt) {
@@ -3210,7 +3211,7 @@ function BlueprintEntityPageInner({
                         {clampUiLabel(getFieldLabel(key, entityFieldLabels), 8)}
                       </span>
                       <span className="truncate text-[var(--text-primary)]">
-                        {formatCellValue(rec[key])}
+                        {formatCellValue(rec[key], entityFieldValueLabels?.[key])}
                       </span>
                     </div>
                   ))}

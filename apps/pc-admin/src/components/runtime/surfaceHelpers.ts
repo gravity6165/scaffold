@@ -481,7 +481,7 @@ export function getFieldLabel(
   return resolveFieldLabel(key, undefined, entityFieldLabels);
 }
 
-export function formatCellValue(value: unknown): string {
+export function formatCellValue(value: unknown, valueLabels?: Readonly<Record<string, string>>): string {
   if (value === null || value === undefined || value === '') {
     return '-';
   }
@@ -494,7 +494,9 @@ export function formatCellValue(value: unknown): string {
   if (typeof value === 'object') {
     return JSON.stringify(value);
   }
-  return String(value);
+  const str = String(value);
+  const mapped = valueLabels?.[str.trim()];
+  return mapped || str;
 }
 
 export function formatBytes(size: number): string {

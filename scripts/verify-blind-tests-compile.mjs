@@ -56,21 +56,48 @@ async function checkBlueprintInstantiateAsync(blueprintPath, outDir) {
   };
 }
 
-async function runAppTypecheckAsync(tscBin, appDir) {
-  if (tscBin.endsWith(path.join('typescript', 'bin', 'tsc'))) {
-    await execFileAsync(process.execPath, [tscBin, '--noEmit'], {
+async function runAppTypecheckAsync(tscBin, appDir, rootDir, instDir, appRel) {
+  let tmpCfg = null;
+  const extraArgs = [];
+  if (!fs.existsSync(path.join(instDir, 'node_modules'))) {
+    const rootNm = path.join(rootDir, 'node_modules').replace(/\\/g, '/');
+    const appNm = path.join(rootDir, appRel, 'node_modules').replace(/\\/g, '/');
+    const baseCfg = JSON.parse(fs.readFileSync(path.join(appDir, 'tsconfig.json'), 'utf8'));
+    tmpCfg = path.join(appDir, '.tsconfig.ci-fallback.json');
+    const merged = {
+      extends: './tsconfig.json',
+      compilerOptions: {
+        baseUrl: '.',
+        typeRoots: [`${appNm}/@types`, `${rootNm}/@types`],
+        paths: {
+          ...(baseCfg.compilerOptions?.paths || {}),
+          '*': [`${appNm}/@types/*`, `${appNm}/*`, `${rootNm}/@types/*`, `${rootNm}/*`]
+        }
+      }
+    };
+    fs.writeFileSync(tmpCfg, JSON.stringify(merged, null, 2), 'utf8');
+    extraArgs.push('-p', tmpCfg);
+  }
+  try {
+    if (tscBin.endsWith(path.join('typescript', 'bin', 'tsc'))) {
+      await execFileAsync(process.execPath, [tscBin, '--noEmit', ...extraArgs], {
+        cwd: appDir,
+        env: process.env,
+        maxBuffer: 10 * 1024 * 1024
+      });
+      return;
+    }
+    await execFileAsync(tscBin, ['--noEmit', ...extraArgs], {
       cwd: appDir,
       env: process.env,
+      shell: process.platform === 'win32' && tscBin.endsWith('.cmd'),
       maxBuffer: 10 * 1024 * 1024
     });
-    return;
+  } finally {
+    if (tmpCfg && fs.existsSync(tmpCfg)) {
+      fs.rmSync(tmpCfg, { force: true });
+    }
   }
-  await execFileAsync(tscBin, ['--noEmit'], {
-    cwd: appDir,
-    env: process.env,
-    shell: process.platform === 'win32' && tscBin.endsWith('.cmd'),
-    maxBuffer: 10 * 1024 * 1024
-  });
 }
 
 async function checkOneBlueprint(bp, { rootDir, requireTsc, skipTsc }) {
@@ -99,7 +126,7 @@ async function checkOneBlueprint(bp, { rootDir, requireTsc, skipTsc }) {
           entry[key] = 'skipped-no-tsc';
           return;
         }
-        await runAppTypecheckAsync(tscBin, appDir);
+        await runAppTypecheckAsync(tscBin, appDir, rootDir, tmpDir, appRel);
         entry[key] = 'pass';
       }));
     }
