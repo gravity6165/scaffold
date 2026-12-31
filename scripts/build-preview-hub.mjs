@@ -113,7 +113,8 @@ function loadInstances() {
       const slug = bp.id || file.replace(/\.blueprint\.json$/, '');
       entries.push({
         id: slug,
-        title: bp.shortName || bp.name || slug,
+        title: bp.name || bp.shortName || slug,
+        mobileTitle: bp.mobileName || bp.shortName || slug,
         pcHref: `./${slug}/`,
         h5Href: `./${slug}/h5/`,
         domain: bp.domain?.industry || '业务实例',

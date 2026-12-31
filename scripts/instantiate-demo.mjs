@@ -301,7 +301,7 @@ function writeBlueprintLayoutMetadata(targetDir, blueprint) {
   const h5IndexPath = path.join(targetDir, 'apps/h5-mobile/index.html');
   if (fs.existsSync(h5IndexPath)) {
     const rawH5 = fs.readFileSync(h5IndexPath, 'utf8');
-    const h5Title = `${blueprint.shortName || blueprint.name || '移动工作台'} 移动端演示`;
+    const h5Title = `${blueprint.mobileName || blueprint.shortName || blueprint.name || '移动工作台'}`;
     const nextH5 = rawH5
       .replace(/href="\/favicon\.svg"/g, 'href="./favicon.svg"')
       .replace(/<title>[^<]*<\/title>/, `<title>${h5Title}</title>`);
@@ -309,7 +309,7 @@ function writeBlueprintLayoutMetadata(targetDir, blueprint) {
   }
 }
 
-function buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle, blueprintShortName) {
+function buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle, blueprintShortName, blueprintMobileName) {
   return [
     'export const ACTIVE_BLUEPRINT_BUNDLE: ActiveBlueprintBundle | null = {',
     `  blueprintId: ${JSON.stringify(blueprintId)},`,
@@ -317,7 +317,8 @@ function buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle, blue
     '    ...manifest,',
     `    name: ${JSON.stringify(blueprintName)},`,
     `    title: ${JSON.stringify(blueprintTitle)},`,
-    `    shortName: ${JSON.stringify(blueprintShortName || blueprintName)}`,
+    `    shortName: ${JSON.stringify(blueprintShortName || blueprintName)},`,
+    `    mobileName: ${JSON.stringify(blueprintMobileName || blueprintShortName || blueprintName)}`,
     '  },',
     '  roles: ROLE_ENUM,',
     '  statusEnums: STATUS_ENUMS,',
@@ -343,7 +344,7 @@ function buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle, blue
   ];
 }
 
-function buildPcBundleBridgeSource(blueprintId, blueprintName, blueprintTitle, blueprintShortName) {
+function buildPcBundleBridgeSource(blueprintId, blueprintName, blueprintTitle, blueprintShortName, blueprintMobileName) {
   return [
     `import type {`,
     `  BlueprintEntitySchema,`,
@@ -423,12 +424,12 @@ function buildPcBundleBridgeSource(blueprintId, blueprintName, blueprintTitle, b
     '  readonly entities?: readonly BlueprintEntitySchema[];',
     '}',
     '',
-    ...buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle, blueprintShortName),
+    ...buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle, blueprintShortName, blueprintMobileName),
     ''
   ].join('\n');
 }
 
-function buildH5BundleBridgeSource(blueprintId, blueprintName, blueprintTitle, blueprintShortName) {
+function buildH5BundleBridgeSource(blueprintId, blueprintName, blueprintTitle, blueprintShortName, blueprintMobileName) {
   return [
     ...buildBundleImports(),
     '',
@@ -452,7 +453,7 @@ function buildH5BundleBridgeSource(blueprintId, blueprintName, blueprintTitle, b
     '  readonly demoScripts?: Record<string, unknown>;',
     '}',
     '',
-    ...buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle, blueprintShortName),
+    ...buildBundleObjectLines(blueprintId, blueprintName, blueprintTitle, blueprintShortName, blueprintMobileName),
     ''
   ].join('\n');
 }
@@ -651,18 +652,19 @@ function main() {
   const blueprintName = String(blueprint.name || blueprintId);
   const blueprintTitle = String(blueprint.title || blueprintName);
   const blueprintShortName = String(blueprint.shortName || blueprintName);
+  const blueprintMobileName = String(blueprint.mobileName || blueprintShortName);
   const pcRuntimeDir = path.join(pcDstDir, 'src', 'components', 'runtime');
   const h5RuntimeDir = path.join(h5DstDir, 'src', 'views', 'runtime');
   fs.mkdirSync(pcRuntimeDir, { recursive: true });
   fs.mkdirSync(h5RuntimeDir, { recursive: true });
   fs.writeFileSync(
     path.join(pcRuntimeDir, 'blueprintBundle.ts'),
-    buildPcBundleBridgeSource(blueprintId, blueprintName, blueprintTitle, blueprintShortName),
+    buildPcBundleBridgeSource(blueprintId, blueprintName, blueprintTitle, blueprintShortName, blueprintMobileName),
     'utf8'
   );
   fs.writeFileSync(
     path.join(h5RuntimeDir, 'blueprintBundle.ts'),
-    buildH5BundleBridgeSource(blueprintId, blueprintName, blueprintTitle, blueprintShortName),
+    buildH5BundleBridgeSource(blueprintId, blueprintName, blueprintTitle, blueprintShortName, blueprintMobileName),
     'utf8'
   );
 

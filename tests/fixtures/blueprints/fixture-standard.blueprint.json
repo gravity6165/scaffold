@@ -1,12 +1,13 @@
 {
   "schemaVersion": "2.1.0",
   "id": "fixture-standard",
-  "name": "通用协同作业标准测试夹具",
-  "shortName": "标准夹具",
+  "name": "标准协同系统",
+  "shortName": "标准协同",
+  "mobileName": "标准协同",
   "domain": {
     "id": "fixture-standard",
     "key": "fixture-standard",
-    "name": "通用协同作业标准测试夹具",
+    "name": "标准协同系统",
     "requiresLedger": false,
     "description": "无具体行业语义的纯抽象双端测试夹具，用于验证基础档案、条件分支登记单、1:N 主从单据与审批中心闭环。",
     "roles": [

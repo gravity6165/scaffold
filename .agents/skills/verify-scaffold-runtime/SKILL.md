@@ -11,7 +11,7 @@ Drives a freshly instantiated dual-end demo (`apps/pc-admin` + `apps/h5-mobile`)
 
 1. Instantiate a target blueprint into an isolated temp directory:
    ```bash
-   node scripts/instantiate-demo.mjs --blueprint overnight-lab/blind-tests/<slug>.blueprint.json --out /tmp/e2e-inst-probe
+   node scripts/instantiate-demo.mjs --blueprint tests/fixtures/blueprints/fixture-standard.blueprint.json --out /tmp/e2e-inst-probe
    ```
 2. Build both static outputs:
    ```bash
@@ -26,9 +26,10 @@ Before driving the browser, run the zero-network static & self-test doctor:
 ```bash
 npm run verify:kernel
 node scripts/verify-react-hooks-order.mjs --self-test
+node scripts/verify-human-naming.mjs --self-test
 npm run eval:e2e:self-test
 ```
-All 9 kernel gates and all 42 E2E oracle self-tests must pass before trusting any browser run.
+All 10 kernel gates and all E2E oracle self-tests must pass before trusting any browser run.
 
 ## Drive
 
@@ -45,6 +46,7 @@ The evaluator enforces four non-negotiable runtime invariants across every disco
 - **No Silent Swallow on Create**: clicking `新增|发起|登记|新建` with `0` form controls or an ErrorBoundary fails hard (`dynamic_form_open_healthy`).
 - **Archetype Matrix Coverage**: tests both overlay (`modal`/`drawer`) and full-page (`FormPageShell`/`StepWizardShell`) forms, including an empty-submit negative validation probe, positive fill + wizard `下一步` + submit, and `list -> create -> list` roundtrip.
 - **Detail + Edit + Workflow Roundtrip**: clicking `^查看$` asserts a healthy non-crash detail view, probes `^编辑$` and workflow action buttons, and verifies `返回` back to list without React `#300`.
+- **Human-First Dual-End Naming Oracle**: PC brand title conforms to `1..6 chars + 系统/平台` (`<=8` chars) and H5 top header `headerTitle` is strictly `4` human-readable characters with zero overflow/wrap (`h5_header_title_not_4_chars`).
 
 ## Evidence
 

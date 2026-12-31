@@ -1,12 +1,13 @@
 {
   "schemaVersion": "2.1.0",
   "id": "fixture-complex",
-  "name": "通用多维结构复合测试夹具",
-  "shortName": "复合夹具",
+  "name": "复合调度平台",
+  "shortName": "复合调度",
+  "mobileName": "复合调度",
   "domain": {
     "id": "fixture-complex",
     "key": "fixture-complex",
-    "name": "通用多维结构复合测试夹具",
+    "name": "复合调度平台",
     "requiresLedger": true,
     "description": "无具体行业语义的纯抽象复合结构测试夹具，覆盖树形层级档案、生效期规则、1:N 调配单据、不可变台账与审批流。",
     "roles": [
