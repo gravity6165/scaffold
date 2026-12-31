@@ -680,6 +680,51 @@
         "antd-mobile",
         "vaul"
       ]
+    },
+    {
+      "name": "MapSiteFinderView",
+      "source": "apps/h5-mobile/src/views/v3/MapSiteFinderView.tsx",
+      "category": "archetype",
+      "variants": {
+        "mode": [
+          "stitch"
+        ]
+      },
+      "tokens": [
+        "--brand-primary",
+        "--m-surface-page",
+        "--m-surface-card",
+        "--h5-danger",
+        "--h5-warning",
+        "--h5-success"
+      ],
+      "forbidden": [
+        "document.body",
+        "fixed inset-0",
+        "antd-mobile",
+        "vaul"
+      ]
+    },
+    {
+      "name": "MapSiteListView",
+      "source": "apps/h5-mobile/src/views/v3/MapSiteListView.tsx",
+      "category": "archetype",
+      "variants": {
+        "mode": [
+          "stitch"
+        ]
+      },
+      "tokens": [
+        "--brand-primary",
+        "--m-surface-page",
+        "--m-surface-card"
+      ],
+      "forbidden": [
+        "document.body",
+        "fixed inset-0",
+        "antd-mobile",
+        "vaul"
+      ]
     }
   ],
   "archetypeCoverage": [
@@ -818,7 +863,9 @@
         "name": "搜索与发现",
         "masterIds": [
           "TPL-11",
-          "TPL-12"
+          "TPL-12",
+          "TPL-48",
+          "TPL-49"
         ]
       },
       {
@@ -2150,6 +2197,62 @@
           "forbidRawConcatenatedStrings": true,
           "requiredSlots": []
         }
+      },
+      {
+        "id": "TPL-48",
+        "name": "地图找点页",
+        "domainId": "DOM-05",
+        "wave": "P1",
+        "shellLevel": "L2",
+        "catalogPageId": "map-site-finder",
+        "componentFile": "v3/MapSiteFinderView.tsx",
+        "templateCapability": "map-site-finder",
+        "description": "Mobile dual-mode map site finder with Shenzhen SVG fallback, filter capsules, and bottom summary card.",
+        "whenToUse": [
+          "Spatial site discovery with map/list toggle, district/status capsules, and bottom summary sheet."
+        ],
+        "whenNotToUse": [
+          "Pure text search lists without geographic coordinates (use TPL-12 instead)."
+        ],
+        "selectionCriteria": {
+          "capability": "map-site-finder",
+          "shellLevel": "L2",
+          "domainId": "DOM-05",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
+      },
+      {
+        "id": "TPL-49",
+        "name": "地图点位列表页",
+        "domainId": "DOM-05",
+        "wave": "P1",
+        "shellLevel": "L2",
+        "catalogPageId": "map-site-list",
+        "componentFile": "v3/MapSiteListView.tsx",
+        "templateCapability": "map-site-list",
+        "description": "Mobile nearby site list paired with map view, supporting distance and abnormal priority sorting.",
+        "whenToUse": [
+          "One-handed nearby site list sorted by distance or abnormal status with direct map toggle."
+        ],
+        "whenNotToUse": [
+          "Non-geographic record tables (use TPL-10 or TPL-27 instead)."
+        ],
+        "selectionCriteria": {
+          "capability": "map-site-list",
+          "shellLevel": "L2",
+          "domainId": "DOM-05",
+          "forbidDemoControlsInsideFrame": true
+        },
+        "requiredDecisionSlots": {
+          "structuredFormatRequired": false,
+          "forbidRawConcatenatedStrings": true,
+          "requiredSlots": []
+        }
       }
     ],
     "l2States": [
@@ -2602,6 +2705,14 @@
         "componentFile": "v3/AvMeetingView.tsx",
         "domainId": "DOM-15",
         "name": "音视频会议与通话沉浸页"
+      },
+      "map-site-finder": {
+        "templateId": "TPL-48",
+        "name": "地图找点页"
+      },
+      "map-site-list": {
+        "templateId": "TPL-49",
+        "name": "地图点位列表页"
       }
     }
   },

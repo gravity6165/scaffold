@@ -100,7 +100,7 @@ function ensureSymlink(linkPath, targetPath, { fallbackTargetPath = null, label 
   if (fs.existsSync(linkPath) || fs.lstatSync(linkPath, { throwIfNoEntry: false })) {
     fs.rmSync(linkPath, { recursive: true, force: true });
   }
-  fs.symlinkSync(resolvedTarget, linkPath, 'dir');
+  fs.symlinkSync(resolvedTarget, linkPath, process.platform === 'win32' ? 'junction' : 'dir');
   return { ok: true, usedFallback: resolvedTarget !== targetPath, resolvedTarget };
 }
 

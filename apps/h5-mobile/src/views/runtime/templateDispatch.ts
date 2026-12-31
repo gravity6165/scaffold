@@ -59,7 +59,9 @@ export const H5_TEMPLATE_DISPATCH: Record<string, H5TemplateDispatchEntry> = {
   'TPL-41': { mode: 'form', tier: 'alias', capability: 'cashier-checkout' },
   'TPL-42': { mode: 'detail', tier: 'alias', capability: 'plan-entitlements' },
   'TPL-43': { mode: 'detail', tier: 'alias', capability: 'digital-voucher-pass' },
-  'TPL-44': { mode: 'messages', tier: 'alias', capability: 'av-meeting-call' }
+  'TPL-44': { mode: 'messages', tier: 'alias', capability: 'av-meeting-call' },
+  'TPL-48': { mode: 'list', tier: 'canonical', capability: 'map-site-finder' },
+  'TPL-49': { mode: 'list', tier: 'alias', capability: 'map-site-list' }
 };
 
 export function lookupH5TemplateDispatch(templateId: string | undefined): H5TemplateDispatchEntry | null {

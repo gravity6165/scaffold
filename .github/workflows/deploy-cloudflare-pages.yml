@@ -97,6 +97,11 @@ jobs:
 
       - name: Build scaffold-templates (base PC + H5)
         if: steps.guard.outputs.should_deploy == 'true'
+        env:
+          NEXT_PUBLIC_AMAP_KEY: ${{ secrets.AMAP_KEY }}
+          NEXT_PUBLIC_AMAP_SECURITY_CODE: ${{ secrets.AMAP_SECURITY_CODE }}
+          VITE_AMAP_KEY: ${{ secrets.AMAP_KEY }}
+          VITE_AMAP_SECURITY_CODE: ${{ secrets.AMAP_SECURITY_CODE }}
         shell: bash
         run: |
           set -euo pipefail

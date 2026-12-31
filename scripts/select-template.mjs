@@ -54,6 +54,12 @@ const boostRules = [
     terms: ['导入向导', '批量导入', 'excel导入', 'csv导入'],
     bonus: 7,
     hint: 'Split into upload, field mapping, validation preview, and import result steps'
+  },
+  {
+    id: 'map-site-finder',
+    terms: ['地图找点', '地图', '片区', '点位分布', '画圈', '沿线', '空间查点', '地理', '选址'],
+    bonus: 10,
+    hint: 'Use dual-mode map engine (AMap v2 when key is configured, offline SVG vector fallback otherwise) with cluster-to-marker drill-down and spatial query'
   }
 ];
 

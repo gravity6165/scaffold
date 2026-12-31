@@ -106,7 +106,11 @@ async function checkOneBlueprint(bp, { rootDir, requireTsc, skipTsc }) {
   } catch (err) {
     error = `${slug}: ${err.message}`;
   } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch {
+      void 0;
+    }
   }
   return { entry, error };
 }
