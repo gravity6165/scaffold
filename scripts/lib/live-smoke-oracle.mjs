@@ -47,8 +47,8 @@ export function detectRawEnglishKeyLeak(visibleText) {
   return { leaked: list.length > 0, keys: list };
 }
 
-const ENGLISH_STATUS_SNAKE_RE = /\b[a-z]{2,}(?:_[a-z]{2,})+\b/g;
-const ENGLISH_STATUS_WORD_RE = /\b(operating|commissioning|decommissioned|suspended|superseded|supersed|hidden)\b/g;
+const ENGLISH_STATUS_SNAKE_RE = /\b(?:under|in|on|pending|trial|credit|near|snapshot|triage|partial|checked|awaiting|waiting)_[a-z]+(?:_[a-z]+)*\b/g;
+const ENGLISH_STATUS_WORD_RE = /\b(?:operating|commissioning|decommissioned|suspended|superseded|hidden|discontinued|quarantine|scrapped|retired|obsolete|deprecated|direct_grid|sub_metered|electricity_passthrough|service_fee_share)\b/g;
 const BENIGN_ENGLISH_TOKENS = new Set(['node_modules', 'scaffold_preview']);
 
 export function detectLeakedEnglishStatusTokens(text) {
@@ -81,8 +81,8 @@ export function detectH5Issue80Leaks(text) {
 }
 
 export const ENGLISH_STATUS_LEAK_FIXTURES = [
-  { name: 'RED leaked English status tokens catch snake_case ids and standalone status words', text: 'under_maintenance suspended', expectTokens: ['under_maintenance', 'suspended'] },
-  { name: 'GREEN leaked English status tokens exempt codes, units, brands, shortcuts and CJK status', text: 'ST-SZ-001 40kW P0 SKU-MOD-40KW CRM ERP Ctrl K 正式运营 检修中 暂停营业', expectEmpty: true }
+  { name: 'RED leaked English status tokens catch snake_case ids and standalone status words', text: 'under_maintenance suspended pending_approval', expectTokens: ['pending_approval', 'suspended', 'under_maintenance'] },
+  { name: 'GREEN leaked English status tokens exempt codes, units, brands, admin role/entity ids and CJK status', text: 'ST-SZ-001 40kW P0 SKU-MOD-40KW CRM ERP Ctrl K audit_director planner_admin node_hierarchy 正式运营 检修中 暂停营业', expectEmpty: true }
 ];
 
 export function evaluateCreateFormOpen({ yaml, textboxesCount = 0, buttonsCount = 0, hasSubmitOrNext = false }) {
